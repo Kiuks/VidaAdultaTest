@@ -113,6 +113,7 @@ dialog::backdrop{background:#0006}
   <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
 </nav>
 <script src="../menu.js"></script>
+<script src="../backup.js"></script>
 
 <dialog id="dlg"></dialog>
 <dialog id="mc"></dialog>
@@ -491,6 +492,13 @@ function pintarAjustes() {
     <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
       ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
+    <h3>Copia de seguridad</h3>
+    <div class="dos">
+      <button type="button" class="btn sec" id="bBkSave">Guardar copia</button>
+      <button type="button" class="btn sec" id="bBkLoad">Recuperar copia</button>
+    </div>
+    <input type="file" id="iBkFile" accept="application/json,.json" hidden>
+    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px">Copiar tareas desde producción (solo lectura)</button>` : ''}
     <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
   $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
     const k = e.dataset.k; let v = e.value;
@@ -498,6 +506,57 @@ function pintarAjustes() {
     tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera(); if (k === 'defUrg') pintarAjustes();
   });
   $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { tocar('listas', { ...S.listas[b.dataset.rl], borrado: false }); pintar(); });
+  const aplicarCopiaTareas = d => {
+    if (!d || typeof d !== 'object') return;
+    if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; } });
+    if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; } });
+    if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
+    guardar(); programarSubida(); pintar();
+  };
+  $('#bBkSave').onclick = () => {
+    const dlOne = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+      a.download = 'tareas-copia-' + fechaStr(new Date()) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    if (window.VABackup) window.VABackup.openExportDialog({ moduloActual: 'tareas', datosActuales: S, onSingleExport: dlOne });
+    else dlOne();
+  };
+  $('#bBkLoad').onclick = () => $('#iBkFile').click();
+  $('#iBkFile').onchange = ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if (window.VABackup && window.VABackup.isUnifiedBackup(parsed)) {
+          window.VABackup.openRestoreUnifiedDialog(parsed, { moduloActual: 'tareas', onApplyCurrent: aplicarCopiaTareas });
+        } else aplicarCopiaTareas(parsed);
+      } catch (e) { alert('Archivo de copia no válido'); }
+      ev.target.value = '';
+    };
+    r.readAsText(f);
+  };
+  if ($('#bCopyProdTar')) {
+    $('#bCopyProdTar').onclick = async () => {
+      if (!usuario || !fb) { alert('Entra con Google primero para leer producción'); return; }
+      try {
+        const [ls, ts, aj] = await Promise.all([
+          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
+          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'tareas')),
+          fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))
+        ]);
+        const listas = {}, tareas = {};
+        ls.forEach(d => { listas[d.id] = d.data(); });
+        ts.forEach(d => { tareas[d.id] = d.data(); });
+        aplicarCopiaTareas({ listas, tareas, ajustes: aj.exists() ? aj.data() : null });
+        alert(`Copiadas de producción: ${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas.`);
+      } catch (e) {
+        alert(e?.code === 'permission-denied' ? 'Esta cuenta de test no tiene permiso para leer producción' : 'Error leyendo producción');
+      }
+    };
+  }
   pintarCuentaAjustes();
 }
 

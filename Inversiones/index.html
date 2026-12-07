@@ -166,6 +166,7 @@
   <div id="hdrMainVal" class="total num">0,00 €</div>
   <div class="total-sub num">
     <span id="hdrSecLbl">Bruto: <b id="hdrSecVal">0,00 €</b></span>
+    <span>Inv. inicial: <b id="hdrInvIni">0,00 €</b></span>
     <button id="taxDetailBtn" class="pill-tax" type="button">Impuestos: <span id="hdrTax">0,00 €</span> ⓘ</button>
   </div>
   <div class="hmeta num">
@@ -175,7 +176,7 @@
 </header>
 
 <main>
-  <!-- ==================== FILTROS GLOBALES (Operaciones, Cartera y Gráfica) ==================== -->
+  <!-- ==================== FILTROS GLOBALES (solo Blanco / Negro + escenarios Negro) ==================== -->
   <div id="globalFilterCard" class="card">
     <div class="seg" id="fiscSeg">
       <button type="button" id="togBlanco" data-fisc="blanco" class="on">Blanco</button>
@@ -187,12 +188,6 @@
         <button type="button" data-esc="declarar">Declarar (Art. 27)</button>
         <button type="button" data-esc="multa">Riesgo multa (Art. 191)</button>
       </div>
-    </div>
-
-    <div class="chips" id="claseChips"></div>
-    <div class="row" style="margin-top:8px">
-      <select id="filSubclase" aria-label="Subclase"><option value="">Subclase: Todas</option></select>
-      <button type="button" id="filResetBtn" class="btn sm sec" style="flex:none" hidden>Limpiar</button>
     </div>
   </div>
 
@@ -268,17 +263,18 @@
   <!-- ==================== PESTAÑA 3: GRÁFICA (TradingView Lightweight Charts) ==================== -->
   <section class="page" data-page="grafica" hidden>
     <div id="chartCard" class="card">
-      <div class="row" style="gap:6px">
-        <div class="seg mini" id="rangeSeg" style="flex:1">
-          <button type="button" data-rng="1M">1M</button>
-          <button type="button" data-rng="3M">3M</button>
-          <button type="button" data-rng="6M">6M</button>
-          <button type="button" data-rng="YTD">YTD</button>
-          <button type="button" data-rng="1A">1A</button>
-          <button type="button" data-rng="5A">5A</button>
-          <button type="button" data-rng="ALL" class="on">Todo</button>
-        </div>
+      <div class="row" style="gap:6px;margin-bottom:6px">
+        <select id="chartProdSel" aria-label="Producto en gráfica" style="padding:7px 10px;font-size:.84rem"><option value="">Ver: Toda la cartera</option></select>
         <button type="button" id="fsChartBtn" class="btn sm sec" style="flex:none" title="Pantalla completa / girar móvil">⛶</button>
+      </div>
+      <div class="seg mini" id="rangeSeg">
+        <button type="button" data-rng="1M">1M</button>
+        <button type="button" data-rng="3M">3M</button>
+        <button type="button" data-rng="6M">6M</button>
+        <button type="button" data-rng="YTD">YTD</button>
+        <button type="button" data-rng="1A">1A</button>
+        <button type="button" data-rng="5A">5A</button>
+        <button type="button" data-rng="ALL" class="on">Todo</button>
       </div>
 
       <!-- Leyenda en 2 líneas exactas: (1) Fecha / De X a Y + editar ✎ ; (2) Neto, Bruto, Inv. inicial -->
@@ -374,7 +370,8 @@
       </div>
       <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
       <div id="testDemoBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px" hidden>
-        <div class="small" style="margin-top:0">Herramientas solo visibles en entorno de pruebas:</div>
+        <div class="small" style="margin-top:0">Herramientas solo visibles en entorno de pruebas (nunca escriben en producción):</div>
+        <button id="copyProdBtn" class="btn sec" type="button" style="margin-top:8px">Copiar datos desde producción (solo lectura)</button>
         <div class="row" style="margin-top:8px">
           <button id="loadDemoBtn" class="btn sec" type="button" style="margin:0">Cargar datos demo</button>
           <button id="clearTestBtn" class="btn red" type="button" style="margin:0">Vaciar pruebas</button>
@@ -594,6 +591,7 @@
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="../menu.js"></script>
+<script src="../backup.js"></script>
 <script src="engine.js"></script>
 <script>
 (() => {
@@ -686,6 +684,7 @@
   let hdrMode = 'neto';      // 'neto' | 'bruto'
   let distMode = 'clase';    // 'clase' | 'subclase' | 'cuenta'
   let activeTab = 'operaciones';
+  let chartProdSub = '';     // '' = toda la cartera; si no, subclase/símbolo en la pestaña Gráfica
   let chartRange = 'ALL';
   let customRange = null;    // { from: 'AAAA-MM-DD', to: 'AAAA-MM-DD' }
   let indCfg = { sma20: false, sma50: false, sma200: false };
@@ -751,6 +750,7 @@
       $('#hdrMainVal').textContent = fmt(pf.brutoTotal);
       $('#hdrSecLbl').innerHTML = `Neto: <b id="hdrSecVal">${fmt(pf.netoTotal)}</b>`;
     }
+    $('#hdrInvIni').textContent = fmt(pf.costeTotal);
     $('#hdrTax').textContent = fmt(pf.impuestos.totalImpuestos);
     const rEl = $('#hdrRent');
     rEl.textContent = `${fmtS(pf.rentabilidadEUR)} (${fmtPct(pf.rentabilidadPct)})`;
@@ -764,14 +764,24 @@
     renderCartera(pf);
     renderAjustes();
 
-    // Serie histórica (se recalcula siempre para tener datos frescos al pasar a Gráfica)
-    lastSeries = E.computeHistorySeries(state, prices, filtros, pf.hoy);
+    // Desplegable de producto exclusivo de la pestaña Gráfica (permite aislar 1 activo y ver su volumen)
+    const cpSel = $('#chartProdSel');
+    if (cpSel) {
+      const subs = [...new Set(pf.posiciones.map(p => p.activo.subclase || p.activo.simbolo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+      if (chartProdSub && !subs.includes(chartProdSub)) chartProdSub = '';
+      cpSel.innerHTML = '<option value="">Ver: Toda la cartera</option>' +
+        subs.map(s => `<option value="${esc(s)}"${s === chartProdSub ? ' selected' : ''}>Ver: ${esc(s)}</option>`).join('');
+    }
+
+    // Serie histórica (aplica Blanco/Negro + selector opcional de 1 producto en Gráfica)
+    const chartFiltros = chartProdSub ? Object.assign({}, filtros, { subclases: [chartProdSub], incluirEfectivo: false }) : filtros;
+    lastSeries = E.computeHistorySeries(state, prices, chartFiltros, pf.hoy);
     dateIndexMap = new Map();
     if (lastSeries && lastSeries.dates) lastSeries.dates.forEach((d, i) => dateIndexMap.set(d, i));
     if (activeTab === 'grafica') renderChart();
   }
 
-  // ---------- Filtros globales ----------
+  // ---------- Filtros globales (solo Blanco / Negro + escenarios Negro) ----------
   function renderGlobalFilters() {
     $('#togBlanco').classList.toggle('on', !!filtros.incluirBlanco);
     $('#togNegro').classList.toggle('on', !!filtros.incluirNegro);
@@ -784,40 +794,6 @@
       b.classList.toggle('amber', on && b.dataset.esc === 'declarar');
       b.classList.toggle('red', on && b.dataset.esc === 'multa');
     });
-
-    const cBox = $('#claseChips');
-    let ch = '';
-    E.CONST.CLASES.forEach(c => {
-      const active = !filtros.clases.length || filtros.clases.includes(c);
-      ch += `<button type="button" class="chip${active ? ' on' : ''}" data-cl="${c}">${E.CONST.CLASE_LABELS[c]}</button>`;
-    });
-    ch += `<button type="button" class="chip ef${filtros.incluirEfectivo ? ' on' : ''}" data-ef="1">Efectivo</button>`;
-    cBox.innerHTML = ch;
-    cBox.querySelectorAll('[data-cl]').forEach(b => {
-      b.onclick = () => {
-        const c = b.dataset.cl;
-        if (!filtros.clases.length) filtros.clases = E.CONST.CLASES.filter(x => x !== c);
-        else if (filtros.clases.includes(c)) {
-          filtros.clases = filtros.clases.filter(x => x !== c);
-          if (!filtros.clases.length) filtros.clases = [];
-        } else {
-          filtros.clases.push(c);
-          if (filtros.clases.length === E.CONST.CLASES.length) filtros.clases = [];
-        }
-        customRange = null;
-        render();
-      };
-    });
-    cBox.querySelector('[data-ef]').onclick = () => { filtros.incluirEfectivo = !filtros.incluirEfectivo; render(); };
-
-    const activosActivos = state.activos.filter(a => a && !a.borrado);
-    const subUniq = [...new Set(activosActivos.map(a => a.subclase).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-    const curSub = filtros.subclases[0] || '';
-    $('#filSubclase').innerHTML = '<option value="">Subclase: Todas</option>' +
-      subUniq.map(v => `<option value="${esc(v)}"${v === curSub ? ' selected' : ''}>${esc(v)}</option>`).join('');
-
-    const hayExtra = filtros.clases.length > 0 || filtros.subclases.length > 0 || !filtros.incluirEfectivo;
-    $('#filResetBtn').hidden = !hayExtra;
   }
 
   $$('#hdrModeSeg button').forEach(b => { b.onclick = () => { hdrMode = b.dataset.hmode; render(); }; });
@@ -830,8 +806,7 @@
     filtros.incluirNegro = !filtros.incluirNegro; customRange = null; render();
   };
   $$('#escSeg button').forEach(b => { b.onclick = () => { filtros.escenarioNegro = b.dataset.esc; render(); }; });
-  $('#filSubclase').onchange = e => { filtros.subclases = e.target.value ? [e.target.value] : []; customRange = null; render(); };
-  $('#filResetBtn').onclick = () => { filtros.clases = []; filtros.subclases = []; filtros.incluirEfectivo = true; customRange = null; render(); };
+  $('#chartProdSel').onchange = e => { chartProdSub = e.target.value; customRange = null; render(); };
 
   // ---------- Modal Desglose Fiscal ----------
   $('#taxDetailBtn').onclick = () => {
@@ -1088,7 +1063,8 @@
     updateLegendRange(vis.from, vis.to);
 
     // Volumen automático solo si se filtra a 1 único activo con volumen público
-    const volData = E.getSingleAssetVolume(lastPortfolio, prices);
+    const pfChart = chartProdSub ? E.computePortfolio(state, prices, Object.assign({}, filtros, { subclases: [chartProdSub], incluirEfectivo: false }), todayIso()) : lastPortfolio;
+    const volData = E.getSingleAssetVolume(pfChart, prices);
     $('#legVolBadge').hidden = !volData.length;
 
     // Fallback SVG limpio si la CDN de TradingView no estuviera disponible (modo 100% offline)
@@ -1702,9 +1678,14 @@
     } catch (e) {}
   }
   $('#backupSaveBtn').onclick = () => {
-    const out = { v: 1, fecha: new Date().toISOString(), config: state.config, cuentas: state.cuentas, activos: state.activos, caja: state.caja, ops: state.ops };
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = 'inversiones-copia-' + todayIso() + '.json';
-    document.body.appendChild(a); a.click(); a.remove(); toast('Copia descargada');
+    const outSingle = { v: 1, fecha: new Date().toISOString(), config: state.config, cuentas: state.cuentas, activos: state.activos, caja: state.caja, ops: state.ops };
+    const dlSingle = () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(outSingle, null, 1)], { type: 'application/json' })); a.download = 'inversiones-copia-' + todayIso() + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); toast('Copia de Inversiones descargada');
+    };
+    if (window.VABackup) {
+      window.VABackup.openExportDialog({ moduloActual: 'inversiones', datosActuales: state, onSingleExport: dlSingle, onDone: msg => toast(msg) });
+    } else dlSingle();
   };
   $('#backupLoadBtn').onclick = async () => {
     const ul = $('#recupList'); ul.innerHTML = '<li class="empty" style="justify-content:center">Buscando copias…</li>'; $('#recupBg').hidden = false;
@@ -1728,7 +1709,22 @@
   $('#backupFileInput').onchange = ev => {
     const f = ev.target.files[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = () => { try { mergeBackupJson(JSON.parse(r.result), true); $('#recupBg').hidden = true; save(); render(); toast('Copia recuperada'); } catch (e) { toast('Copia JSON no válida'); } ev.target.value = ''; };
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        $('#recupBg').hidden = true;
+        if (window.VABackup && window.VABackup.isUnifiedBackup(parsed)) {
+          window.VABackup.openRestoreUnifiedDialog(parsed, {
+            moduloActual: 'inversiones',
+            onApplyCurrent: d => { mergeBackupJson(d, true); save(); render(); },
+            onDone: msg => toast(msg)
+          });
+        } else {
+          mergeBackupJson(parsed, true); save(); render(); toast('Copia recuperada');
+        }
+      } catch (e) { toast('Copia JSON no válida'); }
+      ev.target.value = '';
+    };
     r.readAsText(f);
   };
 
@@ -1793,11 +1789,58 @@
   }
   $('#cartSyncBridgeBtn').onclick = () => syncAhorrosBridge(true);
 
-  // ---------- Datos Demo (solo en TEST; usa precios reales de precios.json cuando están cargados) ----------
+  // ---------- Datos Demo realistas (solo en TEST; usa cotizaciones reales de precios.json) ----------
   $('#loadDemoBtn').onclick = () => {
+    const spActivo = { id: 'act-sp500', simbolo: 'IE0032620787', yahooSymbol: '0P00000G12.F', nombre: 'Vanguard S&P 500', clase: 'fondo', subclase: 'S&P 500', sector: 'Indexado', mercado: 'EE.UU.', divisa: 'EUR', fuentePrecio: 'yahoo', precioManual: 82.0, traspasable: true, ts: 1 };
+    const navOn = (iso, fallback) => {
+      const p = E.getAssetPriceEUR(spActivo, prices, iso, fallback);
+      return p.priceEUR > 10 ? p.priceEUR : fallback;
+    };
+    const ops = [
+      // 1) 2020: Acciones EE.UU. en Clicktrade (~1.500-1.850 € cada una)
+      { id: 'op-d-aapl', fecha: '2020-01-31', cuentaId: 'cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: 1 },
+      { id: 'op-d-amzn', fecha: '2020-02-28', cuentaId: 'cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 20, precioUnitario: 102.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: 1 },
+      { id: 'op-d-msft', fecha: '2020-05-01', cuentaId: 'cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 10, precioUnitario: 167.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: 1 },
+      { id: 'op-d-goog', fecha: '2020-09-25', cuentaId: 'cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 20, precioUnitario: 81.1, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: 1 },
+      // 2) 2021: Dos fondos por 2.000 € cada uno (4.000 € total) con pérdidas -> traspaso neutro al S&P 500 (arrastra coste 4.000 €!)
+      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: 1 },
+      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: 1 },
+      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: 1 },
+      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: 1 },
+      // 3) Septiembre 2023: 3.000 € al S&P 500
+      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(3000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 3.000 € S&P 500', mueveCaja: false, ts: 1 },
+      // 4) Cripto (Negro): compras escalonadas 2021-2025 + permuta BTC->USDC 2024
+      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: 1 },
+      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: 1 },
+      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.06, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: 1 },
+      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.5, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: 1 },
+      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.2, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: 1 },
+      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.8657, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: 1 },
+      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 4.5, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: 1 },
+      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2.2488, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: 1 },
+      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 6.63, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: 1 },
+      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: 1 },
+      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: 1 }
+    ];
+    // 5) DCA mensual de 700 €/mes al S&P 500 desde febrero 2024 hasta noviembre 2026 (34 aportes)
+    const hoy = todayIso();
+    for (let y = 2024; y <= 2026; y++) {
+      const mStart = y === 2024 ? 2 : 1;
+      const mEnd = y === 2026 ? 11 : 12;
+      for (let m = mStart; m <= mEnd; m++) {
+        const f = `${y}-${pad(m)}-05`;
+        if (f > hoy) break;
+        const nav = navOn(f, 68 + (y - 2024) * 6 + m * 0.4);
+        ops.push({
+          id: `op-d-dca-${y}${pad(m)}`, fecha: f, cuentaId: 'cta-r4', activoId: 'act-sp500',
+          tipo: 'compra', cantidad: E.r8(700 / nav), precioUnitario: E.r2(nav), comision: 0,
+          divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte mensual 700 € S&P 500', mueveCaja: false, ts: 1
+        });
+      }
+    }
     state = {
       v: 1,
-      config: { fechaInicioPuente: todayIso(), clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [{ id: 'perd-demo-1', anio: 2024, importe: 2500, fiscalidad: 'blanco', nota: 'Pérdida fondo anterior (demo)' }] },
+      config: { fechaInicioPuente: todayIso(), clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [] },
       cuentas: [
         { id: 'cta-r4', nombre: 'Renta 4', fiscalidad: 'blanco', divisa: 'EUR', ts: 1 },
         { id: 'cta-ct', nombre: 'Clicktrade', fiscalidad: 'blanco', divisa: 'USD', ts: 1 },
@@ -1805,23 +1848,45 @@
         { id: 'cta-cr', nombre: 'Cripto B', fiscalidad: 'negro', divisa: 'USD', ts: 1 }
       ],
       activos: [
-        { id: 'act-sp500', simbolo: 'IE0032620787', yahooSymbol: '0P00000G12.F', nombre: 'Vanguard S&P 500', clase: 'fondo', subclase: 'S&P 500', sector: 'Indexado', mercado: 'EE.UU.', divisa: 'EUR', fuentePrecio: 'yahoo', precioManual: 83.10, traspasable: true, ts: 1 },
-        { id: 'act-oldf', simbolo: 'OLD-FUND', nombre: 'Fondo Europa Anterior', clase: 'fondo', subclase: 'Europa', sector: 'Indexado', mercado: 'Europa', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 50, traspasable: true, ts: 1 },
-        { id: 'act-aapl', simbolo: 'AAPL', nombre: 'Apple', clase: 'accion', subclase: 'AAPL', sector: 'Tecnología', mercado: 'EE.UU.', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 344.45, traspasable: false, ts: 1 },
-        { id: 'act-btc', simbolo: 'BTC', coingeckoId: 'bitcoin', nombre: 'Bitcoin', clase: 'cripto', subclase: 'BTC', sector: 'Cripto', mercado: 'Global', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 47600, traspasable: false, ts: 1 },
-        { id: 'act-usdc', simbolo: 'USDC', coingeckoId: 'usd-coin', nombre: 'USD Coin', clase: 'cripto', subclase: 'Stablecoin', sector: 'Cripto', mercado: 'Global', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1.0, traspasable: false, ts: 1 }
+        spActivo,
+        { id: 'act-oldf1', simbolo: 'OLD-F1', nombre: 'Fondo 2021 A (traspasado)', clase: 'fondo', subclase: 'Europa', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 35, traspasable: true, ts: 1 },
+        { id: 'act-oldf2', simbolo: 'OLD-F2', nombre: 'Fondo 2021 B (traspasado)', clase: 'fondo', subclase: 'Mixto', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 35, traspasable: true, ts: 1 },
+        { id: 'act-aapl', simbolo: 'AAPL', nombre: 'Apple', clase: 'accion', subclase: 'AAPL', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 348, traspasable: false, ts: 1 },
+        { id: 'act-googl', simbolo: 'GOOGL', nombre: 'Alphabet (Google)', clase: 'accion', subclase: 'GOOGL', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 290, traspasable: false, ts: 1 },
+        { id: 'act-msft', simbolo: 'MSFT', nombre: 'Microsoft', clase: 'accion', subclase: 'MSFT', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 455, traspasable: false, ts: 1 },
+        { id: 'act-amzn', simbolo: 'AMZN', nombre: 'Amazon', clase: 'accion', subclase: 'AMZN', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 256, traspasable: false, ts: 1 },
+        { id: 'act-btc', simbolo: 'BTC', coingeckoId: 'bitcoin', nombre: 'Bitcoin', clase: 'cripto', subclase: 'BTC', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 47600, traspasable: false, ts: 1 },
+        { id: 'act-eth', simbolo: 'ETH', coingeckoId: 'ethereum', nombre: 'Ethereum', clase: 'cripto', subclase: 'ETH', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1470, traspasable: false, ts: 1 },
+        { id: 'act-sol', simbolo: 'SOL', coingeckoId: 'solana', nombre: 'Solana', clase: 'cripto', subclase: 'SOL', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 61.6, traspasable: false, ts: 1 },
+        { id: 'act-hype', simbolo: 'HYPE', coingeckoId: 'hyperliquid', nombre: 'Hyperliquid', clase: 'cripto', subclase: 'HYPE', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 59.8, traspasable: false, ts: 1 },
+        { id: 'act-usdc', simbolo: 'USDC', coingeckoId: 'usd-coin', nombre: 'USD Coin', clase: 'cripto', subclase: 'Stablecoin', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1.0, traspasable: false, ts: 1 }
       ],
       caja: [{ id: 'cj-demo-1', cuentaId: 'cta-tr', fecha: '2026-01-10', tipo: 'aportacion', importe: 1500, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Liquidez Trade Republic (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: 1 }],
-      ops: [
-        { id: 'op-demo-1', fecha: '2022-03-10', cuentaId: 'cta-r4', activoId: 'act-oldf', tipo: 'compra', cantidad: 400, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Compra fondo inicial', mueveCaja: false, ts: 1 },
-        { id: 'op-demo-2', fecha: '2024-06-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf', cantidadOrigen: 400, tipo: 'traspaso', cantidad: 350.77, precioUnitario: 65, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro a S&P 500', mueveCaja: false, ts: 1 },
-        { id: 'op-demo-3', fecha: '2020-01-31', cuentaId: 'cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra AAPL', mueveCaja: false, ts: 1 },
-        { id: 'op-demo-4', fecha: '2021-05-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.30, precioUnitario: 27000, comision: 10, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'negro', nota: 'Compra BTC', mueveCaja: false, ts: 1 },
-        { id: 'op-demo-5', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: 1 },
-        { id: 'op-demo-6', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: 1 }
-      ]
+      ops
     };
-    save(); render(); toast('Datos demo cargados (cotizaciones reales si tienes la clave)');
+    save(); render(); toast(`Demo realista cargado (${ops.length} operaciones 2020–2026)`);
+  };
+  $('#copyProdBtn').onclick = async () => {
+    if (!nubeUser || !nube() || !nube().fetchProd) { toast('Entra con Google primero para leer producción'); return; }
+    try {
+      const rem = await nube().fetchProd(nubeUser.uid);
+      if (!rem || (!rem.ops.length && !rem.caja.length && !(rem.maestros && rem.maestros.cuentas && rem.maestros.cuentas.length))) {
+        toast('Todavía no hay datos de Inversiones en producción');
+        return;
+      }
+      copiaAutoLocal('antes copiar desde prod');
+      const keepKey = state.config.clavePrecios || '';
+      state = emptyState();
+      if (rem.config) state.config = Object.assign(state.config, rem.config);
+      if (!state.config.clavePrecios && keepKey) state.config.clavePrecios = keepKey;
+      if (rem.maestros) { state.cuentas = rem.maestros.cuentas || []; state.activos = rem.maestros.activos || []; }
+      state.caja = rem.caja || [];
+      state.ops = rem.ops || [];
+      save(); render();
+      toast(`Copiados de producción: ${state.ops.length} ops, ${state.caja.length} caja`);
+    } catch (e) {
+      toast(/permission/i.test(e && (e.code || e.message) || '') ? 'Esta cuenta de test no tiene permiso para leer producción' : 'No se pudo leer producción');
+    }
   };
   $('#clearTestBtn').onclick = () => {
     const b = $('#clearTestBtn');
@@ -1848,16 +1913,17 @@
       async init(cb) { await cargar(); try { await M.au.getRedirectResult(auth); } catch (e) {} M.au.onAuthStateChanged(auth, u => cb(quien(u))); },
       async login() { await cargar(); const p = new M.au.GoogleAuthProvider(); try { return quien((await M.au.signInWithPopup(auth, p)).user); } catch (e) { if (/popup-blocked|operation-not-supported/.test(e && e.code || '')) { await M.au.signInWithRedirect(auth, p); return null; } throw e; } },
       async logout() { await cargar(); await M.au.signOut(auth); },
-      async fetchAll(uidStr) {
+      async fetchAll(uidStr, rootCol = ROOT) {
         const { fs } = M;
         const [cfg, mae, cjSnap, opSnap] = await Promise.all([
-          fs.getDoc(fs.doc(db, ROOT, uidStr, 'inv_meta', 'config')),
-          fs.getDoc(fs.doc(db, ROOT, uidStr, 'inv_meta', 'maestros')),
-          fs.getDocs(fs.collection(db, ROOT, uidStr, 'inv_caja')),
-          fs.getDocs(fs.collection(db, ROOT, uidStr, 'inv_ops'))
+          fs.getDoc(fs.doc(db, rootCol, uidStr, 'inv_meta', 'config')),
+          fs.getDoc(fs.doc(db, rootCol, uidStr, 'inv_meta', 'maestros')),
+          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_caja')),
+          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_ops'))
         ]);
         return { config: cfg.exists() ? cfg.data() : null, maestros: mae.exists() ? mae.data() : null, caja: planoItems(cjSnap), ops: planoItems(opSnap) };
       },
+      async fetchProd(uidStr) { return this.fetchAll(uidStr, 'usuarios'); },
       async write(uidStr, payload) {
         const { fs } = M; const b = fs.writeBatch(db);
         if (payload.config) b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'config'), payload.config);

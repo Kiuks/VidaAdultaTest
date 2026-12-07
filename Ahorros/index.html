@@ -396,8 +396,9 @@
         <button class="btn sec" id="export">Guardar copia</button>
         <button class="btn sec" id="importBtn">Recuperar copia</button>
       </div>
+      <button class="btn sec" id="copyProdAh" hidden style="margin-top:8px">Copiar datos desde producción (solo lectura)</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <p class="small">«Guardar copia» exporta tus movimientos y todos tus ajustes en un único archivo. «Recuperar copia» permite restaurar desde un archivo o desde una copia automática (nube o navegador).</p>
+      <p class="small">«Guardar copia» te deja elegir entre guardar toda VidaAdulta (Ahorros, Tareas e Inversiones) o solo Ahorros. «Recuperar copia» acepta copias completas, individuales o automáticas.</p>
     </section>
   </div>
 </main>
@@ -410,6 +411,7 @@
   <button data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
 </div></nav>
 <script src="../menu.js"></script>
+<script src="../backup.js"></script>
 
 <div class="sheet-bg" id="editBg" hidden>
   <div class="sheet edit-sheet">
@@ -1505,14 +1507,42 @@
   // ---------- copia de seguridad ----------
   // Ajustes arriba del fichero (antes quedaban al final, tras cientos de movimientos) [K 04-12]; mismas claves → Recuperar copia sigue igual
   const copiaOrdenada = () => { const {movs, ...resto} = data; return {...ajustesDe(data), ...resto, movs}; };
-  $('#export').onclick = () => {
+  function descargarSoloAhorros(){
     const blob = new Blob([JSON.stringify(copiaOrdenada(),null,1)],{type:'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'ahorros-copia-'+todayIso()+'.json';
     try{ document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
     try{ navigator.clipboard.writeText(JSON.stringify(copiaOrdenada())).catch(()=>{}); }catch(e){}
-    toast('Copia descargada');
+    toast('Copia de Ahorros descargada');
+  }
+  $('#export').onclick = () => {
+    if(window.VABackup){
+      window.VABackup.openExportDialog({ moduloActual:'ahorros', datosActuales: copiaOrdenada(), onSingleExport: descargarSoloAhorros, onDone: msg => toast(msg) });
+    } else descargarSoloAhorros();
   };
+  if(TEST && $('#copyProdAh')){
+    $('#copyProdAh').hidden = false;
+    $('#copyProdAh').onclick = async () => {
+      if(!nubeUser || !nube() || !nube().fetchProd){ toast('Entra con Google primero para leer producción'); return; }
+      try{
+        toast('Leyendo datos de producción…');
+        const prod = await nube().fetchProd(nubeUser.uid);
+        const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado);
+        copiaAuto('antes copiar desde producción');
+        const ids = new Set(data.movs.map(m=>m.id)); let added = 0;
+        movsVivos.forEach(m => { const {ts, ...clean} = m; if(!ids.has(clean.id)){ data.movs.push(clean); ids.add(clean.id); added++; } });
+        if(prod.ajustes) aplicarAjustesCopia(prod.ajustes);
+        if(prod.ajustes && prod.ajustes.emojis) Object.assign(data.emojis, prod.ajustes.emojis);
+        save(); render(); compPintar(); updateFormEmoji();
+        if(Array.isArray(prod.comp) && prod.comp.length && nube().compSet){
+          for(const g of prod.comp){ await nube().compSet(COMP_PAR, g); }
+        }
+        toast(`Copiado de producción: +${added} movs` + (prod.comp && prod.comp.length ? ` y ${prod.comp.length} compartidos` : ''));
+      }catch(e){
+        toast(/permission/i.test(e && (e.code||e.message) || '') ? 'Esta cuenta de test no tiene permiso para leer producción' : 'No se pudo leer producción');
+      }
+    };
+  }
   function aplicarAjustesCopia(d){
     if(d.inicio) data.inicio = d.inicio;
     if(typeof d.saldoInicial==='number') data.saldoInicial = d.saldoInicial;
@@ -1531,11 +1561,20 @@
     const r = new FileReader();
     r.onload = () => {
       try{
+        const parsed = JSON.parse(r.result);
         const conAj = $('#recupAjChk').checked;
-        const added = fusionar(JSON.parse(r.result), conAj);
         $('#recupBg').hidden = true;
-        toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) + (conAj ? ' y ajustes' : '')
-          : (conAj ? 'Ajustes recuperados de la copia' : 'No había nada nuevo en la copia'));
+        if(window.VABackup && window.VABackup.isUnifiedBackup(parsed)){
+          window.VABackup.openRestoreUnifiedDialog(parsed, {
+            moduloActual: 'ahorros',
+            onApplyCurrent: d => fusionar(d, conAj),
+            onDone: msg => toast(msg)
+          });
+        } else {
+          const added = fusionar(parsed, conAj);
+          toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) + (conAj ? ' y ajustes' : '')
+            : (conAj ? 'Ajustes recuperados de la copia' : 'No había nada nuevo en la copia'));
+        }
       }catch(err){ toast('Ese archivo no es una copia válida'); }
       e.target.value='';
     };
@@ -1668,6 +1707,14 @@
         const movs = plano(await fs.getDocs(fs.collection(db,ROOT,uid,'movs')));
         const aj = await fs.getDoc(fs.doc(db,ROOT,uid,'meta','ajustes'));
         return {movs, ajustes: aj.exists() ? aj.data() : null};
+      },
+      async fetchProd(uid){
+        const {fs} = M;
+        const movs = plano(await fs.getDocs(fs.collection(db,'usuarios',uid,'movs')));
+        const aj = await fs.getDoc(fs.doc(db,'usuarios',uid,'meta','ajustes'));
+        const compSnap = await fs.getDocs(fs.collection(db,'compartidos','pareja','gastos'));
+        const compList = []; compSnap.forEach(d => compList.push(d.data()));
+        return {movs, ajustes: aj.exists() ? aj.data() : null, comp: compList};
       },
       async write(uid, ops){
         const {fs} = M; const porCubo = {}; let ajustes = null;
