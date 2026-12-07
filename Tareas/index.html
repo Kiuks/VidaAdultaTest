@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Tareas · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{--azul:#0c3a6d;--azul2:#174d8a;--fondo:#f3f6fa;--tarjeta:#fff;--txt:#1b2533;--gris:#6b7685;--rojo:#c62828;--verde:#2e7d32;--ambar:#f2b01e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--txt);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;z-index:5;background:var(--azul);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
+#nube{font-size:13px;opacity:.9}
+#aviso{display:none;background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:14px}
+main{flex:1;min-height:0;overflow-y:auto;padding:12px;width:100%;max-width:720px;margin:0 auto}
+main.llenar{max-width:none;display:flex;flex-direction:column;gap:10px}
+main.llenar .lista{flex:1 1 0;margin:0;padding:8px 18px;min-height:0}
+main.llenar .lista .n{font-size:clamp(18px,3.2vh,28px);font-weight:600;color:var(--azul)}
+main.llenar .lista .c{font-size:clamp(15px,2.6vh,22px);background:#e6effa;color:var(--azul2);border-radius:20px;padding:2px 12px}
+main.llenar .lista.nueva{background:none;border:2px dashed #b9c6d6;box-shadow:none;justify-content:center;cursor:pointer}
+main.llenar .lista.nueva .n{flex:none;color:var(--gris)}
+.lista{cursor:pointer}
+nav{flex:none;background:#fff;border-top:1px solid #dde3ea;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 0;font-size:13px;color:var(--gris)}
+nav button b{display:block;font-size:20px;font-weight:normal}
+nav button.on{color:var(--azul);font-weight:600}
+.card{background:var(--tarjeta);border-radius:12px;box-shadow:0 1px 3px #0001;margin-bottom:10px}
+.lista{display:flex;align-items:center;padding:14px 12px;gap:8px}
+.lista .n{flex:1;font-size:17px}
+.lista .c{color:var(--gris);font-size:14px}
+.ib{border:0;background:none;font-size:18px;padding:4px 6px;color:var(--gris)}
+.btn{border:0;border-radius:10px;background:var(--azul);color:#fff;padding:10px 14px;font-size:15px}
+.btn.sec{background:#e4eaf2;color:var(--azul)}
+.btn.peligro{background:#fde7e7;color:var(--rojo)}
+.alta{display:flex;gap:8px;margin-bottom:12px}
+.alta input{flex:1;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
+.fila{display:flex;align-items:center;padding:8px 6px 8px 12px;border-bottom:1px solid #eef1f5}
+.fila:last-child{border-bottom:0}
+.fila .con{flex:1;min-width:0;padding:4px 0;word-break:break-word}
+.fila .con small{display:block;color:var(--gris);font-size:12px}
+.fila.hecho .con{text-decoration:line-through;color:var(--gris)}
+.fila.top .con{font-weight:600}
+.chip{border:0;background:#eef2f7;border-radius:8px;width:44px;height:32px;margin-left:3px;font-size:16px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px}
+.chip svg,.mc-op .ico svg{display:block}
+.edcab{display:flex;gap:8px;align-items:center}
+.edcab input{flex:1;min-width:0;font-size:18px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
+.edcab .ib{font-size:22px;padding:6px 8px}
+.chip.est svg{width:28px;height:28px}
+.chip.est{width:40px;height:40px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
+.cabfila .est{width:40px;margin:0 8px 0 0;text-align:center;flex:none}
+.alta .btn.sec{padding:8px 10px;display:inline-flex;align-items:center}
+.cabfila{display:flex;align-items:flex-end;padding:8px 6px 6px 12px;border-bottom:1px solid #dde3ea;font-size:10.5px;color:var(--gris);letter-spacing:-.3px}
+.cabfila .con{flex:1}
+.cabfila span:not(.con):not(.est){width:44px;margin-left:3px;font-size:9px;text-align:center;flex:none;overflow:hidden}
+.mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
+.mc-op.on{background:#e6effa;outline:2px solid var(--azul2)}
+.mc-op .ico{width:52px;display:flex;justify-content:center;font-size:20px;letter-spacing:-1px;flex:none}
+.mc-op small{display:block;color:var(--gris);font-size:12px}
+#mc h3{margin:0 0 12px;font-size:17px;color:var(--azul)}
+.filtro{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.filtro button{flex:none;border:1px solid #cfd7e2;background:#fff;border-radius:18px;padding:6px 12px;font-size:14px;color:var(--txt)}
+.filtro button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+details{margin:14px 0}
+details summary{color:var(--gris);font-size:14px;padding:6px 2px;cursor:pointer}
+.mini{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid #eef1f5;gap:6px}
+.mini span{flex:1}
+.mini button{font-size:13px;padding:6px 8px}
+h2{font-size:17px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+h2 .t{flex:1}
+.leyenda{font-size:12px;color:var(--gris);margin:8px 2px}
+dialog{border:0;border-radius:14px;padding:16px;width:min(94vw,460px)}
+dialog::backdrop{background:#0006}
+.campo{margin-bottom:10px}
+.campo label{display:block;font-size:13px;color:var(--gris);margin-bottom:3px}
+.campo input,.campo select{width:100%;font-size:16px;padding:8px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
+.dos{display:flex;gap:8px}.dos>*{flex:1}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acciones .der{margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .cab{font-size:12px;color:var(--gris);text-align:center;padding:4px 0}
+.cal .dia{background:#fff;border-radius:8px;min-height:52px;padding:3px;font-size:13px;border:2px solid transparent}
+.cal .dia.fuera{opacity:.35}
+.cal .dia.hoy{border-color:var(--azul2)}
+.cal .dia.sel{background:#e6effa}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin:1px}
+.pt.pendiente{background:var(--azul2)}.pt.retrasada{background:var(--rojo)}.pt.hecha{background:var(--verde)}
+.pt.limite{border-radius:1px}
+.calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calnav .t{flex:1;text-align:center;font-weight:600;text-transform:capitalize}
+.sec-aj h3{font-size:15px;margin:18px 0 8px;color:var(--azul)}
+.vacio{color:var(--gris);text-align:center;padding:24px 8px}
+</style>
+</head>
+<body>
+<div id="testbar" style="background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.75rem;font-weight:700;padding:4px" hidden>ENTORNO DE PRUEBAS · Tareas (datos aislados)</div>
+<header>
+  <h1 id="titulo">Tareas</h1>
+  <span id="nube"></span>
+  <button id="bEntrar" hidden>Entrar con Google</button>
+</header>
+<div id="aviso"></div>
+<main id="main"></main>
+<nav>
+  <button data-p="listas" class="on"><b>☰</b>Listas</button>
+  <button data-p="cal"><b>📅</b>Calendario</button>
+  <button data-p="ajustes"><b>⚙</b>Ajustes</button>
+  <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
+</nav>
+<script src="../menu.js"></script>
+
+<dialog id="dlg"></dialog>
+<dialog id="mc"></dialog>
+
+<script type="module">
+// ===== Parámetros (ver doc VidaAdulta › Tareas › Parámetros fijos) =====
+const TEST = /VidaAdultaTest/i.test(location.pathname);
+if (TEST) { const tb = document.getElementById('testbar'); if (tb) tb.hidden = false; document.title = 'Tareas TEST · VidaAdulta'; }
+const CLAVE = (TEST ? 'test-' : '') + 'tareas-v1'; // localStorage propio; NUNCA usar 'ahorros-ines-v1'
+const SDK = '10.12.2';                           // Firebase JS SDK (CDN gstatic)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCMnl4CMBpSMVJzC1vBw4kGOPFwDq3y6_M",
+  authDomain: "vidaadulta-388d8.firebaseapp.com",
+  projectId: "vidaadulta-388d8",
+  storageBucket: "vidaadulta-388d8.firebasestorage.app",
+  messagingSenderId: "138424289640",
+  appId: "1:138424289640:web:8ece34477a2c0566602edd"
+};
+const ESPACIO = [TEST ? 'test_espacios' : 'espacios', 'comun']; // Firestore: espacio compartido Kike + Inés (aislado en TEST)
+const ESPERA_SUBIDA_MS = 800;
+const LISTAS_DEF = [                             // [K 25-11]
+  { id: 'l-subir-zaragoza', nombre: 'Subir de Zaragoza', modo: 'hechas' },
+  { id: 'l-bajar-francia', nombre: 'Bajar de Francia', modo: 'hechas' },
+  { id: 'l-compra-super', nombre: 'Compra súper', modo: 'archivar' }
+];
+const AJ_DEF = {                                 // editables en Ajustes
+  defImp: 'medio', defUrg: 'medio', defDur: 'rapida', defEst: 'pendiente',
+  pi: 3, pu: 2, pr: 1,
+  diasRapida: 1, diasMedia: 3, diasLarga: 7,
+  margenMedio: 7,
+  limiteDef: 'finAnio',
+  vaciado: 0,
+  actualizado: 0
+};
+// ======================================================================
+
+const VALORES = {
+  imp: ['poco', 'medio', 'mucho'],
+  urg: ['poco', 'medio', 'mucho', 'fecha'],
+  dur: ['rapida', 'media', 'larga'],
+  est: ['pendiente', 'hecho']   // [K 26-11] sin "en curso"; las antiguas en curso se ven como pendientes
+};
+// Iconos [K 26-11]: urgencia = 1/2/3 flechas (blanca / naranja / roja) o calendario con el día límite; importancia = 1/2/3
+// estrellas (gris / dorada / roja); duración = personas (corriendo / trabajando / estudiando); estado = bandera blanca
+// pendiente → verde hecho → amarilla en curso → blanca (1 toque, sin match code).
+const COLOR_URG = { poco: '#ffffff', medio: '#f08a00', mucho: '#d32f2f' };
+const flechas = (n, c) => `<svg viewBox="-1 0 ${11 * n + 1} 24" width="${(11 * n + 2) * .85}" height="20">${Array.from({ length: n }, (_, i) => `<path transform="translate(${11 * i} 0)" d="M5 2.5 10 12H7.3V21.5H2.7V12H0z" fill="${c}" stroke="#222" stroke-width="1.3" stroke-linejoin="round"/>`).join('')}</svg>`;
+const calIco = (dia, c) => `<svg viewBox="0 0 24 24" width="26" height="26"><rect x="2.5" y="4" width="19" height="17.5" rx="2.5" fill="#fff" stroke="${c}" stroke-width="2"/><path d="M2.5 9.5V6.5a2.5 2.5 0 0 1 2.5-2.5h14a2.5 2.5 0 0 1 2.5 2.5v3z" fill="${c}"/><text x="12" y="19.2" text-anchor="middle" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif" fill="#222">${dia}</text></svg>`;
+const bandera = f => `<svg viewBox="0 0 24 24" width="24" height="24"><line x1="5" y1="2.5" x2="5" y2="22" stroke="#333" stroke-width="2" stroke-linecap="round"/><path d="M6 3.5c4-1.5 7 2 14 .5v9.5c-7 1.5-10-2-14-.5z" fill="${f}" stroke="#333" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const puntasEstrella = (cx, cy, R) => Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? R * .45 : R, a = -Math.PI / 2 + i * Math.PI / 5; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
+const estrellas = (n, c) => `<svg viewBox="0 0 24 24" width="24" height="24">${({ 1: [[12, 12.5, 8]], 2: [[6.5, 12.5, 5.6], [17.5, 12.5, 5.6]], 3: [[12, 7, 5.6], [6.5, 17.5, 5.6], [17.5, 17.5, 5.6]] })[n].map(([x, y, r]) => `<polygon points="${puntasEstrella(x, y, r)}" fill="${c}" stroke="#0005" stroke-width=".7" stroke-linejoin="round"/>`).join('')}</svg>`;   // 3 = triángulo [K 26-11]
+const ICONO = {
+  imp: { poco: estrellas(1, '#a9b2bd'), medio: estrellas(2, '#e0a000'), mucho: estrellas(3, '#d32f2f') },
+  urg: { poco: flechas(1, COLOR_URG.poco), medio: flechas(2, COLOR_URG.medio), mucho: flechas(3, COLOR_URG.mucho), fecha: calIco('', '#174d8a') },
+  dur: { rapida: '🏃💨', media: '🧑‍🔧', larga: '🤓📖' },
+  est: { pendiente: bandera('#ffffff'), hecho: bandera('#2e9e44') }
+};
+function icono(campo, t) {   // icono de la tarea t (la urgencia por fecha enseña el día y el color de su urgencia efectiva)
+  if (campo === 'urg' && t.urg === 'fecha') { const u = urgEf(t); return calIco(t.limite ? Number(t.limite.slice(8)) : '', u === 'poco' ? '#555' : COLOR_URG[u]); }
+  return ICONO[campo][t[campo]];
+}
+const TEXTO = { poco: 'Poco', medio: 'Medio', mucho: 'Mucho', fecha: 'Fecha límite', rapida: 'Rápida', media: 'Media', larga: 'Larga', pendiente: 'Pendiente', encurso: 'En curso', hecho: 'Hecho' };
+const DESC = {   // textos del match code
+  urg: { poco: ['Poco urgente', 'Cuando se pueda'], medio: ['Urgencia media', 'Pronto'], mucho: ['Muy urgente', 'Siempre arriba del todo'], fecha: ['Por fecha límite', 'Eliges el día; la urgencia se calcula sola'] },
+  imp: { poco: ['Poco importante', ''], medio: ['Importancia media', ''], mucho: ['Muy importante', ''] },
+  dur: { rapida: ['Rápida', 'Se hace en un momento'], media: ['Media', 'Requiere un rato'], larga: ['Larga', 'Requiere dedicación (días)'] },
+  est: { pendiente: ['Pendiente', 'Sin hacer'], hecho: ['Hecho', 'Terminada'] }
+};
+const NOMBRE_CAMPO = { imp: 'Importancia', urg: 'Urgencia', dur: 'Duración', est: 'Estado' };
+const NIVEL = { poco: 1, medio: 2, mucho: 3 };
+const RAPIDEZ = { rapida: 3, media: 2, larga: 1 };
+
+// ---------- Estado local ----------
+function cargar() {
+  try { const s = JSON.parse(localStorage.getItem(CLAVE)); if (s && s.v === 1) return s; } catch (e) {}
+  return { v: 1, listas: {}, tareas: {}, ajustes: {}, pend: {} };
+}
+const S = cargar();
+S.listas ||= {}; S.tareas ||= {}; S.pend ||= {};
+S.ajustes = Object.assign({}, AJ_DEF, S.ajustes || {});
+LISTAS_DEF.forEach((l, i) => { if (!S.listas[l.id]) S.listas[l.id] = { id: l.id, nombre: l.nombre, modo: l.modo, orden: i, borrado: false, actualizado: 0 }; });
+function guardar() { localStorage.setItem(CLAVE, JSON.stringify(S)); }
+guardar();
+const A = () => S.ajustes;
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nid = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function fechaStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const hoy = () => fechaStr(new Date());
+function sumarDias(f, n) { const [y, m, d] = f.split('-').map(Number); return fechaStr(new Date(y, m - 1, d + n)); }
+function dias(a, b) { const p = f => { const [y, m, d] = f.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); }
+const corta = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
+function limiteDefecto() {
+  const v = A().limiteDef;
+  if (v === 'd7') return sumarDias(hoy(), 7);
+  if (v === 'd30') return sumarDias(hoy(), 30);
+  return new Date().getFullYear() + '-12-31';
+}
+const diasDur = d => ({ rapida: A().diasRapida, media: A().diasMedia, larga: A().diasLarga }[d] || 1);
+const vivas = () => Object.values(S.tareas).filter(t => !t.eliminado);
+const listasVivas = () => Object.values(S.listas).filter(l => !l.borrado && !l.eliminado).sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99) || a.nombre.localeCompare(b.nombre));
+
+// ---------- Prioridad ----------
+function urgEf(t) {
+  if (t.urg !== 'fecha') return t.urg;
+  const m = dias(hoy(), t.limite || limiteDefecto()) - diasDur(t.dur);
+  return m <= 0 ? 'mucho' : m <= A().margenMedio ? 'medio' : 'poco';
+}
+function grupo(t) { if (t.est === 'hecho') return 2; return urgEf(t) === 'mucho' ? 0 : 1; }
+function puntos(t) { return NIVEL[t.imp] * A().pi + NIVEL[urgEf(t)] * A().pu + RAPIDEZ[t.dur] * A().pr; }
+function ordenar(ts) { return ts.sort((a, b) => grupo(a) - grupo(b) || puntos(b) - puntos(a) || a.concepto.localeCompare(b.concepto)); }
+
+// ---------- Cambios ----------
+let usuario = null;
+function tocar(col, obj) {
+  obj.actualizado = Date.now();
+  obj.quien = usuario?.email || '';
+  if (col === 'meta') S.ajustes = obj; else S[col][obj.id] = obj;
+  S.pend[col + '/' + (col === 'meta' ? 'ajustes' : obj.id)] = 1;
+  guardar(); programarSubida(); pintarNube();
+}
+function nuevaTarea(lista, concepto) {
+  const a = A();
+  const t = { id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false };
+  if (t.urg === 'fecha') t.limite = limiteDefecto();
+  tocar('tareas', t);
+  return t;
+}
+function fijar(t, campo, nv, limite) {
+  const c = { ...t, [campo]: nv };
+  if (campo === 'urg') c.limite = nv === 'fecha' ? (limite || t.limite || limiteDefecto()) : null;
+  tocar('tareas', c);
+}
+function vaciarPapelera() {
+  const d = Number(A().vaciado); if (!d) return;
+  const lim = Date.now() - d * 864e5;
+  vivas().filter(t => t.borrado && (t.actualizado || 0) < lim).forEach(t => tocar('tareas', { ...t, eliminado: true }));
+}
+// Refrescar [K 26-11]: el orden NO cambia al tocar iconos; solo al entrar en la lista o con el botón ↻.
+// En listas "archivar" (Compra súper) las hechas pasan a "Para volver a añadir" en ese momento.
+function reordenar(id) {
+  if (S.listas[id]?.modo === 'archivar') vivas().filter(t => t.lista === id && t.est === 'hecho' && !t.archivada && !t.borrado).forEach(t => tocar('tareas', { ...t, archivada: true }));
+  orden = ordenar(vivas().filter(t => t.lista === id && !t.borrado && !t.archivada)).map(t => t.id);
+}
+
+// ---------- Pantallas ----------
+let pantalla = 'listas', listaAbierta = null, orden = [], calMes = null, calSel = null, calFiltro = '';
+function ir(p) {
+  pantalla = p; listaAbierta = null;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  pintar();
+}
+document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => ir(b.dataset.p));
+function pintar() {
+  $('#main').classList.toggle('llenar', pantalla === 'listas' && !listaAbierta);
+  if (pantalla === 'listas') listaAbierta ? pintarLista() : pintarListas();
+  else if (pantalla === 'cal') pintarCal();
+  else pintarAjustes();
+}
+
+function pintarListas() {
+  $('#titulo').textContent = 'Tareas';
+  const ls = listasVivas();
+  let h = ls.map(l => {
+    const n = vivas().filter(t => t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
+    return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}</span><span class="c">${n}</span>
+      <button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
+  }).join('');
+  h += `<div class="card lista nueva" id="bNueva"><span class="n">+ Nueva lista</span></div>`;
+  $('#main').innerHTML = h;
+  $('#main').querySelectorAll('.lista[data-id]').forEach(e => e.onclick = ev => {
+    if (ev.target.dataset.ren || ev.target.dataset.bor) return;
+    abrirLista(e.dataset.id);
+  });
+  $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.ren]; const n = prompt('Nuevo nombre', l.nombre);
+    if (n && n.trim()) { tocar('listas', { ...l, nombre: n.trim() }); pintar(); }
+  });
+  $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.bor];
+    if (confirm(`¿Borrar la lista "${l.nombre}"? Se puede recuperar desde Ajustes.`)) { tocar('listas', { ...l, borrado: true }); pintar(); }
+  });
+  $('#bNueva').onclick = () => {
+    const n = prompt('Nombre de la lista'); if (!n || !n.trim()) return;
+    tocar('listas', { id: nid('l'), nombre: n.trim(), modo: 'hechas', orden: listasVivas().length, borrado: false }); pintar();
+  };
+}
+
+function abrirLista(id) {
+  listaAbierta = id; $('#main').classList.remove('llenar');
+  reordenar(id);
+  pintarLista();
+}
+function pintarLista() {
+  const l = S.listas[listaAbierta];
+  if (!l || l.borrado) { listaAbierta = null; return pintarListas(); }
+  $('#titulo').textContent = l.nombre;
+  if (!$('#vistaLista') || $('#vistaLista').dataset.id !== l.id) {
+    $('#main').innerHTML = `<div id="vistaLista" data-id="${l.id}">
+      <h2><button class="ib" id="bVolver">←</button><span class="t">${esc(l.nombre)}</span>
+        <button class="btn sec" id="bModo" style="font-size:12px;padding:6px 8px"></button></h2>
+      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button><button type="button" class="btn sec" id="bRefr" title="Refrescar orden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.5v4h-4"/><path d="M6.3 21.5v-4h4"/></svg></button></form>
+      <datalist id="dlArch"></datalist>
+      <div id="filas"></div></div>`;
+    $('#bVolver').onclick = () => { listaAbierta = null; pintar(); };
+    $('#bRefr').onclick = () => { reordenar(listaAbierta); pintarLista(); };
+    $('#bModo').onclick = () => { const x = S.listas[listaAbierta]; tocar('listas', { ...x, modo: x.modo === 'archivar' ? 'hechas' : 'archivar' }); pintarLista(); };
+    $('#fAlta').onsubmit = ev => {
+      ev.preventDefault();
+      const txt = $('#iAlta').value.trim(); if (!txt) return;
+      const arch = vivas().find(t => t.lista === listaAbierta && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
+      if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(arch.id); }
+      else orden.unshift(nuevaTarea(listaAbierta, txt).id);
+      $('#iAlta').value = ''; pintarLista();
+    };
+  }
+  $('#bModo').textContent = l.modo === 'archivar' ? 'Hechas: archivar al ↻' : 'Hechas: dejar';
+  const todas = vivas().filter(t => t.lista === l.id);
+  const activas = todas.filter(t => !t.borrado && !t.archivada);
+  activas.forEach(t => { if (!orden.includes(t.id)) orden.push(t.id); });
+  const filas = orden.map(id => S.tareas[id]).filter(t => t && !t.eliminado && !t.borrado && !t.archivada && t.lista === l.id);
+  const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
+  const pap = todas.filter(t => t.borrado);
+  $('#dlArch').innerHTML = arch.map(t => `<option value="${esc(t.concepto)}">`).join('');
+  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span>Urgencia</span><span>Importancia</span><span>Duración</span></div>`;
+  let h = filas.length ? `<div class="card">${cab}${filas.map(filaHtml).join('')}</div>` : '<div class="vacio">Lista vacía</div>';
+  h += `<div class="leyenda">Bandera: 1 toque cambia el estado · otros iconos: tocar y elegir · texto: editar la tarea · ↻ reordena.</div>`;
+  if (arch.length) h += `<details><summary>Para volver a añadir (${arch.length})</summary><div class="card">${arch.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button></div>`).join('')}</div></details>`;
+  if (pap.length) h += `<details><summary>Papelera (${pap.length})</summary><div class="card">${pap.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div></details>`;
+  const f = $('#filas'); f.innerHTML = h;
+  f.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => {
+    const [id, c] = b.dataset.rot.split('|'); const t = S.tareas[id];
+    if (c === 'est') { fijar(t, 'est', t.est === 'hecho' ? 'pendiente' : 'hecho'); pintarLista(); }
+    else matchcode(id, c);
+  });
+  f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
+  f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
+  f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
+  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; if (confirm(`¿Borrar "${t.concepto}" definitivamente?`)) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } });
+}
+function filaHtml(t) {
+  const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
+  const sub = t.urg === 'fecha' ? `<small>límite ${corta(t.limite)}</small>` : '';
+  const chip = c => `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${DESC[c][t[c]][0]}">${icono(c, t)}</button>`;
+  const e = t.est === 'hecho' ? 'hecho' : 'pendiente';
+  const est = `<button class="chip est" data-rot="${t.id}|est" title="Estado: ${DESC.est[e][0]} (toca para cambiar)">${ICONO.est[e]}</button>`;
+  return `<div class="fila${cls}">${est}<div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}</div>`;
+}
+
+// ---------- Match code [K 26-11]: 1.er toque abre las opciones, 2.º toque elige. Fecha límite → 3.er toque en el día. ----------
+function matchcode(id, campo) {
+  const d = $('#mc'); const t = S.tareas[id]; if (!t) return;
+  const cerrar = () => { d.close(); pintar(); };
+  d.innerHTML = `<h3>${NOMBRE_CAMPO[campo]} · ${esc(t.concepto)}</h3>` + VALORES[campo].map(v => {
+    const [tit, sub] = DESC[campo][v];
+    const ico = campo === 'urg' && v === 'fecha' ? calIco(t.urg === 'fecha' && t.limite ? Number(t.limite.slice(8)) : '', '#174d8a') : ICONO[campo][v];
+    const extra = campo === 'urg' && v === 'fecha' && t.urg === 'fecha' && t.limite ? ` · ahora ${corta(t.limite)}` : '';
+    return `<button class="mc-op${t[campo] === v ? ' on' : ''}" data-v="${v}"><span class="ico">${ico}</span><span>${tit}<small>${sub}${extra}</small></span></button>`;
+  }).join('') + `<div class="acciones"><button class="btn sec der" id="mcX">Cerrar</button></div>`;
+  d.querySelector('#mcX').onclick = () => d.close();
+  d.querySelectorAll('.mc-op').forEach(b => b.onclick = () => {
+    const v = b.dataset.v;
+    if (campo === 'urg' && v === 'fecha') return elegirLimite(t, d, cerrar);
+    fijar(t, campo, v); cerrar();
+  });
+  d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) d.close(); };   // toque fuera = cerrar
+  if (!d.open) d.showModal();
+}
+function elegirLimite(t, d, cerrar) {
+  let mes = (t.limite || hoy()).slice(0, 7);
+  const pinta = () => {
+    const [y, m] = mes.split('-').map(Number); const ini = new Date(y, m - 1, 1); const desf = (ini.getDay() + 6) % 7; const h0 = hoy();
+    let h = `<h3>Fecha límite · ${esc(t.concepto)}</h3><div class="calnav"><button class="btn sec" data-n="-1">‹</button><span class="t">${ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</span><button class="btn sec" data-n="1">›</button></div><div class="cal">`;
+    h += ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<div class="cab">${x}</div>`).join('');
+    for (let i = 0; i < 42; i++) {
+      const f = fechaStr(new Date(y, m - 1, 1 - desf + i));
+      h += `<div class="dia${f.slice(0, 7) !== mes ? ' fuera' : ''}${f === h0 ? ' hoy' : ''}${f === t.limite ? ' sel' : ''}" data-f="${f}" style="min-height:40px;text-align:center;cursor:pointer">${Number(f.slice(8))}</div>`;
+    }
+    h += `</div><div class="acciones"><button class="btn sec" id="mcV">‹ Volver</button><button class="btn sec der" id="mcX">Cerrar</button></div>`;
+    d.innerHTML = h;
+    d.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { mes = fechaStr(new Date(y, m - 1 + Number(b.dataset.n), 1)).slice(0, 7); pinta(); });
+    d.querySelectorAll('.dia').forEach(e => e.onclick = () => { fijar(t, 'urg', 'fecha', e.dataset.f); cerrar(); });
+    d.querySelector('#mcV').onclick = () => matchcode(t.id, 'urg');
+    d.querySelector('#mcX').onclick = () => d.close();
+  };
+  pinta();
+}
+
+function opciones(campo, v) { return VALORES[campo].map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${DESC[campo][x][0]}</option>`).join(''); }
+// Editor sencillo [K 26-11]: concepto + ✕ arriba; el resto escondido tras ⚙. Todo se guarda al momento.
+function editar(id) {
+  const t0 = S.tareas[id]; if (!t0) return; const d = $('#dlg');
+  const cur = () => S.tareas[id];
+  const cambia = (k, v) => { const c = { ...cur(), [k]: v }; if (k === 'urg') c.limite = v === 'fecha' ? (cur().limite || limiteDefecto()) : null; tocar('tareas', c); };
+  const sel = (k, campo) => `<select data-k="${k}">${opciones(campo, t0[k])}</select>`;
+  d.innerHTML = `<div class="edcab"><input id="edC" value="${esc(t0.concepto)}" autocomplete="off"><button class="ib" id="edMas" title="Más opciones">⚙</button><button class="ib" id="edX" title="Cerrar" autofocus>✕</button></div>
+    <div id="edOpc" hidden style="margin-top:14px">
+      <div class="campo"><label>Lista</label><select data-k="lista">${listasVivas().map(l => `<option value="${l.id}"${l.id === t0.lista ? ' selected' : ''}>${esc(l.nombre)}</option>`).join('')}</select></div>
+      <div class="dos"><div class="campo"><label>Urgencia</label>${sel('urg', 'urg')}</div><div class="campo"><label>Fecha límite</label><input type="date" data-k="limite"></div></div>
+      <div class="dos"><div class="campo"><label>Importancia</label>${sel('imp', 'imp')}</div><div class="campo"><label>Duración</label>${sel('dur', 'dur')}</div></div>
+      <div class="campo"><label>Fecha prevista</label><input type="date" data-k="prevista" value="${t0.prevista || ''}"></div>
+      <div class="acciones"><button class="btn sec" id="edArch">Archivar</button><button class="btn peligro der" id="edPap">A la papelera</button></div>
+    </div>`;
+  const cerrar = () => { const v = $('#edC').value.trim(); if (v && v !== cur().concepto) cambia('concepto', v); d.close(); };
+  const lim = d.querySelector('[data-k="limite"]');
+  const sync = () => { lim.disabled = cur().urg !== 'fecha'; lim.value = cur().limite || ''; };
+  sync();
+  $('#edX').onclick = cerrar;
+  $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
+  $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
+  d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); });
+  $('#edArch').onclick = () => { tocar('tareas', { ...cur(), archivada: true }); d.close(); };
+  $('#edPap').onclick = () => { tocar('tareas', { ...cur(), borrado: true }); d.close(); };
+  d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
+  d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
+  d.onclose = () => pintar();
+  d.showModal();
+}
+
+function pintarCal() {
+  $('#titulo').textContent = 'Calendario';
+  const h0 = hoy();
+  if (!calMes) calMes = h0.slice(0, 7);
+  const [y, m] = calMes.split('-').map(Number);
+  const marcas = {};
+  if (calFiltro && (!S.listas[calFiltro] || S.listas[calFiltro].borrado)) calFiltro = '';
+  vivas().filter(t => !t.borrado && !t.archivada && S.listas[t.lista] && !S.listas[t.lista].borrado && (!calFiltro || t.lista === calFiltro)).forEach(t => {
+    const add = (f, tipo) => { if (!f) return; const st = t.est === 'hecho' ? 'hecha' : f < h0 ? 'retrasada' : 'pendiente'; (marcas[f] ||= []).push({ t, tipo, st }); };
+    add(t.prevista, 'prevista'); if (t.urg === 'fecha') add(t.limite, 'limite');
+  });
+  const ini = new Date(y, m - 1, 1); const desf = (ini.getDay() + 6) % 7;
+  let h = `<div class="filtro">${[{ id: '', nombre: 'Todas' }, ...listasVivas()].map(l => `<button data-fl="${l.id}"${l.id === calFiltro ? ' class="on"' : ''}>${esc(l.nombre)}</button>`).join('')}</div>`;
+  h += `<div class="calnav"><button class="btn sec" id="cAnt">‹</button><span class="t">${ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</span><button class="btn sec" id="cSig">›</button></div><div class="cal">`;
+  h += ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cab">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const f = fechaStr(new Date(y, m - 1, 1 - desf + i));
+    const mk = marcas[f] || [];
+    h += `<div class="dia${f.slice(0, 7) !== calMes ? ' fuera' : ''}${f === h0 ? ' hoy' : ''}${f === calSel ? ' sel' : ''}" data-f="${f}">${Number(f.slice(8))}<br>${mk.slice(0, 6).map(x => `<span class="pt ${x.st}${x.tipo === 'limite' ? ' limite' : ''}"></span>`).join('')}${mk.length > 6 ? '…' : ''}</div>`;
+  }
+  h += `</div><div class="leyenda">● prevista · ■ límite — <span style="color:var(--azul2)">pendiente</span>, <span style="color:var(--rojo)">retrasada</span>, <span style="color:var(--verde)">hecha</span></div>`;
+  if (calSel) {
+    const mk = marcas[calSel] || [];
+    h += `<h2><span class="t">${new Date(calSel + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>`;
+    h += mk.length ? `<div class="card">${mk.map(x => `<div class="mini" data-ed="${x.t.id}"><span>${esc(x.t.concepto)}<br><small style="color:var(--gris)">${esc(S.listas[x.t.lista]?.nombre)} · ${x.tipo}</small></span><span class="pt ${x.st}" style="flex:none"></span> <small>${x.st}</small></div>`).join('')}</div>` : '<div class="vacio">Nada este día</div>';
+  }
+  $('#main').innerHTML = h;
+  const mover = n => { const d = new Date(y, m - 1 + n, 1); calMes = fechaStr(d).slice(0, 7); pintarCal(); };
+  $('#cAnt').onclick = () => mover(-1); $('#cSig').onclick = () => mover(1);
+  $('#main').querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { calFiltro = b.dataset.fl; pintarCal(); });
+  $('#main').querySelectorAll('.dia').forEach(e => e.onclick = () => { calSel = e.dataset.f; pintarCal(); });
+  $('#main').querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
+}
+
+function pintarAjustes() {
+  $('#titulo').textContent = 'Ajustes';
+  const a = A();
+  const sel = (k, campo) => `<div class="campo"><label>${NOMBRE_CAMPO[campo]}</label><select data-k="${k}">${opciones(campo, a[k])}</select></div>`;
+  const num = (k, l) => `<div class="campo"><label>${l}</label><input type="number" min="0" step="1" data-k="${k}" value="${a[k]}"></div>`;
+  const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado);
+  $('#main').innerHTML = `<div class="sec-aj">
+    <h3>Cuenta</h3><div id="ajCuenta"></div>
+    <h3>Valores por defecto de una tarea nueva</h3>
+    <div class="dos">${sel('defUrg', 'urg')}${sel('defImp', 'imp')}</div><div class="dos">${sel('defDur', 'dur')}${sel('defEst', 'est')}</div>
+    ${a.defUrg === 'fecha' ? `<div class="campo"><label>Fecha límite de una tarea nueva</label><select data-k="limiteDef">
+      ${[['finAnio', '31-12 del año en curso'], ['d7', 'Hoy + 7 días'], ['d30', 'Hoy + 30 días']].map(([v, t]) => `<option value="${v}"${a.limiteDef === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+    <h3>Prioridad</h3>
+    <div class="dos">${num('pi', 'Peso importancia')}${num('pu', 'Peso urgencia')}${num('pr', 'Peso rapidez')}</div>
+    <div class="dos">${num('diasRapida', 'Días rápida')}${num('diasMedia', 'Días media')}${num('diasLarga', 'Días larga')}</div>
+    ${num('margenMedio', 'Urgencia fecha: margen (días) hasta el que cuenta como medio')}
+    <div class="leyenda">Margen = días hasta el límite − días de la duración. ≤ 0 → urgencia mucho (arriba del todo).</div>
+    <h3>Papelera</h3>
+    <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
+      ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
+    <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
+  $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
+    const k = e.dataset.k; let v = e.value;
+    if (e.type === 'number' || k === 'vaciado') { v = Number(v); if (!isFinite(v) || v < 0) v = AJ_DEF[k]; }
+    tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera(); if (k === 'defUrg') pintarAjustes();
+  });
+  $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { tocar('listas', { ...S.listas[b.dataset.rl], borrado: false }); pintar(); });
+  pintarCuentaAjustes();
+}
+
+// ---------- Nube (Firebase) ----------
+let fb = null, estadoNube = 'cargando', errorNube = '', primera = {}, temporizador = null;
+const enVuelo = new Set();
+function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = t ? 'block' : 'none'; }
+function pintarNube() {
+  const n = Object.keys(S.pend).length;
+  $('#bEntrar').hidden = !(fb && !usuario);
+  $('#nube').textContent = !fb ? (estadoNube === 'error' ? '⚠ sin nube' : '…') : !usuario ? '' : errorNube ? '⚠' : n ? `☁ ↑${n}` : '☁ ✓';
+  aviso(errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
+  if (pantalla === 'ajustes') pintarCuentaAjustes();
+}
+function pintarCuentaAjustes() {
+  const c = $('#ajCuenta'); if (!c) return;
+  c.innerHTML = usuario ? `<div class="mini card"><span>${esc(usuario.email)}</span><button class="btn sec" id="bSalir">Salir</button></div>`
+    : fb ? `<button class="btn" id="bEntrar2">Entrar con Google</button>` : '<div class="leyenda">Firebase no disponible (sin conexión).</div>';
+  if ($('#bSalir')) $('#bSalir').onclick = () => fb.au.signOut(fb.auth);
+  if ($('#bEntrar2')) $('#bEntrar2').onclick = entrar;
+}
+function entrar() {
+  fb.au.signInWithPopup(fb.auth, new fb.au.GoogleAuthProvider())
+    .catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('No se pudo entrar: ' + (e.code || e.message)); });
+}
+$('#bEntrar').onclick = entrar;
+
+const ref = (col, id) => col === 'meta' ? fb.fs.doc(fb.db, ...ESPACIO, 'meta', 'ajustes') : fb.fs.doc(fb.db, ...ESPACIO, col, id);
+const limpio = o => JSON.parse(JSON.stringify(o));
+function fallo(e) {
+  errorNube = e?.code === 'permission-denied'
+    ? 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.'
+    : 'Error de nube: ' + (e?.code || e?.message || e);
+  pintarNube();
+}
+function programarSubida() { if (!usuario) return; clearTimeout(temporizador); temporizador = setTimeout(subir, ESPERA_SUBIDA_MS); }
+function subir() {
+  if (!usuario || !fb) return;
+  Object.keys(S.pend).forEach(k => {
+    const [col, id] = k.split('/');
+    const obj = col === 'meta' ? S.ajustes : S[col]?.[id];
+    if (!obj) { delete S.pend[k]; return; }
+    const enviado = obj.actualizado, marca = k + '@' + enviado;
+    if (enVuelo.has(marca)) return;
+    enVuelo.add(marca);
+    fb.fs.setDoc(ref(col, id), limpio(obj)).then(() => {
+      enVuelo.delete(marca);
+      const ahora = col === 'meta' ? S.ajustes : S[col][id];
+      if (ahora && ahora.actualizado === enviado) { delete S.pend[k]; guardar(); }
+      errorNube = ''; pintarNube();
+    }).catch(e => { enVuelo.delete(marca); fallo(e); });
+  });
+  guardar();
+}
+function aplicar(col, id, r) {
+  const l = col === 'meta' ? S.ajustes : S[col][id];
+  const ra = r.actualizado || 0, la = l ? (l.actualizado || 0) : -1;
+  if (ra > la) {
+    if (col === 'meta') S.ajustes = Object.assign({}, AJ_DEF, r); else S[col][id] = r;
+    delete S.pend[col + '/' + id]; return true;
+  }
+  if (la > ra) S.pend[col + '/' + id] = 1;
+  return false;
+}
+let desuscribir = [];
+function conectar() {
+  primera = {}; errorNube = '';
+  // Lo hecho sin cuenta (o en otra sesión) se sube y se fusiona por id; nunca se pisa lo local con una nube vacía.
+  ['listas', 'tareas'].forEach(col => {
+    desuscribir.push(fb.fs.onSnapshot(fb.fs.collection(fb.db, ...ESPACIO, col), snap => {
+      let cambio = false; const vistos = new Set();
+      snap.forEach(d => { vistos.add(d.id); if (aplicar(col, d.id, d.data())) cambio = true; });
+      if (!primera[col]) { primera[col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id)) S.pend[col + '/' + id] = 1; }); }
+      errorNube = ''; guardar(); if (cambio) repintarSuave(); pintarNube(); subir();
+    }, fallo));
+  });
+  desuscribir.push(fb.fs.onSnapshot(ref('meta'), d => {
+    let cambio = false;
+    if (d.exists()) cambio = aplicar('meta', 'ajustes', d.data()); else S.pend['meta/ajustes'] = 1;
+    guardar(); if (cambio) { vaciarPapelera(); repintarSuave(); } pintarNube(); subir();
+  }, fallo));
+}
+function desconectar() { desuscribir.forEach(f => f()); desuscribir = []; errorNube = ''; }
+function repintarSuave() {
+  const act = document.activeElement;
+  if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta')) return;
+  pintar();
+}
+async function iniciarFirebase() {
+  try {
+    const base = `https://www.gstatic.com/firebasejs/${SDK}/`;
+    const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const a = app.initializeApp(FIREBASE_CONFIG);
+    fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); });
+  } catch (e) { estadoNube = 'error'; console.error(e); }
+  pintarNube();
+}
+
+vaciarPapelera();
+pintar(); pintarNube();
+iniciarFirebase();
+</script>
+</body>
+</html>
