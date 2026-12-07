@@ -642,50 +642,100 @@
     const rentabilidadEUR = r2(brutoTotal - costeTotal);
     const rentabilidadPct = costePosiciones > 0 ? r2(((brutoPosBlanco + brutoPosNegro - costePosiciones) / costePosiciones) * 100) : 0;
 
-    // Desgloses para gráficas y resumen
-    const agg = (fn) => {
+    // Reparto de impuesto / ahorro fiscal por posición mediante tipo medio efectivo (t_eff) por bloque
+    function allocateBlockTaxes(blockPos, blockTaxTotal) {
+      const T = r2(blockTaxTotal);
+      const G = blockPos.reduce((s, p) => s + p.plusvaliaEUR, 0);
+      if (!(G > 0.005) || !(T > 0.005)) {
+        blockPos.forEach(p => {
+          p.impuestoEUR = 0;
+          p.valorNetoEUR = r2(p.valorEUR);
+          p.plusvaliaNetoEUR = r2(p.valorNetoEUR - p.costeEUR);
+          p.pctNeto = p.costeEUR > 0 ? r2((p.plusvaliaNetoEUR / p.costeEUR) * 100) : 0;
+        });
+        return 0;
+      }
+      const tEff = T / G;
+      let sumAlloc = 0;
+      let maxAbsIdx = 0;
+      blockPos.forEach((p, idx) => {
+        p.impuestoEUR = r2(p.plusvaliaEUR * tEff);
+        sumAlloc = r2(sumAlloc + p.impuestoEUR);
+        if (Math.abs(p.plusvaliaEUR) > Math.abs(blockPos[maxAbsIdx].plusvaliaEUR)) maxAbsIdx = idx;
+      });
+      const diff = r2(T - sumAlloc);
+      if (Math.abs(diff) >= 0.005 && blockPos.length) {
+        blockPos[maxAbsIdx].impuestoEUR = r2(blockPos[maxAbsIdx].impuestoEUR + diff);
+      }
+      blockPos.forEach(p => {
+        p.valorNetoEUR = r2(p.valorEUR - p.impuestoEUR);
+        p.plusvaliaNetoEUR = r2(p.valorNetoEUR - p.costeEUR);
+        p.pctNeto = p.costeEUR > 0 ? r2((p.plusvaliaNetoEUR / p.costeEUR) * 100) : 0;
+      });
+      return tEff;
+    }
+
+    const posBlanco = posiciones.filter(p => p.fiscalidad !== 'negro');
+    const posNegro = posiciones.filter(p => p.fiscalidad === 'negro');
+    impuestos.blanco.tEff = allocateBlockTaxes(posBlanco, impuestos.blanco.cuotaIRPF);
+    impuestos.negro.tEff = allocateBlockTaxes(posNegro, impuestos.negro.totalNegro);
+
+    // Desgloses para gráficas y resumen (Bruto y Neto)
+    const agg = (fn, useNeto = false) => {
       const m = new Map();
+      const denom = useNeto ? netoTotal : brutoTotal;
       posiciones.forEach(p => {
         const k = fn(p) || 'Sin clasificar';
-        m.set(k, r2((m.get(k) || 0) + p.valorEUR));
+        const val = useNeto ? p.valorNetoEUR : p.valorEUR;
+        m.set(k, r2((m.get(k) || 0) + val));
       });
       return [...m.entries()].map(([label, valorEUR]) => ({
-        label, valorEUR, pct: brutoTotal > 0 ? r2((valorEUR / brutoTotal) * 100) : 0
+        label, valorEUR, pct: denom > 0 ? r2((valorEUR / denom) * 100) : 0
       })).sort((a, b) => b.valorEUR - a.valorEUR);
     };
-    const desgloseClase = agg(p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros');
+    const desgloseClase = agg(p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros', false);
+    const desgloseClaseNeto = agg(p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros', true);
     if (filtros.incluirEfectivo && efectivoTotalEUR > 0.01) {
       desgloseClase.push({ label: 'Efectivo', valorEUR: efectivoTotalEUR, pct: brutoTotal > 0 ? r2((efectivoTotalEUR / brutoTotal) * 100) : 0 });
       desgloseClase.sort((a, b) => b.valorEUR - a.valorEUR);
+      desgloseClaseNeto.push({ label: 'Efectivo', valorEUR: efectivoTotalEUR, pct: netoTotal > 0 ? r2((efectivoTotalEUR / netoTotal) * 100) : 0 });
+      desgloseClaseNeto.sort((a, b) => b.valorEUR - a.valorEUR);
     }
 
-    // Subtotal % de cada posición respecto al total filtrado de la cartera
+    // Subtotal % de cada posición respecto al total filtrado de la cartera (Bruto y Neto)
     posiciones.forEach(p => {
       p.pctCartera = brutoTotal > 0 ? r2((p.valorEUR / brutoTotal) * 100) : 0;
+      p.pctCarteraNeto = netoTotal > 0 ? r2((p.valorNetoEUR / netoTotal) * 100) : 0;
     });
 
-    // Desglose por Cuenta / Bróker (posiciones + efectivo si activo)
-    const ctaMapAgg = new Map();
-    posiciones.forEach(p => {
-      const totalQtyPos = p.qty || 1;
-      (p.cuentas || []).forEach(bc => {
-        const ctaObj = cuentasMap.get(bc.cuentaId);
-        const lbl = ctaObj ? ctaObj.nombre : 'Sin asignar';
-        const valParte = p.valorEUR * (bc.qty / totalQtyPos);
-        ctaMapAgg.set(lbl, r2((ctaMapAgg.get(lbl) || 0) + valParte));
+    // Desglose por Cuenta / Bróker (posiciones + efectivo si activo; Bruto y Neto)
+    const buildDesgloseCuenta = (useNeto) => {
+      const ctaMapAgg = new Map();
+      const denom = useNeto ? netoTotal : brutoTotal;
+      posiciones.forEach(p => {
+        const totalQtyPos = p.qty || 1;
+        const baseVal = useNeto ? p.valorNetoEUR : p.valorEUR;
+        (p.cuentas || []).forEach(bc => {
+          const ctaObj = cuentasMap.get(bc.cuentaId);
+          const lbl = ctaObj ? ctaObj.nombre : 'Sin asignar';
+          const valParte = baseVal * (bc.qty / totalQtyPos);
+          ctaMapAgg.set(lbl, r2((ctaMapAgg.get(lbl) || 0) + valParte));
+        });
       });
-    });
-    if (filtros.incluirEfectivo) {
-      cajasPorCuenta.forEach(c => {
-        if (Math.abs(c.saldoEUR) > 0.005) {
-          ctaMapAgg.set(c.nombre, r2((ctaMapAgg.get(c.nombre) || 0) + c.saldoEUR));
-        }
-      });
-    }
-    const desgloseCuenta = [...ctaMapAgg.entries()]
-      .filter(([, v]) => Math.abs(v) > 0.005)
-      .map(([label, valorEUR]) => ({ label, valorEUR, pct: brutoTotal > 0 ? r2((valorEUR / brutoTotal) * 100) : 0 }))
-      .sort((a, b) => b.valorEUR - a.valorEUR);
+      if (filtros.incluirEfectivo) {
+        cajasPorCuenta.forEach(c => {
+          if (Math.abs(c.saldoEUR) > 0.005) {
+            ctaMapAgg.set(c.nombre, r2((ctaMapAgg.get(c.nombre) || 0) + c.saldoEUR));
+          }
+        });
+      }
+      return [...ctaMapAgg.entries()]
+        .filter(([, v]) => Math.abs(v) > 0.005)
+        .map(([label, valorEUR]) => ({ label, valorEUR, pct: denom > 0 ? r2((valorEUR / denom) * 100) : 0 }))
+        .sort((a, b) => b.valorEUR - a.valorEUR);
+    };
+    const desgloseCuenta = buildDesgloseCuenta(false);
+    const desgloseCuentaNeto = buildDesgloseCuenta(true);
 
     return {
       hoy,
@@ -708,10 +758,13 @@
       impuestos,
       realized: fifo.realized,
       desgloseClase,
-      desgloseSubclase: agg(p => p.activo.subclase || p.activo.simbolo),
+      desgloseClaseNeto,
+      desgloseSubclase: agg(p => p.activo.subclase || p.activo.simbolo, false),
+      desgloseSubclaseNeto: agg(p => p.activo.subclase || p.activo.simbolo, true),
       desgloseCuenta,
-      desgloseSector: agg(p => p.activo.sector || 'Sin sector'),
-      desgloseMercado: agg(p => p.activo.mercado || 'Sin mercado'),
+      desgloseCuentaNeto,
+      desgloseSector: agg(p => p.activo.sector || 'Sin sector', false),
+      desgloseMercado: agg(p => p.activo.mercado || 'Sin mercado', false),
       totalAlertasPuente: (state.caja || []).filter(c => c && !c.borrado && c.estadoOrigen && c.estadoOrigen !== 'ok').length
     };
   }
@@ -1002,17 +1055,107 @@
     return JSON.parse(new TextDecoder().decode(plain));
   }
 
-  // ---------- Indicadores técnicos (SMA + volumen para 1 único activo) ----------
+  // ---------- Indicadores técnicos (SMA, Bollinger, BMSB semanal ITC + volumen para 1 único activo) ----------
   function computeSma(dates, values, period) {
     const out = [];
-    if (!Array.isArray(dates) || !Array.isArray(values) || period < 2 || values.length < period) return out;
+    const p = Math.floor(Number(period) || 0);
+    if (!Array.isArray(dates) || !Array.isArray(values) || p < 2 || values.length < p) return out;
     let sum = 0;
     for (let i = 0; i < values.length; i++) {
       sum += Number(values[i]) || 0;
-      if (i >= period) sum -= Number(values[i - period]) || 0;
-      if (i >= period - 1) out.push({ time: dates[i], value: r2(sum / period) });
+      if (i >= p) sum -= Number(values[i - p]) || 0;
+      if (i >= p - 1) out.push({ time: dates[i], value: r2(sum / p) });
     }
     return out;
+  }
+
+  function computeBollinger(dates, values, period = 20, mult = 2) {
+    const upper = [], mid = [], lower = [], band = [];
+    const p = Math.floor(Number(period) || 0);
+    const m = Number(mult) || 0;
+    if (!Array.isArray(dates) || !Array.isArray(values) || p < 2 || !(m > 0) || values.length < p) {
+      return { upper, mid, lower, band };
+    }
+    for (let i = p - 1; i < values.length; i++) {
+      let sum = 0;
+      for (let j = i - p + 1; j <= i; j++) sum += Number(values[j]) || 0;
+      const mean = sum / p;
+      let varSum = 0;
+      for (let j = i - p + 1; j <= i; j++) {
+        const d = (Number(values[j]) || 0) - mean;
+        varSum += d * d;
+      }
+      const sd = Math.sqrt(varSum / p);
+      const u = r2(mean + m * sd);
+      const md = r2(mean);
+      const lo = r2(mean - m * sd);
+      const t = dates[i];
+      upper.push({ time: t, value: u });
+      mid.push({ time: t, value: md });
+      lower.push({ time: t, value: lo });
+      band.push({ time: t, idx: i, upper: u, mid: md, lower: lo });
+    }
+    return { upper, mid, lower, band };
+  }
+
+  function isoWeekKey(isoStr) {
+    const dt = parseIso(isoStr);
+    const dayNum = dt.getUTCDay() || 7; // 1 (Mon) .. 7 (Sun)
+    dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    return `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  // Bull Market Support Band (Into The Cryptoverse): 20W SMA + 21W EMA sobre cierres semanales proyectados a serie diaria
+  function computeBmsb(dates, values) {
+    const sma20w = [], ema21w = [], band = [];
+    if (!Array.isArray(dates) || !Array.isArray(values) || dates.length < 140) {
+      return { sma20w, ema21w, band, totalWeeks: 0 };
+    }
+    const weeks = []; // [{ key, close }]
+    const dayToWeek = new Array(dates.length);
+    for (let i = 0; i < dates.length; i++) {
+      const wk = isoWeekKey(dates[i]);
+      const v = Number(values[i]) || 0;
+      if (!weeks.length || weeks[weeks.length - 1].key !== wk) {
+        weeks.push({ key: wk, close: v });
+      } else {
+        weeks[weeks.length - 1].close = v;
+      }
+      dayToWeek[i] = weeks.length - 1;
+    }
+    const nW = weeks.length;
+    if (nW < 21) return { sma20w, ema21w, band, totalWeeks: nW };
+
+    const wSma = new Array(nW).fill(null);
+    const wEma = new Array(nW).fill(null);
+    let sum20 = 0;
+    for (let w = 0; w < nW; w++) {
+      sum20 += weeks[w].close;
+      if (w >= 20) sum20 -= weeks[w - 20].close;
+      if (w >= 19) wSma[w] = r2(sum20 / 20);
+    }
+    let sum21 = 0;
+    for (let w = 0; w < 21; w++) sum21 += weeks[w].close;
+    let ema = sum21 / 21;
+    wEma[20] = r2(ema);
+    const k = 2 / (21 + 1);
+    for (let w = 21; w < nW; w++) {
+      ema = weeks[w].close * k + ema * (1 - k);
+      wEma[w] = r2(ema);
+    }
+
+    for (let i = 0; i < dates.length; i++) {
+      const wIdx = dayToWeek[i];
+      if (wSma[wIdx] !== null && wEma[wIdx] !== null) {
+        const t = dates[i];
+        sma20w.push({ time: t, value: wSma[wIdx] });
+        ema21w.push({ time: t, value: wEma[wIdx] });
+        band.push({ time: t, idx: i, sma: wSma[wIdx], ema: wEma[wIdx] });
+      }
+    }
+    return { sma20w, ema21w, band, totalWeeks: nW };
   }
 
   function getSingleAssetVolume(pf, prices) {
@@ -1035,6 +1178,8 @@
     computePortfolio,
     computeHistorySeries,
     computeSma,
+    computeBollinger,
+    computeBmsb,
     getSingleAssetVolume,
     reconcileAhorrosBridge,
     parseGenericOpsCsv,

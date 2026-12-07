@@ -13,6 +13,7 @@
   :root{
     --bg:#f3f6fa; --card:#ffffff; --ink:#172233; --muted:#68778d;
     --brand:#0c3a6d; --brand2:#1e5fa8; --accent:#2563eb;
+    --neto:#0c3a6d; --bruto:#168f5c; --inv:#64748b; --tax:#d6404d;
     --green:#168f5c; --green-bg:#e2f6ec; --red:#d6404d; --red-bg:#fde8ea;
     --amber:#b86b07; --amber-bg:#fff3db; --dark:#1e293b;
     --line:#e3eaf3; --radius:16px;
@@ -27,17 +28,29 @@
   header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
     padding:calc(14px + env(safe-area-inset-top)) 16px 60px;border-radius:0 0 26px 26px}
   .htop{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  header h1{margin:0;font-size:.88rem;font-weight:600;opacity:.9;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header h1{margin:0;font-size:.88rem;font-weight:600;opacity:.92;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hactions{display:flex;gap:6px;align-items:center;flex:none}
   .hmode{display:inline-flex;background:rgba(255,255,255,.16);border-radius:9px;padding:2px;gap:2px}
   .hmode button{border:0;background:transparent;color:rgba(255,255,255,.85);padding:4px 8px;border-radius:7px;font-size:.74rem;font-weight:700;cursor:pointer}
-  .hmode button.on{background:#fff;color:var(--brand)}
+  .hmode button.on{background:#fff;color:var(--neto)}
+  .hmode button[data-hmode="bruto"].on{color:var(--bruto)}
   .hbtn{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;
     border-radius:9px;padding:5px 9px;font-size:.76rem;font-weight:600;cursor:pointer}
   .hbtn:active{background:rgba(255,255,255,.26)}
-  .total{font-size:2.1rem;font-weight:750;margin-top:4px;letter-spacing:-.5px;line-height:1.1}
-  .total-sub{font-size:.82rem;opacity:.92;margin-top:4px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-  .pill-tax{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:3px 9px;font-size:.76rem;font-weight:600;cursor:pointer}
+  .total{font-size:2.1rem;font-weight:750;margin-top:4px;letter-spacing:-.5px;line-height:1.1;color:#fff}
+  .total.is-bruto{color:#86efac}
+  .total-sub{font-size:.76rem;margin-top:6px;display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
+  .hpill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:.74rem;font-weight:650;line-height:1.2}
+  .hpill .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .hpill.neto{background:rgba(255,255,255,.94);color:var(--neto)}
+  .hpill.neto .dot{background:var(--neto)}
+  .hpill.bruto{background:#e2f6ec;color:var(--bruto)}
+  .hpill.bruto .dot{background:var(--bruto)}
+  .hpill.inv{background:#eef2f6;color:var(--inv)}
+  .hpill.inv .dot{background:var(--inv)}
+  .pill-tax{display:inline-flex;align-items:center;gap:4px;background:var(--red-bg);border:1px solid rgba(214,64,77,.35);
+    color:var(--tax);border-radius:999px;padding:3px 9px;font-size:.74rem;font-weight:700;cursor:pointer;line-height:1.2}
+  .pill-tax .dot{width:7px;height:7px;border-radius:50%;background:var(--tax);flex:none}
   .hmeta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:.76rem;opacity:.92}
   .hmeta b{font-size:.9rem}
   main{max-width:580px;margin:-44px auto 0;padding:0 12px calc(88px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:11px}
@@ -83,20 +96,56 @@
   .badge.warn{background:var(--amber-bg);color:var(--amber)}
   .badge.err{background:var(--red-bg);color:var(--red)}
   .badge.sub{background:#eef2f7;color:var(--brand);font-weight:700}
+  .tag-bn{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;
+    font-size:.66rem;font-weight:800;line-height:1;vertical-align:1px;flex:none}
+  .tag-bn.b{background:#e4eefc;color:var(--neto);border:1px solid #bfd6f6}
+  .tag-bn.n{background:#1e293b;color:#fff}
   .alert-box{background:var(--amber-bg);border:1.5px solid #f5ca6b;border-radius:12px;padding:10px 12px;font-size:.82rem;color:#5c3a00}
   .alert-box.err{background:var(--red-bg);border-color:#f2a8af;color:#7a1c24}
   .alert-box .btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-  /* gráfica TradingView */
+  /* gráfica TradingView + capa interactiva */
   .tv-legend{background:var(--bg);border-radius:11px;padding:8px 10px;margin-top:8px;line-height:1.4}
   .tv-leg-row1{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.82rem}
   .tv-leg-row1 .dates{font-weight:750;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .tv-leg-row2{font-size:.72rem;color:var(--muted);margin-top:3px;display:flex;flex-wrap:nowrap;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tv-leg-row2 b{color:var(--ink)}
-  .tv-box{width:100%;height:300px;margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative}
+  .tv-leg-row2{font-size:.67rem;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center}
+  .tv-leg-row2 .leg-item{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+  .tv-leg-row2 .dot{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}
+  .tv-leg-row2 .leg-neto{color:var(--neto);font-weight:700}
+  .tv-leg-row2 .leg-neto .dot{background:var(--neto)}
+  .tv-leg-row2 .leg-bruto{color:var(--bruto);font-weight:700}
+  .tv-leg-row2 .leg-bruto .dot{background:var(--bruto)}
+  .tv-leg-row2 .leg-inv{color:var(--inv);font-weight:600}
+  .tv-leg-row2 .leg-inv .dot{background:var(--inv)}
+  .tv-box{width:100%;height:300px;margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative;user-select:none;-webkit-user-select:none}
+  .tv-ov-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+  .tv-ov-html{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+  .tv-ov-capture{position:absolute;inset:0;z-index:8;pointer-events:none;touch-action:none}
+  .tv-ov-capture.on{pointer-events:auto;cursor:crosshair}
+  .ov-hit{pointer-events:auto;cursor:ns-resize;touch-action:none}
+  .ov-hit-x{pointer-events:auto;cursor:ew-resize;touch-action:none}
+  .ov-hit-move{pointer-events:auto;cursor:move;touch-action:none}
+  .hl-del-btn{position:absolute;left:4px;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;
+    border:1px solid #f2a8af;background:var(--red-bg);color:var(--tax);font-weight:800;font-size:14px;line-height:1;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .hl-px-btn{position:absolute;transform:translateY(-50%);border:1px solid #d97706;background:#fffbeb;color:#92400e;
+    border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700;cursor:pointer;pointer-events:auto;white-space:nowrap;
+    box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .tr-bar{position:absolute;transform:translate(-50%,-135%);display:inline-flex;gap:4px;background:#fff;
+    border:1px solid var(--line);border-radius:8px;padding:3px;box-shadow:0 3px 10px rgba(12,58,109,.18);pointer-events:auto;z-index:9}
+  .tr-bar button{border:1px solid var(--line);background:var(--bg);color:var(--brand);border-radius:6px;padding:3px 7px;
+    font-size:.75rem;font-weight:800;cursor:pointer;line-height:1.1}
+  .tr-bar button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .tr-bar button.del-tr{background:var(--red-bg);color:var(--tax);border-color:#f2a8af}
   .tv-tools{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}
   .tv-tools button{border:1px solid var(--line);background:var(--bg);color:var(--brand);border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700;cursor:pointer}
   .tv-tools button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   .tv-tools button.warn{background:var(--amber-bg);color:var(--amber);border-color:#f5ca6b}
+  .ind-chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .ind-act-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--bg)}
+  .ind-act-left{display:flex;align-items:center;gap:7px;cursor:pointer;flex:1;min-width:0}
+  .ind-swatch{width:10px;height:10px;border-radius:50%;flex:none}
+  .ind-edit-lbl{font-weight:700;font-size:.86rem;color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
+  .ind-warn{color:var(--tax);font-size:.76rem;font-weight:650;margin-top:6px}
   /* modo pantalla completa / apaisado en móvil */
   body.chart-fs header, body.chart-fs #globalFilterCard, body.chart-fs nav.tabs, body.chart-fs .testbar, body.chart-fs #avisoNube{display:none!important}
   body.chart-fs main{max-width:100%;margin:0;padding:6px;height:100dvh}
@@ -165,9 +214,9 @@
   </div>
   <div id="hdrMainVal" class="total num">0,00 €</div>
   <div class="total-sub num">
-    <span id="hdrSecLbl">Bruto: <b id="hdrSecVal">0,00 €</b></span>
-    <span>Inv. inicial: <b id="hdrInvIni">0,00 €</b></span>
-    <button id="taxDetailBtn" class="pill-tax" type="button">Impuestos: <span id="hdrTax">0,00 €</span> ⓘ</button>
+    <span id="hdrSecLbl" class="hpill bruto"><i class="dot"></i>Bruto: <b id="hdrSecVal">0,00 €</b></span>
+    <span class="hpill inv"><i class="dot"></i>Inv. inicial: <b id="hdrInvIni">0,00 €</b></span>
+    <button id="taxDetailBtn" class="pill-tax" type="button"><i class="dot"></i><span id="hdrTaxLbl">Impuestos:</span> <span id="hdrTax">0,00 €</span> ⓘ</button>
   </div>
   <div class="hmeta num">
     <div>Rentabilidad: <b id="hdrRent">0,00 € (0 %)</b></div>
@@ -226,6 +275,11 @@
   <!-- ==================== PESTAÑA 2: CARTERA ==================== -->
   <section class="page" data-page="cartera" hidden>
     <div id="bridgeAlertsBox" hidden></div>
+
+    <div class="card" style="padding:10px 13px">
+      <div class="small" style="margin:0 0 6px">Filtrar Cartera (recalcula impuestos si vendieras hoy el conjunto visible):</div>
+      <div class="chips" id="cartClaseChips" style="margin-top:0"></div>
+    </div>
 
     <div class="card">
       <h2>
@@ -297,15 +351,16 @@
       <div id="tvContainer" class="tv-box"></div>
 
       <div class="tv-tools">
-        <button type="button" id="indSma20">SMA 20</button>
-        <button type="button" id="indSma50">SMA 50</button>
-        <button type="button" id="indSma200">SMA 200</button>
+        <button type="button" id="indBmsb">BMSB</button>
+        <button type="button" id="indSmaBtn">SMA X</button>
+        <button type="button" id="indBbBtn">Bollinger</button>
         <button type="button" id="toolMeasure">↔ Medir</button>
         <button type="button" id="toolHLine">+ Línea H</button>
         <button type="button" id="toolTrend">+ Tendencia</button>
+        <button type="button" id="toolResetView">Restablecer vista</button>
         <button type="button" id="toolClearLines" hidden>Borrar líneas</button>
       </div>
-      <div id="chartHint" class="small" style="margin-top:5px">Pellizca con 2 dedos para zoom diario · 1 dedo para ver un día · gira el móvil para ampliar.</div>
+      <div id="chartHint" class="small" style="margin-top:5px">Pellizca con 2 dedos para zoom diario · clic eje derecho = precio manual · eje inferior = fecha manual.</div>
     </div>
   </section>
 
@@ -405,12 +460,54 @@
 <!-- Modal Línea Horizontal -->
 <div id="hlineBg" class="modal-bg" hidden>
   <div class="modal">
-    <div class="modal-head"><h3>Añadir línea horizontal</h3><button type="button" data-close="hlineBg">✕</button></div>
+    <div class="modal-head"><h3 id="hlineModalTitle">Añadir línea horizontal</h3><button type="button" data-close="hlineBg">✕</button></div>
     <div class="grid2">
       <div><label for="hlineVal">Importe (€)</label><input id="hlineVal" type="text" inputmode="decimal" placeholder="Ej. 50000"></div>
       <div><label for="hlineLbl">Etiqueta (opcional)</label><input id="hlineLbl" type="text" placeholder="Ej. Objetivo piso"></div>
     </div>
-    <button id="hlineSaveBtn" class="btn" type="button">Dibujar línea</button>
+    <div class="row" style="margin-top:10px">
+      <button id="hlineDelBtn" class="btn red" type="button" style="margin:0" hidden>Eliminar</button>
+      <button id="hlineSaveBtn" class="btn" type="button" style="margin:0">Dibujar línea</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Matchcode SMA X -->
+<div id="smaBg" class="modal-bg" hidden>
+  <div class="modal">
+    <div class="modal-head"><h3>Medias móviles (SMA X)</h3><button type="button" data-close="smaBg">✕</button></div>
+    <div class="small" style="margin-top:0">Activa predefinidas o añade cualquier periodo libre N (toca una activa para editarla):</div>
+    <div class="ind-chip-row" id="smaPresetRow">
+      <button type="button" class="chip" data-sma-pre="20">SMA 20</button>
+      <button type="button" class="chip" data-sma-pre="50">SMA 50</button>
+      <button type="button" class="chip" data-sma-pre="200">SMA 200</button>
+    </div>
+    <div id="smaActiveList" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="smaNewVal" type="number" min="2" max="1000" placeholder="Periodo libre N (ej. 100)">
+      <button id="smaAddBtn" class="btn sm" type="button" style="flex:none">Añadir</button>
+    </div>
+    <div id="smaWarn" class="ind-warn" hidden></div>
+  </div>
+</div>
+
+<!-- Modal Matchcode Bollinger -->
+<div id="bbBg" class="modal-bg" hidden>
+  <div class="modal">
+    <div class="modal-head"><h3>Bandas de Bollinger</h3><button type="button" data-close="bbBg">✕</button></div>
+    <div class="small" style="margin-top:0">Activa predefinidas o añade una combinación libre (N, σ) (toca una activa para editarla):</div>
+    <div class="ind-chip-row" id="bbPresetRow">
+      <button type="button" class="chip" data-bb-n="20" data-bb-s="2">20 · 2σ</button>
+      <button type="button" class="chip" data-bb-n="20" data-bb-s="2.5">20 · 2,5σ</button>
+      <button type="button" class="chip" data-bb-n="50" data-bb-s="2">50 · 2σ</button>
+    </div>
+    <div id="bbActiveList" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="bbNewN" type="number" min="2" max="500" placeholder="Periodo N">
+      <input id="bbNewS" type="text" inputmode="decimal" placeholder="σ (ej. 2)">
+      <button id="bbAddBtn" class="btn sm" type="button" style="flex:none">Añadir</button>
+    </div>
+    <div id="bbWarn" class="ind-warn" hidden></div>
   </div>
 </div>
 
@@ -681,20 +778,35 @@
   })();
 
   let filtros = E.defaultFiltros();
+  let cartClaseSel = new Set(); // filtros propios de Cartera (vacío = todas las clases + efectivo)
   let hdrMode = 'neto';      // 'neto' | 'bruto'
   let distMode = 'clase';    // 'clase' | 'subclase' | 'cuenta'
   let activeTab = 'operaciones';
   let chartProdSub = '';     // '' = toda la cartera; si no, subclase/símbolo en la pestaña Gráfica
   let chartRange = 'ALL';
   let customRange = null;    // { from: 'AAAA-MM-DD', to: 'AAAA-MM-DD' }
-  let indCfg = { sma20: false, sma50: false, sma200: false };
-  let customHLines = [];     // [{ value, label }]
-  let customTrends = [];     // [{ p1: {time, value}, p2: {time, value} }]
-  let chartTool = null;      // null | 'measure' | 'trend'
-  let toolPts = [];
+  let bmsbOn = false;
+  let activeSmas = [];       // [20, 50, ...]
+  let activeBollingers = []; // [{ period: 20, mult: 2 }, ...]
+  let customHLines = [];     // [{ id, value, label }]
+  let customTrends = [];     // [{ id, p1: {logical, value}, p2: {logical, value}, extendRight: false }]
+  let selectedTrendId = null;
+  let measureState = { active: false, picking: false, idx1: null, idx2: null };
+  let chartTool = null;      // null | 'measure' | 'hline' | 'trend'
+  let trendDraft = null;     // { p1: {logical, value}, cur: {logical, value} }
+  let hlineDraft = null;     // { idx, value }
+  let editHLineId = null;
   let lastPortfolio = null;
+  let lastCarteraPf = null;
   let lastSeries = null;
   let dateIndexMap = new Map();
+
+  function getCarteraFiltros() {
+    if (cartClaseSel.size === 0) return Object.assign({}, filtros, { clases: [], incluirEfectivo: true });
+    const hasEf = cartClaseSel.has('efectivo');
+    const cls = [...cartClaseSel].filter(x => x !== 'efectivo');
+    return Object.assign({}, filtros, { clases: cls.length ? cls : ['__ninguna__'], incluirEfectivo: hasEf });
+  }
 
   function saveLinksIndex() {
     try {
@@ -732,8 +844,10 @@
     const hoy = todayIso();
     const pf = E.computePortfolio(state, prices, filtros, hoy);
     lastPortfolio = pf;
+    const pfCart = cartClaseSel.size === 0 ? pf : E.computePortfolio(state, prices, getCarteraFiltros(), hoy);
+    lastCarteraPf = pfCart;
 
-    // Cabecera (flag Neto / Bruto)
+    // Cabecera (flag Neto / Bruto + paleta unificada + impuestos/multas siempre en rojo)
     const bloqLbl = filtros.incluirBlanco && filtros.incluirNegro ? 'Blanco + Negro'
       : filtros.incluirNegro ? 'Solo Negro' : 'Solo Blanco';
     const escTxt = !filtros.incluirNegro ? ''
@@ -743,25 +857,39 @@
     $('#hdrTitle').textContent = (hdrMode === 'neto' ? 'Neto · ' : 'Bruto · ') + bloqLbl + escTxt;
     $$('#hdrModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.hmode === hdrMode));
 
+    const mainValEl = $('#hdrMainVal');
+    const secLblEl = $('#hdrSecLbl');
+    mainValEl.classList.toggle('is-bruto', hdrMode === 'bruto');
     if (hdrMode === 'neto') {
-      $('#hdrMainVal').textContent = fmt(pf.netoTotal);
-      $('#hdrSecLbl').innerHTML = `Bruto: <b id="hdrSecVal">${fmt(pf.brutoTotal)}</b>`;
+      mainValEl.textContent = fmt(pf.netoTotal);
+      secLblEl.className = 'hpill bruto';
+      secLblEl.innerHTML = `<i class="dot"></i>Bruto: <b id="hdrSecVal">${fmt(pf.brutoTotal)}</b>`;
     } else {
-      $('#hdrMainVal').textContent = fmt(pf.brutoTotal);
-      $('#hdrSecLbl').innerHTML = `Neto: <b id="hdrSecVal">${fmt(pf.netoTotal)}</b>`;
+      mainValEl.textContent = fmt(pf.brutoTotal);
+      secLblEl.className = 'hpill neto';
+      secLblEl.innerHTML = `<i class="dot"></i>Neto: <b id="hdrSecVal">${fmt(pf.netoTotal)}</b>`;
     }
     $('#hdrInvIni').textContent = fmt(pf.costeTotal);
+    const taxLbl = !filtros.incluirNegro ? 'Impuestos:'
+      : filtros.escenarioNegro === 'multa' ? 'Imp. / Multas:'
+      : filtros.escenarioNegro === 'declarar' ? 'Imp. / Recargo:'
+      : 'Impuestos:';
+    $('#hdrTaxLbl').textContent = taxLbl;
     $('#hdrTax').textContent = fmt(pf.impuestos.totalImpuestos);
     const rEl = $('#hdrRent');
-    rEl.textContent = `${fmtS(pf.rentabilidadEUR)} (${fmtPct(pf.rentabilidadPct)})`;
-    rEl.style.color = pf.rentabilidadEUR < -0.005 ? '#ffb3b8' : '#b8f5d8';
+    const rentShown = hdrMode === 'neto' ? E.r2(pf.netoTotal - pf.costeTotal) : pf.rentabilidadEUR;
+    const rentPctShown = pf.costePosiciones > 0
+      ? E.r2(((hdrMode === 'neto' ? (pf.netoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0)) : (pf.brutoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))) - pf.costePosiciones) / pf.costePosiciones * 100)
+      : 0;
+    rEl.textContent = `${fmtS(rentShown)} (${fmtPct(rentPctShown)})`;
+    rEl.style.color = rentShown < -0.005 ? '#ffb3b8' : '#b8f5d8';
     $('#hdrPriceTs').textContent = prices && prices.generado
       ? 'Precios: ' + new Date(prices.generado).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
       : 'Precios: manual / coste';
 
     renderGlobalFilters();
     renderOperaciones();
-    renderCartera(pf);
+    renderCartera(pfCart);
     renderAjustes();
 
     // Desplegable de producto exclusivo de la pestaña Gráfica (permite aislar 1 activo y ver su volumen)
@@ -851,14 +979,48 @@
     $('#taxBg').hidden = false;
   };
 
-  // ---------- Pestaña 2: Cartera (Distribución + Posiciones con % subtotal + Liquidez) ----------
+  // ---------- Pestaña 2: Cartera (Filtros propios + Distribución Neto/Bruto + Posiciones 3 líneas + Liquidez) ----------
+  function renderCarteraChips() {
+    const box = $('#cartClaseChips');
+    if (!box) return;
+    const allOn = cartClaseSel.size === 0;
+    const items = [
+      { k: '', lbl: 'Todas', on: allOn, cls: '' },
+      { k: 'accion', lbl: 'Acciones', on: cartClaseSel.has('accion'), cls: '' },
+      { k: 'fondo', lbl: 'Fondos', on: cartClaseSel.has('fondo'), cls: '' },
+      { k: 'etf', lbl: 'ETF', on: cartClaseSel.has('etf'), cls: '' },
+      { k: 'cripto', lbl: 'Cripto', on: cartClaseSel.has('cripto'), cls: '' },
+      { k: 'otros', lbl: 'Otros', on: cartClaseSel.has('otros'), cls: '' },
+      { k: 'efectivo', lbl: 'Efectivo', on: cartClaseSel.has('efectivo'), cls: 'ef' }
+    ];
+    box.innerHTML = items.map(it =>
+      `<button type="button" class="chip ${it.cls}${it.on ? ' on' : ''}" data-cfil="${it.k}">${it.lbl}</button>`
+    ).join('');
+    box.querySelectorAll('[data-cfil]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.cfil;
+        if (!k) cartClaseSel.clear();
+        else if (cartClaseSel.has(k)) cartClaseSel.delete(k);
+        else cartClaseSel.add(k);
+        render();
+      };
+    });
+  }
+
   function renderCartera(pf) {
-    // Distribución (Clase / Subclase / Cuenta)
+    renderCarteraChips();
+    const useNeto = hdrMode === 'neto';
+    const showBN = !!(filtros.incluirBlanco && filtros.incluirNegro);
+    const bnTag = fisc => showBN
+      ? ` <span class="tag-bn ${fisc === 'negro' ? 'n' : 'b'}" title="${fisc === 'negro' ? 'Negro' : 'Blanco'}">${fisc === 'negro' ? 'N' : 'B'}</span>`
+      : '';
+
+    // Distribución (Clase / Subclase / Cuenta) en Neto o Bruto según switch global
     $$('#distSeg button').forEach(b => b.classList.toggle('on', b.dataset.dist === distMode));
-    const list = distMode === 'subclase' ? pf.desgloseSubclase
-      : distMode === 'cuenta' ? pf.desgloseCuenta
-      : pf.desgloseClase;
-    $('#distCount').textContent = pf.posiciones.length === 1 ? '1 posición' : `${pf.posiciones.length} posiciones`;
+    const list = distMode === 'subclase' ? (useNeto ? pf.desgloseSubclaseNeto : pf.desgloseSubclase)
+      : distMode === 'cuenta' ? (useNeto ? pf.desgloseCuentaNeto : pf.desgloseCuenta)
+      : (useNeto ? pf.desgloseClaseNeto : pf.desgloseClase);
+    $('#distCount').textContent = (pf.posiciones.length === 1 ? '1 posición' : `${pf.posiciones.length} posiciones`) + (useNeto ? ' · Neto' : ' · Bruto');
     const db = $('#distBars');
     if (!list.length) {
       db.innerHTML = '<div class="empty">Sin datos con los filtros actuales</div>';
@@ -866,7 +1028,7 @@
       db.innerHTML = list.map(x => `
         <div class="bar-item">
           <div class="top num"><span><b>${esc(x.label)}</b></span><span>${fmt(x.valorEUR)} <span class="muted">(${x.pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %)</span></span></div>
-          <div class="trk"><i style="width:${Math.min(100, Math.max(2, x.pct))}%"></i></div>
+          <div class="trk"><i style="width:${Math.min(100, Math.max(2, x.pct))}%;background:${useNeto ? 'var(--neto)' : 'var(--bruto)'}"></i></div>
         </div>`).join('');
     }
 
@@ -929,9 +1091,12 @@
       });
     }
 
-    // Posiciones abiertas con % subtotal respecto al total de la cartera filtrada
-    $('#cartResumen').textContent = pf.posiciones.length
-      ? `Coste FIFO: ${fmt(pf.costePosiciones)} · Valor mercado: ${fmt(pf.brutoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))}`
+    // Posiciones abiertas (3 líneas a la derecha, sin lápiz ✎, mini B/N solo si ambos bloques activos)
+    const valActivos = useNeto
+      ? E.r2(pf.netoTotal - (pf.filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))
+      : E.r2(pf.brutoTotal - (pf.filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0));
+    $('#cartResumen').innerHTML = pf.posiciones.length
+      ? `Invertido en activos: <b>${fmt(pf.costePosiciones)}</b> · ${useNeto ? 'Valor neto' : 'Valor bruto'}: <b style="color:${useNeto ? 'var(--neto)' : 'var(--bruto)'}">${fmt(valActivos)}</b> · Impuestos bloque: <b class="neg">${fmt(pf.impuestos.totalImpuestos)}</b>`
       : 'Sin posiciones abiertas con los filtros actuales.';
     const ul = $('#posList');
     if (!pf.posiciones.length) {
@@ -939,34 +1104,43 @@
     } else {
       ul.innerHTML = pf.posiciones.map(p => {
         const a = p.activo;
+        const valMain = useNeto ? p.valorNetoEUR : p.valorEUR;
+        const benMain = useNeto ? p.plusvaliaNetoEUR : p.plusvaliaEUR;
+        const pctMain = useNeto ? p.pctNeto : p.pct;
+        const pctSub = useNeto ? p.pctCarteraNeto : p.pctCartera;
+        const taxHtml = p.impuestoEUR > 0.005
+          ? `<div class="s neg" data-pos-tax>−${fmt(p.impuestoEUR)} imp.</div>`
+          : p.impuestoEUR < -0.005
+            ? `<div class="s pos" data-pos-tax>+${fmt(Math.abs(p.impuestoEUR))} ahorro</div>`
+            : `<div class="s muted" data-pos-tax>0,00 € imp.</div>`;
         return `<li>
           <div class="li-main">
-            <div class="li-title">${esc(a.nombre || a.simbolo)} <span class="badge ${p.fiscalidad}">${p.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span> <span class="badge sub">${p.pctCartera.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span></div>
+            <div class="li-title">${esc(a.nombre || a.simbolo)}${bnTag(p.fiscalidad)} <span class="badge sub">${pctSub.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span></div>
             <div class="li-sub num">${esc(a.simbolo)} · ${E.CONST.CLASE_LABELS[a.clase] || 'Otros'}${a.subclase ? ' · ' + esc(a.subclase) : ''}<br>
-              ${fmtQty(p.qty)} u. × ${fmt(p.precioEUR)} (${esc(p.fuenteUsada)}) · Coste ${fmt(p.costeEUR)}</div>
+              ${fmtQty(p.qty)} u. × ${fmt(p.precioEUR)} (${esc(p.fuenteUsada)}) · Invertido ${fmt(p.costeEUR)}</div>
           </div>
           <div class="li-val num">
-            <div class="v">${fmt(p.valorEUR)}</div>
-            <div class="s ${p.plusvaliaEUR >= 0 ? 'pos' : 'neg'}">${fmtS(p.plusvaliaEUR)} (${fmtPct(p.pct)})</div>
+            <div class="v" style="color:${useNeto ? 'var(--neto)' : 'var(--bruto)'}">${fmt(valMain)}</div>
+            <div class="s ${benMain >= 0 ? 'pos' : 'neg'}">${fmtS(benMain)} (${fmtPct(pctMain)})</div>
+            ${taxHtml}
           </div>
-          <button type="button" class="iconbtn" data-px="${esc(a.id)}" title="Editar precio manual">✎</button>
         </li>`;
       }).join('');
-      ul.querySelectorAll('[data-px]').forEach(b => { b.onclick = () => openQuickPrice(b.dataset.px); });
     }
 
     // Liquidez en brókers
     const cl = $('#cajaCuentasList');
-    if (!filtros.incluirEfectivo) {
-      cl.innerHTML = '<li class="empty" style="justify-content:center">Efectivo desactivado en los filtros superiores</li>';
+    const totalRef = useNeto ? pf.netoTotal : pf.brutoTotal;
+    if (!pf.filtros.incluirEfectivo) {
+      cl.innerHTML = '<li class="empty" style="justify-content:center">Efectivo desactivado en el filtro de Cartera</li>';
     } else if (!pf.cajasPorCuenta.length) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Crea tus cuentas en Ajustes o sincroniza el puente con Ahorros</li>';
     } else {
       cl.innerHTML = pf.cajasPorCuenta.map(c => {
-        const pctEf = pf.brutoTotal > 0 ? E.r2((c.saldoEUR / pf.brutoTotal) * 100) : 0;
+        const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;
         return `<li>
           <div class="li-main">
-            <div class="li-title">${esc(c.nombre)} <span class="badge ${c.fiscalidad}">${c.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span>${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${c.alertas ? ` <span class="badge warn">${c.alertas} aviso${c.alertas > 1 ? 's' : ''}</span>` : ''}</div>
+            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${c.alertas ? ` <span class="badge warn">${c.alertas} aviso${c.alertas > 1 ? 's' : ''}</span>` : ''}</div>
             <div class="li-sub">Divisa base: ${esc(c.divisa)}</div>
           </div>
           <div class="li-val num"><div class="v ${c.saldoEUR < 0 ? 'neg' : ''}">${fmt(c.saldoEUR)}</div><div class="s muted">Disponible</div></div>
@@ -975,25 +1149,53 @@
     }
   }
   $$('#distSeg button').forEach(b => {
-    b.onclick = () => { distMode = b.dataset.dist; if (lastPortfolio) renderCartera(lastPortfolio); };
+    b.onclick = () => { distMode = b.dataset.dist; if (lastCarteraPf) renderCartera(lastCarteraPf); };
   });
 
-  // ---------- Pestaña 3: Gráfica TradingView Lightweight Charts ----------
+  // ---------- Pestaña 3: Gráfica TradingView Lightweight Charts + Capa interactiva v3 ----------
   let tvChart = null;
+  let tvMainSeries = null;
   let tvResizeObs = null;
   let activeRangeDates = { from: '', to: '' };
+  let tvBmsbBand = [];
+  let tvBbBands = [];
+  let tvDrag = null;
+  let tvDownPos = null;
 
-  function updateLegendRange(fromIso, toIso) {
+  const SMA_PRESET_COLORS = { 20: '#f59e0b', 50: '#8b5cf6', 200: '#ef4444' };
+  const SMA_EXTRA_COLORS = ['#06b6d4', '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
+  const BB_COLORS = ['#2563eb', '#9333ea', '#0891b2', '#ea580c'];
+
+  function smaColor(period, idx = 0) {
+    return SMA_PRESET_COLORS[period] || SMA_EXTRA_COLORS[(idx + period) % SMA_EXTRA_COLORS.length];
+  }
+  function bbColor(idx = 0) {
+    return BB_COLORS[idx % BB_COLORS.length];
+  }
+  function normSigma(s) {
+    return Math.round((Number(s) || 0) * 100) / 100;
+  }
+  function fmtSigma(s) {
+    return String(normSigma(s)).replace('.', ',') + 'σ';
+  }
+
+  function legendValuesHtml(netoV, brutoV, invV) {
+    return `<span class="leg-item leg-neto"><i class="dot"></i>Neto: ${fmt(netoV)}</span>` +
+      `<span class="leg-item leg-bruto"><i class="dot"></i>Bruto: ${fmt(brutoV)}</span>` +
+      `<span class="leg-item leg-inv"><i class="dot"></i>Inv. inicial: ${fmt(invV)}</span>`;
+  }
+
+  function updateLegendRange(fromIso, toIso, fromMeasure = false) {
     if (!lastSeries || !lastSeries.dates.length) {
       $('#legDate').textContent = 'Sin datos';
       $('#legDelta').hidden = true;
-      $('#legValues').innerHTML = '<span><b>Neto: 0,00 €</b></span><span>Bruto: 0,00 €</span><span>Inv. inicial: 0,00 €</span>';
+      $('#legValues').innerHTML = legendValuesHtml(0, 0, 0);
       return;
     }
     const dates = lastSeries.dates;
     const f = fromIso && fromIso >= dates[0] ? fromIso : dates[0];
     const t = toIso && toIso <= dates[dates.length - 1] ? toIso : dates[dates.length - 1];
-    activeRangeDates = { from: f, to: t };
+    if (!fromMeasure) activeRangeDates = { from: f, to: t };
     let i1 = dates.findIndex(d => d >= f); if (i1 < 0) i1 = 0;
     let i2 = dates.length - 1;
     for (let k = dates.length - 1; k >= 0; k--) { if (dates[k] <= t) { i2 = k; break; } }
@@ -1009,7 +1211,15 @@
     dEl.hidden = false;
     dEl.textContent = `${fmtS(diff)} (${fmtPct(pct)})`;
     dEl.className = 'badge ' + (diff >= 0 ? 'ok' : 'err');
-    $('#legValues').innerHTML = `<span><b>Neto: ${fmt(lastSeries.neto[i2])}</b></span><span>Bruto: ${fmt(lastSeries.bruto[i2])}</span><span>Inv. inicial: ${fmt(lastSeries.aportado[i2])}</span>`;
+    $('#legValues').innerHTML = legendValuesHtml(lastSeries.neto[i2], lastSeries.bruto[i2], lastSeries.aportado[i2]);
+  }
+
+  function updateMeasureLegend() {
+    if (!measureState.active || !lastSeries || !lastSeries.dates.length) return;
+    const dates = lastSeries.dates;
+    const a = Math.max(0, Math.min(dates.length - 1, Math.min(measureState.idx1, measureState.idx2)));
+    const b = Math.max(0, Math.min(dates.length - 1, Math.max(measureState.idx1, measureState.idx2)));
+    updateLegendRange(dates[a], dates[b], true);
   }
 
   function updateLegendSingle(isoDate) {
@@ -1017,7 +1227,7 @@
     if (idx === undefined || !lastSeries) return;
     $('#legDate').textContent = fmtDMY(isoDate);
     $('#legDelta').hidden = true;
-    $('#legValues').innerHTML = `<span><b>Neto: ${fmt(lastSeries.neto[idx])}</b></span><span>Bruto: ${fmt(lastSeries.bruto[idx])}</span><span>Inv. inicial: ${fmt(lastSeries.aportado[idx])}</span>`;
+    $('#legValues').innerHTML = legendValuesHtml(lastSeries.neto[idx], lastSeries.bruto[idx], lastSeries.aportado[idx]);
   }
 
   function getInitialVisibleRange(dates) {
@@ -1035,21 +1245,562 @@
     return { from, to: last };
   }
 
+  function syncChartToolButtons() {
+    $('#indBmsb').classList.toggle('on', bmsbOn);
+    const smaBtn = $('#indSmaBtn');
+    smaBtn.classList.toggle('on', activeSmas.length > 0);
+    smaBtn.textContent = activeSmas.length ? `SMA (${activeSmas.length})` : 'SMA X';
+    const bbBtn = $('#indBbBtn');
+    bbBtn.classList.toggle('on', activeBollingers.length > 0);
+    bbBtn.textContent = activeBollingers.length ? `Bollinger (${activeBollingers.length})` : 'Bollinger';
+    $('#toolMeasure').classList.toggle('on', measureState.active || measureState.picking || chartTool === 'measure');
+    $('#toolHLine').classList.toggle('on', chartTool === 'hline');
+    $('#toolTrend').classList.toggle('on', chartTool === 'trend');
+    $('#toolClearLines').hidden = (customHLines.length === 0 && customTrends.length === 0 && !measureState.active);
+    const cap = $('#tvOverlayCapture');
+    if (cap) cap.classList.toggle('on', !!chartTool);
+    const hint = $('#chartHint');
+    if (hint) {
+      hint.textContent = chartTool === 'measure'
+        ? 'Medición activa: toca 2 puntos en la gráfica (luego arrastra los 2 tiradores o edita con ✎).'
+        : chartTool === 'hline'
+          ? 'Línea horizontal: toca/arrastra dentro del gráfico (snap a curva) · eje derecho = precio manual · eje inferior = fecha manual.'
+          : chartTool === 'trend'
+            ? (trendDraft ? 'Toca el 2.º punto para fijar la tendencia.' : 'Tendencia: toca el 1.º punto, desliza para vista previa y toca el 2.º.')
+            : 'Pellizca con 2 dedos para zoom · clic eje derecho = precio manual · eje inferior = fecha manual.';
+    }
+  }
+
+  function getPlotMetrics() {
+    const box = $('#tvContainer');
+    const W = (box && box.clientWidth) || 350;
+    const H = (box && box.clientHeight) || 300;
+    let priceAxisW = 64;
+    let timeAxisH = 26;
+    if (tvChart) {
+      try { const pw = tvChart.priceScale('right').width(); if (pw > 10 && pw < W * 0.5) priceAxisW = pw; } catch (e) {}
+      try { const th = tvChart.timeScale().height(); if (th > 10 && th < H * 0.4) timeAxisH = th; } catch (e) {}
+    }
+    return { W, H, plotW: Math.max(40, W - priceAxisW), plotH: Math.max(40, H - timeAxisH), priceAxisW, timeAxisH };
+  }
+
+  function coordToLogicalSafe(x) {
+    if (!tvChart || !lastSeries || !lastSeries.dates.length) return 0;
+    const lg = tvChart.timeScale().coordinateToLogical(x);
+    if (lg === null || lg === undefined || !Number.isFinite(lg)) return 0;
+    return lg;
+  }
+
+  function coordToIdxSafe(x) {
+    if (!lastSeries || !lastSeries.dates.length) return 0;
+    return Math.max(0, Math.min(lastSeries.dates.length - 1, Math.round(coordToLogicalSafe(x))));
+  }
+
+  function logicalToXSafe(logical) {
+    if (!tvChart) return null;
+    const x = tvChart.timeScale().logicalToCoordinate(logical);
+    return (x === null || x === undefined || !Number.isFinite(x)) ? null : x;
+  }
+
+  function priceToYSafe(val) {
+    if (!tvMainSeries) return null;
+    const y = tvMainSeries.priceToCoordinate(val);
+    return (y === null || y === undefined || !Number.isFinite(y)) ? null : y;
+  }
+
+  function yToPriceSafe(y) {
+    if (!tvMainSeries) return null;
+    const p = tvMainSeries.coordinateToPrice(y);
+    return (p === null || p === undefined || !Number.isFinite(p)) ? null : p;
+  }
+
+  function openHLineModal(hl = null, suggestedPrice = null) {
+    editHLineId = hl ? hl.id : null;
+    $('#hlineModalTitle').textContent = hl ? 'Editar línea horizontal' : 'Añadir línea horizontal';
+    $('#hlineSaveBtn').textContent = hl ? 'Guardar cambios' : 'Dibujar línea';
+    $('#hlineDelBtn').hidden = !hl;
+    const defVal = hl ? hl.value
+      : (suggestedPrice !== null && Number.isFinite(suggestedPrice) && suggestedPrice > 0) ? E.r2(suggestedPrice)
+      : (lastPortfolio ? (hdrMode === 'neto' ? lastPortfolio.netoTotal : lastPortfolio.brutoTotal) : '');
+    $('#hlineVal').value = defVal !== '' ? String(defVal).replace('.', ',') : '';
+    $('#hlineLbl').value = hl ? (hl.label || '') : '';
+    $('#hlineBg').hidden = false;
+  }
+
+  function openRangeModal(clickedIso = null) {
+    if (!lastSeries || !lastSeries.dates.length) { toast('No hay datos en la gráfica'); return; }
+    const dates = lastSeries.dates;
+    if (measureState.active && measureState.idx1 !== null && measureState.idx2 !== null) {
+      const a = Math.min(measureState.idx1, measureState.idx2);
+      const b = Math.max(measureState.idx1, measureState.idx2);
+      $('#rngFrom').value = dates[a] || dates[0];
+      $('#rngTo').value = dates[b] || dates[dates.length - 1];
+    } else {
+      $('#rngFrom').value = clickedIso || activeRangeDates.from || dates[0];
+      $('#rngTo').value = activeRangeDates.to || dates[dates.length - 1];
+    }
+    $('#rngBg').hidden = false;
+  }
+
+  function buildBandPolygons(bandArr, getTop, getBot, colorFn, plotW) {
+    if (!bandArr || bandArr.length < 2) return '';
+    // Agrupar segmentos contiguos del mismo color (p. ej. BMSB verde/rojo) para un sombreado nítido y rápido
+    const chunks = [];
+    let cur = null;
+    for (let i = 0; i < bandArr.length; i++) {
+      const pt = bandArr[i];
+      const x = logicalToXSafe(pt.idx);
+      if (x === null || x < -40 || x > plotW + 40) continue;
+      const yT = priceToYSafe(getTop(pt));
+      const yB = priceToYSafe(getBot(pt));
+      if (yT === null || yB === null) continue;
+      const fill = colorFn(pt);
+      if (!cur || cur.fill !== fill) {
+        if (cur && cur.pts.length) {
+          cur.pts.push([x, yT, yB]);
+          chunks.push(cur);
+        }
+        cur = { fill, pts: [[x, yT, yB]] };
+      } else {
+        cur.pts.push([x, yT, yB]);
+      }
+    }
+    if (cur && cur.pts.length >= 2) chunks.push(cur);
+    return chunks.map(c => {
+      const topStr = c.pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const botStr = c.pts.slice().reverse().map(p => `${p[0].toFixed(1)},${p[2].toFixed(1)}`).join(' ');
+      return `<polygon points="${topStr} ${botStr}" fill="${c.fill}" stroke="none"/>`;
+    }).join('');
+  }
+
+  function redrawOverlay() {
+    const svg = $('#tvOverlaySvg');
+    const htmlOv = $('#tvOverlayHtml');
+    if (!svg || !htmlOv || !tvChart || !tvMainSeries || !lastSeries || !lastSeries.dates.length) return;
+    const { W, H, plotW, plotH, priceAxisW } = getPlotMetrics();
+    const dates = lastSeries.dates;
+    const mainArr = hdrMode === 'neto' ? lastSeries.neto : lastSeries.bruto;
+
+    let s = `<defs><clipPath id="tvPlotClip"><rect x="0" y="0" width="${plotW}" height="${plotH}"/></clipPath></defs>`;
+    let h = '';
+
+    // 1) Banda sombreada BMSB (20W SMA + 21W EMA)
+    if (bmsbOn && tvBmsbBand.length >= 2) {
+      s += `<g clip-path="url(#tvPlotClip)">` +
+        buildBandPolygons(tvBmsbBand, p => p.ema, p => p.sma, p => (p.ema >= p.sma ? 'rgba(22,163,74,0.16)' : 'rgba(239,68,68,0.15)'), plotW) +
+        `</g>`;
+    }
+
+    // 2) Bandas sombreadas de Bollinger
+    if (tvBbBands.length) {
+      s += `<g clip-path="url(#tvPlotClip)">`;
+      tvBbBands.forEach(bb => {
+        s += buildBandPolygons(bb.band, p => p.upper, p => p.lower, () => bb.fill, plotW);
+      });
+      s += `</g>`;
+    }
+
+    // 3) Medición persistente ↔ Medir (2 líneas verticales arrastrables + sombreado + 2 puntos)
+    if (measureState.picking && measureState.idx1 !== null) {
+      const x1 = logicalToXSafe(measureState.idx1);
+      const y1 = priceToYSafe(mainArr[measureState.idx1]);
+      if (x1 !== null) {
+        s += `<g clip-path="url(#tvPlotClip)">
+          <line x1="${x1.toFixed(1)}" y1="0" x2="${x1.toFixed(1)}" y2="${plotH}" stroke="#0c3a6d" stroke-width="1.8" stroke-dasharray="4,3"/>
+          ${y1 !== null ? `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="6" fill="#fff" stroke="#0c3a6d" stroke-width="2.5"/>` : ''}
+        </g>`;
+      }
+    } else if (measureState.active && measureState.idx1 !== null && measureState.idx2 !== null) {
+      const i1 = Math.max(0, Math.min(dates.length - 1, measureState.idx1));
+      const i2 = Math.max(0, Math.min(dates.length - 1, measureState.idx2));
+      const x1 = logicalToXSafe(i1), x2 = logicalToXSafe(i2);
+      const y1 = priceToYSafe(mainArr[i1]), y2 = priceToYSafe(mainArr[i2]);
+      if (x1 !== null && x2 !== null) {
+        const lx = Math.min(x1, x2), rx = Math.max(x1, x2);
+        const iLeft = i1 <= i2 ? i1 : i2, iRight = i1 <= i2 ? i2 : i1;
+        const posDiff = (mainArr[iRight] - mainArr[iLeft]) >= 0;
+        const shade = posDiff ? 'rgba(22,143,92,0.13)' : 'rgba(214,64,77,0.13)';
+        s += `<g clip-path="url(#tvPlotClip)">
+          <rect x="${lx.toFixed(1)}" y="0" width="${Math.max(1, rx - lx).toFixed(1)}" height="${plotH}" fill="${shade}"/>
+          <line x1="${x1.toFixed(1)}" y1="0" x2="${x1.toFixed(1)}" y2="${plotH}" stroke="#0c3a6d" stroke-width="1.8" stroke-dasharray="5,3"/>
+          <line x1="${x2.toFixed(1)}" y1="0" x2="${x2.toFixed(1)}" y2="${plotH}" stroke="#0c3a6d" stroke-width="1.8" stroke-dasharray="5,3"/>
+          <rect class="ov-hit-x" data-drag="measure-1" x="${(x1 - 12).toFixed(1)}" y="0" width="24" height="${plotH}" fill="transparent"/>
+          <rect class="ov-hit-x" data-drag="measure-2" x="${(x2 - 12).toFixed(1)}" y="0" width="24" height="${plotH}" fill="transparent"/>
+          <rect class="ov-hit-x" data-drag="measure-1" x="${(x1 - 9).toFixed(1)}" y="6" width="18" height="14" rx="5" fill="#0c3a6d"/>
+          <rect class="ov-hit-x" data-drag="measure-2" x="${(x2 - 9).toFixed(1)}" y="6" width="18" height="14" rx="5" fill="#0c3a6d"/>
+          ${y1 !== null ? `<circle class="ov-hit-x" data-drag="measure-1" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="7" fill="#fff" stroke="#0c3a6d" stroke-width="2.5"/>` : ''}
+          ${y2 !== null ? `<circle class="ov-hit-x" data-drag="measure-2" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="7" fill="#fff" stroke="#0c3a6d" stroke-width="2.5"/>` : ''}
+        </g>`;
+      }
+    }
+
+    // 4) Líneas horizontales editables y borrables una a una (sin etiqueta duplicada: precio solo a la derecha del gráfico, botón − a la izquierda)
+    customHLines.forEach(hl => {
+      const y = priceToYSafe(hl.value);
+      if (y === null || y < 2 || y > plotH - 2) return;
+      s += `<g clip-path="url(#tvPlotClip)">
+        <line x1="28" y1="${y.toFixed(1)}" x2="${plotW}" y2="${y.toFixed(1)}" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6,4"/>
+        <rect class="ov-hit" data-drag="hline" data-id="${esc(hl.id)}" x="28" y="${(y - 12).toFixed(1)}" width="${Math.max(20, plotW - 28)}" height="24" fill="transparent"/>
+      </g>`;
+      h += `<button type="button" class="hl-del-btn" data-hl-del="${esc(hl.id)}" style="top:${y.toFixed(1)}px" title="Borrar línea horizontal">−</button>`;
+      h += `<button type="button" class="hl-px-btn num" data-hl-edit="${esc(hl.id)}" style="top:${y.toFixed(1)}px;right:${(priceAxisW + 4).toFixed(0)}px" title="Editar línea horizontal">${hl.label ? esc(hl.label) + ' · ' : ''}${fmt(hl.value)}</button>`;
+    });
+
+    // Vista previa en vivo de línea horizontal al pulsar/arrastrar dentro del gráfico
+    if (hlineDraft && hlineDraft.idx !== null) {
+      const x = logicalToXSafe(hlineDraft.idx);
+      const y = priceToYSafe(hlineDraft.value);
+      if (y !== null && y >= 0 && y <= plotH) {
+        s += `<g clip-path="url(#tvPlotClip)">
+          <line x1="0" y1="${y.toFixed(1)}" x2="${plotW}" y2="${y.toFixed(1)}" stroke="#d97706" stroke-width="1.6" stroke-dasharray="3,3"/>
+          ${x !== null ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#f59e0b" stroke="#fff" stroke-width="2"/>` : ''}
+        </g>`;
+      }
+    }
+
+    // 5) Líneas de tendencia editables (3 tiradores: 2 extremos + 1 central paralelo + botón ∞ + borrado individual)
+    customTrends.forEach(tr => {
+      const x1 = logicalToXSafe(tr.p1.logical), y1 = priceToYSafe(tr.p1.value);
+      const x2 = logicalToXSafe(tr.p2.logical), y2 = priceToYSafe(tr.p2.value);
+      if (x1 === null || y1 === null || x2 === null || y2 === null) return;
+      const isSel = selectedTrendId === tr.id;
+      let extSvg = '';
+      if (tr.extendRight) {
+        const left = x1 <= x2 ? { x: x1, y: y1 } : { x: x2, y: y2 };
+        const right = x1 <= x2 ? { x: x2, y: y2 } : { x: x1, y: y1 };
+        if (right.x - left.x > 0.5 && right.x < plotW) {
+          const ex = plotW;
+          const ey = left.y + ((right.y - left.y) / (right.x - left.x)) * (ex - left.x);
+          extSvg = `<line x1="${right.x.toFixed(1)}" y1="${right.y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#e11d48" stroke-width="${isSel ? 2.4 : 1.8}" stroke-dasharray="6,4"/>`;
+        }
+      }
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      s += `<g clip-path="url(#tvPlotClip)">
+        ${extSvg}
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e11d48" stroke-width="${isSel ? 2.8 : 2.1}" stroke-linecap="round"/>
+        <line class="ov-hit-move" data-tr-sel="${esc(tr.id)}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="20"/>
+        ${isSel ? `
+          <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="7" fill="#fff" stroke="#e11d48" stroke-width="2.5"/>
+          <circle class="ov-hit-move" data-drag="trend-p1" data-id="${esc(tr.id)}" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="20" fill="transparent"/>
+          <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="7" fill="#fff" stroke="#e11d48" stroke-width="2.5"/>
+          <circle class="ov-hit-move" data-drag="trend-p2" data-id="${esc(tr.id)}" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="20" fill="transparent"/>
+          <rect x="${(mx - 6).toFixed(1)}" y="${(my - 6).toFixed(1)}" width="12" height="12" rx="3" fill="#e11d48" stroke="#fff" stroke-width="2"/>
+          <circle class="ov-hit-move" data-drag="trend-mid" data-id="${esc(tr.id)}" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="20" fill="transparent"/>
+        ` : ''}
+      </g>`;
+      if (isSel) {
+        const bx = Math.max(42, Math.min(plotW - 42, mx));
+        const by = Math.max(40, Math.min(plotH - 12, my));
+        h += `<div class="tr-bar" style="left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px">
+          <button type="button" class="${tr.extendRight ? 'on' : ''}" data-tr-inf="${esc(tr.id)}" title="Proyectar infinito hacia la derecha">∞</button>
+          <button type="button" class="del-tr" data-tr-del="${esc(tr.id)}" title="Borrar tendencia">✕</button>
+        </div>`;
+      }
+    });
+
+    // Vista previa en vivo de tendencia (punto 1 -> cursor/dedo)
+    if (trendDraft && trendDraft.p1) {
+      const x1 = logicalToXSafe(trendDraft.p1.logical), y1 = priceToYSafe(trendDraft.p1.value);
+      const x2 = trendDraft.cur ? logicalToXSafe(trendDraft.cur.logical) : x1;
+      const y2 = trendDraft.cur ? priceToYSafe(trendDraft.cur.value) : y1;
+      if (x1 !== null && y1 !== null) {
+        s += `<g clip-path="url(#tvPlotClip)">
+          ${x2 !== null && y2 !== null ? `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e11d48" stroke-width="2" stroke-dasharray="5,4"/>` : ''}
+          <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="6" fill="#e11d48" stroke="#fff" stroke-width="2"/>
+        </g>`;
+      }
+    }
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = s;
+    htmlOv.innerHTML = h;
+
+    // Eventos de botones HTML del overlay
+    htmlOv.querySelectorAll('[data-hl-del]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        const id = btn.dataset.hlDel;
+        customHLines = customHLines.filter(x => x.id !== id);
+        syncChartToolButtons();
+        redrawOverlay();
+        toast('Línea horizontal borrada');
+      };
+    });
+    htmlOv.querySelectorAll('[data-hl-edit]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        const hl = customHLines.find(x => x.id === btn.dataset.hlEdit);
+        if (hl) openHLineModal(hl);
+      };
+    });
+    htmlOv.querySelectorAll('[data-tr-inf]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        const tr = customTrends.find(x => x.id === btn.dataset.trInf);
+        if (!tr) return;
+        tr.extendRight = !tr.extendRight;
+        redrawOverlay();
+      };
+    });
+    htmlOv.querySelectorAll('[data-tr-del]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        const id = btn.dataset.trDel;
+        customTrends = customTrends.filter(x => x.id !== id);
+        if (selectedTrendId === id) selectedTrendId = null;
+        syncChartToolButtons();
+        redrawOverlay();
+        toast('Línea de tendencia borrada');
+      };
+    });
+  }
+
+  function setChartInteraction(enabled) {
+    if (!tvChart) return;
+    tvChart.applyOptions({
+      handleScroll: enabled ? { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false } : false,
+      handleScale: enabled ? { axisPressedMouseMove: true, mouseWheel: true, pinch: true } : false
+    });
+  }
+
+  function bindChartOverlayEvents(box) {
+    const getRel = e => {
+      const r = box.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const snapTrendPoint = (x, y) => {
+      const dates = lastSeries.dates;
+      const mainArr = hdrMode === 'neto' ? lastSeries.neto : lastSeries.bruto;
+      const logical = coordToLogicalSafe(x);
+      let val = yToPriceSafe(y);
+      const nearIdx = Math.max(0, Math.min(dates.length - 1, Math.round(logical)));
+      const curveY = priceToYSafe(mainArr[nearIdx]);
+      if (curveY !== null && Math.abs(curveY - y) <= 14) {
+        val = mainArr[nearIdx];
+      }
+      return { logical, value: E.r2(val !== null ? val : mainArr[nearIdx]) };
+    };
+
+    box.onpointerdown = e => {
+      if (!tvChart || !tvMainSeries || !lastSeries || !lastSeries.dates.length) return;
+      if (e.target.closest('button')) return;
+      const { x, y } = getRel(e);
+      const { plotW, plotH } = getPlotMetrics();
+      tvDownPos = { x, y };
+
+      // 1) Arrastre de tiradores del overlay (Medir, Línea H, Tendencia)
+      const dragEl = e.target.closest('[data-drag]');
+      if (dragEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        const kind = dragEl.dataset.drag;
+        const id = dragEl.dataset.id || '';
+        const tr = id ? customTrends.find(t => t.id === id) : null;
+        tvDrag = {
+          kind, id,
+          startLogical: coordToLogicalSafe(x),
+          startPrice: yToPriceSafe(y) || 0,
+          origP1: tr ? { ...tr.p1 } : null,
+          origP2: tr ? { ...tr.p2 } : null
+        };
+        setChartInteraction(false);
+        try { box.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+
+      // 2) Seleccionar línea de tendencia al tocarla
+      const selEl = e.target.closest('[data-tr-sel]');
+      if (selEl && !chartTool) {
+        e.stopPropagation();
+        selectedTrendId = selEl.dataset.trSel;
+        redrawOverlay();
+        return;
+      }
+
+      // 3) Herramienta "+ Línea H": snap inmediato en curva dentro del gráfico
+      if (chartTool === 'hline' && x < plotW && y < plotH) {
+        e.preventDefault();
+        const idx = coordToIdxSafe(x);
+        const mainArr = hdrMode === 'neto' ? lastSeries.neto : lastSeries.bruto;
+        hlineDraft = { idx, value: E.r2(mainArr[idx]) };
+        setChartInteraction(false);
+        try { box.setPointerCapture(e.pointerId); } catch (err) {}
+        redrawOverlay();
+        return;
+      }
+    };
+
+    box.onpointermove = e => {
+      if (!tvChart || !tvMainSeries || !lastSeries || !lastSeries.dates.length) return;
+      const { x, y } = getRel(e);
+      const { plotW, plotH } = getPlotMetrics();
+      const mainArr = hdrMode === 'neto' ? lastSeries.neto : lastSeries.bruto;
+
+      if (tvDrag) {
+        e.preventDefault();
+        if (tvDrag.kind === 'measure-1' || tvDrag.kind === 'measure-2') {
+          const idx = coordToIdxSafe(Math.max(0, Math.min(plotW - 1, x)));
+          if (tvDrag.kind === 'measure-1') measureState.idx1 = idx;
+          else measureState.idx2 = idx;
+          updateMeasureLegend();
+          redrawOverlay();
+        } else if (tvDrag.kind === 'hline') {
+          const hl = customHLines.find(h => h.id === tvDrag.id);
+          const p = yToPriceSafe(Math.max(4, Math.min(plotH - 4, y)));
+          if (hl && p !== null) {
+            hl.value = E.r2(p);
+            redrawOverlay();
+          }
+        } else if (tvDrag.kind === 'trend-p1' || tvDrag.kind === 'trend-p2') {
+          const tr = customTrends.find(t => t.id === tvDrag.id);
+          const p = yToPriceSafe(Math.max(2, Math.min(plotH - 2, y)));
+          if (tr && p !== null) {
+            const pt = { logical: coordToLogicalSafe(Math.max(0, Math.min(plotW, x))), value: E.r2(p) };
+            if (tvDrag.kind === 'trend-p1') tr.p1 = pt;
+            else tr.p2 = pt;
+            redrawOverlay();
+          }
+        } else if (tvDrag.kind === 'trend-mid') {
+          const tr = customTrends.find(t => t.id === tvDrag.id);
+          const curP = yToPriceSafe(y);
+          if (tr && curP !== null && tvDrag.origP1 && tvDrag.origP2) {
+            const dLog = coordToLogicalSafe(x) - tvDrag.startLogical;
+            const dVal = curP - tvDrag.startPrice;
+            tr.p1 = { logical: tvDrag.origP1.logical + dLog, value: E.r2(tvDrag.origP1.value + dVal) };
+            tr.p2 = { logical: tvDrag.origP2.logical + dLog, value: E.r2(tvDrag.origP2.value + dVal) };
+            redrawOverlay();
+          }
+        }
+        return;
+      }
+
+      if (hlineDraft && chartTool === 'hline') {
+        const idx = coordToIdxSafe(Math.max(0, Math.min(plotW - 1, x)));
+        hlineDraft = { idx, value: E.r2(mainArr[idx]) };
+        redrawOverlay();
+        return;
+      }
+
+      if (chartTool === 'trend' && trendDraft && x < plotW && y < plotH) {
+        trendDraft.cur = snapTrendPoint(x, y);
+        redrawOverlay();
+      }
+    };
+
+    const finishPointer = e => {
+      if (!tvChart || !tvMainSeries || !lastSeries || !lastSeries.dates.length) return;
+      const { x, y } = getRel(e);
+      const { plotW, plotH } = getPlotMetrics();
+      const dates = lastSeries.dates;
+
+      if (tvDrag) {
+        tvDrag = null;
+        setChartInteraction(true);
+        try { box.releasePointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+
+      if (hlineDraft && chartTool === 'hline') {
+        const val = hlineDraft.value;
+        hlineDraft = null;
+        chartTool = null;
+        setChartInteraction(true);
+        try { box.releasePointerCapture(e.pointerId); } catch (err) {}
+        customHLines.push({ id: uid('hl'), value: val, label: '' });
+        syncChartToolButtons();
+        redrawOverlay();
+        toast(`Línea horizontal en ${fmt(val)}`);
+        return;
+      }
+
+      if (!tvDownPos) return;
+      const dist = Math.hypot(x - tvDownPos.x, y - tvDownPos.y);
+      tvDownPos = null;
+      if (dist > 8 || e.target.closest('button') || e.target.closest('[data-tr-sel]')) return;
+
+      // Clic en eje vertical derecho -> pop-up precio manual (Línea H)
+      if (x >= plotW && y < plotH) {
+        const p = yToPriceSafe(y);
+        openHLineModal(null, p);
+        return;
+      }
+
+      // Clic en eje horizontal inferior -> pop-up fecha manual
+      if (y >= plotH && x < plotW) {
+        const idx = coordToIdxSafe(x);
+        openRangeModal(dates[idx]);
+        return;
+      }
+
+      // Clic dentro del gráfico con herramienta activa
+      if (x < plotW && y < plotH) {
+        if (chartTool === 'measure' && measureState.picking) {
+          const idx = coordToIdxSafe(x);
+          if (measureState.idx1 === null) {
+            measureState.idx1 = idx;
+            redrawOverlay();
+            toast(`Punto 1: ${fmtDMY(dates[idx])} · toca el 2.º punto`);
+          } else {
+            const a = Math.min(measureState.idx1, idx);
+            const b = Math.max(measureState.idx1, idx);
+            measureState = { active: true, picking: false, idx1: a, idx2: b };
+            chartTool = null;
+            syncChartToolButtons();
+            updateMeasureLegend();
+            redrawOverlay();
+            toast(`Medido de ${fmtDMY(dates[a])} a ${fmtDMY(dates[b])}`);
+          }
+          return;
+        }
+        if (chartTool === 'trend') {
+          const pt = snapTrendPoint(x, y);
+          if (!trendDraft) {
+            trendDraft = { p1: pt, cur: pt };
+            syncChartToolButtons();
+            redrawOverlay();
+            toast('Punto 1 fijado · toca el 2.º punto');
+          } else {
+            const tr = { id: uid('tr'), p1: trendDraft.p1, p2: pt, extendRight: false };
+            customTrends.push(tr);
+            selectedTrendId = tr.id;
+            trendDraft = null;
+            chartTool = null;
+            syncChartToolButtons();
+            redrawOverlay();
+            toast('Tendencia añadida (arrastra extremos o centro)');
+          }
+          return;
+        }
+        // Clic vacío deselecciona tendencia activa
+        if (selectedTrendId) {
+          selectedTrendId = null;
+          redrawOverlay();
+        }
+      }
+    };
+
+    box.onpointerup = finishPointer;
+    box.onpointercancel = () => {
+      tvDrag = null;
+      hlineDraft = null;
+      setChartInteraction(true);
+      redrawOverlay();
+    };
+  }
+
   function destroyTv() {
     if (tvResizeObs) { try { tvResizeObs.disconnect(); } catch (e) {} tvResizeObs = null; }
     if (tvChart) { try { tvChart.remove(); } catch (e) {} tvChart = null; }
+    tvMainSeries = null;
   }
 
   function renderChart() {
     const box = $('#tvContainer');
     destroyTv();
     box.innerHTML = '';
-    $('#toolClearLines').hidden = (customHLines.length === 0 && customTrends.length === 0);
-    $('#indSma20').classList.toggle('on', indCfg.sma20);
-    $('#indSma50').classList.toggle('on', indCfg.sma50);
-    $('#indSma200').classList.toggle('on', indCfg.sma200);
-    $('#toolMeasure').classList.toggle('on', chartTool === 'measure');
-    $('#toolTrend').classList.toggle('on', chartTool === 'trend');
+    tvBmsbBand = [];
+    tvBbBands = [];
+    syncChartToolButtons();
 
     if (!lastSeries || !lastSeries.dates.length) {
       box.innerHTML = '<div class="empty" style="padding-top:95px">Añade operaciones o carga datos demo para ver la evolución diaria</div>';
@@ -1059,8 +1810,14 @@
     }
 
     const { dates, bruto, neto, aportado } = lastSeries;
+    // Validar índices de medición tras posible cambio de serie
+    if (measureState.active && (measureState.idx1 >= dates.length || measureState.idx2 >= dates.length)) {
+      measureState = { active: false, picking: false, idx1: null, idx2: null };
+      syncChartToolButtons();
+    }
     const vis = getInitialVisibleRange(dates);
-    updateLegendRange(vis.from, vis.to);
+    if (measureState.active) updateMeasureLegend();
+    else updateLegendRange(vis.from, vis.to);
 
     // Volumen automático solo si se filtra a 1 único activo con volumen público
     const pfChart = chartProdSub ? E.computePortfolio(state, prices, Object.assign({}, filtros, { subclases: [chartProdSub], incluirEfectivo: false }), todayIso()) : lastPortfolio;
@@ -1090,15 +1847,16 @@
     const mainArr = hdrMode === 'neto' ? neto : bruto;
     const secArr = hdrMode === 'neto' ? bruto : neto;
 
-    // Serie principal (Área)
+    // Serie principal (Área) — paleta unificada (#0c3a6d Neto / #168f5c Bruto)
     const mainSeries = chart.addAreaSeries({
       lineColor: hdrMode === 'neto' ? '#0c3a6d' : '#168f5c',
-      topColor: hdrMode === 'neto' ? 'rgba(30,95,168,0.28)' : 'rgba(22,143,92,0.25)',
+      topColor: hdrMode === 'neto' ? 'rgba(12,58,109,0.24)' : 'rgba(22,143,92,0.24)',
       bottomColor: 'rgba(255,255,255,0.0)',
       lineWidth: 2.4,
       priceLineVisible: false
     });
     mainSeries.setData(dates.map((d, i) => ({ time: d, value: mainArr[i] })));
+    tvMainSeries = mainSeries;
 
     // Serie secundaria (Bruto o Neto)
     const secSeries = chart.addLineSeries({
@@ -1109,43 +1867,47 @@
     });
     secSeries.setData(dates.map((d, i) => ({ time: d, value: secArr[i] })));
 
-    // Serie Inversión inicial / Coste aportado
+    // Serie Inversión inicial (#64748b unificado)
     const invSeries = chart.addLineSeries({
-      color: '#94a3b8',
+      color: '#64748b',
       lineWidth: 1.5,
       lineStyle: window.LightweightCharts.LineStyle.Dotted,
       priceLineVisible: false
     });
     invSeries.setData(dates.map((d, i) => ({ time: d, value: aportado[i] })));
 
-    // Medias móviles (SMA 20 / 50 / 200) sobre la serie principal (sin recargar el eje derecho)
-    const smaColors = { 20: '#f59e0b', 50: '#8b5cf6', 200: '#ef4444' };
-    [[20, indCfg.sma20], [50, indCfg.sma50], [200, indCfg.sma200]].forEach(([per, on]) => {
-      if (!on) return;
+    // Bull Market Support Band (BMSB ITC: 20W SMA rojo + 21W EMA verde + banda sombreada en overlay)
+    if (bmsbOn) {
+      const bmsb = E.computeBmsb(dates, mainArr);
+      if (bmsb.sma20w.length) {
+        const s20 = chart.addLineSeries({ color: '#ef4444', lineWidth: 1.6, priceLineVisible: false, lastValueVisible: false });
+        s20.setData(bmsb.sma20w);
+        const e21 = chart.addLineSeries({ color: '#16a34a', lineWidth: 1.6, priceLineVisible: false, lastValueVisible: false });
+        e21.setData(bmsb.ema21w);
+        tvBmsbBand = bmsb.band;
+      }
+    }
+
+    // Medias móviles dinámicas (Matchcode SMA X)
+    activeSmas.forEach((per, idx) => {
       const pts = E.computeSma(dates, mainArr, per);
       if (pts.length) {
-        const s = chart.addLineSeries({ color: smaColors[per], lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+        const s = chart.addLineSeries({ color: smaColor(per, idx), lineWidth: 1.6, priceLineVisible: false, lastValueVisible: false });
         s.setData(pts);
       }
     });
 
-    // Líneas horizontales personalizadas
-    customHLines.forEach(hl => {
-      mainSeries.createPriceLine({
-        price: hl.value,
-        color: '#d97706',
-        lineWidth: 1.6,
-        lineStyle: window.LightweightCharts.LineStyle.Dashed,
-        axisLabelVisible: true,
-        title: hl.label || fmt(hl.value)
-      });
-    });
-
-    // Líneas rectas de tendencia (entre 2 puntos)
-    customTrends.forEach(tr => {
-      const ordered = tr.p1.time <= tr.p2.time ? [tr.p1, tr.p2] : [tr.p2, tr.p1];
-      const s = chart.addLineSeries({ color: '#e11d48', lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
-      s.setData(ordered);
+    // Bandas de Bollinger dinámicas (Matchcode Bollinger)
+    activeBollingers.forEach((bb, idx) => {
+      const res = E.computeBollinger(dates, mainArr, bb.period, bb.mult);
+      if (res.upper.length) {
+        const col = bbColor(idx);
+        const sU = chart.addLineSeries({ color: col, lineWidth: 1.3, priceLineVisible: false, lastValueVisible: false });
+        const sM = chart.addLineSeries({ color: col, lineWidth: 1.1, lineStyle: window.LightweightCharts.LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false });
+        const sL = chart.addLineSeries({ color: col, lineWidth: 1.3, priceLineVisible: false, lastValueVisible: false });
+        sU.setData(res.upper); sM.setData(res.mid); sL.setData(res.lower);
+        tvBbBands.push({ fill: col + '1c', band: res.band });
+      }
     });
 
     // Volumen (cuando se filtra a 1 único activo con volumen de mercado)
@@ -1159,56 +1921,48 @@
       volSeries.setData(volData.filter(x => x.time >= dates[0] && x.time <= dates[dates.length - 1]));
     }
 
+    // Capas interactivas de dibujo (SVG + botones HTML + captura)
+    const ovSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ovSvg.id = 'tvOverlaySvg';
+    ovSvg.setAttribute('class', 'tv-ov-svg');
+    const ovHtml = document.createElement('div');
+    ovHtml.id = 'tvOverlayHtml';
+    ovHtml.className = 'tv-ov-html';
+    const ovCap = document.createElement('div');
+    ovCap.id = 'tvOverlayCapture';
+    ovCap.className = 'tv-ov-capture' + (chartTool ? ' on' : '');
+    box.appendChild(ovSvg);
+    box.appendChild(ovHtml);
+    box.appendChild(ovCap);
+    bindChartOverlayEvents(box);
+
     // Rango visible inicial
     try {
       if (vis && vis.from && vis.to && vis.from < vis.to) chart.timeScale().setVisibleRange({ from: vis.from, to: vis.to });
       else chart.timeScale().fitContent();
     } catch (e) { chart.timeScale().fitContent(); }
 
-    // Actualizar línea 1 en tiempo real al hacer zoom/pellizco con 2 dedos o scroll
+    // Sincronizar overlay y leyenda al hacer zoom/pan/scroll
+    chart.timeScale().subscribeVisibleLogicalRangeChange(() => redrawOverlay());
     chart.timeScale().subscribeVisibleTimeRangeChange(rng => {
+      redrawOverlay();
       if (!rng || !rng.from || !rng.to) return;
       const toStr = x => typeof x === 'string' ? x : `${x.year}-${pad(x.month)}-${pad(x.day)}`;
-      updateLegendRange(toStr(rng.from), toStr(rng.to));
+      activeRangeDates = { from: toStr(rng.from), to: toStr(rng.to) };
+      if (!measureState.active) updateLegendRange(activeRangeDates.from, activeRangeDates.to);
     });
 
     // Actualizar leyenda al mover 1 dedo / ratón (crosshair)
     chart.subscribeCrosshairMove(param => {
+      if (tvDrag) return;
       if (!param || !param.time) {
-        updateLegendRange(activeRangeDates.from, activeRangeDates.to);
+        if (measureState.active) updateMeasureLegend();
+        else updateLegendRange(activeRangeDates.from, activeRangeDates.to);
         return;
       }
+      if (measureState.active) return;
       const iso = typeof param.time === 'string' ? param.time : `${param.time.year}-${pad(param.time.month)}-${pad(param.time.day)}`;
       updateLegendSingle(iso);
-    });
-
-    // Clic / toque para herramientas "↔ Medir" y "+ Tendencia"
-    chart.subscribeClick(param => {
-      if (!chartTool || !param || !param.time) return;
-      const iso = typeof param.time === 'string' ? param.time : `${param.time.year}-${pad(param.time.month)}-${pad(param.time.day)}`;
-      const idx = dateIndexMap.get(iso);
-      if (idx === undefined) return;
-      const val = mainArr[idx];
-      toolPts.push({ time: iso, value: val });
-      if (toolPts.length === 1) {
-        toast(`Punto 1: ${fmtDMY(iso)} · toca el 2.º punto en la gráfica`);
-        return;
-      }
-      const [p1, p2] = toolPts;
-      toolPts = [];
-      if (chartTool === 'measure') {
-        const f = p1.time <= p2.time ? p1.time : p2.time;
-        const t = p1.time <= p2.time ? p2.time : p1.time;
-        chartTool = null;
-        $('#toolMeasure').classList.remove('on');
-        updateLegendRange(f, t);
-        toast(`Medido de ${fmtDMY(f)} a ${fmtDMY(t)}`);
-      } else if (chartTool === 'trend') {
-        if (p1.time !== p2.time) customTrends.push({ p1, p2 });
-        chartTool = null;
-        renderChart();
-        toast('Línea de tendencia añadida');
-      }
     });
 
     // Adaptar automáticamente al girar la pantalla del móvil o entrar en pantalla completa
@@ -1216,10 +1970,12 @@
       tvResizeObs = new ResizeObserver(() => {
         if (tvChart && box.clientWidth > 50 && box.clientHeight > 50) {
           tvChart.applyOptions({ width: box.clientWidth, height: box.clientHeight });
+          requestAnimationFrame(redrawOverlay);
         }
       });
       tvResizeObs.observe(box);
     }
+    requestAnimationFrame(redrawOverlay);
   }
 
   function renderFallbackSvg(box, dates, bruto, neto, aportado, vis) {
@@ -1230,8 +1986,170 @@
     const slice = arr.slice(s, e + 1);
     const mn = Math.min(...slice), mx = Math.max(...slice), rng = (mx - mn) || 1;
     const pts = slice.map((v, i) => `${(p + (i / Math.max(1, slice.length - 1)) * (W - 2 * p)).toFixed(1)},${(H - p - ((v - mn) / rng) * (H - 2 * p)).toFixed(1)}`).join(' ');
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><polyline points="${pts}" fill="none" stroke="#0c3a6d" stroke-width="2.4"/></svg>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><polyline points="${pts}" fill="none" stroke="${hdrMode === 'neto' ? '#0c3a6d' : '#168f5c'}" stroke-width="2.4"/></svg>`;
   }
+
+  // ---------- Matchcodes de Indicadores (SMA X y Bollinger) ----------
+  let editingSmaVal = null;
+  function renderSmaModal() {
+    $('#smaWarn').hidden = true;
+    $$('#smaPresetRow [data-sma-pre]').forEach(b => {
+      b.classList.toggle('on', activeSmas.includes(Number(b.dataset.smaPre)));
+    });
+    const listEl = $('#smaActiveList');
+    if (!activeSmas.length) {
+      listEl.innerHTML = '<div class="small" style="margin-top:4px">Ninguna SMA activa todavía.</div>';
+      return;
+    }
+    listEl.innerHTML = activeSmas.map((n, idx) => {
+      const col = smaColor(n, idx);
+      if (editingSmaVal === n) {
+        return `<div class="ind-act-item">
+          <div class="row" style="gap:6px;flex:1">
+            <input type="number" min="2" max="1000" id="smaInlineInp" value="${n}" style="padding:5px 8px;font-size:.86rem">
+            <button type="button" class="btn sm" id="smaInlineOk" style="flex:none">OK</button>
+          </div>
+          <button type="button" class="del" data-sma-del="${n}">✕</button>
+        </div>`;
+      }
+      return `<div class="ind-act-item">
+        <div class="ind-act-left" data-sma-edit="${n}" title="Toca para editar periodo">
+          <i class="ind-swatch" style="background:${col}"></i>
+          <span class="ind-edit-lbl">SMA ${n}</span>
+        </div>
+        <button type="button" class="del" data-sma-del="${n}" aria-label="Quitar SMA">✕</button>
+      </div>`;
+    }).join('');
+
+    listEl.querySelectorAll('[data-sma-edit]').forEach(el => {
+      el.onclick = () => { editingSmaVal = Number(el.dataset.smaEdit); renderSmaModal(); const inp = $('#smaInlineInp'); if (inp) { inp.focus(); inp.select(); } };
+    });
+    const okBtn = $('#smaInlineOk');
+    if (okBtn) {
+      okBtn.onclick = () => {
+        const nv = Math.floor(Number($('#smaInlineInp').value));
+        if (!(nv >= 2 && nv <= 1000)) { showSmaWarn('Indica un periodo entre 2 y 1000'); return; }
+        if (nv !== editingSmaVal && activeSmas.includes(nv)) { showSmaWarn('SMA ya activa'); return; }
+        activeSmas = activeSmas.map(x => x === editingSmaVal ? nv : x).sort((a, b) => a - b);
+        editingSmaVal = null;
+        renderSmaModal(); renderChart();
+      };
+    }
+    listEl.querySelectorAll('[data-sma-del]').forEach(btn => {
+      btn.onclick = () => {
+        const v = Number(btn.dataset.smaDel);
+        activeSmas = activeSmas.filter(x => x !== v);
+        if (editingSmaVal === v) editingSmaVal = null;
+        renderSmaModal(); renderChart();
+      };
+    });
+  }
+  function showSmaWarn(msg) {
+    const w = $('#smaWarn'); w.textContent = msg; w.hidden = false; toast(msg);
+  }
+  $$('#smaPresetRow [data-sma-pre]').forEach(b => {
+    b.onclick = () => {
+      const n = Number(b.dataset.smaPre);
+      if (activeSmas.includes(n)) activeSmas = activeSmas.filter(x => x !== n);
+      else activeSmas = [...activeSmas, n].sort((a, b) => a - b);
+      editingSmaVal = null;
+      renderSmaModal(); renderChart();
+    };
+  });
+  $('#smaAddBtn').onclick = () => {
+    const n = Math.floor(Number($('#smaNewVal').value));
+    if (!(n >= 2 && n <= 1000)) { showSmaWarn('Indica un periodo válido (2–1000)'); return; }
+    if (activeSmas.includes(n)) { showSmaWarn('SMA ya activa'); return; }
+    activeSmas = [...activeSmas, n].sort((a, b) => a - b);
+    $('#smaNewVal').value = '';
+    editingSmaVal = null;
+    renderSmaModal(); renderChart();
+  };
+
+  let editingBbKey = null;
+  const bbKey = b => `${b.period}|${normSigma(b.mult)}`;
+  function renderBbModal() {
+    $('#bbWarn').hidden = true;
+    $$('#bbPresetRow [data-bb-n]').forEach(b => {
+      const k = bbKey({ period: Number(b.dataset.bbN), mult: Number(b.dataset.bbS) });
+      b.classList.toggle('on', activeBollingers.some(x => bbKey(x) === k));
+    });
+    const listEl = $('#bbActiveList');
+    if (!activeBollingers.length) {
+      listEl.innerHTML = '<div class="small" style="margin-top:4px">Ninguna banda de Bollinger activa todavía.</div>';
+      return;
+    }
+    listEl.innerHTML = activeBollingers.map((b, idx) => {
+      const k = bbKey(b);
+      const col = bbColor(idx);
+      if (editingBbKey === k) {
+        return `<div class="ind-act-item">
+          <div class="row" style="gap:5px;flex:1">
+            <input type="number" min="2" max="500" id="bbInlineN" value="${b.period}" style="padding:5px 7px;font-size:.84rem">
+            <input type="text" inputmode="decimal" id="bbInlineS" value="${String(b.mult).replace('.', ',')}" style="padding:5px 7px;font-size:.84rem">
+            <button type="button" class="btn sm" id="bbInlineOk" style="flex:none">OK</button>
+          </div>
+          <button type="button" class="del" data-bb-del="${esc(k)}">✕</button>
+        </div>`;
+      }
+      return `<div class="ind-act-item">
+        <div class="ind-act-left" data-bb-edit="${esc(k)}" title="Toca para editar (N, σ)">
+          <i class="ind-swatch" style="background:${col}"></i>
+          <span class="ind-edit-lbl">Bollinger ${b.period} · ${fmtSigma(b.mult)}</span>
+        </div>
+        <button type="button" class="del" data-bb-del="${esc(k)}" aria-label="Quitar Bollinger">✕</button>
+      </div>`;
+    }).join('');
+
+    listEl.querySelectorAll('[data-bb-edit]').forEach(el => {
+      el.onclick = () => { editingBbKey = el.dataset.bbEdit; renderBbModal(); const inp = $('#bbInlineN'); if (inp) { inp.focus(); inp.select(); } };
+    });
+    const okBtn = $('#bbInlineOk');
+    if (okBtn) {
+      okBtn.onclick = () => {
+        const n = Math.floor(Number($('#bbInlineN').value));
+        const s = normSigma(E.parseNum($('#bbInlineS').value));
+        if (!(n >= 2 && n <= 500) || !(s > 0 && s <= 10)) { showBbWarn('Indica N (2–500) y σ (> 0)'); return; }
+        const nk = bbKey({ period: n, mult: s });
+        if (nk !== editingBbKey && activeBollingers.some(x => bbKey(x) === nk)) { showBbWarn('Bollinger ya activa'); return; }
+        activeBollingers = activeBollingers.map(x => bbKey(x) === editingBbKey ? { period: n, mult: s } : x);
+        editingBbKey = null;
+        renderBbModal(); renderChart();
+      };
+    }
+    listEl.querySelectorAll('[data-bb-del]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.bbDel;
+        activeBollingers = activeBollingers.filter(x => bbKey(x) !== k);
+        if (editingBbKey === k) editingBbKey = null;
+        renderBbModal(); renderChart();
+      };
+    });
+  }
+  function showBbWarn(msg) {
+    const w = $('#bbWarn'); w.textContent = msg; w.hidden = false; toast(msg);
+  }
+  $$('#bbPresetRow [data-bb-n]').forEach(b => {
+    b.onclick = () => {
+      const obj = { period: Number(b.dataset.bbN), mult: normSigma(Number(b.dataset.bbS)) };
+      const k = bbKey(obj);
+      if (activeBollingers.some(x => bbKey(x) === k)) activeBollingers = activeBollingers.filter(x => bbKey(x) !== k);
+      else activeBollingers = [...activeBollingers, obj];
+      editingBbKey = null;
+      renderBbModal(); renderChart();
+    };
+  });
+  $('#bbAddBtn').onclick = () => {
+    const n = Math.floor(Number($('#bbNewN').value));
+    const s = normSigma(E.parseNum($('#bbNewS').value));
+    if (!(n >= 2 && n <= 500) || !(s > 0 && s <= 10)) { showBbWarn('Indica N (2–500) y σ (> 0)'); return; }
+    const obj = { period: n, mult: s };
+    if (activeBollingers.some(x => bbKey(x) === bbKey(obj))) { showBbWarn('Bollinger ya activa'); return; }
+    activeBollingers = [...activeBollingers, obj];
+    $('#bbNewN').value = ''; $('#bbNewS').value = '';
+    editingBbKey = null;
+    renderBbModal(); renderChart();
+  };
 
   // Botones de la pestaña Gráfica
   $$('#rangeSeg button').forEach(b => {
@@ -1242,53 +2160,122 @@
       renderChart();
     };
   });
-  $('#editRangeBtn').onclick = () => {
-    if (!lastSeries || !lastSeries.dates.length) { toast('No hay datos en la gráfica'); return; }
-    $('#rngFrom').value = activeRangeDates.from || lastSeries.dates[0];
-    $('#rngTo').value = activeRangeDates.to || lastSeries.dates[lastSeries.dates.length - 1];
-    $('#rngBg').hidden = false;
-  };
+  $('#editRangeBtn').onclick = () => openRangeModal();
   $('#rngApplyBtn').onclick = () => {
     const f = $('#rngFrom').value, t = $('#rngTo').value;
     if (!f || !t || f > t) { toast('La fecha Desde debe ser anterior a Hasta'); return; }
+    $('#rngBg').hidden = true;
+    if (measureState.active && lastSeries && lastSeries.dates.length) {
+      const dates = lastSeries.dates;
+      let i1 = dates.findIndex(d => d >= f); if (i1 < 0) i1 = 0;
+      let i2 = dates.length - 1;
+      for (let k = dates.length - 1; k >= 0; k--) { if (dates[k] <= t) { i2 = k; break; } }
+      if (i2 < i1) i2 = i1;
+      measureState.idx1 = i1; measureState.idx2 = i2;
+      updateMeasureLegend();
+      redrawOverlay();
+      toast('Fechas de medición actualizadas');
+      return;
+    }
     customRange = { from: f, to: t };
     $$('#rangeSeg button').forEach(x => x.classList.remove('on'));
-    $('#rngBg').hidden = true;
     renderChart();
   };
   $('#fsChartBtn').onclick = () => {
     document.body.classList.toggle('chart-fs');
-    setTimeout(() => { if (tvChart) tvChart.applyOptions({ width: $('#tvContainer').clientWidth, height: $('#tvContainer').clientHeight }); }, 50);
+    setTimeout(() => { if (tvChart) { tvChart.applyOptions({ width: $('#tvContainer').clientWidth, height: $('#tvContainer').clientHeight }); redrawOverlay(); } }, 50);
   };
-  $('#indSma20').onclick = () => { indCfg.sma20 = !indCfg.sma20; renderChart(); };
-  $('#indSma50').onclick = () => { indCfg.sma50 = !indCfg.sma50; renderChart(); };
-  $('#indSma200').onclick = () => { indCfg.sma200 = !indCfg.sma200; renderChart(); };
+  $('#indBmsb').onclick = () => {
+    bmsbOn = !bmsbOn;
+    if (bmsbOn && lastSeries && lastSeries.dates.length < 140) toast('BMSB requiere al menos 21 semanas de histórico');
+    renderChart();
+  };
+  $('#indSmaBtn').onclick = () => { editingSmaVal = null; renderSmaModal(); $('#smaBg').hidden = false; };
+  $('#indBbBtn').onclick = () => { editingBbKey = null; renderBbModal(); $('#bbBg').hidden = false; };
   $('#toolMeasure').onclick = () => {
-    chartTool = chartTool === 'measure' ? null : 'measure'; toolPts = [];
-    $('#toolMeasure').classList.toggle('on', chartTool === 'measure');
-    $('#toolTrend').classList.remove('on');
-    if (chartTool) toast('Toca 2 fechas en la gráfica para medir De X a Y');
+    if (measureState.active || measureState.picking || chartTool === 'measure') {
+      measureState = { active: false, picking: false, idx1: null, idx2: null };
+      if (chartTool === 'measure') chartTool = null;
+      syncChartToolButtons();
+      if (activeRangeDates.from && activeRangeDates.to) updateLegendRange(activeRangeDates.from, activeRangeDates.to);
+      redrawOverlay();
+      return;
+    }
+    chartTool = 'measure';
+    trendDraft = null; hlineDraft = null;
+    measureState = { active: false, picking: true, idx1: null, idx2: null };
+    syncChartToolButtons();
+    redrawOverlay();
+    toast('Toca 2 fechas en la gráfica para medir De X a Y');
   };
   $('#toolHLine').onclick = () => {
-    $('#hlineVal').value = lastPortfolio ? String(hdrMode === 'neto' ? lastPortfolio.netoTotal : lastPortfolio.brutoTotal).replace('.', ',') : '';
-    $('#hlineLbl').value = '';
-    $('#hlineBg').hidden = false;
+    chartTool = chartTool === 'hline' ? null : 'hline';
+    trendDraft = null; hlineDraft = null;
+    if (measureState.picking) measureState = { active: false, picking: false, idx1: null, idx2: null };
+    syncChartToolButtons();
+    redrawOverlay();
+    if (chartTool) toast('Toca/arrastra en la gráfica (snap a curva) o toca el eje derecho para precio manual');
   };
   $('#hlineSaveBtn').onclick = () => {
     const v = E.parseNum($('#hlineVal').value);
     if (!(v > 0)) { toast('Pon un importe válido'); return; }
-    customHLines.push({ value: v, label: ($('#hlineLbl').value || '').trim() });
+    const lbl = ($('#hlineLbl').value || '').trim();
+    if (editHLineId) {
+      const hl = customHLines.find(x => x.id === editHLineId);
+      if (hl) { hl.value = E.r2(v); hl.label = lbl; }
+      toast('Línea horizontal actualizada');
+    } else {
+      customHLines.push({ id: uid('hl'), value: E.r2(v), label: lbl });
+      toast('Línea horizontal añadida');
+    }
+    editHLineId = null;
     $('#hlineBg').hidden = true;
-    renderChart();
-    toast('Línea horizontal añadida');
+    syncChartToolButtons();
+    redrawOverlay();
+  };
+  $('#hlineDelBtn').onclick = () => {
+    if (!editHLineId) return;
+    customHLines = customHLines.filter(x => x.id !== editHLineId);
+    editHLineId = null;
+    $('#hlineBg').hidden = true;
+    syncChartToolButtons();
+    redrawOverlay();
+    toast('Línea horizontal borrada');
   };
   $('#toolTrend').onclick = () => {
-    chartTool = chartTool === 'trend' ? null : 'trend'; toolPts = [];
-    $('#toolTrend').classList.toggle('on', chartTool === 'trend');
-    $('#toolMeasure').classList.remove('on');
-    if (chartTool) toast('Toca 2 puntos en la gráfica para dibujar la recta');
+    chartTool = chartTool === 'trend' ? null : 'trend';
+    trendDraft = null; hlineDraft = null;
+    if (measureState.picking) measureState = { active: false, picking: false, idx1: null, idx2: null };
+    syncChartToolButtons();
+    redrawOverlay();
+    if (chartTool) toast('Toca el 1.º punto en la gráfica para iniciar la tendencia');
   };
-  $('#toolClearLines').onclick = () => { customHLines = []; customTrends = []; renderChart(); toast('Líneas borradas'); };
+  $('#toolResetView').onclick = () => {
+    customRange = null;
+    chartRange = 'ALL';
+    $$('#rangeSeg button').forEach(x => x.classList.toggle('on', x.dataset.rng === 'ALL'));
+    if (tvChart) {
+      try {
+        tvChart.priceScale('right').applyOptions({ autoScale: true });
+        tvChart.timeScale().fitContent();
+      } catch (e) {}
+      if (lastSeries && lastSeries.dates.length) {
+        activeRangeDates = { from: lastSeries.dates[0], to: lastSeries.dates[lastSeries.dates.length - 1] };
+        if (!measureState.active) updateLegendRange(activeRangeDates.from, activeRangeDates.to);
+      }
+      requestAnimationFrame(redrawOverlay);
+    }
+    toast('Vista restablecida (dibujos e indicadores conservados)');
+  };
+  $('#toolClearLines').onclick = () => {
+    customHLines = []; customTrends = []; selectedTrendId = null;
+    measureState = { active: false, picking: false, idx1: null, idx2: null };
+    if (chartTool) chartTool = null;
+    syncChartToolButtons();
+    if (activeRangeDates.from && activeRangeDates.to) updateLegendRange(activeRangeDates.from, activeRangeDates.to);
+    redrawOverlay();
+    toast('Dibujos borrados');
+  };
   window.addEventListener('orientationchange', () => setTimeout(() => { if (activeTab === 'grafica' && tvChart) renderChart(); }, 250));
 
   // ---------- Precio manual rápido ----------
@@ -1323,8 +2310,10 @@
     const activosMap = new Map(state.activos.filter(a => a && !a.borrado).map(a => [a.id, a]));
 
     const fc = $('#opFilCuenta');
+    const prevC = fc.value;
+    fc.innerHTML = '<option value="">Cuenta: Todas</option>' + cuentas.map(c => `<option value="${esc(c.id)}"${c.id === prevC ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('');
+    // Leer el valor efectivo TRAS reconstruir las opciones (evita cuentaId obsoleto tras vaciar/demo)
     const curC = fc.value;
-    fc.innerHTML = '<option value="">Cuenta: Todas</option>' + cuentas.map(c => `<option value="${esc(c.id)}"${c.id === curC ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('');
 
     const filT = $('#opFilTipo').value;
     const items = [];
@@ -1791,36 +2780,37 @@
 
   // ---------- Datos Demo realistas (solo en TEST; usa cotizaciones reales de precios.json) ----------
   $('#loadDemoBtn').onclick = () => {
-    const spActivo = { id: 'act-sp500', simbolo: 'IE0032620787', yahooSymbol: '0P00000G12.F', nombre: 'Vanguard S&P 500', clase: 'fondo', subclase: 'S&P 500', sector: 'Indexado', mercado: 'EE.UU.', divisa: 'EUR', fuentePrecio: 'yahoo', precioManual: 82.0, traspasable: true, ts: 1 };
+    const tsNow = Date.now();
+    const spActivo = { id: 'act-sp500', simbolo: 'IE0032620787', yahooSymbol: '0P00000G12.F', nombre: 'Vanguard S&P 500', clase: 'fondo', subclase: 'S&P 500', sector: 'Indexado', mercado: 'EE.UU.', divisa: 'EUR', fuentePrecio: 'yahoo', precioManual: 82.0, traspasable: true, ts: tsNow };
     const navOn = (iso, fallback) => {
       const p = E.getAssetPriceEUR(spActivo, prices, iso, fallback);
       return p.priceEUR > 10 ? p.priceEUR : fallback;
     };
     const ops = [
       // 1) 2020: Acciones EE.UU. en Clicktrade (~1.500-1.850 € cada una)
-      { id: 'op-d-aapl', fecha: '2020-01-31', cuentaId: 'cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: 1 },
-      { id: 'op-d-amzn', fecha: '2020-02-28', cuentaId: 'cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 20, precioUnitario: 102.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: 1 },
-      { id: 'op-d-msft', fecha: '2020-05-01', cuentaId: 'cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 10, precioUnitario: 167.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: 1 },
-      { id: 'op-d-goog', fecha: '2020-09-25', cuentaId: 'cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 20, precioUnitario: 81.1, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: 1 },
+      { id: 'op-d-aapl', fecha: '2020-01-31', cuentaId: 'cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-amzn', fecha: '2020-02-28', cuentaId: 'cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 20, precioUnitario: 102.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-msft', fecha: '2020-05-01', cuentaId: 'cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 10, precioUnitario: 167.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-goog', fecha: '2020-09-25', cuentaId: 'cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 20, precioUnitario: 81.1, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: tsNow },
       // 2) 2021: Dos fondos por 2.000 € cada uno (4.000 € total) con pérdidas -> traspaso neutro al S&P 500 (arrastra coste 4.000 €!)
-      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: 1 },
-      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: 1 },
-      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: 1 },
-      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: 1 },
+      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
       // 3) Septiembre 2023: 3.000 € al S&P 500
-      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(3000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 3.000 € S&P 500', mueveCaja: false, ts: 1 },
+      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(3000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 3.000 € S&P 500', mueveCaja: false, ts: tsNow },
       // 4) Cripto (Negro): compras escalonadas 2021-2025 + permuta BTC->USDC 2024
-      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: 1 },
-      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: 1 },
-      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.06, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: 1 },
-      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.5, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: 1 },
-      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.2, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: 1 },
-      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.8657, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: 1 },
-      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 4.5, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: 1 },
-      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2.2488, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: 1 },
-      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 6.63, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: 1 },
-      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: 1 },
-      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: 1 }
+      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.06, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.5, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.2, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.8657, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 4.5, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2.2488, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 6.63, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow }
     ];
     // 5) DCA mensual de 700 €/mes al S&P 500 desde febrero 2024 hasta noviembre 2026 (34 aportes)
     const hoy = todayIso();
@@ -1834,35 +2824,43 @@
         ops.push({
           id: `op-d-dca-${y}${pad(m)}`, fecha: f, cuentaId: 'cta-r4', activoId: 'act-sp500',
           tipo: 'compra', cantidad: E.r8(700 / nav), precioUnitario: E.r2(nav), comision: 0,
-          divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte mensual 700 € S&P 500', mueveCaja: false, ts: 1
+          divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte mensual 700 € S&P 500', mueveCaja: false, ts: tsNow
         });
       }
     }
+    const demoCuentas = [
+      { id: 'cta-r4', nombre: 'Renta 4', fiscalidad: 'blanco', divisa: 'EUR', ts: tsNow },
+      { id: 'cta-ct', nombre: 'Clicktrade', fiscalidad: 'blanco', divisa: 'USD', ts: tsNow },
+      { id: 'cta-tr', nombre: 'Trade Republic', fiscalidad: 'blanco', divisa: 'EUR', ts: tsNow },
+      { id: 'cta-cr', nombre: 'Cripto B', fiscalidad: 'negro', divisa: 'USD', ts: tsNow }
+    ];
+    const demoActivos = [
+      spActivo,
+      { id: 'act-oldf1', simbolo: 'OLD-F1', nombre: 'Fondo 2021 A (traspasado)', clase: 'fondo', subclase: 'Europa', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 35, traspasable: true, ts: tsNow },
+      { id: 'act-oldf2', simbolo: 'OLD-F2', nombre: 'Fondo 2021 B (traspasado)', clase: 'fondo', subclase: 'Mixto', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 35, traspasable: true, ts: tsNow },
+      { id: 'act-aapl', simbolo: 'AAPL', nombre: 'Apple', clase: 'accion', subclase: 'AAPL', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 348, traspasable: false, ts: tsNow },
+      { id: 'act-googl', simbolo: 'GOOGL', nombre: 'Alphabet (Google)', clase: 'accion', subclase: 'GOOGL', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 290, traspasable: false, ts: tsNow },
+      { id: 'act-msft', simbolo: 'MSFT', nombre: 'Microsoft', clase: 'accion', subclase: 'MSFT', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 455, traspasable: false, ts: tsNow },
+      { id: 'act-amzn', simbolo: 'AMZN', nombre: 'Amazon', clase: 'accion', subclase: 'AMZN', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 256, traspasable: false, ts: tsNow },
+      { id: 'act-btc', simbolo: 'BTC', coingeckoId: 'bitcoin', nombre: 'Bitcoin', clase: 'cripto', subclase: 'BTC', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 47600, traspasable: false, ts: tsNow },
+      { id: 'act-eth', simbolo: 'ETH', coingeckoId: 'ethereum', nombre: 'Ethereum', clase: 'cripto', subclase: 'ETH', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1470, traspasable: false, ts: tsNow },
+      { id: 'act-sol', simbolo: 'SOL', coingeckoId: 'solana', nombre: 'Solana', clase: 'cripto', subclase: 'SOL', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 61.6, traspasable: false, ts: tsNow },
+      { id: 'act-hype', simbolo: 'HYPE', coingeckoId: 'hyperliquid', nombre: 'Hyperliquid', clase: 'cripto', subclase: 'HYPE', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 59.8, traspasable: false, ts: tsNow },
+      { id: 'act-usdc', simbolo: 'USDC', coingeckoId: 'usd-coin', nombre: 'USD Coin', clase: 'cripto', subclase: 'Stablecoin', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1.0, traspasable: false, ts: tsNow }
+    ];
+    const demoCaja = [{ id: 'cj-demo-1', cuentaId: 'cta-tr', fecha: '2026-01-10', tipo: 'aportacion', importe: 1500, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Liquidez Trade Republic (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: tsNow }];
+    const withTombstones = (prevArr, nextArr) => {
+      const nextIds = new Set(nextArr.map(x => x.id));
+      const tombs = (prevArr || []).filter(x => x && x.id && !nextIds.has(x.id)).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
+      return nextArr.concat(tombs);
+    };
     state = {
       v: 1,
-      config: { fechaInicioPuente: todayIso(), clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [] },
-      cuentas: [
-        { id: 'cta-r4', nombre: 'Renta 4', fiscalidad: 'blanco', divisa: 'EUR', ts: 1 },
-        { id: 'cta-ct', nombre: 'Clicktrade', fiscalidad: 'blanco', divisa: 'USD', ts: 1 },
-        { id: 'cta-tr', nombre: 'Trade Republic', fiscalidad: 'blanco', divisa: 'EUR', ts: 1 },
-        { id: 'cta-cr', nombre: 'Cripto B', fiscalidad: 'negro', divisa: 'USD', ts: 1 }
-      ],
-      activos: [
-        spActivo,
-        { id: 'act-oldf1', simbolo: 'OLD-F1', nombre: 'Fondo 2021 A (traspasado)', clase: 'fondo', subclase: 'Europa', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 35, traspasable: true, ts: 1 },
-        { id: 'act-oldf2', simbolo: 'OLD-F2', nombre: 'Fondo 2021 B (traspasado)', clase: 'fondo', subclase: 'Mixto', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 35, traspasable: true, ts: 1 },
-        { id: 'act-aapl', simbolo: 'AAPL', nombre: 'Apple', clase: 'accion', subclase: 'AAPL', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 348, traspasable: false, ts: 1 },
-        { id: 'act-googl', simbolo: 'GOOGL', nombre: 'Alphabet (Google)', clase: 'accion', subclase: 'GOOGL', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 290, traspasable: false, ts: 1 },
-        { id: 'act-msft', simbolo: 'MSFT', nombre: 'Microsoft', clase: 'accion', subclase: 'MSFT', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 455, traspasable: false, ts: 1 },
-        { id: 'act-amzn', simbolo: 'AMZN', nombre: 'Amazon', clase: 'accion', subclase: 'AMZN', divisa: 'USD', fuentePrecio: 'yahoo', precioManual: 256, traspasable: false, ts: 1 },
-        { id: 'act-btc', simbolo: 'BTC', coingeckoId: 'bitcoin', nombre: 'Bitcoin', clase: 'cripto', subclase: 'BTC', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 47600, traspasable: false, ts: 1 },
-        { id: 'act-eth', simbolo: 'ETH', coingeckoId: 'ethereum', nombre: 'Ethereum', clase: 'cripto', subclase: 'ETH', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1470, traspasable: false, ts: 1 },
-        { id: 'act-sol', simbolo: 'SOL', coingeckoId: 'solana', nombre: 'Solana', clase: 'cripto', subclase: 'SOL', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 61.6, traspasable: false, ts: 1 },
-        { id: 'act-hype', simbolo: 'HYPE', coingeckoId: 'hyperliquid', nombre: 'Hyperliquid', clase: 'cripto', subclase: 'HYPE', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 59.8, traspasable: false, ts: 1 },
-        { id: 'act-usdc', simbolo: 'USDC', coingeckoId: 'usd-coin', nombre: 'USD Coin', clase: 'cripto', subclase: 'Stablecoin', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1.0, traspasable: false, ts: 1 }
-      ],
-      caja: [{ id: 'cj-demo-1', cuentaId: 'cta-tr', fecha: '2026-01-10', tipo: 'aportacion', importe: 1500, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Liquidez Trade Republic (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: 1 }],
-      ops
+      config: { fechaInicioPuente: todayIso(), clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [], ts: tsNow },
+      cuentas: withTombstones(state.cuentas, demoCuentas),
+      activos: withTombstones(state.activos, demoActivos),
+      caja: withTombstones(state.caja, demoCaja),
+      ops: withTombstones(state.ops, ops)
     };
     save(); render(); toast(`Demo realista cargado (${ops.length} operaciones 2020–2026)`);
   };
@@ -1892,8 +2890,17 @@
     const b = $('#clearTestBtn');
     if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro? Vaciar'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Vaciar pruebas'; }, 3000); return; }
     b.classList.remove('sure'); b.textContent = 'Vaciar pruebas';
+    const tsNow = Date.now();
     const keepKey = state.config.clavePrecios || '';
-    state = emptyState(); state.config.clavePrecios = keepKey;
+    const markDel = arr => (arr || []).filter(x => x && x.id).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
+    state = {
+      v: 1,
+      config: { fechaInicioPuente: todayIso(), clavePrecios: keepKey, perdidasArrastradas: [], ts: tsNow },
+      cuentas: markDel(state.cuentas),
+      activos: markDel(state.activos),
+      caja: markDel(state.caja),
+      ops: markDel(state.ops)
+    };
     save(); render(); toast('Datos de prueba vaciados');
   };
 
