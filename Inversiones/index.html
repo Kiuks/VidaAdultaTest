@@ -443,8 +443,9 @@
     </div>
 
     <div class="card">
-      <h2>Copia de seguridad</h2>
-      <div class="row">
+      <h2>Copias</h2>
+      <div class="small">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
+      <div class="row" hidden>
         <button id="backupSaveBtn" class="btn sec" type="button" style="margin:0">Guardar copia</button>
         <button id="backupLoadBtn" class="btn sec" type="button" style="margin:0">Recuperar copia</button>
       </div>
@@ -706,6 +707,7 @@
 <div id="toast"></div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="../comun.js"></script>
 <script src="../menu.js"></script>
 <script src="../backup.js"></script>
 <script src="engine.js"></script>
@@ -727,7 +729,6 @@
 
   if (ES_TEST) {
     $('#testbar').hidden = false;
-    $('#testDemoBox').hidden = false;
     document.title = 'Inversiones TEST · VidaAdulta';
   }
 
@@ -791,6 +792,12 @@
   }
 
   let state = loadState();
+  // [K 08-12, F1] INV_CUENTA = rol «plataforma» de COM_INTERLOCUTOR (comun.js). Mismo id → INV_OP.cuentaId sigue valiendo.
+  // state.cuentas es solo la vista de las plataformas; cualquier cambio en ella se pasa al maestro común al guardar.
+  function cuentasAlComun() { if (!window.VAComun) return; window.VAComun.importarPlataformas(state.cuentas); state.cuentas = window.VAComun.plataformas(); }
+  cuentasAlComun();
+  let tComun = null;
+  if (window.VAComun) window.VAComun.onCambio(() => { state.cuentas = window.VAComun.plataformas(); clearTimeout(tComun); tComun = setTimeout(() => { try { render(); } catch (e) {} }, 50); });
   let prices = (() => {
     try { return JSON.parse(localStorage.getItem(PRICES_KEY)) || { fx: { latest: { EURUSD: 1.08 } }, assets: {} }; }
     catch (e) { return { fx: { latest: { EURUSD: 1.08 } }, assets: {} }; }
@@ -851,6 +858,7 @@
     } catch (e) {}
   }
   function save(pushCloud = true) {
+    cuentasAlComun();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     saveLinksIndex();
     if (pushCloud) nubePush();
@@ -2950,29 +2958,29 @@
     };
     const ops = [
       // 1) 2020: Acciones EE.UU. en Clicktrade (~1.500-1.850 € cada una)
-      { id: 'op-d-aapl', fecha: '2020-01-31', cuentaId: 'cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-amzn', fecha: '2020-02-28', cuentaId: 'cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 20, precioUnitario: 102.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-msft', fecha: '2020-05-01', cuentaId: 'cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 10, precioUnitario: 167.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-goog', fecha: '2020-09-25', cuentaId: 'cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 20, precioUnitario: 81.1, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-aapl', fecha: '2020-01-31', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-amzn', fecha: '2020-02-28', cuentaId: 'demo-cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 20, precioUnitario: 102.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-msft', fecha: '2020-05-01', cuentaId: 'demo-cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 10, precioUnitario: 167.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-goog', fecha: '2020-09-25', cuentaId: 'demo-cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 20, precioUnitario: 81.1, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: tsNow },
       // 2) 2021: Dos fondos por 2.000 € cada uno (4.000 € total) con pérdidas -> traspaso neutro al S&P 500 (arrastra coste 4.000 €!)
-      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'demo-cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'demo-cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
       // 3) Septiembre 2023: 3.000 € al S&P 500
-      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(3000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 3.000 € S&P 500', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(3000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 3.000 € S&P 500', mueveCaja: false, ts: tsNow },
       // 4) Cripto (Negro): compras escalonadas 2021-2025 + permuta BTC->USDC 2024
-      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.06, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.5, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.2, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.8657, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 4.5, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2.2488, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 6.63, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow }
+      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.06, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.5, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.2, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.8657, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 4.5, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2.2488, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'demo-cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 6.63, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'demo-cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow }
     ];
     // 5) DCA mensual de 700 €/mes al S&P 500 desde febrero 2024 hasta noviembre 2026 (34 aportes)
     const hoy = todayIso();
@@ -2984,17 +2992,17 @@
         if (f > hoy) break;
         const nav = navOn(f, 68 + (y - 2024) * 6 + m * 0.4);
         ops.push({
-          id: `op-d-dca-${y}${pad(m)}`, fecha: f, cuentaId: 'cta-r4', activoId: 'act-sp500',
+          id: `op-d-dca-${y}${pad(m)}`, fecha: f, cuentaId: 'demo-cta-r4', activoId: 'act-sp500',
           tipo: 'compra', cantidad: E.r8(700 / nav), precioUnitario: E.r2(nav), comision: 0,
           divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte mensual 700 € S&P 500', mueveCaja: false, ts: tsNow
         });
       }
     }
     const demoCuentas = [
-      { id: 'cta-r4', nombre: 'Renta 4', fiscalidad: 'blanco', divisa: 'EUR', ts: tsNow },
-      { id: 'cta-ct', nombre: 'Clicktrade', fiscalidad: 'blanco', divisa: 'USD', ts: tsNow },
-      { id: 'cta-tr', nombre: 'Trade Republic', fiscalidad: 'blanco', divisa: 'EUR', ts: tsNow },
-      { id: 'cta-cr', nombre: 'Cripto B', fiscalidad: 'negro', divisa: 'USD', ts: tsNow }
+      { id: 'demo-cta-r4', nombre: 'Renta 4', fiscalidad: 'blanco', divisa: 'EUR', demo: true, ts: tsNow },
+      { id: 'demo-cta-ct', nombre: 'Clicktrade', fiscalidad: 'blanco', divisa: 'USD', demo: true, ts: tsNow },
+      { id: 'demo-cta-tr', nombre: 'Trade Republic', fiscalidad: 'blanco', divisa: 'EUR', demo: true, ts: tsNow },
+      { id: 'demo-cta-cr', nombre: 'Exchange cripto', fiscalidad: 'negro', divisa: 'USD', demo: true, ts: tsNow }
     ];
     const demoActivos = [
       spActivo,
@@ -3008,9 +3016,24 @@
       { id: 'act-eth', simbolo: 'ETH', coingeckoId: 'ethereum', nombre: 'Ethereum', clase: 'cripto', subclase: 'ETH', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1470, traspasable: false, ts: tsNow },
       { id: 'act-sol', simbolo: 'SOL', coingeckoId: 'solana', nombre: 'Solana', clase: 'cripto', subclase: 'SOL', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 61.6, traspasable: false, ts: tsNow },
       { id: 'act-hype', simbolo: 'HYPE', coingeckoId: 'hyperliquid', nombre: 'Hyperliquid', clase: 'cripto', subclase: 'HYPE', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 59.8, traspasable: false, ts: tsNow },
-      { id: 'act-usdc', simbolo: 'USDC', coingeckoId: 'usd-coin', nombre: 'USD Coin', clase: 'cripto', subclase: 'Stablecoin', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1.0, traspasable: false, ts: tsNow }
+      { id: 'act-usdc', simbolo: 'USDC', coingeckoId: 'usd-coin', nombre: 'USD Coin', clase: 'cripto', subclase: 'Stablecoin', divisa: 'USD', fuentePrecio: 'coingecko', precioManual: 1.0, traspasable: false, ts: tsNow },
+      // [K 08-12] Q16: un ejemplo de cada casuística (energía, finanzas, minería, cripto sin precio)
+      { id: 'act-ibe', simbolo: 'IBE.MC', nombre: 'Iberdrola', clase: 'accion', sector: 'Energía', mercado: 'España', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 17.2, traspasable: false, ts: tsNow },
+      { id: 'act-rep', simbolo: 'REP.MC', nombre: 'Repsol', clase: 'accion', sector: 'Energía', mercado: 'España', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 14.1, traspasable: false, ts: tsNow },
+      { id: 'act-san', simbolo: 'SAN.MC', nombre: 'Banco Santander', clase: 'accion', sector: 'Finanzas', mercado: 'España', divisa: 'EUR', fuentePrecio: 'manual', precioManual: 6.9, traspasable: false, ts: tsNow },
+      { id: 'act-rio', simbolo: 'RIO', nombre: 'Rio Tinto (ADR)', clase: 'accion', sector: 'Minería', mercado: 'EE.UU.', divisa: 'USD', fuentePrecio: 'manual', precioManual: 63, traspasable: false, ts: tsNow },
+      { id: 'act-alt', simbolo: 'ALTDEMO', nombre: 'Altcoin sin cotización (demo)', clase: 'cripto', sector: 'Cripto', divisa: 'USD', fuentePrecio: 'manual', precioManual: 0.42, traspasable: false, ts: tsNow }
     ];
-    const demoCaja = [{ id: 'cj-demo-1', cuentaId: 'cta-tr', fecha: '2026-01-10', tipo: 'aportacion', importe: 1500, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Liquidez Trade Republic (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: tsNow }];
+    ops.push(
+      { id: 'op-d-ibe', fecha: '2022-03-14', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'compra', cantidad: 120, precioUnitario: 10.1, comision: 4, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Compra Iberdrola', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-rep', fecha: '2026-02-10', cuentaId: 'demo-cta-tr', activoId: 'act-rep', tipo: 'compra', cantidad: 140, precioUnitario: 14.5, comision: 1, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Compra Repsol que deja la liquidez de TR en negativo (aviso F2)', mueveCaja: true, ts: tsNow },
+      { id: 'op-d-san1', fecha: '2022-06-01', cuentaId: 'demo-cta-r4', activoId: 'act-san', tipo: 'compra', cantidad: 500, precioUnitario: 3.1, comision: 4, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Compra Santander', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-san2', fecha: '2022-10-03', cuentaId: 'demo-cta-r4', activoId: 'act-san', tipo: 'venta', cantidad: 500, precioUnitario: 2.6, comision: 4, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Venta Santander con pérdida (posición cerrada)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-rio', fecha: '2023-04-20', cuentaId: 'demo-cta-ct', activoId: 'act-rio', tipo: 'compra', cantidad: 15, precioUnitario: 66, comision: 5, divisa: 'USD', tipoCambioEUR: 0.91, fiscalidad: 'blanco', nota: 'Compra Rio Tinto (minería, USD)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-alt', fecha: '2024-05-02', cuentaId: 'demo-cta-cr', activoId: 'act-alt', tipo: 'compra', cantidad: 1000, precioUnitario: 0.3, comision: 1, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Cripto sin precio automático', mueveCaja: false, ts: tsNow }
+    );
+    const demoCaja = [{ id: 'cj-demo-div-ibe', cuentaId: 'demo-cta-r4', fecha: '2025-07-10', tipo: 'dividendo', importe: 48, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Dividendo Iberdrola (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: tsNow },
+      { id: 'cj-demo-1', cuentaId: 'demo-cta-tr', fecha: '2026-01-10', tipo: 'aportacion', importe: 1500, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Liquidez Trade Republic (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: tsNow }];
     const withTombstones = (prevArr, nextArr) => {
       const nextIds = new Set(nextArr.map(x => x.id));
       const tombs = (prevArr || []).filter(x => x && x.id && !nextIds.has(x.id)).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
@@ -3065,6 +3088,22 @@
     };
     save(); render(); toast('Datos de prueba vaciados');
   };
+
+  // ---------- Órdenes de Test desde Comunes (los botones de aquí quedan ocultos) [K 08-12, F1] ----------
+  let colaHecha = false;
+  async function colaInv() {
+    if (!ES_TEST || !window.VAComun || colaHecha || !window.VAComun.cola.activa('Inversiones')) return;
+    colaHecha = true;
+    const flush = async () => { if (nubeUser) { clearTimeout(pushT); await enCola(subir); } };
+    const cuenta = () => `${state.ops.filter(o => o && !o.borrado).length} ops, ${state.caja.filter(o => o && !o.borrado).length} caja`;
+    await window.VAComun.cola.ejecutar('Inversiones', {
+      copiar: async () => { if (!nubeUser) return 'sin cuenta: entra con Google en Inversiones'; await $('#copyProdBtn').onclick(); await flush(); return cuenta(); },
+      demo: async () => { $('#loadDemoBtn').onclick(); await flush(); return cuenta() + ' demo'; },
+      vaciar: async () => { const b = $('#clearTestBtn'); b.onclick(); b.onclick(); await flush(); return 'todo marcado como borrado'; },
+      restaurar: async d => { if (!d || !d.inversiones) return 'la copia no trae Inversiones'; const c = mergeBackupJson(d.inversiones, false); save(); render(); await flush(); return `+${c.ops} ops, +${c.caja} caja, +${c.activos} activos`; }
+    });
+  }
+  if (window.VAComun && window.VAComun.cola.activa('Inversiones')) setTimeout(colaInv, 9000);
 
   // ---------- Sincronización Firebase Firestore ----------
   const hashCubo = (id, n) => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'b' + pad(Math.abs(h) % n); };
@@ -3143,7 +3182,7 @@
   }
   async function nubeArrancar(user) {
     nubeListo = true; nubeError = '';
-    if (!user) { nubeUser = null; nubeEstado(); return; }
+    if (!user) { nubeUser = null; nubeEstado(); colaInv(); return; }
     const c = nubeCfg();
     if (c.uid && c.uid !== user.uid && c.ok) { nubeError = `Este navegador ya está ligado a otra cuenta (${c.email || 'otra'}). Cierra sesión y entra con esa cuenta.`; nubeEstado(nubeError); $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return; }
     if (!c.uid) { copiaAutoLocal('antes primera sync'); nubeSaveCfg({ uid: user.uid, email: user.email, ok: false }); }
@@ -3157,6 +3196,7 @@
       if (state.config.clavePrecios) await refreshPrices(false);
       render(); nubeEstado();
     });
+    colaInv();
   }
   $('#nubeLogin').onclick = () => nube().login().catch(() => toast('No se pudo abrir Google'));
   $('#nubeLogout').onclick = () => nube().logout().then(() => toast('Sesión cerrada'));

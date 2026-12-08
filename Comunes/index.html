@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Comunes · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
+header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+main{max-width:620px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
+.card h2 span{flex:1}
+.small{font-size:.82rem;color:var(--sub)}
+.btn{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:.92rem;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
+.btn.sec{background:#eef2f7;color:var(--blue)}
+.btn.red{background:#fdecee;color:#b3261e}
+.btn.sm{display:inline-block;width:auto;padding:6px 10px;margin:0;font-size:.8rem}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue)}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+ul.list li:last-child{border-bottom:0}
+.li-main{flex:1;min-width:0}
+.li-title{font-weight:600}
+.li-sub{font-size:.78rem;color:var(--sub)}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#eef2f7;color:var(--blue)}
+.badge.negro{background:#2b2b2b;color:#fff}.badge.comp{background:#e6f4ea;color:#1e6b34}
+.res{background:#f6f9fc;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+.modal-bg{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:900}
+.modal-bg[hidden]{display:none}
+.modal{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.modal-head{display:flex;align-items:center;margin-bottom:8px}.modal-head h3{flex:1;margin:0;color:var(--blue);font-size:1.05rem}
+.modal-head button{border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
+input[type=text],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
+.roles{display:flex;gap:14px;flex-wrap:wrap}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#172233;color:#fff;padding:9px 14px;border-radius:10px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1200}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
+<header><h1>⚙️ Comunes</h1><p>Lo que comparten todas las apps: copias, interlocutores y módulos visibles.</p></header>
+<main>
+  <div class="card" id="cardRes" hidden><h2><span>Resultado de la última orden</span></h2><div id="resBody"></div><button class="btn sec" id="resOk">Entendido</button></div>
+
+  <div class="card">
+    <h2><span>Cuenta</span></h2>
+    <div class="small" id="cuentaInfo">Comprobando…</div>
+    <button class="btn" id="btnEntrar" hidden>Entrar con Google</button>
+    <button class="btn sec" id="btnSalir" hidden>Cerrar sesión</button>
+  </div>
+
+  <div class="card">
+    <h2><span>Módulos visibles</span></h2>
+    <label class="chk"><input type="checkbox" id="chkAvz">Mostrar Inversión y Deudas</label>
+    <p class="small">Activa en Ahorros Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones. Cada persona lo elige para sí.</p>
+  </div>
+
+  <div class="card" id="cardInt" hidden>
+    <h2><span>Interlocutores</span><button class="btn sm" id="btnNuevoInt" type="button">+ Interlocutor</button></h2>
+    <p class="small" style="margin-top:0">Plataformas (brókers, exchanges, bancos), acreedores y deudores. Privados salvo que los marques «compartido» (entonces Inés y Kike los ven). Se eligen en Ahorros e Inversiones.</p>
+    <ul class="list" id="intList"></ul>
+    <button class="btn sec" id="btnMigrar" type="button">Traer los «Dónde / Con quién» de Ahorros</button>
+    <div class="small" id="migrarRes"></div>
+  </div>
+
+  <div class="card">
+    <h2><span>Copias de seguridad</span></h2>
+    <div class="two">
+      <button class="btn sec" id="btnCopia" type="button">Guardar copia</button>
+      <button class="btn sec" id="btnRecup" type="button">Recuperar copia</button>
+    </div>
+    <input type="file" id="fileRecup" accept="application/json,.json" hidden>
+    <p class="small">Una sola copia con todas las apps (Ahorros, Tareas, Inversiones y Comunes). Recuperar fusiona sin borrar ni duplicar: pasa un momento por cada app y vuelve aquí.</p>
+  </div>
+
+  <div class="card" id="cardTest" hidden>
+    <h2><span>Datos de prueba (solo Test)</span></h2>
+    <p class="small" style="margin-top:0">Actúan sobre todas las apps a la vez. Nunca escriben en producción.</p>
+    <button class="btn sec" id="btnCopiarProd" type="button">Copiar de producción</button>
+    <button class="btn sec" id="btnDemo" type="button">Cargar demo</button>
+    <button class="btn red" id="btnVaciar" type="button">Vaciar</button>
+  </div>
+</main>
+
+<div class="modal-bg" id="intBg" hidden><div class="modal">
+  <div class="modal-head"><h3 id="intTit">Interlocutor</h3><button type="button" id="intX">✕</button></div>
+  <label class="f" for="intNombre">Nombre</label><input type="text" id="intNombre" maxlength="80" autocomplete="off">
+  <label class="f">Roles</label>
+  <div class="roles">
+    <label class="chk"><input type="checkbox" data-rol="plataforma">Plataforma</label>
+    <label class="chk"><input type="checkbox" data-rol="acreedor">Acreedor</label>
+    <label class="chk"><input type="checkbox" data-rol="deudor">Deudor</label>
+  </div>
+  <div id="intPlat">
+    <label class="f" for="intFisc">Fiscalidad</label><select id="intFisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
+    <label class="f" for="intDiv">Divisa</label><select id="intDiv"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select>
+  </div>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="intComp">Compartido (lo ve también tu pareja)</label>
+  <div class="small" id="intUso"></div>
+  <div id="intFusBox"><label class="f" for="intFus">Fusionar con (este desaparece y su nombre queda como alias)</label><select id="intFus"></select></div>
+  <button class="btn" id="intGuardar" type="button">Guardar</button>
+  <button class="btn red" id="intBorrar" type="button">Borrar</button>
+</div></div>
+
+<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<div id="toast"></div>
+
+<script src="../comun.js"></script>
+<script src="../menu.js"></script>
+<script src="../backup.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = window.VAComun;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
+  const doble = (b, txt, fn) => { if (!b.classList.contains('sure')) { b.classList.add('sure'); const o = b.textContent; b.textContent = txt; setTimeout(() => { b.classList.remove('sure'); b.textContent = o; }, 3000); return; } b.classList.remove('sure'); fn(); };
+  if (C.esTest) { $('#testbar').hidden = false; $('#cardTest').hidden = false; document.title += ' (prueba)'; }
+
+  // Resultado de una orden que acaba de dar la vuelta por las apps
+  const q = C.cola.leer();
+  if (q && q.i >= q.apps.length) {
+    const nom = { copiar: 'Copiar de producción', demo: 'Cargar demo', vaciar: 'Vaciar', restaurar: 'Recuperar copia' }[q.cmd] || q.cmd;
+    $('#resBody').innerHTML = `<b>${esc(nom)}</b>` + Object.entries(Object.assign({ Comunes: q.resComunes || '' }, q.res || {})).filter(([, v]) => v).map(([k, v]) => `<div class="res"><b>${esc(k)}:</b> ${esc(v)}</div>`).join('');
+    $('#cardRes').hidden = false;
+    C.cola.limpiar();
+  }
+  $('#resOk').onclick = () => { $('#cardRes').hidden = true; };
+
+  // ---------- Cuenta ----------
+  function pintarCuenta() {
+    const n = C.nube;
+    $('#cuentaInfo').textContent = n.user ? `Cuenta: ${n.user.email}.` + (n.error ? ' ⚠ ' + n.error : '') + (n.compartidoOk === false ? ' ⚠ Lo compartido aún no se puede guardar en la nube (faltan las reglas de Firestore); se queda pendiente en este navegador.' : '')
+      : n.estado === 'otra-cuenta' ? '⚠ ' + n.error
+      : 'Sin cuenta: lo de aquí solo está en este navegador.';
+    $('#btnEntrar').hidden = !!n.user; $('#btnSalir').hidden = !n.user;
+  }
+  $('#btnEntrar').onclick = () => C.entrar().catch(() => toast('No se pudo abrir Google'));
+  $('#btnSalir').onclick = () => C.salir().then(() => toast('Sesión cerrada'));
+
+  // ---------- Módulos visibles ----------
+  $('#chkAvz').onchange = () => { C.setVerAvanzado($('#chkAvz').checked); toast($('#chkAvz').checked ? 'Inversión y Deudas visibles' : 'Inversión y Deudas ocultas'); };
+
+  // ---------- Interlocutores ----------
+  const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' };
+  function verInterlocutores() { return C.verAvanzado() === true || C.lista().some(x => !x.sistema); }
+  function pintarLista() {
+    const ul = $('#intList'); const xs = C.lista();
+    ul.innerHTML = xs.map(x => {
+      const uso = x.sistema ? '' : C.enUso(x.id).join(' · ');
+      return `<li data-id="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre)}${x.compartido ? '<span class="badge comp">Compartido</span>' : ''}${x.fiscalidad === 'negro' ? '<span class="badge negro">Negro</span>' : ''}</div>
+        <div class="li-sub">${(x.roles || []).map(r => ROL_TXT[r]).join(' · ') || 'sin rol'}${x.sistema ? ' · fijo' : ''}${uso ? ' · en uso: ' + esc(uso) : ''}${x.alias && x.alias.length ? ' · alias: ' + esc(x.alias.join(', ')) : ''}</div></div></li>`;
+    }).join('');
+    ul.querySelectorAll('li').forEach(li => { li.onclick = () => abrir(C.get(li.dataset.id)); });
+  }
+  let editId = null;
+  function abrir(x) {
+    if (x && x.sistema) { toast('Kike e Inés son fijos: no se editan'); return; }
+    editId = x ? x.id : null;
+    $('#intTit').textContent = x ? x.nombre : 'Nuevo interlocutor';
+    $('#intNombre').value = x ? x.nombre : '';
+    document.querySelectorAll('[data-rol]').forEach(c => { c.checked = !!(x && (x.roles || []).includes(c.dataset.rol)); });
+    $('#intFisc').value = (x && x.fiscalidad) || 'blanco'; $('#intDiv').value = (x && x.divisa) || 'EUR';
+    $('#intComp').checked = !!(x && x.compartido);
+    const uso = x ? C.enUso(x.id) : [];
+    $('#intUso').textContent = uso.length ? 'En uso en este navegador: ' + uso.join(' · ') + ' (no se puede borrar).' : '';
+    $('#intBorrar').hidden = !x || uso.length > 0;
+    $('#intFusBox').hidden = !x;
+    if (x) $('#intFus').innerHTML = '<option value="">— no fusionar —</option>' + C.lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('');
+    platVis(); $('#intBg').hidden = false;
+  }
+  function platVis() { $('#intPlat').hidden = !document.querySelector('[data-rol="plataforma"]').checked; }
+  document.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; });
+  $('#intX').onclick = () => { $('#intBg').hidden = true; };
+  $('#intBg').onclick = e => { if (e.target.id === 'intBg') $('#intBg').hidden = true; };
+  $('#btnNuevoInt').onclick = () => abrir(null);
+  $('#intGuardar').onclick = () => {
+    const nombre = $('#intNombre').value.trim(); if (!nombre) { toast('Pon el nombre'); return; }
+    const roles = [...document.querySelectorAll('[data-rol]:checked')].map(c => c.dataset.rol);
+    if (!roles.length) { toast('Marca al menos un rol'); return; }
+    const otro = C.buscarPorNombre(nombre); if (otro && otro.id !== editId) { toast('Ya existe «' + otro.nombre + '»'); return; }
+    if (editId && $('#intFus').value) { C.fusionar(editId, $('#intFus').value); $('#intBg').hidden = true; toast('Fusionados'); return; }
+    const prev = editId ? C.get(editId) : null;
+    if (prev && prev.compartido && !$('#intComp').checked && C.enUso(editId).length) { /* uso compartido se comprobará en F2 con los MOV compartidos */ }
+    C.upsert(Object.assign({}, prev || {}, { id: editId || undefined, nombre, roles, compartido: $('#intComp').checked, fiscalidad: $('#intFisc').value, divisa: $('#intDiv').value }));
+    $('#intBg').hidden = true; toast('Guardado');
+  };
+  $('#intBorrar').onclick = () => doble($('#intBorrar'), '¿Seguro? Borrar', () => { if (C.borrar(editId)) { $('#intBg').hidden = true; toast('Borrado'); } else toast('Está en uso: no se puede borrar'); });
+  $('#btnMigrar').onclick = () => {
+    const creados = C.migrarTextosAhorros();
+    $('#migrarRes').textContent = creados.length ? `Creados ${creados.length}: ${creados.join(', ')}. Si alguno está repetido, ábrelo y fusiónalo.` : 'No había textos nuevos en Ahorros (en este navegador).';
+  };
+
+  // ---------- Copias ----------
+  const hoy = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  $('#btnCopia').onclick = () => {
+    const obj = window.VABackup.buildUnifiedPayload();
+    obj.modulos.comun = C.estado();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+    a.download = (C.esTest ? 'vidaadulta-test' : 'vidaadulta') + '-copia-' + hoy() + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); toast('Copia completa descargada');
+  };
+  $('#btnRecup').onclick = () => $('#fileRecup').click();
+  $('#fileRecup').onchange = ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!window.VABackup.isUnifiedBackup(d)) { toast('No es una copia completa de VidaAdulta (las de una sola app se recuperan dentro de esa app)'); return; }
+        if (d.modulos.comun && d.modulos.comun.items) C.fusionarRemoto({ priv: d.modulos.comun.items, comp: null, aj: d.modulos.comun.ajustes || null });
+        C.cola.pedir('restaurar', d.modulos);
+      } catch (e) { toast('Archivo no válido'); }
+      ev.target.value = '';
+    };
+    r.readAsText(f);
+  };
+
+  // ---------- Test ----------
+  const DEMO_INT = [
+    { id: 'demo-int-padre', nombre: 'Padre (demo)', roles: ['acreedor'], compartido: false },
+    { id: 'demo-int-carlos', nombre: 'Amigo Carlos', roles: ['deudor'], compartido: false },
+    { id: 'demo-int-hipoteca', nombre: 'Banco Hipoteca', roles: ['plataforma', 'acreedor'], compartido: true, fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-r4', nombre: 'Renta 4', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-ct', nombre: 'Clicktrade', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'USD' },
+    { id: 'demo-cta-tr', nombre: 'Trade Republic', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-cr', nombre: 'Exchange cripto', roles: ['plataforma'], fiscalidad: 'negro', divisa: 'USD' }
+  ];
+  function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
+  $('#btnDemo').onclick = () => {
+    DEMO_INT.forEach(x => C.upsert(Object.assign({ demo: true }, x)));
+    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores demo`);
+  };
+  $('#btnVaciar').onclick = () => doble($('#btnVaciar'), '¿Seguro? Vaciar TODO Test', () => {
+    const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true })));
+    C.cola.pedir('vaciar'); guardarResComunes(`${xs.length} interlocutores borrados`);
+  });
+  $('#btnCopiarProd').onclick = async () => {
+    if (!C.nube.user) { toast('Entra con Google primero para leer producción'); return; }
+    let txt = 'sin maestro común en producción';
+    try { const p = await C.leerProd(); if (p) { const n = Object.keys(p.priv).length + Object.keys(p.comp).length; if (n || p.aj) { C.fusionarRemoto(p); txt = `${n} interlocutores copiados`; } } }
+    catch (e) { txt = /permission/i.test(e && (e.code || e.message) || '') ? 'esta cuenta no puede leer producción' : 'no se pudo leer producción'; }
+    C.cola.pedir('copiar'); guardarResComunes(txt);
+  };
+
+  function pintar() {
+    pintarCuenta();
+    $('#chkAvz').checked = C.verAvanzado() === true;
+    $('#cardInt').hidden = !verInterlocutores();
+    if (!$('#cardInt').hidden) pintarLista();
+  }
+  C.onCambio(pintar);
+  pintar();
+})();
+</script>
+</body>
+</html>

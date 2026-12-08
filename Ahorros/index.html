@@ -352,8 +352,8 @@
 
     <section class="card">
       <h2>Inversión y deudas</h2>
-      <label class="chk" style="margin-top:0"><input type="checkbox" id="verAdvChk">Mostrar Inversión y Deudas</label>
-      <p class="small">Activa Inversión, Rescate, Deuda y Amortización (sin ensuciar «Gastado»), la tarjeta de Patrimonio y el botón de saldo inicial con pareja. Cada persona lo elige en sus ajustes.</p>
+      <label class="chk" style="margin-top:0" hidden><input type="checkbox" id="verAdvChk">Mostrar Inversión y Deudas</label>
+      <p class="small" style="margin-top:0">Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones se activan en <a href="../Comunes/">⚙️ Comunes › Módulos visibles</a> (<b id="advEstado">—</b>).</p>
     </section>
 
     <section class="card">
@@ -393,12 +393,12 @@
     <section class="card">
       <h2>Copia de seguridad</h2>
       <div class="two">
-        <button class="btn sec" id="export">Guardar copia</button>
+        <button class="btn sec" id="export" hidden>Guardar copia</button>
         <button class="btn sec" id="importBtn">Recuperar copia</button>
       </div>
       <button class="btn sec" id="copyProdAh" hidden style="margin-top:8px">Copiar datos desde producción</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <p class="small">«Guardar copia» te deja elegir entre guardar toda VidaAdulta (Ahorros, Tareas e Inversiones) o solo Ahorros. «Recuperar copia» acepta copias completas, individuales o automáticas.</p>
+      <p class="small">«Recuperar copia» trae ajustes de las copias automáticas o de un archivo. La copia de todas las apps (y los datos de prueba en Test) está en <a href="../Comunes/">⚙️ Comunes</a>.</p>
     </section>
   </div>
 </main>
@@ -410,6 +410,7 @@
   <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
   <button data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
 </div></nav>
+<script src="../comun.js"></script>
 <script src="../menu.js"></script>
 <script src="../backup.js"></script>
 
@@ -586,6 +587,8 @@
     d.v = 7;
     return d;
   }
+  // [K 08-12, F1] «Mostrar Inversión y Deudas» vive en Comunes (COM_AJUSTES); data.verAvanzado queda como respaldo antiguo.
+  const advOn = () => { try{ const v = window.VAComun && window.VAComun.verAvanzado(); if(typeof v==='boolean') return v; }catch(e){} return !!data.verAvanzado; };
   function save(){
     try{ localStorage.setItem(KEY, JSON.stringify(data)); }
     catch(e){ toast('No se ha podido guardar en este navegador'); }
@@ -769,7 +772,7 @@
     return {inv, debt, neto, ents};
   }
   function pintarPatrimonio(liquidez){
-    const on = !!data.verAvanzado;
+    const on = advOn();
     $('#patCard').hidden = !on;
     if(!on) return;
     const p = patrimonioStats(liquidez);
@@ -861,7 +864,7 @@
     updateFormEmoji();
   }
   function setAdvMode(on){
-    advMode = !!(on && data.verAvanzado);
+    advMode = !!(on && advOn());
     $('#tipoSegBase').hidden = advMode;
     $('#tipoSegAdv').hidden = !advMode;
     $('#advToggle').classList.toggle('on', advMode);
@@ -945,10 +948,10 @@
         ? (nG ? pl(nG,'gasto compartido','gastos compartidos') : pl(nI,'ingreso compartido','ingresos compartidos'))
         : partesTxt.join(' · ')+' compartidos';
     $('#compSaldar').hidden = Math.abs(s)<0.005;
-    $('#compInitBtn').hidden = !data.verAvanzado;
+    $('#compInitBtn').hidden = !advOn();
   }
   function compFormVis(){
-    const on = !!(compPar && nubeUser), adv = !!data.verAvanzado;
+    const on = !!(compPar && nubeUser), adv = advOn();
     $('#compChkBox').hidden = !on;
     $('#advToggle').hidden = !adv;
     $('#chkRow').hidden = !on && !adv;
@@ -1083,7 +1086,7 @@
     if(m.tipo==='reembolso'){ toast('Para cambiar un reembolso o saldo inicial, bórralo (✕) y créalo de nuevo'); return; }
     editComp = null; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
     if($('#eInvWarn')) $('#eInvWarn').hidden = !tieneInvDependiente(m);
-    const verAdv = !!(data.verAvanzado || esAdv(m.tipo));
+    const verAdv = !!(advOn() || esAdv(m.tipo));
     $('#eTipoSegAdv').hidden = !verAdv;
     if(m.origen==='compartido'){
       const g = comp.find(x => x.id===m.compId); if(!g) return;
@@ -1189,7 +1192,7 @@
     const s = String($('#saldo').value||'').trim() === '' ? 0 : num($('#saldo').value);
     if(isNaN(s)){ toast('Pon un saldo válido'); return; }
     data.inicio = nuevo; data.saldoInicial = Math.round(s*100)/100;
-    if(data.verAvanzado){
+    if(advOn()){
       const iv = String($('#invIni').value||'').trim() === '' ? 0 : num($('#invIni').value);
       const dv = String($('#deudaIni').value||'').trim() === '' ? 0 : num($('#deudaIni').value);
       if(isNaN(iv) || isNaN(dv)){ toast('Pon importes válidos en inversión y deuda'); return; }
@@ -1200,9 +1203,10 @@
   };
   $('#verAdvChk').onchange = () => {
     data.verAvanzado = $('#verAdvChk').checked;
-    if(!data.verAvanzado) setAdvMode(false);
+    if(window.VAComun) window.VAComun.setVerAvanzado(data.verAvanzado);
+    if(!advOn()) setAdvMode(false);
     save(); render(); compPintar();
-    toast(data.verAvanzado ? 'Modo Inversión y Deudas activado' : 'Modo Inversión y Deudas oculto');
+    toast(advOn() ? 'Modo Inversión y Deudas activado' : 'Modo Inversión y Deudas oculto');
   };
 
   // ---------- pintar ----------
@@ -1262,8 +1266,8 @@
     $('#acc').textContent = fmt(acc);
     $('#proj').textContent = fmt(proj);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', proj);
-    $('#projLbl').innerHTML = data.verAvanzado ? 'Liquidez estimada<br>el domingo:' : 'Si no gastas más,<br>el domingo:';
-    $('#accLbl').innerHTML = data.verAvanzado ? 'Liquidez hasta<br>la semana pasada' : 'Ahorrado hasta<br>la semana pasada';
+    $('#projLbl').innerHTML = advOn() ? 'Liquidez estimada<br>el domingo:' : 'Si no gastas más,<br>el domingo:';
+    $('#accLbl').innerHTML = advOn() ? 'Liquidez hasta<br>la semana pasada' : 'Ahorrado hasta<br>la semana pasada';
     pintarPatrimonio(proj);
 
     // semana seleccionada
@@ -1302,8 +1306,8 @@
     $('#acc').textContent = fmt(acc);
     $('#proj').textContent = fmt(proj);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', proj);
-    $('#projLbl').innerHTML = data.verAvanzado ? 'Liquidez estimada<br>a fin de mes:' : 'Si no gastas más,<br>a fin de mes:';
-    $('#accLbl').innerHTML = data.verAvanzado ? 'Liquidez hasta<br>el mes pasado' : 'Ahorrado hasta<br>el mes pasado';
+    $('#projLbl').innerHTML = advOn() ? 'Liquidez estimada<br>a fin de mes:' : 'Si no gastas más,<br>a fin de mes:';
+    $('#accLbl').innerHTML = advOn() ? 'Liquidez hasta<br>el mes pasado' : 'Ahorrado hasta<br>el mes pasado';
     pintarPatrimonio(proj);
 
     const isThis = ym(curMes)===ym(thisMes());
@@ -1347,11 +1351,11 @@
     document.querySelectorAll('#histMode button').forEach(x => x.classList.toggle('on', x.dataset.mode===histMode));
     if(document.activeElement!==$('#inicio')) $('#inicio').value = data.inicio;
     if(document.activeElement!==$('#saldo')) $('#saldo').value = String(data.saldoInicial).replace('.',',');
-    $('#verAdvChk').checked = !!data.verAvanzado;
-    $('#inicioAdvBox').hidden = !data.verAvanzado;
+    $('#verAdvChk').checked = advOn(); $('#advEstado').textContent = advOn() ? 'activado' : 'oculto';
+    $('#inicioAdvBox').hidden = !advOn();
     if(document.activeElement!==$('#invIni')) $('#invIni').value = String(data.invertidoInicial||0).replace('.',',');
     if(document.activeElement!==$('#deudaIni')) $('#deudaIni').value = String(data.deudaInicial||0).replace('.',',');
-    if(!data.verAvanzado && advMode) setAdvMode(false);
+    if(!advOn() && advMode) setAdvMode(false);
     compFormVis();
 
     drawHistory();
@@ -1520,8 +1524,22 @@
       window.VABackup.openExportDialog({ moduloActual:'ahorros', datosActuales: copiaOrdenada(), onSingleExport: descargarSoloAhorros, onDone: msg => toast(msg) });
     } else descargarSoloAhorros();
   };
+  // Test: copiar de producción (lo lanza Comunes › Datos de prueba; el botón queda oculto aquí) [K 08-12, F1]
+  async function copiarDeProd(){
+    if(!nubeUser || !nube() || !nube().fetchProd) return 'sin cuenta: entra con Google en Ahorros';
+    const prod = await nube().fetchProd(nubeUser.uid);
+    const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado);
+    copiaAuto('antes copiar desde producción');
+    const ids = new Set(data.movs.map(m=>m.id)); let added = 0;
+    movsVivos.forEach(m => { const {ts, ...clean} = m; if(!ids.has(clean.id)){ data.movs.push(clean); ids.add(clean.id); added++; } });
+    if(prod.ajustes) aplicarAjustesCopia(prod.ajustes);
+    if(prod.ajustes && prod.ajustes.emojis) Object.assign(data.emojis, prod.ajustes.emojis);
+    save(); render(); compPintar(); updateFormEmoji();
+    if(Array.isArray(prod.comp) && prod.comp.length && nube().compSet){ for(const g of prod.comp){ await nube().compSet(COMP_PAR, g); } }
+    await enCola(subir);
+    return `+${added} movimientos` + (prod.comp && prod.comp.length ? ` y ${prod.comp.length} compartidos` : '');
+  }
   if(TEST && $('#copyProdAh')){
-    $('#copyProdAh').hidden = false;
     $('#copyProdAh').onclick = async () => {
       if(!nubeUser || !nube() || !nube().fetchProd){ toast('Entra con Google primero para leer producción'); return; }
       try{
@@ -1877,7 +1895,7 @@
 
   async function nubeArrancar(user){
     nubeListo = true; nubeError = '';
-    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); return; }
+    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); colaAhorros(); return; }
     const c = nubeCfg();
     if(c.uid && c.uid!==user.uid && !nubeOk(c)){ nubeGuardarCfg({}); return nubeArrancar(user); }   // la otra cuenta nunca sincronizó: se libera
     if(c.uid && c.uid!==user.uid){
@@ -1895,8 +1913,67 @@
     if(nubeUnsub) nubeUnsub();
     nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
     nubeEstado();
+    colaAhorros();
   }
 
+  // ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
+  function demoAhorros(){
+    const hoy = new Date(), mov = [];
+    const f = (mAtras, dia) => iso(new Date(hoy.getFullYear(), hoy.getMonth()-mAtras, Math.min(dia, 28)));
+    const add = (id, fecha, tipo, importe, concepto, entidad) => { if(fecha <= todayIso()) mov.push(Object.assign({id:'demo-a-'+id, fecha, tipo, importe, concepto}, entidad ? {entidad} : {})); };
+    [2,1,0].forEach(m => {
+      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona'); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona');
+      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina'); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante');
+      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix'); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz');
+    });
+    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop');
+    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4');
+    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade');
+    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic');
+    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto');
+    add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic');
+    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)');
+    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)');
+    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)');
+    copiaAuto('antes de cargar demo');
+    const ids = new Set(data.movs.map(m => m.id)); let n = 0;
+    mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
+    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); data.saldoInicial = 2500; }
+    if(typeof data.presupuesto!=='number') data.presupuesto = 250;
+    if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
+    save(); render();
+    return n;
+  }
+  async function colaAhorros(){
+    if(!window.VAComun || !TEST) return;
+    await window.VAComun.cola.ejecutar('Ahorros', {
+      copiar: copiarDeProd,
+      demo: async () => {
+        const n = demoAhorros(); let c = '';
+        if(nubeUser && miRol() && nube().compSet){
+          const yo = miRol(), otro = otroRol();
+          const g = {id:'demo-c-cena', tipo:'gasto', fecha: todayIso(), concepto:'Cena compartida (demo)', importe: 60, paga: yo, partes:[{e:yo, n:30}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()};
+          try{ await nube().compSet(COMP_PAR, g); c = ' + 1 compartido 50/50'; }catch(e){ c = ' (compartido no guardado: '+(e.code||e.message)+')'; }
+        }
+        await enCola(subir);
+        return `${n} movimientos demo${c}`;
+      },
+      vaciar: async () => {
+        copiaAuto('antes de vaciar Test');
+        const n = data.movs.length; data.movs = []; save(); render();
+        let c = 0;
+        if(nubeUser && compPar && nube().compDel){ for(const g of comp.slice()){ try{ await nube().compDel(compPar, g.id); c++; }catch(e){} } comp = []; compCache(); }
+        await enCola(subir);
+        return `${n} movimientos borrados` + (c ? ` y ${c} compartidos` : '');
+      },
+      restaurar: async d => {
+        if(!d || !d.ahorros) return 'la copia no trae Ahorros';
+        const n = fusionar(d.ahorros, false); await enCola(subir);
+        return `+${n} movimientos (fusión sin borrar)`;
+      }
+    });
+  }
+  if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
   $('#avisoNube').onclick = () => showTab('ajustes');
   // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
   // copias antes de sincronizar + app antigua "Mis ahorros" (solo lectura). No toca movimientos.

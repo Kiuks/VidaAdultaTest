@@ -112,6 +112,7 @@ dialog::backdrop{background:#0006}
   <button data-p="ajustes"><b>⚙</b>Ajustes</button>
   <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
 </nav>
+<script src="../comun.js"></script>
 <script src="../menu.js"></script>
 <script src="../backup.js"></script>
 
@@ -492,13 +493,14 @@ function pintarAjustes() {
     <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
       ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
-    <h3>Copia de seguridad</h3>
-    <div class="dos">
+    <h3>Copias</h3>
+    <div class="leyenda">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
+    <div class="dos" hidden>
       <button type="button" class="btn sec" id="bBkSave">Guardar copia</button>
       <button type="button" class="btn sec" id="bBkLoad">Recuperar copia</button>
     </div>
     <input type="file" id="iBkFile" accept="application/json,.json" hidden>
-    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px">Copiar tareas desde producción</button>` : ''}
+    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px" hidden>Copiar tareas desde producción</button>` : ''}
     <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
   $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
     const k = e.dataset.k; let v = e.value;
@@ -651,10 +653,63 @@ async function iniciarFirebase() {
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const a = app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); });
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); colaTareas(); });
   } catch (e) { estadoNube = 'error'; console.error(e); }
   pintarNube();
 }
+
+// ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
+function aplicarCopiaT(d) {
+  if (!d || typeof d !== 'object') return 0; let n = 0;
+  if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; n++; } });
+  if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; n++; } });
+  if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
+  guardar(); programarSubida(); pintar(); return n;
+}
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+async function esperarNube(cond, max) { const t0 = Date.now(); while (Date.now() - t0 < max) { if (cond()) return true; await esperar(250); } return false; }
+let colaHecha = false;
+async function colaTareas() {
+  if (!TEST || !window.VAComun || colaHecha || !window.VAComun.cola.activa('Tareas')) return;
+  colaHecha = true;
+  if (usuario) await esperarNube(() => primera.listas && primera.tareas, 8000);
+  const subido = () => usuario ? esperarNube(() => !Object.keys(S.pend).length, 10000) : Promise.resolve();
+  await window.VAComun.cola.ejecutar('Tareas', {
+    copiar: async () => {
+      if (!usuario || !fb) return 'sin cuenta: entra con Google en Tareas';
+      const [ls, ts, aj] = await Promise.all([
+        fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
+        fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'tareas')),
+        fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))]);
+      const listas = {}, tareas = {}; ls.forEach(d => { listas[d.id] = d.data(); }); ts.forEach(d => { tareas[d.id] = d.data(); });
+      aplicarCopiaT({ listas, tareas, ajustes: aj.exists() ? aj.data() : null }); await subido();
+      return `${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas`;
+    },
+    demo: async () => {
+      const L = [{ id: 'demo-l-casa', nombre: 'Casa (demo)', modo: 'hechas', orden: 10 }, { id: 'demo-l-recados', nombre: 'Recados (demo)', modo: 'archivar', orden: 11 }];
+      L.forEach(l => tocar('listas', { ...l, borrado: false }));
+      const T = [
+        ['casa-1', 'demo-l-casa', 'Cambiar bombilla del baño', 'poco', 'poco', 'rapida', {}],
+        ['casa-2', 'demo-l-casa', 'Pintar el salón', 'medio', 'medio', 'larga', {}],
+        ['casa-3', 'demo-l-casa', 'Pagar seguro del coche', 'mucho', 'mucho', 'rapida', {}],
+        ['casa-4', 'demo-l-casa', 'Renovar DNI', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 20) }],
+        ['rec-1', 'demo-l-recados', 'Leche', 'medio', 'medio', 'rapida', { est: 'hecho', archivada: true }],
+        ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }]];
+      T.forEach(([id, lista, concepto, imp, urg, dur, extra]) => tocar('tareas', Object.assign({ id: 'demo-t-' + id, lista, concepto, imp, urg, dur, est: 'pendiente', prevista: hoy(), limite: null, archivada: false, borrado: false }, extra)));
+      pintar(); await subido();
+      return `${L.length} listas y ${T.length} tareas (1 archivada, 1 en papelera)`;
+    },
+    vaciar: async () => {
+      let n = 0;
+      Object.values(S.tareas).forEach(t => { if (!t.eliminado) { tocar('tareas', { ...t, eliminado: true }); n++; } });
+      Object.values(S.listas).forEach(l => { if (!l.eliminado) { tocar('listas', { ...l, borrado: true, eliminado: true }); n++; } });
+      pintar(); await subido();
+      return `${n} listas y tareas borradas`;
+    },
+    restaurar: async d => { if (!d || !d.tareas) return 'la copia no trae Tareas'; const n = aplicarCopiaT(d.tareas); await subido(); return `${n} listas y tareas fusionadas`; }
+  });
+}
+if (window.VAComun && window.VAComun.cola.activa('Tareas')) setTimeout(colaTareas, 9000);
 
 vaciarPapelera();
 pintar(); pintarNube();

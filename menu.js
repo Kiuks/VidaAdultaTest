@@ -1,14 +1,16 @@
 // Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar entre módulos.
-// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado) de Ahorros.
+// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado), que desde F1 vive en Comunes (COM_AJUSTES).
 // Antes también se mostraba si había operaciones cargadas → con el histórico importado el interruptor no hacía nada.
 // Único caso sin interruptor: navegador donde Ahorros nunca se ha abierto (no hay ajustes) → se muestra si hay datos de Inversiones.
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Comunes)\//i) || [])[1] || '';
 
   function verInv() {
     if (/^Inversiones$/i.test(actual)) return true;
+    // [K 08-12, F1] Manda COM_AJUSTES (página Comunes); si aún no existe, el interruptor antiguo de Ahorros.
+    try { const v = window.VAComun && window.VAComun.verAvanzado(); if (typeof v === 'boolean') return v; } catch (e) {}
     try {
       const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
       if (ah && typeof ah === 'object') return ah.verAvanzado === true;
@@ -30,6 +32,7 @@
       { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
     ];
     if (verInv()) mods.push({ nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' });
+    mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
     return mods;
   }
 

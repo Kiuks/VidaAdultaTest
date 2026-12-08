@@ -1,0 +1,304 @@
+// VidaAdulta · Común (F1 modelo v4 [K 08-12]): maestro COM_INTERLOCUTOR + COM_AJUSTES + cola de órdenes Test.
+// Se carga en todas las apps ANTES de su script. Sin dependencias; nube Firestore opcional (mismo SDK y config que las apps).
+//  - Interlocutor = BP tipo SAP: roles plataforma / acreedor / deudor. Privado por defecto (usuarios/{uid}/maestros/interlocutores);
+//    compartido → compartidos/pareja/maestros/interlocutores (mismo id). Kike e Inés = fijos de sistema (no se guardan).
+//  - COM_AJUSTES: módulos visibles (verAvanzado = «Mostrar Inversión y Deudas»), en usuarios/{uid}/meta/comun.
+//  - Cola Test: Comunes pide una orden (copiar/demo/vaciar/restaurar) y cada app la ejecuta con su propia lógica al abrirse.
+(function () {
+  'use strict';
+  const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
+  const P = esTest ? 'test-' : '';
+  const KEY = P + 'va-comun-v1';
+  const COLA_KEY = P + 'va-cola';
+  const COLA_DATOS_KEY = P + 'va-cola-datos';
+  const ROOT = esTest ? 'test_usuarios' : 'usuarios';
+  const COMP = esTest ? 'test_compartidos' : 'compartidos';
+  const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyCMnl4CMBpSMVJzC1vBw4kGOPFwDq3y6_M',
+    authDomain: 'vidaadulta-388d8.firebaseapp.com',
+    projectId: 'vidaadulta-388d8',
+    storageBucket: 'vidaadulta-388d8.firebasestorage.app',
+    messagingSenderId: '138424289640',
+    appId: '1:138424289640:web:8ece34477a2c0566602edd'
+  };
+  const ROLES = ['plataforma', 'acreedor', 'deudor'];
+  const SISTEMA = [
+    { id: 'int-kike', nombre: 'Kike', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 },
+    { id: 'int-ines', nombre: 'Inés', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 }
+  ];
+
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function cargar() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; return s; } } catch (e) {}
+    return { v: 1, items: {}, ajustes: {}, pend: {} };
+  }
+  let st = cargar();
+  function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  const oyentes = [];
+  function emitir() { oyentes.forEach(f => { try { f(); } catch (e) { console.warn('VAComun', e); } }); }
+
+  // ---------- Interlocutores ----------
+  function todos(incluirBorrados) {
+    const out = SISTEMA.map(x => Object.assign({}, x));
+    Object.values(st.items).forEach(x => { if (x && x.id && (incluirBorrados || !x.borrado)) out.push(x); });
+    return out;
+  }
+  function lista(rol) {
+    return todos(false).filter(x => !rol || (x.roles || []).includes(rol))
+      .sort((a, b) => (b.sistema ? 1 : 0) - (a.sistema ? 1 : 0) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  }
+  function get(id) { return SISTEMA.find(x => x.id === id) || st.items[id] || null; }
+  function buscarPorNombre(nombre) {
+    const n = norm(nombre); if (!n) return null;
+    return todos(false).find(x => norm(x.nombre) === n || (x.alias || []).some(a => norm(a) === n)) || null;
+  }
+  function limpiar(o) {
+    const r = { id: o.id, nombre: String(o.nombre || '').trim().slice(0, 80), roles: (o.roles || []).filter(x => ROLES.includes(x)),
+      compartido: !!o.compartido, ts: Number(o.ts) || Date.now() };
+    if ((r.roles || []).includes('plataforma')) { r.fiscalidad = o.fiscalidad === 'negro' ? 'negro' : 'blanco'; r.divisa = o.divisa || 'EUR'; }
+    if (Array.isArray(o.alias) && o.alias.length) r.alias = o.alias.map(a => String(a).slice(0, 80)).slice(0, 20);
+    if (o.creadoPor) r.creadoPor = o.creadoPor;
+    if (o.demo) r.demo = true;
+    if (o.borrado) r.borrado = true;
+    return r;
+  }
+  function upsert(o, opciones) {
+    if (!o) return null;
+    if (SISTEMA.some(x => x.id === o.id)) return get(o.id);
+    const prev = o.id ? st.items[o.id] : null;
+    const obj = limpiar(Object.assign({}, prev || {}, o, { id: o.id || nid(), ts: (opciones && opciones.conservarTs && o.ts) ? o.ts : Date.now() }));
+    if (!obj.creadoPor && nube.user) obj.creadoPor = nube.user.email || nube.user.uid;
+    st.items[obj.id] = obj; st.pend[obj.id] = prev && prev.compartido !== obj.compartido ? 'mover' : 1;
+    guardar(); programar(); emitir();
+    return obj;
+  }
+  function borrar(id) {
+    const o = st.items[id]; if (!o) return false;
+    if (enUso(id).length) return false;
+    upsert(Object.assign({}, o, { borrado: true }));
+    return true;
+  }
+  // Dónde se usa (solo lo que hay en ESTE navegador): ops/caja de Inversiones y textos de Ahorros.
+  function enUso(id) {
+    const usos = []; const o = get(id); if (!o) return usos;
+    try {
+      const inv = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null');
+      if (inv) {
+        const n = (inv.ops || []).filter(x => x && !x.borrado && x.cuentaId === id).length + (inv.caja || []).filter(x => x && !x.borrado && x.cuentaId === id).length;
+        if (n) usos.push(`${n} en Inversiones`);
+      }
+      const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
+      if (ah && Array.isArray(ah.movs)) {
+        const nombres = [o.nombre].concat(o.alias || []).map(norm);
+        const n = ah.movs.filter(m => m && (m.interlocutorId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
+        if (n) usos.push(`${n} en Ahorros`);
+      }
+    } catch (e) {}
+    return usos;
+  }
+  // Fusionar duplicados: el origen desaparece y su nombre queda como alias del destino (lo usará la migración de F2).
+  function fusionar(origenId, destinoId) {
+    const a = st.items[origenId], b = get(destinoId);
+    if (!a || !b || a.id === b.id || b.sistema) return false;
+    const alias = new Set([...(b.alias || []), a.nombre, ...(a.alias || [])].filter(x => norm(x) && norm(x) !== norm(b.nombre)));
+    const roles = new Set([...(b.roles || []), ...(a.roles || [])]);
+    upsert(Object.assign({}, b, { alias: [...alias], roles: [...roles] }));
+    st.items[origenId] = Object.assign({}, a, { borrado: true, fusionadoEn: b.id, ts: Date.now() }); st.pend[origenId] = 1;
+    guardar(); programar(); emitir();
+    return true;
+  }
+  // Inversiones: INV_CUENTA pasa a ser el rol plataforma (mismo id → INV_OP.cuentaId sigue valiendo).
+  function plataformas() {
+    return todos(true).filter(x => (x.roles || []).includes('plataforma'))
+      .map(x => ({ id: x.id, nombre: x.nombre, fiscalidad: x.fiscalidad || 'blanco', divisa: x.divisa || 'EUR', ts: x.ts, ...(x.borrado ? { borrado: true } : {}), ...(x.demo ? { demo: true } : {}) }));
+  }
+  function importarPlataformas(cuentas) {
+    let n = 0;
+    (cuentas || []).forEach(c => {
+      if (!c || !c.id) return;
+      const l = st.items[c.id], cts = Number(c.ts) || 0;
+      if (l && (Number(l.ts) || 0) >= cts) return;
+      const roles = new Set([...(l && l.roles || []), 'plataforma']);
+      st.items[c.id] = limpiar(Object.assign({}, l || {}, { id: c.id, nombre: c.nombre, fiscalidad: c.fiscalidad, divisa: c.divisa, roles: [...roles],
+        compartido: l ? l.compartido : false, borrado: !!c.borrado, demo: !!(c.demo || /^demo-/.test(c.id)), ts: cts || Date.now() }));
+      st.pend[c.id] = 1; n++;
+    });
+    if (n) { guardar(); programar(); emitir(); }
+    return n;
+  }
+  // Textos libres «Dónde / Con quién» de Ahorros → interlocutores privados (rol según tipo). Devuelve cuántos crea.
+  function migrarTextosAhorros() {
+    let movs = [];
+    try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && Array.isArray(ah.movs)) movs = ah.movs; } catch (e) {}
+    const rolDe = t => (t === 'inversion' || t === 'rescate') ? 'plataforma' : (t === 'deuda' || t === 'amortizacion') ? 'acreedor' : '';
+    const creados = []; const tocados = new Set();
+    movs.forEach(m => {
+      if (!m || !m.entidad || !String(m.entidad).trim()) return;
+      const rol = rolDe(m.tipo); if (!rol) return;
+      let o = buscarPorNombre(m.entidad);
+      if (o && o.sistema) return;
+      if (!o) { o = upsert({ nombre: String(m.entidad).trim(), roles: [rol], compartido: false }); creados.push(o.nombre); return; }
+      if (!(o.roles || []).includes(rol) && !tocados.has(o.id)) { tocados.add(o.id); upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] })); }
+    });
+    return creados;
+  }
+
+  // ---------- COM_AJUSTES ----------
+  function verAvanzado() {
+    if (typeof st.ajustes.verAvanzado === 'boolean') return st.ajustes.verAvanzado;
+    try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && typeof ah.verAvanzado === 'boolean') return ah.verAvanzado; } catch (e) {}
+    return null;
+  }
+  function setVerAvanzado(b) {
+    st.ajustes = Object.assign({}, st.ajustes, { verAvanzado: !!b, ts: Date.now() }); st.pend._aj = 1;
+    guardar(); programar(); emitir();
+  }
+
+  // ---------- Nube ----------
+  const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
+  let M = null, auth = null, db = null, tSubir = null, subiendo = false;
+  const hayMock = () => !!(window.VA_NUBE || window.VA_INV_NUBE || window.VA_TAR_NUBE);
+  async function cargarSdk() {
+    if (M) return true;
+    if (window.VA_COMUN_NUBE) { M = { mock: window.VA_COMUN_NUBE }; return true; }
+    if (hayMock()) return false;
+    try {
+      const [a, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(FB_SDK + f)));
+      const app = a.getApps().length ? a.getApp() : a.initializeApp(FIREBASE_CONFIG);
+      M = { au, fs }; auth = au.getAuth(app); db = fs.getFirestore(app);
+      return true;
+    } catch (e) { nube.estado = 'sin-nube'; return false; }
+  }
+  const docPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'interlocutores');
+  const docComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'interlocutores');
+  const docAj = uid => M.fs.doc(db, ROOT, uid, 'meta', 'comun');
+  async function leerNube(uid) {
+    if (M.mock) return M.mock.leer(uid);
+    const { fs } = M;
+    const [p, a] = await Promise.all([fs.getDoc(docPriv(uid)), fs.getDoc(docAj(uid))]);
+    let c = null;
+    try { const s = await fs.getDoc(docComp()); c = s.exists() ? (s.data().items || {}) : {}; nube.compartidoOk = true; }
+    catch (e) { nube.compartidoOk = false; }
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null };
+  }
+  function fusionarRemoto(r) {
+    let cambio = false;
+    const mezcla = items => Object.values(items || {}).forEach(x => {
+      if (!x || !x.id) return;
+      const l = st.items[x.id];
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; delete st.pend[x.id]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
+    });
+    mezcla(r.priv); if (r.comp) mezcla(r.comp);
+    const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
+    Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
+    if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = { verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }; delete st.pend._aj; cambio = true; }
+    else if (typeof st.ajustes.verAvanzado === 'boolean' && (!r.aj || (Number(st.ajustes.ts) || 0) > (Number(r.aj.ts) || 0))) st.pend._aj = 1;
+    guardar(); if (cambio) emitir();
+  }
+  async function subir() {
+    if (!nube.user || !M || subiendo) return;
+    subiendo = true;
+    try {
+      const uid = nube.user.uid, ids = Object.keys(st.pend);
+      for (const id of ids) {
+        const marca = st.pend[id];
+        if (id === '_aj') {
+          if (M.mock) await M.mock.escribirAj(uid, st.ajustes); else await M.fs.setDoc(docAj(uid), st.ajustes);
+          if (st.pend._aj === marca) delete st.pend._aj; continue;
+        }
+        const o = st.items[id]; if (!o) { delete st.pend[id]; continue; }
+        if (o.compartido && nube.compartidoOk === false) continue;   // reglas aún sin publicar: se queda pendiente
+        try {
+          if (M.mock) await M.mock.escribir(uid, o);
+          else {
+            const { fs } = M;
+            await fs.setDoc(o.compartido ? docComp() : docPriv(uid), { items: { [id]: o } }, { merge: true });
+            if (marca === 'mover') { try { await fs.updateDoc(o.compartido ? docPriv(uid) : docComp(), { ['items.' + id]: fs.deleteField() }); } catch (e) {} }
+          }
+          if (st.items[id] && st.items[id].ts === o.ts) delete st.pend[id];
+        } catch (e) {
+          if (o.compartido) nube.compartidoOk = false; else throw e;
+        }
+      }
+      nube.error = ''; guardar();
+    } catch (e) {
+      nube.error = /permission/i.test(e && (e.code || e.message) || '') ? 'Sin permiso en la nube para el maestro común.' : 'Sin conexión con la nube; se reintentará.';
+    } finally { subiendo = false; emitir(); }
+  }
+  function programar() { if (!nube.user) return; clearTimeout(tSubir); tSubir = setTimeout(subir, 800); }
+  async function arrancar() {
+    if (!(await cargarSdk())) return;
+    const alEntrar = async u => {
+      nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
+      if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
+      if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
+      st.uid = u.uid; guardar();
+      try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); }
+      catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
+      emitir();
+    };
+    if (M.mock) { M.mock.init(alEntrar); return; }
+    M.au.onAuthStateChanged(auth, alEntrar);
+  }
+  async function entrar() {
+    if (!(await cargarSdk()) || M.mock) return;
+    const p = new M.au.GoogleAuthProvider();
+    try { await M.au.signInWithPopup(auth, p); }
+    catch (e) { if (/popup-blocked|operation-not-supported/.test(e && e.code || '')) await M.au.signInWithRedirect(auth, p); else throw e; }
+  }
+  async function salir() { if (M && M.au) await M.au.signOut(auth); }
+  // Solo Test: lee el maestro de PRODUCCIÓN (usuarios/, compartidos/) sin escribir nunca allí.
+  async function leerProd() {
+    if (!esTest || !nube.user || !M || M.mock) return null;
+    const { fs } = M; const uid = nube.user.uid;
+    const [p, a] = await Promise.all([fs.getDoc(fs.doc(db, 'usuarios', uid, 'maestros', 'interlocutores')), fs.getDoc(fs.doc(db, 'usuarios', uid, 'meta', 'comun'))]);
+    let c = {}; try { const s = await fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'maestros', 'interlocutores')); c = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null };
+  }
+
+  // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Comunes) ----------
+  const APPS = ['Ahorros', 'Tareas', 'Inversiones'];
+  function colaLeer() { try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return q && Date.now() - q.ts < 15 * 60e3 ? q : null; } catch (e) { return null; } }
+  function colaGuardar(q) { try { if (q) localStorage.setItem(COLA_KEY, JSON.stringify(q)); else { localStorage.removeItem(COLA_KEY); localStorage.removeItem(COLA_DATOS_KEY); } } catch (e) {} }
+  function colaPedir(cmd, datos) {
+    if (datos !== undefined) { try { localStorage.setItem(COLA_DATOS_KEY, JSON.stringify(datos)); } catch (e) { return false; } }
+    colaGuardar({ cmd, i: 0, apps: APPS, ts: Date.now(), res: {} });
+    location.href = '../' + APPS[0] + '/';
+    return true;
+  }
+  // La llama cada app cuando ya sabe si hay cuenta y ha sincronizado. handlers = {copiar, demo, vaciar, restaurar} → async, devuelven texto.
+  async function colaEjecutar(app, handlers) {
+    const q = colaLeer(); if (!q || q.apps[q.i] !== app || q.enCurso === app) return false;
+    q.enCurso = app; colaGuardar(q);
+    let res;
+    try {
+      const h = handlers && handlers[q.cmd];
+      let datos; try { datos = JSON.parse(localStorage.getItem(COLA_DATOS_KEY) || 'null'); } catch (e) {}
+      res = h ? (await h(datos)) || 'hecho' : 'no aplica';
+    } catch (e) { res = 'error: ' + (e && e.message || e); }
+    const q2 = colaLeer() || q; q2.res = Object.assign({}, q2.res, { [app]: res }); q2.i = q.i + 1; delete q2.enCurso; colaGuardar(q2);
+    const sig = q2.i < q2.apps.length ? q2.apps[q2.i] : 'Comunes';
+    setTimeout(() => { location.href = '../' + sig + '/'; }, 300);
+    return true;
+  }
+  const colaActiva = app => { const q = colaLeer(); return !!(q && q.apps[q.i] === app); };
+
+  window.VAComun = {
+    esTest, P, ROLES, norm,
+    lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
+    plataformas, importarPlataformas, migrarTextosAhorros,
+    verAvanzado, setVerAvanzado,
+    onCambio: f => oyentes.push(f),
+    nube, entrar, salir, leerProd, fusionarRemoto,
+    estado: () => st,
+    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {} }, nuevo, { pend: {} }); Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
+    subirYa: () => subir(),
+    cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva }
+  };
+  setTimeout(arrancar, 0);
+})();

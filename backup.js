@@ -7,7 +7,8 @@
   const KEYS = {
     ahorros: P + 'va-ahorros-v1',
     tareas: P + 'tareas-v1',
-    inversiones: P + 'va-inv-v1'
+    inversiones: P + 'va-inv-v1',
+    comun: P + 'va-comun-v1'
   };
 
   const todayIso = () => {
