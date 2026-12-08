@@ -203,6 +203,12 @@
       </div>
     </div>
 
+    <section class="card" id="notifBox" hidden style="border:1px dashed var(--brand)">
+      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📲 Desde una notificación</b><button type="button" class="btn inline sec" id="notifDescartar">Descartar</button></div>
+      <div class="small" id="notifEstado" style="margin-top:4px"></div>
+      <div class="small" id="notifDup" hidden style="margin-top:4px;color:var(--red)"></div>
+      <div class="small" id="notifRaw" style="margin-top:6px;opacity:.75;word-break:break-word"></div>
+    </section>
     <section class="card">
       <div class="seg" id="tipoSegBase">
         <button class="gasto on" data-tipo="gasto">− Gasto</button>
@@ -348,6 +354,11 @@
         <button class="btn inline" id="budgetSigSave">Guardar</button>
       </div>
       <p class="small" id="budgetHint">Vale para todas las semanas, también las pasadas: si lo cambias, se recalcula el ahorro desde la semana de inicio.</p>
+    </section>
+    <section class="card" id="notifRarasCard" hidden>
+      <h2>Notificaciones por aprender</h2>
+      <p class="small" id="notifRarasTxt"></p>
+      <div class="two"><button class="btn sec" id="notifRarasBorrar">Vaciar</button><button class="btn" id="notifRarasCopiar">Copiar</button></div>
     </section>
 
     <section class="card">
@@ -2254,6 +2265,74 @@
       }
     });
   }
+  // ---------- [K 08-12, F7] Movimiento desde una notificación del móvil ----------
+  // MacroDroid abre …/Ahorros/#n=<app>|<título>|<texto>. Lo que va tras # no sale del móvil (no llega al servidor).
+  // Se rellena el formulario y [K] confirma con «Añadir». Reglas por banco en NOTIF_REGLAS (con muestras reales); si ninguna encaja, lector genérico.
+  const NOTIF_RARAS = P + 'va-notif-raras';
+  const NOTIF_REGLAS = [];   // {app: /regex de la app/, re: /regex del texto/, f: match => ({tipo, importe, concepto, pago})}
+  function numNotif(t){
+    t = String(t).replace(/\s/g, '');
+    if(t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if(t.includes(',')) t = t.replace(',', '.');
+    else if(/\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
+    const n = parseFloat(t); return isNaN(n) ? null : Math.round(n*100)/100;
+  }
+  function leerNotif(raw){
+    const partes = String(raw).split('|'), app = (partes.length >= 3 ? partes[0] : '').trim();
+    const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
+    const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length-1]).trim();
+    const todo = (titulo + ' ' + texto).trim();
+    for(const r of NOTIF_REGLAS){ if(r.app.test(app)){ const mm = todo.match(r.re); if(mm){ const o = r.f(mm); if(o && o.importe > 0) return Object.assign({app, raw: todo, regla: true}, o); } } }
+    const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b)/i) || todo.match(/(?:€|EUR)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
+    if(!mImp) return {app, raw: todo, importe: null};
+    const importe = numNotif(mImp[2]);
+    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || mImp[1] === '+';
+    let concepto = '';
+    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
+    if(mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
+    if(!concepto) concepto = titulo && !/€|\d/.test(titulo) ? titulo : (app || 'Notificación');
+    const pago = /cobee/i.test(app + ' ' + todo) && !entra ? 'cobee' : '';
+    return {app, raw: todo, importe, tipo: entra ? 'ingreso' : 'gasto', concepto, pago, regla: false};
+  }
+  function guardarRara(o){
+    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); l.push({ts: new Date().toISOString(), app: o.app, texto: o.raw}); localStorage.setItem(NOTIF_RARAS, JSON.stringify(l.slice(-50))); }catch(e){}
+    pintarRaras();
+  }
+  function pintarRaras(){
+    let l = []; try{ l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); }catch(e){}
+    $('#notifRarasCard').hidden = !l.length;
+    $('#notifRarasTxt').textContent = l.length ? l.length + ' guardada(s) en este móvil. Cópialas y pásaselas a Claude para que la app aprenda a leerlas.' : '';
+  }
+  $('#notifRarasCopiar').onclick = () => { const t = localStorage.getItem(NOTIF_RARAS) || '[]'; try{ navigator.clipboard.writeText(t).then(() => toast('Copiadas')).catch(() => toast('No se ha podido copiar')); }catch(e){ toast('No se ha podido copiar'); } };
+  $('#notifRarasBorrar').onclick = () => { if(!confirm('¿Vaciar la lista de notificaciones por aprender?')) return; localStorage.removeItem(NOTIF_RARAS); pintarRaras(); };
+  $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; $('#importe').value = ''; $('#concepto').value = ''; $('#cobeeChk').checked = false; };
+  function posibleDuplicado(o){
+    const f0 = parse(todayIso());
+    return data.movs.concat(compMovs()).find(m => m.tipo === o.tipo && Math.abs(m.importe - o.importe) <= 1
+      && Math.abs((parse(m.fecha) - f0) / 864e5) <= 2);
+  }
+  function recibirNotif(){
+    const h = location.hash || ''; if(!/^#n=/.test(h)) return;
+    let raw = h.slice(3); try{ raw = decodeURIComponent(raw.replace(/\+/g, '%20')); }catch(e){}
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    const o = leerNotif(raw);
+    const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+    $('#notifBox').hidden = false; $('#notifRaw').textContent = (o.app ? o.app + ': ' : '') + o.raw; $('#notifDup').hidden = true;
+    if(!(o.importe > 0)){ $('#notifEstado').textContent = 'No he sabido leer el importe: apúntalo a mano. La guardo en Ajustes › Notificaciones por aprender.'; guardarRara(o); return; }
+    if(advOn() && esAdv(tipo)) setAdvMode(false);
+    setTipo(o.tipo);
+    $('#importe').value = String(o.importe).replace('.', ','); $('#concepto').value = o.concepto; $('#fecha').value = todayIso();
+    if(o.pago === 'cobee' && !$('#cobeeChkBox').hidden) $('#cobeeChk').checked = true;
+    updateFormEmoji();
+    $('#notifEstado').textContent = (o.regla ? 'Leída con la regla de ' + (o.app || 'este banco') : 'Leída con el lector genérico: revisa importe, tipo y concepto') + '. Pulsa «Añadir» para guardarla.';
+    if(!o.regla) guardarRara(o);
+    const d = posibleDuplicado(o);
+    if(d){ $('#notifDup').hidden = false; $('#notifDup').textContent = '⚠ Posible duplicado: ' + d.concepto + ' · ' + fmt(d.importe) + ' · ' + d.fecha; }
+  }
+  window.addEventListener('hashchange', recibirNotif);
+  setTimeout(recibirNotif, 300); pintarRaras();
+  $('#add').addEventListener('click', () => { setTimeout(() => { if(!$('#importe').value) $('#notifBox').hidden = true; }, 50); });
+
   if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
   $('#avisoNube').onclick = () => showTab('ajustes');
   // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
