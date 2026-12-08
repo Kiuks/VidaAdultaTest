@@ -335,14 +335,18 @@
     </section>
 
     <section class="card">
-      <h2 id="budgetTit">Presupuesto semanal</h2>
+      <h2 id="budgetTit" style="display:flex;align-items:center;gap:8px"><span id="budgetTitTxt" style="flex:1">Presupuesto semanal</span>
+        <button type="button" id="presTablaBtn" title="Presupuesto de cada periodo" aria-label="Presupuesto de cada periodo" style="width:28px;height:28px;padding:0;border:1px solid var(--line,#ddd);border-radius:7px;background:transparent;color:var(--muted,#888);font-size:.8rem;cursor:pointer">▦</button></h2>
+      <label for="budget" id="budgetLbl">Esta semana</label>
       <div class="row">
         <input id="budget" inputmode="decimal" autocomplete="off">
         <button class="btn inline" id="budgetSave">Guardar</button>
       </div>
-      <label for="budgetDesde" style="margin-top:8px">Se aplica</label>
-      <select id="budgetDesde"><option value="este">Desde este periodo en adelante</option><option value="sig">Desde el siguiente en adelante</option><option value="todos">A todos, también los pasados</option></select>
-      <div id="tramosBox" class="small" hidden style="margin-top:8px"></div>
+      <label for="budgetSig" id="budgetSigLbl">La semana que viene</label>
+      <div class="row">
+        <input id="budgetSig" inputmode="decimal" autocomplete="off">
+        <button class="btn inline" id="budgetSigSave">Guardar</button>
+      </div>
       <p class="small" id="budgetHint">Vale para todas las semanas, también las pasadas: si lo cambias, se recalcula el ahorro desde la semana de inicio.</p>
     </section>
 
@@ -461,6 +465,18 @@
     <div class="two" style="margin-top:14px">
       <button class="btn sec" id="eCancel">Cancelar</button>
       <button class="btn" id="eSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="presBg" hidden>
+  <div class="sheet edit-sheet">
+    <b id="presTit">Presupuesto de cada periodo</b>
+    <p class="small" style="margin:0 0 8px">Cambiar un periodo aquí solo cambia ese periodo.</p>
+    <div id="presList" style="max-height:55vh;overflow:auto"></div>
+    <div class="two" style="margin-top:14px">
+      <button class="btn sec" id="presCancel">Cancelar</button>
+      <button class="btn" id="presSave">Guardar</button>
     </div>
   </div>
 </div>
@@ -1349,33 +1365,69 @@
   $('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1); calSel=null; drawCalendar(); };
 
   // ajustes
-  $('#budgetSave').onclick = () => {
-    const v = num($('#budget').value);
-    if(!(v>=0) || isNaN(v)){ toast('Pon una cantidad válida'); return; }
-    const M = mensual(), baseK = M ? 'presupuestoMes' : 'presupuesto', lk = M ? 'tramosMes' : 'tramosSem', val = Math.round(v*100)/100;
-    const modo = $('#budgetDesde').value;
-    if(modo==='todos' || typeof data[baseK]!=='number'){
-      if(data[lk].length && !confirm('Se aplicará a todos los periodos y se quitarán los '+data[lk].length+' cambios guardados por periodo. ¿Seguir?')) return;
-      data[baseK] = val; data[lk] = [];
-      save(); render(); toast('Presupuesto guardado para todos los periodos');
-      return;
-    }
-    const k = M ? ym(modo==='sig' ? addMonths(thisMes(),1) : thisMes()) : iso(modo==='sig' ? addDays(thisMon(),7) : thisMon());
-    data[lk] = data[lk].filter(t => t.desde!==k).concat({desde:k, importe:val}).sort((a,b) => a.desde.localeCompare(b.desde));
-    save(); render(); toast('Presupuesto guardado desde '+tramoTxt(k)+' (lo anterior no cambia)');
-  };
-  const tramoTxt = k => k.length===7 ? MES[+k.slice(5,7)-1]+' '+k.slice(0,4) : 'la semana del '+(+k.slice(8,10))+' '+MES[+k.slice(5,7)-1];
-  function pintarTramos(){
-    const M = mensual(), lk = M ? 'tramosMes' : 'tramosSem', base = M ? data.presupuestoMes : data.presupuesto, lista = data[lk]||[];
-    const box = $('#tramosBox'); box.hidden = !lista.length;
-    if(!lista.length){ box.innerHTML = ''; return; }
-    box.innerHTML = 'Antes del primer cambio: <b>'+(typeof base==='number' ? fmt(base) : '—')+'</b>'
-      + lista.map((t,i) => '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:1">Desde '+esc(tramoTxt(t.desde))+': <b>'+fmt(t.importe)+'</b></span><button class="del" data-tramo="'+i+'" aria-label="Quitar">✕</button></div>').join('');
-    box.querySelectorAll('[data-tramo]').forEach(b => b.onclick = () => {
-      const t = lista[+b.dataset.tramo]; if(!t || !confirm('¿Quitar el cambio desde '+tramoTxt(t.desde)+'? Ese periodo volverá a usar el presupuesto anterior.')) return;
-      data[lk] = lista.filter(x => x!==t); save(); render(); toast('Quitado');
-    });
+  // [K 08-12, F6] Presupuesto por periodo: campo «este periodo», campo «siguiente» y tabla ▦ para editar cualquier periodo suelto.
+  // Modelo: tramos {desde, importe}; un periodo sin cambio propio usa el último anterior (o la cifra base).
+  const presK = () => mensual() ? {lk:'tramosMes', bk:'presupuestoMes'} : {lk:'tramosSem', bk:'presupuesto'};
+  const perAct = () => mensual() ? ym(thisMes()) : iso(thisMon());
+  const perSig = k => mensual() ? ym(addMonths(parse(k+'-01'),1)) : iso(addDays(parse(k),7));
+  const presEn = k => mensual() ? presMesFor(k) : budgetFor(k);
+  function presCompactar(){   // quita cambios que repiten la cifra anterior
+    const {lk, bk} = presK(); let prev = typeof data[bk]==='number' ? data[bk] : null;
+    data[lk] = data[lk].slice().sort((a,b) => a.desde.localeCompare(b.desde)).filter(t => { const dup = prev!==null && Math.abs(t.importe-prev)<0.005; prev = t.importe; return !dup; });
   }
+  function presDesde(k, v){   // este periodo y los siguientes que no tengan cifra propia
+    const {lk} = presK();
+    data[lk] = data[lk].filter(t => t.desde!==k).concat({desde:k, importe:v});
+    presCompactar();
+  }
+  function presSolo(k, v){   // solo este periodo
+    const {lk} = presK(), kn = perSig(k), keep = presEn(kn);
+    if(!data[lk].some(t => t.desde===kn)) data[lk] = data[lk].concat({desde:kn, importe:keep});
+    presDesde(k, v);
+  }
+  const leerPres = id => { const v = num($(id).value); return (v>=0 && !isNaN(v)) ? Math.round(v*100)/100 : null; };
+  $('#budgetSave').onclick = () => {
+    const v = leerPres('#budget'); if(v===null){ toast('Pon una cantidad válida'); return; }
+    const {bk} = presK();
+    if(typeof data[bk]!=='number'){ data[bk] = v; presCompactar(); save(); render(); toast('Presupuesto guardado'); return; }
+    presDesde(perAct(), v); save(); render(); toast('Presupuesto guardado desde '+tramoTxt(perAct())+' (lo anterior no cambia)');
+  };
+  $('#budgetSigSave').onclick = () => {
+    const v = leerPres('#budgetSig'); if(v===null){ toast('Pon una cantidad válida'); return; }
+    const {bk} = presK(), k = perSig(perAct());
+    if(typeof data[bk]!=='number'){ data[bk] = v; presCompactar(); }
+    presDesde(k, v); save(); render(); toast('Presupuesto guardado desde '+tramoTxt(k));
+  };
+  const tramoTxt = k => k.length===7 ? MES[+k.slice(5,7)-1]+' '+k.slice(0,4) : 'la semana del '+(+k.slice(8,10))+' '+MES[+k.slice(5,7)-1]+' '+k.slice(0,4);
+  function presAbrir(){
+    const M = mensual(), act = perAct(), filas = [];
+    let k = M ? data.inicio.slice(0,7) : iso(monday(parse(data.inicio)));
+    let fin = act; for(let n=0;n<3;n++) fin = perSig(fin);
+    for(let g=0; k<=fin && g<600; g++, k=perSig(k)) filas.push(k);
+    filas.reverse();
+    $('#presTit').textContent = M ? 'Presupuesto de cada mes' : 'Presupuesto de cada semana';
+    $('#presList').innerHTML = filas.map(f => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1'+(f===act?';font-weight:600':'')+'">'
+      + esc(tramoTxt(f))+(f===act ? ' (ahora)' : f>act ? ' (futuro)' : '')+'</span><input data-per="'+f+'" inputmode="decimal" autocomplete="off" style="width:110px" value="'
+      + String(presEn(f)).replace('.',',')+'"></div>').join('');
+    $('#presBg').hidden = false;
+  }
+  $('#presTablaBtn').onclick = () => {
+    if(typeof data[presK().bk]!=='number'){ toast('Primero pon el presupuesto de este periodo'); return; }
+    presAbrir();
+  };
+  $('#presCancel').onclick = () => { $('#presBg').hidden = true; };
+  $('#presBg').onclick = e => { if(e.target.id==='presBg') $('#presBg').hidden = true; };
+  $('#presSave').onclick = () => {
+    const cambios = [];
+    for(const inp of $('#presList').querySelectorAll('[data-per]')){
+      const v = num(inp.value); if(!(v>=0) || isNaN(v)){ toast('Cantidad no válida en '+tramoTxt(inp.dataset.per)); inp.focus(); return; }
+      const r = Math.round(v*100)/100; if(Math.abs(r - presEn(inp.dataset.per))>=0.005) cambios.push([inp.dataset.per, r]);
+    }
+    cambios.forEach(([k,v]) => presSolo(k, v));
+    $('#presBg').hidden = true; if(cambios.length){ save(); render(); }
+    toast(cambios.length ? cambios.length+' periodo(s) cambiados' : 'Sin cambios');
+  };
+
   document.querySelectorAll('#perSeg button').forEach(b => b.onclick = () => {
     data.periodo = b.dataset.per;
     save(); render(); toast(mensual() ? 'Modo mensual' : 'Modo semanal');
@@ -1536,15 +1588,15 @@
     const M = mensual(), baseP = M ? data.presupuestoMes : data.presupuesto;
     const pres = typeof baseP!=='number' ? null : M ? presMesFor(ym(thisMes())) : budgetFor(iso(thisMon()));
     if(document.activeElement!==$('#budget')) $('#budget').value = typeof pres==='number' ? String(pres).replace('.',',') : '';
-    if(typeof baseP!=='number') $('#budgetDesde').value = 'todos';
-    $('#budgetDesde').options[0].text = M ? 'Desde este mes en adelante' : 'Desde esta semana en adelante';
-    $('#budgetDesde').options[1].text = M ? 'Desde el mes que viene en adelante' : 'Desde la semana que viene en adelante';
-    pintarTramos();
+    const presS = typeof baseP!=='number' && !(data[M ? 'tramosMes' : 'tramosSem']||[]).length ? null : presEn(perSig(perAct()));
+    if(document.activeElement!==$('#budgetSig')) $('#budgetSig').value = typeof presS==='number' ? String(presS).replace('.',',') : '';
+    $('#budgetLbl').textContent = M ? 'Este mes' : 'Esta semana';
+    $('#budgetSigLbl').textContent = M ? 'El mes que viene' : 'La semana que viene';
     $('#budget').placeholder = M ? 'Pon tu presupuesto mensual' : 'Pon tu presupuesto semanal';
     document.querySelectorAll('#perSeg button').forEach(b => b.classList.toggle('on', b.dataset.per===data.periodo));
-    $('#budgetTit').textContent = M ? 'Presupuesto mensual' : 'Presupuesto semanal';
-    $('#budgetHint').textContent = M ? 'Lo que tienes para gastar cada mes (p. ej. lo que cobraste el mes pasado). Cada mes usa el último cambio: los meses anteriores no se tocan salvo que elijas «A todos».'
-      : 'Cada semana usa el último cambio: las semanas anteriores no se tocan salvo que elijas «A todos».';
+    $('#budgetTitTxt').textContent = M ? 'Presupuesto mensual' : 'Presupuesto semanal';
+    $('#budgetHint').textContent = M ? 'Lo que tienes para gastar cada mes (p. ej. lo que cobraste el mes pasado). Cada mes sigue con la cifra del anterior hasta que la cambies; los meses pasados no se tocan (▦ para ver o corregir uno suelto).'
+      : 'Cada semana sigue con la cifra de la anterior hasta que la cambies; las semanas pasadas no se tocan (▦ para ver o corregir una suelta).';
     $('#inicioLbl').textContent = M ? 'Contar el ahorro desde el mes de' : 'Contar el ahorro desde la semana del';
     $('#saldoLbl').textContent = M ? 'Dinero que tenías ahorrado ese día 1' : 'Dinero que tenías ahorrado ese lunes';
     $('#inicioHint').textContent = M ? 'Para cuadrar con el banco: pon lo que tenías el día 1 de este mes y elige este mes.'
