@@ -1203,6 +1203,7 @@
     computeBollinger,
     computeBmsb,
     getSingleAssetVolume,
+    lookupPriceEntry,
     reconcileAhorrosBridge,
     parseGenericOpsCsv,
     CSV_TEMPLATE,

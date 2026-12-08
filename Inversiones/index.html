@@ -169,6 +169,9 @@
   .bar-item .trk i{display:block;height:100%;background:var(--brand2);border-radius:5px}
   .dist-head-r{display:flex;align-items:center;gap:6px}
   #distCard.plegado #distBody{display:none}
+  .card.plegado .pleg-body{display:none}
+  .card.plegado h2{margin-bottom:0}
+  [data-pleg]{cursor:pointer}
   #distCard.plegado h2{margin-bottom:0}
   .dist-clear{border:1px solid #fecaca;background:#fef2f2;color:var(--red);border-radius:8px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
   .dist-clear:hover{background:#fee2e2}
@@ -298,23 +301,38 @@
     <div id="bridgeAlertsBox" hidden></div>
 
 
-    <div class="card">
-      <h2>
-        <span>Posiciones abiertas</span>
-        <button id="cartAddOpBtn" class="btn sm" type="button">+ Operación</button>
+    <div class="card" id="cardLiq">
+      <h2 data-pleg="liq">
+        <span><span class="caret">▾</span> Liquidez en brókers</span>
+        <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí desde la fecha de corte (Ajustes) entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
       </h2>
-      <div class="small" id="cartResumen"></div>
-      <ul id="posList" class="list"></ul>
+      <div class="pleg-body">
+        <div class="small">Lo que apuntas como Inversión en Ahorros entra aquí como dinero disponible en el bróker hasta que registras la compra. «Traer de Ahorros» lo vuelve a leer al momento (también se hace solo al abrir).</div>
+        <ul id="cajaCuentasList" class="list"></ul>
+        <button id="cartAddCajaBtn" class="btn sec" type="button">+ Aportación / Retirada manual</button>
+      </div>
     </div>
 
-    <div class="card">
-      <h2>
-        <span>Liquidez en brókers (INV_CAJA)</span>
-        <button id="cartSyncBridgeBtn" class="btn sm sec" type="button">↻ Puente Ahorros</button>
+    <div class="card" id="cardPos">
+      <h2 data-pleg="pos">
+        <span><span class="caret">▾</span> Posiciones abiertas</span>
+        <button id="cartAddOpBtn" class="btn sm" type="button">+ Operación</button>
       </h2>
-      <div class="small">Las inversiones apuntadas en Ahorros desde la fecha de corte entran aquí como liquidez disponible hasta registrar la compra.</div>
-      <ul id="cajaCuentasList" class="list"></ul>
-      <button id="cartAddCajaBtn" class="btn sec" type="button">+ Aportación / Retirada manual</button>
+      <div class="pleg-body">
+        <div class="small" id="cartResumen"></div>
+        <ul id="posList" class="list"></ul>
+      </div>
+    </div>
+
+    <div class="card" id="cardCerr">
+      <h2 data-pleg="cerr">
+        <span><span class="caret">▾</span> Posiciones cerradas <span id="cerrCount" class="muted" style="font-weight:400"></span></span>
+        <button id="addActivoBtn" class="btn sm sec" type="button">+ Activo</button>
+      </h2>
+      <div class="pleg-body">
+        <div class="small">Activos que tuviste y ya no tienes (o dados de alta sin operaciones). Toca uno para ver o corregir su ficha.</div>
+        <ul id="cerrList" class="list"></ul>
+      </div>
     </div>
   </section>
 
@@ -397,19 +415,12 @@
 
     <div class="card">
       <h2>
-        <span>Cuentas / Brókers (INV_CUENTA)</span>
+        <span>Cuentas (brókers y exchanges)</span>
         <button id="addCuentaBtn" class="btn sm" type="button">+ Cuenta</button>
       </h2>
       <ul id="cuentasList" class="list"></ul>
     </div>
 
-    <div class="card">
-      <h2>
-        <span>Activos / Valores (INV_ACTIVO)</span>
-        <button id="addActivoBtn" class="btn sm" type="button">+ Activo</button>
-      </h2>
-      <ul id="activosList" class="list"></ul>
-    </div>
 
     <div class="card">
       <h2>
@@ -609,41 +620,35 @@
 <!-- Modal Activo (INV_ACTIVO) -->
 <div id="actBg" class="modal-bg" hidden>
   <div class="modal">
-    <div class="modal-head"><h3 id="actModalTitle">Activo / Valor</h3><button type="button" data-close="actBg">✕</button></div>
+    <div class="modal-head"><h3 id="actModalTitle">Activo</h3><button type="button" data-close="actBg">✕</button></div>
     <div class="grid2">
-      <div><label for="actSimbolo">Ticker o ISIN</label><input id="actSimbolo" type="text" placeholder="AAPL, IE0032620787, BTC"></div>
-      <div><label for="actNombre">Nombre legible</label><input id="actNombre" type="text" placeholder="Vanguard S&P 500"></div>
+      <div><label for="actSimbolo">Ticker o ISIN *</label><input id="actSimbolo" type="text" placeholder="AAPL, IE0032620787, BTC"></div>
+      <div><label for="actNombre">Nombre *</label><input id="actNombre" type="text" placeholder="Vanguard S&P 500"></div>
     </div>
     <div class="grid2">
-      <div><label for="actClase">Clasificación primaria</label><select id="actClase">
+      <div><label for="actClase">Clase *</label><select id="actClase">
         <option value="accion">Acción</option>
         <option value="fondo">Fondo</option>
         <option value="etf">ETF</option>
         <option value="cripto">Cripto</option>
         <option value="otros">Otros</option>
       </select></div>
-      <div><label for="actSubclase">Subclase</label><input id="actSubclase" type="text" placeholder="S&P 500, QQQ, BTC, Stablecoin…"></div>
+      <div><label for="actDiv">Divisa de cotización</label><select id="actDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
     </div>
     <div class="grid2">
       <div><label for="actSector">Sector (opcional)</label><input id="actSector" type="text" placeholder="Tecnología, Indexado…"></div>
       <div><label for="actMercado">Mercado (opcional)</label><input id="actMercado" type="text" placeholder="EE.UU., Europa, Global…"></div>
     </div>
-    <div class="grid3">
-      <div><label for="actDiv">Divisa</label><select id="actDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
-      <div><label for="actFuente">Fuente precio</label><select id="actFuente">
-        <option value="yahoo">Yahoo</option>
-        <option value="coingecko">CoinGecko</option>
-        <option value="manual">Manual</option>
-      </select></div>
-      <div><label for="actPrecioMan">Precio manual</label><input id="actPrecioMan" type="text" inputmode="decimal" placeholder="Opcional"></div>
+    <label id="actTraspBox" class="chk"><input id="actTrasp" type="checkbox"> Fondo traspasable (traspasos sin tributar)</label>
+    <div id="actPrecioInfo" class="small" style="margin-top:8px"></div>
+    <div id="actManBox" hidden>
+      <label for="actPrecioMan">Precio manual (solo si no hay precio automático)</label>
+      <input id="actPrecioMan" type="text" inputmode="decimal" placeholder="Opcional">
     </div>
-    <div class="grid2">
-      <div><label for="actCgId">ID CoinGecko / Símbolo Yahoo alt.</label><input id="actCgId" type="text" placeholder="bitcoin, 0P00000G12.F…"></div>
-      <div style="display:flex;align-items:flex-end;padding-bottom:6px">
-        <label class="chk" style="margin:0"><input id="actTrasp" type="checkbox"> Fondo traspasable</label>
-      </div>
+    <div class="row" style="margin-top:10px">
+      <button id="actSaveBtn" class="btn" type="button" style="margin:0">Guardar</button>
+      <button id="actDelBtn" class="btn sec red" type="button" style="margin:0" hidden>Borrar activo</button>
     </div>
-    <button id="actSaveBtn" class="btn" type="button">Guardar activo</button>
   </div>
 </div>
 
@@ -1130,11 +1135,11 @@
           : p.impuestoEUR < -0.005
             ? `<div class="s pos" data-pos-tax>+${fmt(Math.abs(p.impuestoEUR))} ahorro</div>`
             : `<div class="s muted" data-pos-tax>0,00 € imp.</div>`;
-        return `<li>
+        return `<li data-act="${esc(a.id)}" style="cursor:pointer">
           <div class="li-main">
             <div class="li-title">${esc(a.nombre || a.simbolo)}${bnTag(p.fiscalidad)} <span class="badge sub">${pctSub.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span></div>
-            <div class="li-sub num">${esc(a.simbolo)} · ${E.CONST.CLASE_LABELS[a.clase] || 'Otros'}${a.subclase ? ' · ' + esc(a.subclase) : ''}<br>
-              ${fmtQty(p.qty)} u. × ${fmt(p.precioEUR)} (${esc(p.fuenteUsada)}) · Invertido ${fmt(p.costeEUR)}</div>
+            <div class="li-sub num">${esc(a.simbolo)} · ${E.CONST.CLASE_LABELS[a.clase] || 'Otros'}<br>
+              ${fmtQty(p.qty)} u. × ${fmt(p.precioEUR)} · Invertido ${fmt(p.costeEUR)}</div>
           </div>
           <div class="li-val num">
             <div class="v" style="color:${useNeto ? 'var(--neto)' : 'var(--bruto)'}">${fmt(valMain)}</div>
@@ -1144,6 +1149,39 @@
         </li>`;
       }).join('');
     }
+
+    ul.querySelectorAll('[data-act]').forEach(li => {
+      li.onclick = () => { const a = state.activos.find(x => x.id === li.dataset.act); if (a) openActivoModal(a); };
+    });
+
+    // Posiciones cerradas: activos con operaciones (o sin ninguna) que hoy no están en cartera, respetando el filtro común
+    const fil = getCarteraFiltros();
+    const abiertos = new Set(pf.posiciones.map(p => p.activo.id));
+    const cuentasMapC = new Map(state.cuentas.filter(c => c && !c.borrado).map(c => [c.id, c]));
+    const cerr = [];
+    state.activos.filter(a => a && !a.borrado && !abiertos.has(a.id)).forEach(a => {
+      const ops = state.ops.filter(o => o && !o.borrado && o.activoId === a.id && (!fil.cuentaIds.length || fil.cuentaIds.includes(o.cuentaId)));
+      const fiscs = new Set(ops.map(o => (o.fiscalidad === 'blanco' || o.fiscalidad === 'negro') ? o.fiscalidad
+        : ((cuentasMapC.get(o.cuentaId) || {}).fiscalidad === 'negro' ? 'negro' : 'blanco')));
+      if (!fiscs.size) fiscs.add('blanco');
+      if (![...fiscs].some(f => E.matchAssetFilter(a, f, fil))) return;
+      if (fil.cuentaIds.length && !ops.length) return;
+      const res = (pf.realized || []).filter(ev => ev.activoId === a.id && fiscs.has(ev.fiscalidad))
+        .reduce((t, ev) => t + (Number(ev.gainEUR) || 0), 0);
+      const ult = ops.reduce((m, o) => (o.fecha > m ? o.fecha : m), '');
+      cerr.push({ a, n: ops.length, res: E.r2(res), ult });
+    });
+    cerr.sort((x, y) => (y.ult || '').localeCompare(x.ult || '') || (x.a.nombre || '').localeCompare(y.a.nombre || '', 'es'));
+    $('#cerrCount').textContent = cerr.length ? `(${cerr.length})` : '';
+    const cul = $('#cerrList');
+    cul.innerHTML = cerr.length ? cerr.map(x => `<li data-act="${esc(x.a.id)}" style="cursor:pointer">
+        <div class="li-main"><div class="li-title">${esc(x.a.nombre || x.a.simbolo)}</div>
+          <div class="li-sub num">${esc(x.a.simbolo)} · ${E.CONST.CLASE_LABELS[x.a.clase] || 'Otros'} · ${x.n ? `${x.n} op.${x.ult ? ' · última ' + fmtDMY(x.ult) : ''}` : 'sin operaciones'}</div></div>
+        <div class="li-val num">${x.n ? `<div class="v ${x.res < 0 ? 'neg' : 'pos'}">${fmtS(x.res)}</div><div class="s muted">resultado</div>` : ''}</div>
+      </li>`).join('') : '<li class="empty" style="justify-content:center">Sin posiciones cerradas con estos filtros</li>';
+    cul.querySelectorAll('[data-act]').forEach(li => {
+      li.onclick = () => { const a = state.activos.find(x => x.id === li.dataset.act); if (a) openActivoModal(a); };
+    });
 
     // Liquidez en brókers
     const cl = $('#cajaCuentasList');
@@ -2611,18 +2649,6 @@
       cl.appendChild(li);
     });
 
-    const al = $('#activosList'), acts = state.activos.filter(a => a && !a.borrado);
-    al.innerHTML = '';
-    if (!acts.length) al.innerHTML = '<li class="empty" style="justify-content:center">Sin activos configurados</li>';
-    acts.forEach(a => {
-      const li = document.createElement('li');
-      li.innerHTML = `<div class="li-main"><div class="li-title">${esc(a.simbolo)} · ${esc(a.nombre || a.simbolo)}</div><div class="li-sub">${E.CONST.CLASE_LABELS[a.clase] || 'Otros'}${a.subclase ? ' · ' + esc(a.subclase) : ''} · ${esc(a.fuentePrecio || 'yahoo')}${a.traspasable ? ' · Traspasable' : ''}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
-      li.querySelector('.li-main').onclick = () => openActivoModal(a);
-      const del = li.querySelector('.del');
-      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } a.borrado = true; a.ts = Date.now(); save(); render(); toast('Activo borrado'); };
-      al.appendChild(li);
-    });
-
     const pl = $('#perdList'), perds = state.config.perdidasArrastradas || [];
     pl.innerHTML = '';
     if (!perds.length) pl.innerHTML = '<li class="empty" style="justify-content:center">Sin pérdidas arrastradas</li>';
@@ -2651,28 +2677,76 @@
   };
 
   let editActId = null;
+  // [K 08-12] Ficha mínima: Ticker/ISIN, Nombre, Clase (obligatorios) + Divisa, Sector, Mercado. Subclase, fuente e IDs alternativos
+  // ya no se piden: se conservan si existían (los IDs los usa el emparejado de precios) y el precio es automático.
+  function opsDeActivo(id) { return state.ops.filter(o => o && !o.borrado && (o.activoId === id)).length; }
+  function pintarPrecioActivo() {
+    const a = editActId ? state.activos.find(x => x.id === editActId) : null;
+    const tmp = Object.assign({}, a || {}, { simbolo: ($('#actSimbolo').value || '').trim() });
+    const entry = E.lookupPriceEntry ? E.lookupPriceEntry(tmp, prices) : null;
+    const auto = entry && (Number(entry.price) > 0 || (Array.isArray(entry.series) && entry.series.length));
+    $('#actPrecioInfo').innerHTML = auto
+      ? `Precio automático: <b>${(Number(entry.price) || entry.series[entry.series.length - 1][1]).toLocaleString('es-ES', { maximumFractionDigits: 4 })} ${esc(entry.currency || tmp.divisa || '')}</b> (${esc(entry.source || 'workflow')}${entry.date ? ' · ' + fmtDMY(entry.date) : ''})`
+      : 'Sin precio automático para este ticker: se valora a su último coste, o al precio manual si lo pones.';
+    $('#actManBox').hidden = !!auto;
+    $('#actTraspBox').hidden = $('#actClase').value !== 'fondo';
+  }
   function openActivoModal(a = null) {
     editActId = a ? a.id : null;
-    $('#actModalTitle').textContent = a ? 'Editar activo' : 'Nuevo activo / valor';
-    $('#actSimbolo').value = a ? a.simbolo : ''; $('#actNombre').value = a ? a.nombre : '';
-    $('#actClase').value = (a && a.clase) || 'accion'; $('#actSubclase').value = (a && a.subclase) || '';
+    $('#actModalTitle').textContent = a ? (a.nombre || a.simbolo) : 'Nuevo activo';
+    $('#actSimbolo').value = a ? a.simbolo : ''; $('#actNombre').value = a ? (a.nombre || '') : '';
+    $('#actClase').value = (a && a.clase) || 'accion';
     $('#actSector').value = (a && a.sector) || ''; $('#actMercado').value = (a && a.mercado) || '';
-    $('#actDiv').value = (a && a.divisa) || 'EUR'; $('#actFuente').value = (a && a.fuentePrecio) || 'yahoo';
+    $('#actDiv').value = (a && a.divisa) || 'EUR';
     $('#actPrecioMan').value = (a && a.precioManual > 0) ? String(a.precioManual).replace('.', ',') : '';
-    $('#actCgId').value = (a && (a.coingeckoId || a.yahooSymbol)) || '';
     $('#actTrasp').checked = !!(a && a.traspasable);
+    $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
+    pintarPrecioActivo();
     $('#actBg').hidden = false;
   }
-  $('#addActivoBtn').onclick = () => openActivoModal(null);
+  $('#actClase').onchange = pintarPrecioActivo;
+  $('#actSimbolo').oninput = pintarPrecioActivo;
+  $('#addActivoBtn').onclick = e => { e.stopPropagation(); openActivoModal(null); };
   $('#actSaveBtn').onclick = () => {
     const simbolo = ($('#actSimbolo').value || '').trim(); if (!simbolo) { toast('Pon el ticker o ISIN'); return; }
-    const fuente = $('#actFuente').value, alt = ($('#actCgId').value || '').trim();
-    const obj = { id: editActId || uid('act'), simbolo, nombre: ($('#actNombre').value || '').trim() || simbolo, clase: $('#actClase').value, subclase: ($('#actSubclase').value || '').trim(), sector: ($('#actSector').value || '').trim(), mercado: ($('#actMercado').value || '').trim(), divisa: $('#actDiv').value, fuentePrecio: fuente, traspasable: $('#actTrasp').checked, ts: Date.now() };
-    if (fuente === 'coingecko' && alt) obj.coingeckoId = alt.toLowerCase(); else if (alt) obj.yahooSymbol = alt;
-    const pm = E.parseNum($('#actPrecioMan').value); if (pm > 0) { obj.precioManual = pm; obj.precioManualFecha = todayIso(); }
-    if (editActId) { const i = state.activos.findIndex(x => x.id === editActId); if (i >= 0) state.activos[i] = obj; } else state.activos.push(obj);
+    const nombre = ($('#actNombre').value || '').trim(); if (!nombre) { toast('Pon el nombre'); return; }
+    const prev = editActId ? state.activos.find(x => x.id === editActId) : null;
+    const clase = $('#actClase').value;
+    const obj = Object.assign({}, prev || {}, {
+      id: editActId || uid('act'), simbolo, nombre, clase,
+      sector: ($('#actSector').value || '').trim(), mercado: ($('#actMercado').value || '').trim(),
+      divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, ts: Date.now()
+    });
+    const pm = E.parseNum($('#actPrecioMan').value);
+    if (!$('#actManBox').hidden && pm > 0) { obj.precioManual = pm; obj.precioManualFecha = todayIso(); obj.fuentePrecio = 'manual'; }
+    else {
+      if ($('#actManBox').hidden) { delete obj.precioManual; delete obj.precioManualFecha; }
+      if (!obj.fuentePrecio || obj.fuentePrecio === 'manual') obj.fuentePrecio = clase === 'cripto' ? 'coingecko' : 'yahoo';
+    }
+    if (prev) { const i = state.activos.indexOf(prev); state.activos[i] = obj; } else state.activos.push(obj);
     $('#actBg').hidden = true; save(); render(); toast('Activo guardado');
   };
+  $('#actDelBtn').onclick = () => {
+    const a = state.activos.find(x => x.id === editActId);
+    if (!a || opsDeActivo(a.id) > 0) return;
+    const b = $('#actDelBtn');
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Borrar activo'; }, 3000); return; }
+    a.borrado = true; a.ts = Date.now(); $('#actBg').hidden = true; save(); render(); toast('Activo borrado');
+  };
+
+  // Tarjetas plegables de Cartera (recordado por navegador)
+  $$('[data-pleg]').forEach(h => {
+    const card = h.closest('.card'), k = P + 'va-inv-pleg-' + h.dataset.pleg;
+    const pon = on => { card.classList.toggle('plegado', on); const c = h.querySelector('.caret'); if (c) c.textContent = on ? '▸' : '▾'; };
+    let ini = h.dataset.pleg === 'cerr';
+    try { const v = localStorage.getItem(k); if (v !== null) ini = v === '1'; } catch (e) {}
+    pon(ini);
+    h.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      const on = !card.classList.contains('plegado'); pon(on);
+      try { localStorage.setItem(k, on ? '1' : '0'); } catch (err) {}
+    });
+  });
 
   $('#addPerdBtn').onclick = () => { $('#perdImp').value = ''; $('#perdNota').value = ''; $('#perdBg').hidden = false; };
   $('#perdSaveBtn').onclick = () => {
