@@ -349,10 +349,13 @@
         lots.push({ qty, costEUR: Math.max(0, valEUR), fechaFiscal: op.fecha, cuentaId: op.cuentaId || '', opId: op.id });
         if (px > 0) fifo.lastCostPerUnit.set(op.activoId, px * fx);
       } else if (op.mueveCaja && op.cuentaId) {
-        fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) + valEUR);
+        // [F5] Retención en origen (p. ej. Clicktrade): llega el neto; tributa el bruto y la retención se descuenta en Impuestos
+        const retEUR = Math.max(0, Number(op.retencion) || 0) * fx;
+        fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) + valEUR - retEUR);
       }
       if (valEUR > 0) {
-        fifo.realized.push({ anio, fecha: op.fecha, activoId: op.activoId, cuentaId: op.cuentaId || '', fiscalidad: fisc, proceedsEUR: valEUR, costEUR: 0, gainEUR: valEUR, tipo: 'dividendo_staking' });
+        fifo.realized.push({ anio, fecha: op.fecha, activoId: op.activoId, cuentaId: op.cuentaId || '', fiscalidad: fisc, proceedsEUR: valEUR, costEUR: 0, gainEUR: valEUR, tipo: 'dividendo_staking',
+          retencionEUR: r2(Math.max(0, Number(op.retencion) || 0) * fx) });
       }
       return;
     }
@@ -538,6 +541,23 @@
       negro: negroOut,
       totalImpuestos: r2(blancoOut.cuotaIRPF + negroOut.totalNegro)
     };
+  }
+
+  // ---------- [K 08-12, F5] Resumen de un ejercicio (solo blanco = lo declarable) para el módulo Impuestos ----------
+  // Base del ahorro = ganancias/pérdidas de ventas + dividendos del año; compensa pérdidas IMP_PERDIDA de los 4 años anteriores.
+  // Es una ESTIMACIÓN: lo declarado (IMP_EJERCICIO) manda.
+  function resumenEjercicio(realized, perdidas, anio) {
+    const ev = (realized || []).filter(e => e && e.fiscalidad !== 'negro' && Number(e.anio) === Number(anio));
+    const ventas = r2(ev.filter(e => e.tipo === 'venta').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
+    const dividendos = r2(ev.filter(e => e.tipo === 'dividendo_staking').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
+    const retenciones = r2(ev.reduce((s, e) => s + (Number(e.retencionEUR) || 0), 0));
+    const bruto = r2(ventas + dividendos);
+    const disp = r2((perdidas || []).filter(p => p && !p.borrado && Number(p.ejercicio) < Number(anio) && Number(anio) - Number(p.ejercicio) <= CONST.ANIOS_PRESCRIPCION)
+      .reduce((s, p) => s + (Number(p.importe) || 0), 0));
+    const compensadas = bruto > 0 ? r2(Math.min(bruto, disp)) : 0;
+    const base = r2(Math.max(0, bruto - compensadas));
+    const cuota = irpfAhorro(base);
+    return { anio: Number(anio), ventas, dividendos, bruto, perdidasDisponibles: disp, compensadas, base, cuota, retenciones, resultado: r2(cuota - retenciones), perdidaNueva: bruto < 0 ? r2(-bruto) : 0 };
   }
 
   // ---------- Foto actual de la cartera (KPIs, posiciones, efectivo, desgloses) ----------
@@ -1287,6 +1307,7 @@
     lookupPriceEntry,
     reconcileAhorrosBridge,
     cajaDesdeAhorros,
+    resumenEjercicio,
     setPreciosManuales,
     precioManualEn,
     cajaVista,

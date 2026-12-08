@@ -32,8 +32,8 @@
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function cargar() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; return s; } } catch (e) {}
-    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; return s; } } catch (e) {}
+    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} } };
   }
   let st = cargar();
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -181,6 +181,20 @@
     return upsertDeuda(esPareja ? { compartido: true, sentido: sentido || 'debo' } : { interlocutorId, sentido: sentido || 'debo', compartido: !!compartido });
   }
 
+  // ---------- [K 08-12, F5] Impuestos: IMP_PERDIDA (pendiente de compensar según la Renta) + IMP_EJERCICIO (lo declarado por año) ----------
+  // Privado: usuarios/{uid}/imp/perdidas {items} · usuarios/{uid}/imp/ejercicios {items}. Sin fiscalidad: lo declarado es blanco.
+  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer' };
+  function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
+  function impUpsert(col, o, opciones) {
+    if (!o) return null;
+    st.imp ||= {}; st.imp[col] ||= {};
+    const prev = o.id ? st.imp[col][o.id] : null;
+    const x = Object.assign({}, prev || {}, o, { id: o.id || (IMP_COL[col] + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), ts: (opciones && opciones.conservarTs && o.ts) ? o.ts : Date.now() });
+    st.imp[col][x.id] = x; st.pend[IMP_COL[col] + ':' + x.id] = 1;
+    guardar(); programar(); emitir();
+    return x;
+  }
+
   // ---------- COM_AJUSTES ----------
   function verAvanzado() {
     if (typeof st.ajustes.verAvanzado === 'boolean') return st.ajustes.verAvanzado;
@@ -212,6 +226,7 @@
   const docAj = uid => M.fs.doc(db, ROOT, uid, 'meta', 'comun');
   const docDeuPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'deudas');
   const docDeuComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'deudas');
+  const docImp = (uid, col) => M.fs.doc(db, ROOT, uid, 'imp', col);
   async function leerNube(uid) {
     if (M.mock) return M.mock.leer(uid);
     const { fs } = M;
@@ -222,7 +237,9 @@
     let dp = {}, dc = null;
     try { const s = await fs.getDoc(docDeuPriv(uid)); dp = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     try { const s = await fs.getDoc(docDeuComp()); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc };
+    const imp = {};
+    for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(docImp(uid, col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
   }
   function fusionarRemoto(r) {
     let cambio = false;
@@ -240,6 +257,16 @@
       if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; delete st.pend['deu:' + x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
     }));
+    st.imp ||= {};
+    Object.keys(IMP_COL).forEach(col => {
+      st.imp[col] ||= {};
+      Object.values((r.imp || {})[col] || {}).forEach(x => {
+        if (!x || !x.id) return;
+        const l = st.imp[col][x.id], k = IMP_COL[col] + ':' + x.id;
+        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; delete st.pend[k]; cambio = true; }
+        else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
+      });
+    });
     const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
     Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = { verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }; delete st.pend._aj; cambio = true; }
@@ -256,6 +283,14 @@
         if (id === '_aj') {
           if (M.mock) await M.mock.escribirAj(uid, st.ajustes); else await M.fs.setDoc(docAj(uid), st.ajustes);
           if (st.pend._aj === marca) delete st.pend._aj; continue;
+        }
+        const colImp = Object.keys(IMP_COL).find(col => id.startsWith(IMP_COL[col] + ':'));
+        if (colImp) {
+          const x = (st.imp[colImp] || {})[id.slice(IMP_COL[colImp].length + 1)]; if (!x) { delete st.pend[id]; continue; }
+          if (M.mock) { if (M.mock.escribirImp) await M.mock.escribirImp(uid, colImp, x); }
+          else await M.fs.setDoc(docImp(uid, colImp), { items: { [x.id]: x } }, { merge: true });
+          if (st.imp[colImp][x.id] && st.imp[colImp][x.id].ts === x.ts) delete st.pend[id];
+          continue;
         }
         if (id.startsWith('deu:')) {
           const d = st.deudas[id.slice(4)]; if (!d) { delete st.pend[id]; continue; }
@@ -315,7 +350,9 @@
     let dp = {}, dc = {};
     try { const s = await fs.getDoc(fs.doc(db, 'usuarios', uid, 'maestros', 'deudas')); dp = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     try { const s = await fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'maestros', 'deudas')); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc };
+    const imp = {};
+    for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(fs.doc(db, 'usuarios', uid, 'imp', col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
   }
 
   // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Comunes) ----------
@@ -350,11 +387,14 @@
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
     plataformas, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado,
+    impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
+    impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto,
     estado: () => st,
-    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
+    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
+      Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva }
   };

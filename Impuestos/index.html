@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Impuestos · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
+header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+main{max-width:620px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
+.card h2 span{flex:1}
+.small{font-size:.82rem;color:var(--sub)}
+.btn{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:.92rem;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
+.btn.sec{background:#eef2f7;color:var(--blue)}
+.btn.red{background:#fdecee;color:#b3261e}
+.btn.sm{display:inline-block;width:auto;padding:6px 10px;margin:0;font-size:.8rem}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue)}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+ul.list li:last-child{border-bottom:0}
+.li-main{flex:1;min-width:0}
+.li-title{font-weight:600}
+.li-sub{font-size:.78rem;color:var(--sub)}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#eef2f7;color:var(--blue)}
+.badge.negro{background:#2b2b2b;color:#fff}.badge.comp{background:#e6f4ea;color:#1e6b34}
+.res{background:#f6f9fc;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+.modal-bg{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:900}
+.modal-bg[hidden]{display:none}
+.modal{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.modal-head{display:flex;align-items:center;margin-bottom:8px}.modal-head h3{flex:1;margin:0;color:var(--blue);font-size:1.05rem}
+.modal-head button{border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
+input[type=text],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
+.roles{display:flex;gap:14px;flex-wrap:wrap}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#172233;color:#fff;padding:9px 14px;border-radius:10px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1200}
+#toast.on{opacity:1}
+
+.badge.me{background:#e6f4ea;color:#1e6b34}.badge.debo{background:#fdecee;color:#b3261e}.badge.cerr{background:#eee;color:#666}
+.num{font-variant-numeric:tabular-nums}
+.v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
+input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
+<header><h1>🧾 Impuestos</h1><p>Lo declarado en la Renta (base del ahorro) y lo que queda por compensar. Solo blanco: el negro no se declara.</p></header>
+<main>
+  <div class="card">
+    <h2><span>Estimación del ejercicio</span><select id="selAnio" style="width:auto"></select></h2>
+    <details id="estBox" open><summary class="small">De Inversiones (calculado al vuelo con lo vendido y los dividendos de ese año; lo declarado manda)</summary>
+      <div id="estBody" class="small" style="margin-top:6px"></div></details>
+  </div>
+  <div class="card">
+    <h2><span>Pérdidas a compensar</span><button class="btn sm" id="btnPerd" type="button">+ Pérdida</button></h2>
+    <p class="small" style="margin-top:0">Lo que la Renta dice que queda pendiente, por ejercicio. Compensan 4 años. Inversiones las lee de aquí.</p>
+    <ul class="list" id="listPerd"></ul>
+  </div>
+  <div class="card">
+    <h2><span>Ejercicios declarados</span><button class="btn sm" id="btnEj" type="button">+ Ejercicio</button></h2>
+    <p class="small" style="margin-top:0">Copia de las casillas de la Renta que importan: base del ahorro, cuota, retenciones y resultado.</p>
+    <ul class="list" id="listEj"></ul>
+  </div>
+  <p class="small" style="text-align:center">Futuro: autónomo (modelos 130 / 303 por trimestre).</p>
+</main>
+<div id="dlg" class="modal-bg" hidden><div class="modal">
+  <div class="modal-head"><h3 id="dlgTit"></h3><button type="button" id="dlgX">✕</button></div>
+  <div id="fPerd">
+    <div class="g2"><div><label class="f" for="pAnio">Ejercicio (Renta)</label><input type="number" id="pAnio" min="2015" max="2040"></div>
+      <div><label class="f" for="pImp">Pendiente (€)</label><input type="text" id="pImp" inputmode="decimal"></div></div>
+    <div class="g2"><div><label class="f" for="pTipo">Tipo</label><select id="pTipo"><option value="patrimonial">Patrimonial (ventas)</option><option value="capital_mobiliario">Capital mobiliario</option></select></div>
+      <div><label class="f" for="pNota">Nota</label><input type="text" id="pNota"></div></div>
+  </div>
+  <div id="fEj">
+    <div class="g2"><div><label class="f" for="eAnio">Año</label><input type="number" id="eAnio" min="2015" max="2040"></div>
+      <div><label class="f" for="eBase">Base del ahorro declarada (€)</label><input type="text" id="eBase" inputmode="decimal"></div></div>
+    <div class="g2"><div><label class="f" for="eCuota">Cuota del ahorro (€)</label><input type="text" id="eCuota" inputmode="decimal"></div>
+      <div><label class="f" for="eRet">Retenciones (€)</label><input type="text" id="eRet" inputmode="decimal"></div></div>
+    <div class="g2"><div><label class="f" for="eRes">Resultado Renta (€, + a pagar / − a devolver)</label><input type="text" id="eRes" inputmode="decimal"></div>
+      <div><label class="f" for="eNota">Nota</label><input type="text" id="eNota"></div></div>
+  </div>
+  <button class="btn" id="dlgOk" type="button">Guardar</button>
+  <button class="btn red" id="dlgDel" type="button">Borrar</button>
+</div></div>
+<div id="toast"></div>
+<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<script src="../comun.js"></script>
+<script src="../menu.js"></script>
+<script>
+(function(){
+  'use strict';
+  // [K 08-12, F5] Módulo Impuestos: dueño de IMP_PERDIDA e IMP_EJERCICIO (comun.js, nube usuarios/{uid}/imp/…).
+  // La estimación del año sale de Inversiones (va-inv-resumen, calculada allí al abrirla): se muestra plegada y no se guarda aquí.
+  const C = window.VAComun, P = C.P;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const fmt = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const num = v => { const x = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : x; };
+  const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  let tT; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2200); };
+  if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
+  const anioHoy = new Date().getFullYear();
+
+  function resumenInv() { try { return JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null'); } catch (e) { return null; } }
+  function pintarEst() {
+    const r = resumenInv(), ejs = (r && Array.isArray(r.ejercicios)) ? r.ejercicios : [];
+    const sel = $('#selAnio'), prev = sel.value;
+    sel.innerHTML = [anioHoy, anioHoy - 1].map(y => `<option value="${y}">${y}</option>`).join('');
+    sel.value = prev || String(anioHoy - 1 >= 0 ? anioHoy : anioHoy);
+    const e = ejs.find(x => String(x.anio) === sel.value);
+    if (!e) { $('#estBody').innerHTML = 'Abre Inversiones en este dispositivo para calcularla.'; return; }
+    const dec = C.impEjercicios().find(x => String(x.anio) === sel.value);
+    $('#estBody').innerHTML = `Ventas (ganancia/pérdida): <b>${fmt(e.ventas)}</b><br>Dividendos: <b>${fmt(e.dividendos)}</b><br>
+      Pérdidas de años anteriores compensadas: <b>−${fmt(e.compensadas)}</b> (disponibles ${fmt(e.perdidasDisponibles)})<br>
+      Base del ahorro estimada: <b>${fmt(e.base)}</b> · Cuota estimada: <b>${fmt(e.cuota)}</b><br>
+      Retenciones (dividendos con impuesto pagado): <b>−${fmt(e.retenciones)}</b><br>
+      Resultado estimado: <b>${e.resultado >= 0 ? 'a pagar ' + fmt(e.resultado) : 'a devolver ' + fmt(-e.resultado)}</b>
+      ${e.perdidaNueva ? `<br>Este año deja una pérdida de <b>${fmt(e.perdidaNueva)}</b>: apúntala en «Pérdidas a compensar» cuando la declares.` : ''}
+      ${dec ? `<br><br>Declarado ${esc(dec.anio)}: base ${fmt(dec.base)} · resultado ${fmt(dec.resultado)}` : ''}
+      <br><span style="opacity:.75">Calculado en Inversiones el ${String(r.fecha || '').slice(0, 10).split('-').reverse().join('/')}. Simplificado: no aplica el límite del 25 % al cruzar pérdidas entre ventas y dividendos.</span>`;
+  }
+  function pintar() {
+    pintarEst();
+    const ps = C.impPerdidas().sort((a, b) => b.ejercicio - a.ejercicio);
+    $('#listPerd').innerHTML = ps.map(p => {
+      const cad = anioHoy - Number(p.ejercicio) > 4;
+      return `<li data-p="${esc(p.id)}"><div class="li-main"><div class="li-title">${esc(p.ejercicio)} · ${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}${cad ? ' <span class="badge cerr">Caducada</span>' : ''}</div><div class="li-sub">${esc(p.nota || 'Compensable hasta ' + (Number(p.ejercicio) + 4))}</div></div><div class="v num">${fmt(p.importe)}</div></li>`;
+    }).join('') || '<li class="small" style="justify-content:center">Sin pérdidas pendientes</li>';
+    const es = C.impEjercicios().sort((a, b) => b.anio - a.anio);
+    $('#listEj').innerHTML = es.map(e => `<li data-e="${esc(e.id)}"><div class="li-main"><div class="li-title">${esc(e.anio)}</div><div class="li-sub">Base ${fmt(e.base)} · cuota ${fmt(e.cuota)} · retenciones ${fmt(e.retenciones)}${e.nota ? ' · ' + esc(e.nota) : ''}</div></div><div class="v num ${e.resultado > 0 ? 'neg' : 'pos'}">${fmt(e.resultado)}</div></li>`).join('')
+      || '<li class="small" style="justify-content:center">Aún no has apuntado ninguna Renta</li>';
+    document.querySelectorAll('[data-p]').forEach(li => li.onclick = () => abrir('perd', C.impPerdidas().find(x => x.id === li.dataset.p)));
+    document.querySelectorAll('[data-e]').forEach(li => li.onclick = () => abrir('ej', C.impEjercicios().find(x => x.id === li.dataset.e)));
+  }
+  let modo = '', edit = null;
+  const val = (id, v) => { $(id).value = v == null || v === 0 && id !== '#pAnio' && id !== '#eAnio' ? (v === 0 ? '' : '') : String(v).replace('.', ','); };
+  function abrir(m, x) {
+    modo = m; edit = x || null;
+    $('#fPerd').hidden = m !== 'perd'; $('#fEj').hidden = m !== 'ej'; $('#dlgDel').hidden = !x;
+    if (m === 'perd') {
+      $('#dlgTit').textContent = x ? 'Pérdida a compensar' : 'Nueva pérdida a compensar';
+      $('#pAnio').value = x ? x.ejercicio : anioHoy - 1; val('#pImp', x && x.importe); $('#pTipo').value = (x && x.tipo) || 'patrimonial'; $('#pNota').value = (x && x.nota) || '';
+    } else {
+      $('#dlgTit').textContent = x ? 'Renta ' + x.anio : 'Nueva Renta declarada';
+      $('#eAnio').value = x ? x.anio : anioHoy - 1; val('#eBase', x && x.base); val('#eCuota', x && x.cuota); val('#eRet', x && x.retenciones); val('#eRes', x && x.resultado); $('#eNota').value = (x && x.nota) || '';
+    }
+    $('#dlg').hidden = false;
+  }
+  $('#dlgX').onclick = () => { $('#dlg').hidden = true; };
+  $('#btnPerd').onclick = () => abrir('perd', null);
+  $('#btnEj').onclick = () => abrir('ej', null);
+  $('#dlgOk').onclick = () => {
+    if (modo === 'perd') {
+      const anio = parseInt($('#pAnio').value, 10), imp = r2(num($('#pImp').value));
+      if (!(anio >= 2015) || !(imp > 0)) { toast('Pon ejercicio e importe'); return; }
+      C.upsertPerdida(Object.assign({}, edit || {}, { ejercicio: anio, importe: imp, tipo: $('#pTipo').value, nota: ($('#pNota').value || '').trim().slice(0, 120) }));
+    } else {
+      const anio = parseInt($('#eAnio').value, 10); if (!(anio >= 2015)) { toast('Pon el año'); return; }
+      const dup = C.impEjercicios().find(x => x.anio === anio && (!edit || x.id !== edit.id));
+      if (dup) { toast('Ese año ya está: ábrelo para cambiarlo'); return; }
+      C.upsertEjercicio(Object.assign({}, edit || { id: 'ejer-' + anio }, { anio, base: r2(num($('#eBase').value)), cuota: r2(num($('#eCuota').value)), retenciones: r2(num($('#eRet').value)),
+        resultado: r2(num($('#eRes').value)), nota: ($('#eNota').value || '').trim().slice(0, 120) }));
+    }
+    $('#dlg').hidden = true; toast('Guardado'); pintar();
+  };
+  $('#dlgDel').onclick = () => {
+    if (!edit) return;
+    const b = $('#dlgDel'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Borrar'; }, 3000); return; }
+    (modo === 'perd' ? C.upsertPerdida : C.upsertEjercicio)(Object.assign({}, edit, { borrado: true }));
+    $('#dlg').hidden = true; toast('Borrado'); pintar();
+  };
+  $('#selAnio').onchange = pintarEst;
+  C.onCambio(pintar);
+  window.addEventListener('storage', pintar);
+  pintar();
+})();
+</script>
+</body>
+</html>
