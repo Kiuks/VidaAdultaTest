@@ -305,7 +305,7 @@
     <div class="card" id="cardLiq">
       <h2 data-pleg="liq">
         <span><span class="caret">▾</span> Liquidez en brókers <span id="liqTotal" class="num muted" style="font-weight:400"></span></span>
-        <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí desde la fecha de corte (Ajustes) entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
+        <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" hidden title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí desde la fecha de corte (Ajustes) entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
       </h2>
       <div class="pleg-body">
         <div class="small">Lo que apuntas como Inversión en Ahorros entra aquí como dinero disponible en el bróker hasta que registras la compra. «Traer de Ahorros» lo vuelve a leer al momento (también se hace solo al abrir).</div>
@@ -398,13 +398,16 @@
     </div>
 
     <div class="card">
-      <h2>Puente con Ahorros y Precios</h2>
+      <h2>Precios</h2>
+      <div hidden>
       <label for="ajFechaPuente">Fecha de inicio del puente desde Ahorros</label>
       <div class="row">
         <input id="ajFechaPuente" type="date">
         <button id="ajSavePuente" class="btn sm" type="button">Guardar</button>
       </div>
       <div class="small">Solo las inversiones/rescates de Ahorros con fecha igual o posterior entran automáticamente en INV_CAJA (lo anterior entra por histórico de brókers sin duplicar).</div>
+      </div>
+      <div class="small">Las aportaciones y rescates se apuntan en Ahorros (Inversión / Rescate, con su plataforma); aquí se leen todos, también los anteriores al inicio.</div>
 
       <label for="ajClavePrecios" style="margin-top:12px">Clave de precios cifrados (precios.json)</label>
       <div class="row">
@@ -585,8 +588,8 @@
     <div class="grid2">
       <div><label for="cjFecha">Fecha</label><input id="cjFecha" type="date"></div>
       <div><label for="cjTipo">Tipo</label><select id="cjTipo">
-        <option value="aportacion">Aportación (+)</option>
-        <option value="retirada">Retirada (−)</option>
+        <option value="aportacion" hidden>Aportación (+) · pásala a Ahorros</option>
+        <option value="retirada" hidden>Retirada (−) · pásala a Ahorros</option>
         <option value="dividendo">Dividendo en efectivo (+)</option>
         <option value="comision">Comisión custodia (−)</option>
       </select></div>
@@ -600,7 +603,8 @@
       <div><label for="cjFx">Cambio a EUR</label><input id="cjFx" type="text" inputmode="decimal" value="1"></div>
     </div>
     <label for="cjConcepto">Concepto</label>
-    <input id="cjConcepto" type="text" placeholder="Ej. Transferencia a Renta 4">
+    <input id="cjConcepto" type="text" placeholder="Ej. Dividendo Iberdrola">
+    <div class="small" id="cjAhorrosHint">Aportaciones y retiradas: en <a href="../Ahorros/">Ahorros</a> (Inversión / Rescate).</div>
     <button id="cjSaveBtn" class="btn" type="button">Guardar movimiento de caja</button>
   </div>
 </div>
@@ -851,6 +855,15 @@
     return out;
   }
 
+  // [K 08-12, F2] Caja única: Inversiones LEE el dinero de Ahorros (AHO_MOV) y no lo copia.
+  let ahMovs = [];
+  try { const loc = JSON.parse(localStorage.getItem(AHORROS_KEY)); if (loc && Array.isArray(loc.movs)) ahMovs = loc.movs; } catch (e) {}
+  const vistaState = () => Object.assign({}, state, { caja: E.cajaVista(state, ahMovs) });
+  async function releerAhorros(pintar = true) {
+    const nuevos = await readAhorrosMovs();
+    if (JSON.stringify(nuevos.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado])) !== JSON.stringify(ahMovs.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado]))) { ahMovs = nuevos; if (pintar) render(); }
+  }
+  window.addEventListener('storage', ev => { if (ev.key === AHORROS_KEY) releerAhorros(); });
   function saveLinksIndex() {
     try {
       const linked = state.caja.filter(c => c && !c.borrado && c.ahorrosMovId).map(c => c.ahorrosMovId);
@@ -888,7 +901,10 @@
   function render() {
     const hoy = todayIso();
     // Filtro único: Blanco/Negro + Distribución (Clase / Activo / Cuenta) → cabecera, Cartera, Operaciones y Gráfica
-    const pf = E.computePortfolio(state, prices, getCarteraFiltros(), hoy);
+    const vs = vistaState();
+    const pf = E.computePortfolio(vs, prices, getCarteraFiltros(), hoy);
+    try { localStorage.setItem(P + 'va-inv-resumen', JSON.stringify({ valorEUR: E.r2(pf.brutoTotal), fecha: new Date().toISOString() })); } catch (e) {}
+    pf.revisar = E.revisarCuentas(vs, vs.caja, prices);
     lastPortfolio = pf;
     const pfCart = pf;
     lastCarteraPf = pfCart;
@@ -940,7 +956,7 @@
 
     // Serie histórica con el mismo filtro común
     const chartFiltros = getCarteraFiltros();
-    lastSeries = E.computeHistorySeries(state, prices, chartFiltros, pf.hoy);
+    lastSeries = E.computeHistorySeries(vistaState(), prices, chartFiltros, pf.hoy);
     dateIndexMap = new Map();
     if (lastSeries && lastSeries.dates) lastSeries.dates.forEach((d, i) => dateIndexMap.set(d, i));
     if (activeTab === 'grafica') renderChart();
@@ -1017,6 +1033,7 @@
 
   // ---------- Pestaña 2: Cartera (Filtros propios + Distribución Neto/Bruto + Posiciones 3 líneas + Liquidez) ----------
   function renderCartera(pf) {
+    const revisar = pf.revisar || {};
     const useNeto = hdrMode === 'neto';
     const showBN = !!(filtros.incluirBlanco && filtros.incluirNegro);
     const bnTag = fisc => showBN
@@ -1029,7 +1046,7 @@
     const clearBtn = $('#distClearBtn');
     if (clearBtn) clearBtn.hidden = !hasCarteraFilters();
 
-    const pfDist = hasCarteraFilters() ? E.computePortfolio(state, prices, getCarteraFiltros(distMode), todayIso()) : pf;
+    const pfDist = hasCarteraFilters() ? E.computePortfolio(vistaState(), prices, getCarteraFiltros(distMode), todayIso()) : pf;
     const list = distMode === 'activo' ? (useNeto ? pfDist.desgloseActivoNeto : pfDist.desgloseActivo)
       : distMode === 'cuenta' ? (useNeto ? pfDist.desgloseCuentaNeto : pfDist.desgloseCuenta)
       : (useNeto ? pfDist.desgloseClaseNeto : pfDist.desgloseClase);
@@ -1064,7 +1081,7 @@
     }
 
     // Alertas puente Ahorros
-    const alerts = state.caja.filter(c => c && !c.borrado && c.estadoOrigen && c.estadoOrigen !== 'ok');
+    const alerts = [];   // [F2] el puente desaparece: el dinero se lee de Ahorros, no hay copias que desincronizar
     const ab = $('#bridgeAlertsBox');
     if (!alerts.length) { ab.hidden = true; ab.innerHTML = ''; }
     else {
@@ -1199,14 +1216,14 @@
     if (!pf.filtros.incluirEfectivo) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Efectivo fuera del filtro de Distribución</li>';
     } else if (!pf.cajasPorCuenta.length) {
-      cl.innerHTML = '<li class="empty" style="justify-content:center">Crea tus cuentas en Ajustes o sincroniza el puente con Ahorros</li>';
+      cl.innerHTML = '<li class="empty" style="justify-content:center">Da de alta tus plataformas en Comunes y apunta las aportaciones en Ahorros (Inversión)</li>';
     } else {
       cl.innerHTML = pf.cajasPorCuenta.map(c => {
         const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;
         return `<li data-caja-cta="${esc(c.cuentaId)}" style="cursor:pointer" title="Ver movimientos de caja en Operaciones">
           <div class="li-main">
-            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${c.alertas ? ` <span class="badge warn">${c.alertas} aviso${c.alertas > 1 ? 's' : ''}</span>` : ''}</div>
-            <div class="li-sub">Divisa base: ${esc(c.divisa)} · Toca para ver apuntes de caja</div>
+            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
+            <div class="li-sub">${revisar[c.cuentaId] ? `Negativo desde ${fmtDMY(revisar[c.cuentaId].fecha)} (${fmt(revisar[c.cuentaId].saldoEUR)}) · ` : ''}Divisa base: ${esc(c.divisa)} · Toca para ver apuntes de caja</div>
           </div>
           <div class="li-val num"><div class="v ${c.saldoEUR < 0 ? 'neg' : ''}">${fmt(c.saldoEUR)}</div><div class="s muted">Disponible</div></div>
         </li>`;
@@ -1957,7 +1974,7 @@
     else updateLegendRange(vis.from, vis.to);
 
     // Volumen automático solo si se filtra a 1 único activo con volumen público
-    const pfChart = hasCarteraFilters() ? E.computePortfolio(state, prices, Object.assign({}, getCarteraFiltros(), { incluirEfectivo: false }), todayIso()) : lastPortfolio;
+    const pfChart = hasCarteraFilters() ? E.computePortfolio(vistaState(), prices, Object.assign({}, getCarteraFiltros(), { incluirEfectivo: false }), todayIso()) : lastPortfolio;
     const volData = E.getSingleAssetVolume(pfChart, prices);
     $('#legVolBadge').hidden = !volData.length;
 
@@ -2464,7 +2481,7 @@
       });
     }
     if ((!filT && fil.incluirEfectivo) || filT === 'caja') {
-      state.caja.filter(c => c && !c.borrado).forEach(c => {
+      E.cajaVista(state, ahMovs).forEach(c => {
         if (!ctaOk(c.cuentaId)) return;
         const cta = cuentasMap.get(c.cuentaId);
         const fisc = (cta && cta.fiscalidad === 'negro') ? 'negro' : 'blanco';
@@ -2501,17 +2518,16 @@
       } else {
         const c = it.obj, cta = cuentasMap.get(c.cuentaId);
         const signo = (c.tipo === 'aportacion' || c.tipo === 'dividendo') ? '+' : '−';
-        const sem = c.estadoOrigen === 'origen_borrado' ? ' <span class="badge err">Borrado Ahorros</span>'
-          : c.estadoOrigen === 'origen_editado' ? ' <span class="badge warn">Editado Ahorros</span>'
-          : c.ahorrosMovId ? ' <span class="badge ok">Puente Ahorros</span>' : '';
+        const sem = c.deAhorros ? ' <span class="badge ok">Ahorros</span>' : '';
         li.innerHTML = `<div class="li-main">
           <div class="li-title">Caja · ${esc(c.concepto || c.tipo)}${sem}</div>
           <div class="li-sub">${fmtDMY(c.fecha)} · ${esc(cta ? cta.nombre : 'Sin asignar')}</div>
         </div>
         <div class="li-val num"><div class="v ${signo === '+' ? 'pos' : 'neg'}">${signo}${fmt(c.importe * (c.tipoCambioEUR || 1))}</div><div class="s muted">Liquidez</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
-        li.querySelector('.li-main').onclick = () => openCajaModal(c);
+        li.querySelector('.li-main').onclick = () => c.deAhorros ? toast('Se cambia en Ahorros (es un movimiento de dinero)') : openCajaModal(c);
         const del = li.querySelector('.del');
+        if (c.deAhorros) del.hidden = true;
         del.onclick = () => {
           if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
           c.borrado = true; c.ts = Date.now(); save(); render(); toast('Apunte de caja borrado');
@@ -2616,7 +2632,7 @@
     editCajaId = c ? c.id : null;
     $('#cajaModalTitle').textContent = c ? 'Editar movimiento de caja' : 'Nuevo movimiento de caja';
     $('#cjFecha').value = c ? c.fecha : todayIso();
-    $('#cjTipo').value = (c && c.tipo) || 'aportacion';
+    $('#cjTipo').value = (c && c.tipo) || 'dividendo';
     $('#cjCuenta').value = (c && c.cuentaId) || (cuentas[0] ? cuentas[0].id : '');
     $('#cjImporte').value = c ? String(c.importe).replace('.', ',') : '';
     $('#cjDiv').value = (c && c.divisa) || 'EUR';
@@ -2941,10 +2957,9 @@
     try { const loc = JSON.parse(localStorage.getItem(AHORROS_KEY)); if (loc && Array.isArray(loc.movs)) return loc.movs; } catch (e) {}
     return [];
   }
-  async function syncAhorrosBridge(verbose = false) {
-    const res = E.reconcileAhorrosBridge(state, await readAhorrosMovs());
-    if (res.changed) { state.caja = res.caja; save(); render(); if (verbose) toast(`Puente Ahorros: +${res.added} nuevos, ${res.edited} editados, ${res.deleted} borrados`); }
-    else { saveLinksIndex(); if (verbose) toast('Puente con Ahorros al día'); }
+  async function syncAhorrosBridge(verbose = false) {   // [F2] ya no copia: solo vuelve a leer Ahorros
+    await releerAhorros(true);
+    if (verbose) toast('Leído de Ahorros');
   }
   $('#cartSyncBridgeBtn').onclick = () => syncAhorrosBridge(true);
 
@@ -3032,8 +3047,8 @@
       { id: 'op-d-rio', fecha: '2023-04-20', cuentaId: 'demo-cta-ct', activoId: 'act-rio', tipo: 'compra', cantidad: 15, precioUnitario: 66, comision: 5, divisa: 'USD', tipoCambioEUR: 0.91, fiscalidad: 'blanco', nota: 'Compra Rio Tinto (minería, USD)', mueveCaja: false, ts: tsNow },
       { id: 'op-d-alt', fecha: '2024-05-02', cuentaId: 'demo-cta-cr', activoId: 'act-alt', tipo: 'compra', cantidad: 1000, precioUnitario: 0.3, comision: 1, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Cripto sin precio automático', mueveCaja: false, ts: tsNow }
     );
-    const demoCaja = [{ id: 'cj-demo-div-ibe', cuentaId: 'demo-cta-r4', fecha: '2025-07-10', tipo: 'dividendo', importe: 48, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Dividendo Iberdrola (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: tsNow },
-      { id: 'cj-demo-1', cuentaId: 'demo-cta-tr', fecha: '2026-01-10', tipo: 'aportacion', importe: 1500, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Liquidez Trade Republic (demo)', ahorrosMovId: null, estadoOrigen: 'ok', ts: tsNow }];
+    // [F2] las aportaciones vienen de la demo de Ahorros; aquí solo el dividendo en efectivo
+    const demoCaja = [{ id: 'cj-demo-div-ibe', cuentaId: 'demo-cta-r4', fecha: '2025-07-10', tipo: 'dividendo', importe: 48, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Dividendo Iberdrola (demo)', ts: tsNow }];
     const withTombstones = (prevArr, nextArr) => {
       const nextIds = new Set(nextArr.map(x => x.id));
       const tombs = (prevArr || []).filter(x => x && x.id && !nextIds.has(x.id)).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
@@ -3166,7 +3181,7 @@
   async function subir() {
     if (!nubeUser) return;
     state.config.ts = Date.now();
-    await nube().write(nubeUser.uid, { config: state.config, maestros: { cuentas: state.cuentas, activos: state.activos, ts: Date.now() }, caja: state.caja, ops: state.ops });
+    await nube().write(nubeUser.uid, { config: state.config, maestros: { activos: state.activos, ts: Date.now() }, caja: state.caja, ops: state.ops });
     nubeError = ''; nubeEstado();
   }
   function nubePush() { if (!nubeUser) return; clearTimeout(pushT); pushT = setTimeout(() => enCola(subir), PUSH_DELAY_MS); }

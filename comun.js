@@ -114,7 +114,7 @@
   // Inversiones: INV_CUENTA pasa a ser el rol plataforma (mismo id → INV_OP.cuentaId sigue valiendo).
   function plataformas() {
     return todos(true).filter(x => (x.roles || []).includes('plataforma'))
-      .map(x => ({ id: x.id, nombre: x.nombre, fiscalidad: x.fiscalidad || 'blanco', divisa: x.divisa || 'EUR', ts: x.ts, ...(x.borrado ? { borrado: true } : {}), ...(x.demo ? { demo: true } : {}) }));
+      .map(x => ({ id: x.id, nombre: x.nombre, fiscalidad: x.fiscalidad || 'blanco', divisa: x.divisa || 'EUR', ts: x.ts, ...(x.alias ? { alias: x.alias } : {}), ...(x.borrado ? { borrado: true } : {}), ...(x.demo ? { demo: true } : {}) }));
   }
   function importarPlataformas(cuentas) {
     let n = 0;

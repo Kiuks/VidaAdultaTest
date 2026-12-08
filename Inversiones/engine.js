@@ -912,7 +912,50 @@
     return { dates, bruto, neto, aportado };
   }
 
-  // ---------- Puente Ahorros.MOV -> INV_CAJA ----------
+  // ---------- [K 08-12, F2] Caja única: liquidez de plataforma desde AHO_MOV ----------
+  // AHO_MOV inversion/rescate con interlocutorId (o nombre) de una plataforma → apunte de caja virtual (no se guarda).
+  // Se toman TODOS (también el histórico anterior al inicio de Ahorros).
+  function cajaDesdeAhorros(ahorrosMovs, cuentas) {
+    const vivas = (cuentas || []).filter(c => c && !c.borrado);
+    const ids = new Set(vivas.map(c => c.id));
+    const porNombre = new Map();
+    vivas.forEach(c => { porNombre.set(norm(c.nombre), c.id); (c.alias || []).forEach(a => porNombre.set(norm(a), c.id)); });
+    const out = [];
+    (ahorrosMovs || []).forEach(m => {
+      if (!m || m.borrado || !m.id || !m.fecha) return;
+      if (m.tipo !== 'inversion' && m.tipo !== 'rescate') return;
+      const cid = (m.interlocutorId && ids.has(m.interlocutorId)) ? m.interlocutorId : (porNombre.get(norm(m.entidad || '')) || '');
+      out.push({ id: 'ah-' + m.id, ahorrosId: m.id, deAhorros: true, cuentaId: cid, fecha: m.fecha, tipo: m.tipo === 'inversion' ? 'aportacion' : 'retirada',
+        importe: r2(Number(m.importe) || 0), divisa: 'EUR', tipoCambioEUR: 1, concepto: m.concepto || '', ts: Number(m.ts) || 0 });
+    });
+    return out;
+  }
+  // Vista de caja = AHO_MOV (dinero) + INV_CAJA propio de Inversiones (dividendo/comisión y aportaciones a mano aún no pasadas a Ahorros).
+  // El antiguo puente (ahorrosMovId) se ignora: ese dinero ya viene de AHO_MOV.
+  function cajaVista(state, ahorrosMovs) {
+    const deAh = cajaDesdeAhorros(ahorrosMovs, state.cuentas);
+    const enAh = new Set((ahorrosMovs || []).filter(m => m && !m.borrado).map(m => m.id));
+    const propios = (state.caja || []).filter(c => c && !c.borrado && !c.ahorrosMovId && !enAh.has('inv-' + c.id));
+    return deAh.concat(propios);
+  }
+  // «⚠ Revisar cuenta»: saldo de cada plataforma día a día; primer día en que queda < 0 (no bloquea).
+  function revisarCuentas(state, caja, prices) {
+    const cuentasMap = new Map((state.cuentas || []).filter(c => c && !c.borrado).map(c => [c.id, c]));
+    const ev = [];
+    sortOps(state.ops || []).forEach(op => ev.push({ fecha: op.fecha, op }));
+    (caja || []).forEach(c => { if (c && !c.borrado && c.fecha) ev.push({ fecha: c.fecha, c }); });
+    ev.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+    const fifo = createFifoState();
+    const out = {};
+    for (let i = 0; i < ev.length;) {
+      const d = ev[i].fecha;
+      while (i < ev.length && ev[i].fecha === d) { const e = ev[i++]; if (e.op) applyOpToFifo(fifo, e.op, cuentasMap); else applyCajaToFifo(fifo, e.c, prices); }
+      fifo.cashByCuenta.forEach((v, cid) => { if (!out[cid] && v < -0.005) out[cid] = { fecha: d, saldoEUR: r2(v) }; });
+    }
+    return out;
+  }
+
+  // ---------- Puente Ahorros.MOV -> INV_CAJA (obsoleto desde F2; se mantiene para leer datos antiguos) ----------
   function reconcileAhorrosBridge(state, ahorrosMovs) {
     const fechaCorte = (state.config && state.config.fechaInicioPuente) || '2026-12-07';
     const cuentas = (state.cuentas || []).filter(c => c && !c.borrado);
@@ -1205,6 +1248,9 @@
     getSingleAssetVolume,
     lookupPriceEntry,
     reconcileAhorrosBridge,
+    cajaDesdeAhorros,
+    cajaVista,
+    revisarCuentas,
     parseGenericOpsCsv,
     CSV_TEMPLATE,
     decryptPricesEnvelope
