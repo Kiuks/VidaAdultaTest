@@ -498,7 +498,7 @@ function pintarAjustes() {
       <button type="button" class="btn sec" id="bBkLoad">Recuperar copia</button>
     </div>
     <input type="file" id="iBkFile" accept="application/json,.json" hidden>
-    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px">Copiar tareas desde producción (solo lectura)</button>` : ''}
+    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px">Copiar tareas desde producción</button>` : ''}
     <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
   $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
     const k = e.dataset.k; let v = e.value;

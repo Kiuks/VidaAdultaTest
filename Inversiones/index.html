@@ -170,6 +170,7 @@
   .dist-head-r{display:flex;align-items:center;gap:6px}
   #distCard.plegado #distBody{display:none}
   .card.plegado .pleg-body{display:none}
+  .card:not(.plegado) #liqTotal{display:none}
   .card.plegado h2{margin-bottom:0}
   [data-pleg]{cursor:pointer}
   #distCard.plegado h2{margin-bottom:0}
@@ -303,7 +304,7 @@
 
     <div class="card" id="cardLiq">
       <h2 data-pleg="liq">
-        <span><span class="caret">▾</span> Liquidez en brókers</span>
+        <span><span class="caret">▾</span> Liquidez en brókers <span id="liqTotal" class="num muted" style="font-weight:400"></span></span>
         <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí desde la fecha de corte (Ajustes) entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
       </h2>
       <div class="pleg-body">
@@ -450,7 +451,7 @@
       <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
       <div id="testDemoBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px" hidden>
         <div class="small" style="margin-top:0">Herramientas solo visibles en entorno de pruebas (nunca escriben en producción):</div>
-        <button id="copyProdBtn" class="btn sec" type="button" style="margin-top:8px">Copiar datos desde producción (solo lectura)</button>
+        <button id="copyProdBtn" class="btn sec" type="button" style="margin-top:8px">Copiar datos desde producción</button>
         <div class="row" style="margin-top:8px">
           <button id="loadDemoBtn" class="btn sec" type="button" style="margin:0">Cargar datos demo</button>
           <button id="clearTestBtn" class="btn red" type="button" style="margin:0">Vaciar pruebas</button>
@@ -1186,6 +1187,7 @@
     // Liquidez en brókers
     const cl = $('#cajaCuentasList');
     const totalRef = useNeto ? pf.netoTotal : pf.brutoTotal;
+    $('#liqTotal').textContent = pf.filtros.incluirEfectivo && pf.cajasPorCuenta.length ? '· ' + fmt(pf.cajasPorCuenta.reduce((s, c) => s + (Number(c.saldoEUR) || 0), 0)) : '';
     if (!pf.filtros.incluirEfectivo) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Efectivo fuera del filtro de Distribución</li>';
     } else if (!pf.cajasPorCuenta.length) {
