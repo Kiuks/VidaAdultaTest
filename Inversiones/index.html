@@ -290,7 +290,8 @@
           <option value="venta">Ventas</option>
           <option value="traspaso">Traspasos</option>
           <option value="dividendo_staking">Dividendos / Staking</option>
-          <option value="caja">Solo caja (INV_CAJA)</option>
+          <option value="comision">Comisiones</option>
+          <option value="caja">Solo caja (aportaciones/retiradas)</option>
         </select>
       </div>
       <ul id="opsList" class="list"></ul>
@@ -428,11 +429,13 @@
 
     <div class="card">
       <h2>
-        <span>Pérdidas fiscales arrastradas (4 años)</span>
+        <span>Pérdidas a compensar (Impuestos)</span>
         <button id="addPerdBtn" class="btn sm" type="button">+ Pérdida</button>
       </h2>
-      <div class="small">Compensan plusvalías antes de aplicar los tramos IRPF durante 4 años.</div>
+      <details id="perdBox"><summary class="small">Dato del módulo Impuestos (IMP_PERDIDA): lo que la Renta dice que queda por compensar, por ejercicio. <b id="perdTot"></b></summary>
+      <div class="small">Compensan plusvalías antes de aplicar los tramos IRPF durante 4 años. Lo declarado es blanco.</div>
       <ul id="perdList" class="list"></ul>
+      </details>
     </div>
 
     <div class="card">
@@ -663,11 +666,11 @@
   <div class="modal">
     <div class="modal-head"><h3>Pérdida fiscal arrastrada</h3><button type="button" data-close="perdBg">✕</button></div>
     <div class="grid2">
-      <div><label for="perdAnio">Año de la pérdida</label><input id="perdAnio" type="number" min="2018" max="2035" value="2024"></div>
+      <div><label for="perdAnio">Ejercicio (Renta)</label><input id="perdAnio" type="number" min="2018" max="2035" value="2024"></div>
       <div><label for="perdImp">Importe (€)</label><input id="perdImp" type="text" inputmode="decimal" placeholder="2500"></div>
     </div>
     <div class="grid2">
-      <div><label for="perdFisc">Bloque</label><select id="perdFisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
+      <div><label for="perdFisc">Tipo</label><select id="perdFisc"><option value="patrimonial">Patrimonial (ventas)</option><option value="capital_mobiliario">Capital mobiliario</option></select></div>
       <div><label for="perdNota">Nota</label><input id="perdNota" type="text" placeholder="Ej. Fondo anterior Renta 4"></div>
     </div>
     <button id="perdSaveBtn" class="btn" type="button">Guardar pérdida</button>
@@ -678,9 +681,12 @@
 <div id="pxBg" class="modal-bg" hidden>
   <div class="modal">
     <div class="modal-head"><h3 id="pxModalTitle">Precio manual</h3><button type="button" data-close="pxBg">✕</button></div>
-    <label for="pxVal">Precio actual (en la divisa del activo)</label>
-    <input id="pxVal" type="text" inputmode="decimal" placeholder="0,00">
+    <div class="grid2">
+      <div><label for="pxVal">Precio (en la divisa del activo)</label><input id="pxVal" type="text" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="pxFecha">Fecha del precio</label><input id="pxFecha" type="date"></div>
+    </div>
     <div class="small" id="pxHint"></div>
+    <ul id="pxList" class="list" style="margin-top:6px"></ul>
     <div class="row" style="margin-top:10px">
       <button id="pxClearBtn" class="btn sec" type="button" style="margin:0">Usar precio mercado</button>
       <button id="pxSaveBtn" class="btn" type="button" style="margin:0">Guardar precio</button>
@@ -775,7 +781,7 @@
     return {
       v: 1,
       config: { fechaInicioPuente: todayIso(), clavePrecios: '', perdidasArrastradas: [] },
-      cuentas: [], activos: [], caja: [], ops: []
+      cuentas: [], activos: [], caja: [], ops: [], precios: [], perdidas: []
     };
   }
   function loadState() {
@@ -789,6 +795,8 @@
         s.activos = Array.isArray(raw.activos) ? raw.activos : [];
         s.caja = Array.isArray(raw.caja) ? raw.caja : [];
         s.ops = Array.isArray(raw.ops) ? raw.ops : [];
+        s.precios = Array.isArray(raw.precios) ? raw.precios : [];
+        s.perdidas = Array.isArray(raw.perdidas) ? raw.perdidas : [];
         return s;
       }
     } catch (e) {}
@@ -796,6 +804,45 @@
   }
 
   let state = loadState();
+  // [K 08-12, F3] Migraciones del modelo v4 (idempotentes; se repiten al guardar por si llega algo antiguo de otro dispositivo):
+  //  · precioManual del activo → INV_PRECIO (state.precios) · pérdidas de config → IMP_PERDIDA (state.perdidas, sin fiscalidad: lo declarado es blanco)
+  //  · dividendo/comisión de INV_CAJA → INV_OP (dividendo = Div/Staking sin unidades que mueve caja; comision = tipo nuevo)
+  function migrarF3() {
+    let ch = false; const ts = Date.now();
+    state.precios ||= []; state.perdidas ||= [];
+    const pxIds = new Set(state.precios.map(p => p.id));
+    state.activos.forEach(a => {
+      if (!a || !(Number(a.precioManual) > 0)) return;
+      const f = /^\d{4}-\d{2}-\d{2}$/.test(String(a.precioManualFecha || '')) ? a.precioManualFecha : todayIso();
+      const id = 'px-' + a.id + '-' + f;
+      const ya = state.precios.find(p => p.id === id);
+      if (ya) Object.assign(ya, { precio: Number(a.precioManual), divisa: a.divisa || 'EUR', borrado: false, ts });
+      else { state.precios.push({ id, activoId: a.id, fecha: f, precio: Number(a.precioManual), divisa: a.divisa || 'EUR', ts }); pxIds.add(id); }
+      delete a.precioManual; delete a.precioManualFecha; a.ts = ts; ch = true;
+    });
+    const pIds = new Set(state.perdidas.map(p => p.id));
+    (state.config.perdidasArrastradas || []).forEach(p => {
+      if (!p || pIds.has(p.id)) return;
+      state.perdidas.push({ id: p.id || uid('perd'), ejercicio: Number(p.anio) || 0, importe: E.r2(Number(p.importe) || 0), tipo: 'patrimonial',
+        nota: ((p.nota || '') + (p.fiscalidad === 'negro' ? ' (antes negro)' : '')).trim(), ts }); ch = true;
+    });
+    if ((state.config.perdidasArrastradas || []).length) { state.config.perdidasArrastradas = []; ch = true; }
+    const opIds = new Set(state.ops.map(o => o.id));
+    state.caja.forEach(c => {
+      if (!c || c.borrado || c.ahorrosMovId || (c.tipo !== 'dividendo' && c.tipo !== 'comision')) return;
+      const id = 'op-' + c.id;
+      if (!opIds.has(id)) {
+        state.ops.push({ id, fecha: c.fecha, cuentaId: c.cuentaId || '', activoId: c.activoId || '', tipo: c.tipo === 'dividendo' ? 'dividendo_staking' : 'comision',
+          cantidad: 0, precioUnitario: E.r2(Number(c.importe) || 0), comision: 0, divisa: c.divisa || 'EUR', tipoCambioEUR: Number(c.tipoCambioEUR) || 1,
+          mueveCaja: true, origenCaja: true, nota: c.concepto || '', ts });
+        opIds.add(id);
+      }
+      c.borrado = true; c.ts = ts; ch = true;
+    });
+    E.setPreciosManuales(state.precios);
+    return ch;
+  }
+  migrarF3();
   // [K 08-12, F1] INV_CUENTA = rol «plataforma» de COM_INTERLOCUTOR (comun.js). Mismo id → INV_OP.cuentaId sigue valiendo.
   // state.cuentas es solo la vista de las plataformas; cualquier cambio en ella se pasa al maestro común al guardar.
   function cuentasAlComun() { if (!window.VAComun) return; window.VAComun.importarPlataformas(state.cuentas); state.cuentas = window.VAComun.plataformas(); }
@@ -858,7 +905,8 @@
   // [K 08-12, F2] Caja única: Inversiones LEE el dinero de Ahorros (AHO_MOV) y no lo copia.
   let ahMovs = [];
   try { const loc = JSON.parse(localStorage.getItem(AHORROS_KEY)); if (loc && Array.isArray(loc.movs)) ahMovs = loc.movs; } catch (e) {}
-  const vistaState = () => Object.assign({}, state, { caja: E.cajaVista(state, ahMovs) });
+  const vistaState = () => Object.assign({}, state, { caja: E.cajaVista(state, ahMovs),
+    config: Object.assign({}, state.config, { perdidasArrastradas: (state.perdidas || []).filter(p => p && !p.borrado).map(p => ({ id: p.id, anio: p.ejercicio, importe: p.importe, fiscalidad: 'blanco', nota: p.nota })) }) });
   async function releerAhorros(pintar = true) {
     const nuevos = await readAhorrosMovs();
     if (JSON.stringify(nuevos.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado])) !== JSON.stringify(ahMovs.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado]))) { ahMovs = nuevos; if (pintar) render(); }
@@ -872,6 +920,7 @@
   }
   function save(pushCloud = true) {
     cuentasAlComun();
+    migrarF3();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     saveLinksIndex();
     if (pushCloud) nubePush();
@@ -2439,21 +2488,42 @@
     if (!a) return;
     pxActivoId = id;
     $('#pxModalTitle').textContent = `Precio de ${a.nombre || a.simbolo}`;
-    $('#pxVal').value = a.precioManual > 0 ? String(a.precioManual).replace('.', ',') : '';
-    $('#pxHint').textContent = `Divisa: ${a.divisa || 'EUR'} · Fuente actual: ${a.fuentePrecio || 'yahoo'}`;
+    const ult = E.precioManualEn(a, null);
+    $('#pxVal').value = ult ? String(E.r2(ult.precio)).replace('.', ',') : '';
+    $('#pxFecha').value = todayIso();
+    $('#pxHint').textContent = `Divisa: ${a.divisa || 'EUR'} · Fuente actual: ${a.fuentePrecio || 'yahoo'} · Con varias fechas, la gráfica une los puntos`;
+    pintarPxList();
     $('#pxBg').hidden = false;
     $('#pxVal').focus();
+  }
+  function guardarPrecio(a, precio, fecha) {
+    const f = fecha || todayIso(), id = 'px-' + a.id + '-' + f;
+    const prev = state.precios.find(p => p.id === id);
+    if (prev) Object.assign(prev, { precio, divisa: a.divisa || 'EUR', borrado: false, ts: Date.now() });
+    else state.precios.push({ id, activoId: a.id, fecha: f, precio, divisa: a.divisa || 'EUR', ts: Date.now() });
+  }
+  function pintarPxList() {
+    const ul = $('#pxList'); if (!ul) return;
+    const pts = state.precios.filter(p => p && !p.borrado && p.activoId === pxActivoId).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+    ul.innerHTML = pts.length ? '' : '<li class="empty" style="justify-content:center">Sin precios manuales</li>';
+    pts.forEach(p => {
+      const li = document.createElement('li');
+      li.innerHTML = `<div class="li-main"><div class="li-sub num">${fmtDMY(p.fecha)} · ${String(p.precio).replace('.', ',')} ${esc(p.divisa || '')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
+      li.querySelector('.del').onclick = () => { p.borrado = true; p.ts = Date.now(); save(); render(); pintarPxList(); toast('Precio borrado'); };
+      ul.appendChild(li);
+    });
   }
   $('#pxSaveBtn').onclick = () => {
     const a = state.activos.find(x => x.id === pxActivoId); if (!a) return;
     const v = E.parseNum($('#pxVal').value);
     if (!(v > 0)) { toast('Pon un precio mayor que 0'); return; }
-    a.precioManual = v; a.precioManualFecha = todayIso(); a.fuentePrecio = 'manual'; a.ts = Date.now();
+    guardarPrecio(a, v, $('#pxFecha').value);
+    a.fuentePrecio = 'manual'; a.ts = Date.now();
     $('#pxBg').hidden = true; save(); render(); toast('Precio manual guardado');
   };
   $('#pxClearBtn').onclick = () => {
     const a = state.activos.find(x => x.id === pxActivoId); if (!a) return;
-    delete a.precioManual; a.fuentePrecio = a.clase === 'cripto' ? 'coingecko' : 'yahoo'; a.ts = Date.now();
+    a.fuentePrecio = a.clase === 'cripto' ? 'coingecko' : 'yahoo'; a.ts = Date.now();   // los precios manuales quedan como respaldo
     $('#pxBg').hidden = true; save(); render(); toast('Vuelve a precio de mercado');
   };
 
@@ -2502,14 +2572,15 @@
       if (it.kind === 'op') {
         const o = it.obj, a = activosMap.get(o.activoId), c = cuentasMap.get(o.cuentaId);
         const tot = ((Number(o.cantidad) || 0) * (Number(o.precioUnitario) || 0) + (o.tipo === 'compra' ? (Number(o.comision) || 0) : -(Number(o.comision) || 0))) * (Number(o.tipoCambioEUR) || 1);
-        const tLbl = { compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking' }[o.tipo] || o.tipo;
+        const totCj = o.origenCaja ? (o.tipo === 'comision' ? -1 : 1) * (Number(o.precioUnitario) || 0) * (Number(o.tipoCambioEUR) || 1) : null;
+        const tLbl = o.origenCaja ? (o.tipo === 'comision' ? 'Comisión' : 'Dividendo') : ({ compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking', comision: 'Comisión' }[o.tipo] || o.tipo);
         li.innerHTML = `<div class="li-main">
           <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${o.fiscalidad || 'blanco'}">${o.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span></div>
-          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
+          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${o.origenCaja ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
         </div>
-        <div class="li-val num"><div class="v">${fmt(tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
+        <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmt(totCj !== null ? totCj : tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
-        li.querySelector('.li-main').onclick = () => openOpModal(o);
+        li.querySelector('.li-main').onclick = () => o.origenCaja ? openCajaModal(o) : openOpModal(o);
         const del = li.querySelector('.del');
         del.onclick = () => {
           if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
@@ -2626,7 +2697,9 @@
   };
 
   let editCajaId = null;
+  // [F3] El modal «Mov. caja» guarda dividendo/comisión como INV_OP (origenCaja). Recibe un apunte de caja o una op.
   function openCajaModal(c = null) {
+    if (c && c.origenCaja) c = { id: c.id, fecha: c.fecha, tipo: c.tipo === 'comision' ? 'comision' : 'dividendo', cuentaId: c.cuentaId, importe: c.precioUnitario, divisa: c.divisa, tipoCambioEUR: c.tipoCambioEUR, concepto: c.nota, esOp: true };
     const cuentas = state.cuentas.filter(x => x && !x.borrado);
     $('#cjCuenta').innerHTML = '<option value="">Sin asignar</option>' + cuentas.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('');
     editCajaId = c ? c.id : null;
@@ -2644,6 +2717,18 @@
   $('#cartAddCajaBtn').onclick = () => openCajaModal(null);
   $('#cjSaveBtn').onclick = () => {
     const imp = E.parseNum($('#cjImporte').value); if (!(imp > 0)) { toast('Pon un importe mayor que 0'); return; }
+    const tipoCj = $('#cjTipo').value;
+    if (tipoCj === 'dividendo' || tipoCj === 'comision') {
+      const prevOp = editCajaId ? state.ops.find(x => x.id === editCajaId) : null;
+      const prevCj = !prevOp && editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
+      if (prevCj) { prevCj.borrado = true; prevCj.ts = Date.now(); }
+      const op = Object.assign({}, prevOp || {}, { id: prevOp ? prevOp.id : uid('op'), fecha: $('#cjFecha').value || todayIso(), cuentaId: $('#cjCuenta').value,
+        activoId: (prevOp && prevOp.activoId) || '', tipo: tipoCj === 'dividendo' ? 'dividendo_staking' : 'comision', cantidad: 0, precioUnitario: E.r2(imp), comision: 0,
+        divisa: $('#cjDiv').value || 'EUR', tipoCambioEUR: E.parseNum($('#cjFx').value) || 1, mueveCaja: true, origenCaja: true,
+        nota: ($('#cjConcepto').value || '').trim() || (tipoCj === 'dividendo' ? 'Dividendo' : 'Comisión de custodia'), ts: Date.now() });
+      if (prevOp) Object.assign(prevOp, op); else state.ops.push(op);
+      $('#cajaBg').hidden = true; save(); render(); toast(tipoCj === 'dividendo' ? 'Dividendo guardado' : 'Comisión guardada'); return;
+    }
     const existing = editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
     const obj = Object.assign({}, existing || {}, {
       id: editCajaId || uid('cj'), fecha: $('#cjFecha').value || todayIso(), tipo: $('#cjTipo').value,
@@ -2675,14 +2760,15 @@
       cl.appendChild(li);
     });
 
-    const pl = $('#perdList'), perds = state.config.perdidasArrastradas || [];
+    const pl = $('#perdList'), perds = (state.perdidas || []).filter(p => p && !p.borrado).sort((a, b) => b.ejercicio - a.ejercicio);
     pl.innerHTML = '';
-    if (!perds.length) pl.innerHTML = '<li class="empty" style="justify-content:center">Sin pérdidas arrastradas</li>';
+    $('#perdTot').textContent = perds.length ? '· ' + fmt(perds.reduce((s, p) => s + (Number(p.importe) || 0), 0)) : '';
+    if (!perds.length) pl.innerHTML = '<li class="empty" style="justify-content:center">Sin pérdidas pendientes</li>';
     perds.forEach(p => {
       const li = document.createElement('li');
-      li.innerHTML = `<div class="li-main"><div class="li-title">${p.anio} · ${fmt(p.importe)} <span class="badge ${p.fiscalidad || 'blanco'}">${p.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span></div><div class="li-sub">${esc(p.nota || 'Compensable 4 años')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
+      li.innerHTML = `<div class="li-main"><div class="li-title">${p.ejercicio} · ${fmt(p.importe)} <span class="badge sub">${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}</span></div><div class="li-sub">${esc(p.nota || 'Compensable 4 años')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       const del = li.querySelector('.del');
-      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } state.config.perdidasArrastradas = state.config.perdidasArrastradas.filter(x => x.id !== p.id); save(); render(); toast('Pérdida borrada'); };
+      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } p.borrado = true; p.ts = Date.now(); save(); render(); toast('Pérdida borrada'); };
       pl.appendChild(li);
     });
   }
@@ -2724,7 +2810,7 @@
     $('#actClase').value = (a && a.clase) || 'accion';
     $('#actSector').value = (a && a.sector) || ''; $('#actMercado').value = (a && a.mercado) || '';
     $('#actDiv').value = (a && a.divisa) || 'EUR';
-    $('#actPrecioMan').value = (a && a.precioManual > 0) ? String(a.precioManual).replace('.', ',') : '';
+    { const u = a ? E.precioManualEn(a, null) : null; $('#actPrecioMan').value = u ? String(E.r2(u.precio)).replace('.', ',') : ''; }
     $('#actTrasp').checked = !!(a && a.traspasable);
     $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
     pintarPrecioActivo();
@@ -2744,9 +2830,9 @@
       divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, ts: Date.now()
     });
     const pm = E.parseNum($('#actPrecioMan').value);
-    if (!$('#actManBox').hidden && pm > 0) { obj.precioManual = pm; obj.precioManualFecha = todayIso(); obj.fuentePrecio = 'manual'; }
+    const ultPm = prev ? E.precioManualEn(prev, null) : null;
+    if (!$('#actManBox').hidden && pm > 0) { if (!ultPm || Math.abs(ultPm.precio - pm) > 1e-9) guardarPrecio(obj, pm, todayIso()); obj.fuentePrecio = 'manual'; }
     else {
-      if ($('#actManBox').hidden) { delete obj.precioManual; delete obj.precioManualFecha; }
       if (!obj.fuentePrecio || obj.fuentePrecio === 'manual') obj.fuentePrecio = clase === 'cripto' ? 'coingecko' : 'yahoo';
     }
     if (prev) { const i = state.activos.indexOf(prev); state.activos[i] = obj; } else state.activos.push(obj);
@@ -2778,7 +2864,7 @@
   $('#perdSaveBtn').onclick = () => {
     const anio = Number($('#perdAnio').value), imp = E.parseNum($('#perdImp').value);
     if (!(anio >= 2018) || !(imp > 0)) { toast('Indica año e importe válidos'); return; }
-    state.config.perdidasArrastradas.push({ id: uid('perd'), anio, importe: E.r2(imp), fiscalidad: $('#perdFisc').value, nota: ($('#perdNota').value || '').trim() });
+    state.perdidas.push({ id: uid('perd'), ejercicio: anio, importe: E.r2(imp), tipo: $('#perdFisc').value, nota: ($('#perdNota').value || '').trim(), ts: Date.now() });
     $('#perdBg').hidden = true; save(); render(); toast('Pérdida arrastrada guardada');
   };
   $('#ajSavePuente').onclick = () => { const f = $('#ajFechaPuente').value; if (!f) { toast('Elige una fecha'); return; } state.config.fechaInicioPuente = f; save(); syncAhorrosBridge(true); };
@@ -2841,7 +2927,8 @@
       incoming.forEach(x => { if (x && x.id && !ids.has(x.id)) { target.push(x); ids.add(x.id); n++; } });
       return n;
     };
-    const out = { cuentas: mergeArr(state.cuentas, d.cuentas), activos: mergeArr(state.activos, d.activos), caja: mergeArr(state.caja, d.caja), ops: mergeArr(state.ops, d.ops) };
+    const out = { cuentas: mergeArr(state.cuentas, d.cuentas), activos: mergeArr(state.activos, d.activos), caja: mergeArr(state.caja, d.caja), ops: mergeArr(state.ops, d.ops),
+      precios: mergeArr(state.precios, d.precios), perdidas: mergeArr(state.perdidas, d.perdidas) };
     if (conConfig && d.config) { copiaAutoLocal('recuperar copia'); state.config = Object.assign({}, state.config, d.config); }
     return out;
   }
@@ -2853,7 +2940,7 @@
     } catch (e) {}
   }
   $('#backupSaveBtn').onclick = () => {
-    const outSingle = { v: 1, fecha: new Date().toISOString(), config: state.config, cuentas: state.cuentas, activos: state.activos, caja: state.caja, ops: state.ops };
+    const outSingle = { v: 1, fecha: new Date().toISOString(), config: state.config, cuentas: state.cuentas, activos: state.activos, caja: state.caja, ops: state.ops, precios: state.precios, perdidas: state.perdidas };
     const dlSingle = () => {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(outSingle, null, 1)], { type: 'application/json' })); a.download = 'inversiones-copia-' + todayIso() + '.json';
       document.body.appendChild(a); a.click(); a.remove(); toast('Copia de Inversiones descargada');
@@ -3048,7 +3135,7 @@
       { id: 'op-d-alt', fecha: '2024-05-02', cuentaId: 'demo-cta-cr', activoId: 'act-alt', tipo: 'compra', cantidad: 1000, precioUnitario: 0.3, comision: 1, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Cripto sin precio automático', mueveCaja: false, ts: tsNow }
     );
     // [F2] las aportaciones vienen de la demo de Ahorros; aquí solo el dividendo en efectivo
-    const demoCaja = [{ id: 'cj-demo-div-ibe', cuentaId: 'demo-cta-r4', fecha: '2025-07-10', tipo: 'dividendo', importe: 48, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Dividendo Iberdrola (demo)', ts: tsNow }];
+    const demoCaja = [{ id: 'cj-demo-div-ibe', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', fecha: '2025-07-10', tipo: 'dividendo', importe: 48, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Dividendo Iberdrola (demo)', ts: tsNow }];
     const withTombstones = (prevArr, nextArr) => {
       const nextIds = new Set(nextArr.map(x => x.id));
       const tombs = (prevArr || []).filter(x => x && x.id && !nextIds.has(x.id)).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
@@ -3060,7 +3147,9 @@
       cuentas: withTombstones(state.cuentas, demoCuentas),
       activos: withTombstones(state.activos, demoActivos),
       caja: withTombstones(state.caja, demoCaja),
-      ops: withTombstones(state.ops, ops)
+      ops: withTombstones(state.ops, ops),
+      precios: withTombstones(state.precios, [{ id: 'px-act-alt-2025-06-01', activoId: 'act-alt', fecha: '2025-06-01', precio: 0.9, divisa: 'USD', ts: tsNow }]),
+      perdidas: withTombstones(state.perdidas, [{ id: 'perd-demo-2024', ejercicio: 2024, importe: 1200, tipo: 'patrimonial', nota: 'Pérdida de la Renta 2024 (demo)', ts: tsNow }])
     };
     save(); render(); toast(`Demo realista cargado (${ops.length} operaciones 2020–2026)`);
   };
@@ -3080,6 +3169,8 @@
       if (rem.maestros) { state.cuentas = rem.maestros.cuentas || []; state.activos = rem.maestros.activos || []; }
       state.caja = rem.caja || [];
       state.ops = rem.ops || [];
+      state.precios = rem.precios || [];
+      state.perdidas = rem.perdidas || [];
       save(); render();
       toast(`Copiados de producción: ${state.ops.length} ops, ${state.caja.length} caja`);
     } catch (e) {
@@ -3099,7 +3190,9 @@
       cuentas: markDel(state.cuentas),
       activos: markDel(state.activos),
       caja: markDel(state.caja),
-      ops: markDel(state.ops)
+      ops: markDel(state.ops),
+      precios: markDel(state.precios),
+      perdidas: markDel(state.perdidas)
     };
     save(); render(); toast('Datos de prueba vaciados');
   };
@@ -3138,13 +3231,16 @@
       async logout() { await cargar(); await M.au.signOut(auth); },
       async fetchAll(uidStr, rootCol = ROOT) {
         const { fs } = M;
-        const [cfg, mae, cjSnap, opSnap] = await Promise.all([
+        const [cfg, mae, cjSnap, opSnap, pxSnap, perdDoc] = await Promise.all([
           fs.getDoc(fs.doc(db, rootCol, uidStr, 'inv_meta', 'config')),
           fs.getDoc(fs.doc(db, rootCol, uidStr, 'inv_meta', 'maestros')),
           fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_caja')),
-          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_ops'))
+          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_ops')),
+          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_precios')),
+          fs.getDoc(fs.doc(db, rootCol, uidStr, 'imp', 'perdidas'))
         ]);
-        return { config: cfg.exists() ? cfg.data() : null, maestros: mae.exists() ? mae.data() : null, caja: planoItems(cjSnap), ops: planoItems(opSnap) };
+        const perdItems = perdDoc.exists() ? Object.values(perdDoc.data().items || {}) : [];
+        return { config: cfg.exists() ? cfg.data() : null, maestros: mae.exists() ? mae.data() : null, caja: planoItems(cjSnap), ops: planoItems(opSnap), precios: planoItems(pxSnap), perdidas: perdItems };
       },
       async fetchProd(uidStr) { return this.fetchAll(uidStr, 'usuarios'); },
       async write(uidStr, payload) {
@@ -3152,6 +3248,8 @@
         if (payload.config) b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'config'), payload.config);
         if (payload.maestros) b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'maestros'), payload.maestros);
         if (payload.caja && payload.caja.length) { const por = {}; payload.caja.forEach(x => { (por[hashCubo(x.id, CUBOS_CAJA)] ||= {})[x.id] = x; }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_caja', k), { items: por[k] }, { merge: true })); }
+        if (payload.precios && payload.precios.length) { const por = {}; payload.precios.forEach(x => { (por[hashCubo(x.id, CUBOS_CAJA)] ||= {})[x.id] = x; }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_precios', k), { items: por[k] }, { merge: true })); }
+        if (payload.perdidas && payload.perdidas.length) { const m = {}; payload.perdidas.forEach(x => { m[x.id] = x; }); b.set(fs.doc(db, ROOT, uidStr, 'imp', 'perdidas'), { items: m }, { merge: true }); }
         if (payload.ops && payload.ops.length) { const por = {}; payload.ops.forEach(x => { (por[hashCubo(x.id, CUBOS_OPS)] ||= {})[x.id] = x; }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_ops', k), { items: por[k] }, { merge: true })); }
         await b.commit();
       },
@@ -3176,12 +3274,14 @@
     if (rem.maestros) { const mC = mergeByTs(state.cuentas, rem.maestros.cuentas || []), mA = mergeByTs(state.activos, rem.maestros.activos || []); if (mC.changed) { state.cuentas = mC.list; ch = true; } if (mA.changed) { state.activos = mA.list; ch = true; } }
     const mCj = mergeByTs(state.caja, rem.caja || []), mOp = mergeByTs(state.ops, rem.ops || []);
     if (mCj.changed) { state.caja = mCj.list; ch = true; } if (mOp.changed) { state.ops = mOp.list; ch = true; }
+    const mPx = mergeByTs(state.precios || [], rem.precios || []), mPe = mergeByTs(state.perdidas || [], rem.perdidas || []);
+    if (mPx.changed) { state.precios = mPx.list; ch = true; } if (mPe.changed) { state.perdidas = mPe.list; ch = true; }
     if (ch) save(false); return ch;
   }
   async function subir() {
     if (!nubeUser) return;
     state.config.ts = Date.now();
-    await nube().write(nubeUser.uid, { config: state.config, maestros: { activos: state.activos, ts: Date.now() }, caja: state.caja, ops: state.ops });
+    await nube().write(nubeUser.uid, { config: state.config, maestros: { activos: state.activos, ts: Date.now() }, caja: state.caja, ops: state.ops, precios: state.precios, perdidas: state.perdidas });
     nubeError = ''; nubeEstado();
   }
   function nubePush() { if (!nubeUser) return; clearTimeout(pushT); pushT = setTimeout(() => enCola(subir), PUSH_DELAY_MS); }

@@ -26,7 +26,7 @@
       cripto: 'Cripto',
       otros: 'Otros'
     },
-    OP_ORDEN: { compra: 1, dividendo_staking: 2, traspaso: 3, venta: 4 }
+    OP_ORDEN: { compra: 1, dividendo_staking: 2, comision: 2, traspaso: 3, venta: 4 }
   };
 
   // ---------- Utilidades de fecha y número ----------
@@ -194,11 +194,41 @@
     return null;
   }
 
+  // ---------- [K 08-12, F3] INV_PRECIO: precios manuales con fecha (la gráfica interpola entre fechas) ----------
+  let PRECIOS_MAN = new Map();   // activoId -> [{fecha, precio}] ordenado
+  function setPreciosManuales(lista) {
+    const m = new Map();
+    (lista || []).forEach(p => {
+      if (!p || p.borrado || !p.activoId || !(Number(p.precio) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.fecha || ''))) return;
+      if (!m.has(p.activoId)) m.set(p.activoId, []);
+      m.get(p.activoId).push({ fecha: p.fecha, precio: Number(p.precio) });
+    });
+    m.forEach(arr => arr.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0)));
+    PRECIOS_MAN = m;
+  }
+  // Precio manual (divisa del activo) en una fecha: antes del primero = primero; entre dos = interpolado; después = último. Sin fecha = último.
+  function precioManualEn(activo, fechaIso) {
+    const pts = activo && PRECIOS_MAN.get(activo.id);
+    if (pts && pts.length) {
+      if (!fechaIso || fechaIso >= pts[pts.length - 1].fecha) return { precio: pts[pts.length - 1].precio, fecha: pts[pts.length - 1].fecha };
+      if (fechaIso <= pts[0].fecha) return { precio: pts[0].precio, fecha: pts[0].fecha };
+      for (let i = 1; i < pts.length; i++) {
+        if (fechaIso <= pts[i].fecha) {
+          const a = pts[i - 1], b = pts[i], t = daysBetween(a.fecha, fechaIso) / Math.max(1, daysBetween(a.fecha, b.fecha));
+          return { precio: a.precio + (b.precio - a.precio) * t, fecha: fechaIso };
+        }
+      }
+    }
+    if (activo && Number(activo.precioManual) > 0) return { precio: Number(activo.precioManual), fecha: activo.precioManualFecha || '' };   // datos antiguos aún sin migrar
+    return null;
+  }
+
   function getAssetPriceEUR(activo, prices, fechaIso, fallbackEur) {
     if (!activo) return { priceEUR: fallbackEur || 0, date: fechaIso || '', source: 'ninguna' };
-    if (activo.fuentePrecio === 'manual' && Number(activo.precioManual) > 0) {
+    const pmF = precioManualEn(activo, fechaIso);
+    if (activo.fuentePrecio === 'manual' && pmF) {
       const fx = getFxToEur(activo.divisa || 'EUR', prices, fechaIso);
-      return { priceEUR: Number(activo.precioManual) * fx, date: activo.precioManualFecha || fechaIso || '', source: 'manual' };
+      return { priceEUR: pmF.precio * fx, date: pmF.fecha || fechaIso || '', source: 'manual' };
     }
     const entry = lookupPriceEntry(activo, prices);
     if (entry) {
@@ -213,9 +243,9 @@
         return { priceEUR: Number(entry.price) * getFxToEur(div, prices, null), date: entry.date || '', source: entry.source || activo.fuentePrecio || 'mercado' };
       }
     }
-    if (Number(activo.precioManual) > 0) {
+    if (pmF) {
       const fx = getFxToEur(activo.divisa || 'EUR', prices, fechaIso);
-      return { priceEUR: Number(activo.precioManual) * fx, date: activo.precioManualFecha || '', source: 'manual' };
+      return { priceEUR: pmF.precio * fx, date: pmF.fecha || '', source: 'manual' };
     }
     return { priceEUR: Number(fallbackEur) || 0, date: '', source: 'coste' };
   }
@@ -284,6 +314,12 @@
   }
 
   function applyOpToFifo(fifo, op, cuentasMap) {
+    // [F3] Comisión de custodia (antes INV_CAJA): solo resta liquidez de la plataforma
+    if (op.tipo === 'comision') {
+      const impC = Math.max(0, Number(op.precioUnitario) || 0) * (Number(op.tipoCambioEUR) > 0 ? Number(op.tipoCambioEUR) : 1);
+      if (op.cuentaId) fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) - impC);
+      return;
+    }
     const fisc = getOpFiscalidad(op, cuentasMap);
     const qty = Math.max(0, Number(op.cantidad) || 0);
     const px = Math.max(0, Number(op.precioUnitario) || 0);
@@ -832,8 +868,9 @@
     }
 
     function priceOnDate(activo, d, fallbackEur) {
-      if (activo.fuentePrecio === 'manual' && Number(activo.precioManual) > 0) {
-        return Number(activo.precioManual) * fxOnDate(activo.divisa || 'EUR', d);
+      if (activo.fuentePrecio === 'manual') {
+        const pm = precioManualEn(activo, d);
+        if (pm) return pm.precio * fxOnDate(activo.divisa || 'EUR', d);
       }
       let p = pricePtrs.get(activo.id);
       if (!p) {
@@ -847,7 +884,8 @@
           return Number(s[p.idx][1]) * fxOnDate(p.entry.currency || activo.divisa || 'EUR', d);
         }
       }
-      if (Number(activo.precioManual) > 0) return Number(activo.precioManual) * fxOnDate(activo.divisa || 'EUR', d);
+      const pm2 = precioManualEn(activo, d);
+      if (pm2) return pm2.precio * fxOnDate(activo.divisa || 'EUR', d);
       return fallbackEur || 0;
     }
 
@@ -1249,6 +1287,8 @@
     lookupPriceEntry,
     reconcileAhorrosBridge,
     cajaDesdeAhorros,
+    setPreciosManuales,
+    precioManualEn,
     cajaVista,
     revisarCuentas,
     parseGenericOpsCsv,
