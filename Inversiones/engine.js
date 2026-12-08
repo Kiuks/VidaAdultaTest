@@ -807,6 +807,9 @@
       return { dates: [], bruto: [], neto: [], aportado: [] };
     }
 
+    const ctaSetH = (filtros.cuentaIds && filtros.cuentaIds.length)
+      ? new Set(filtros.cuentaIds)
+      : (filtros.cuentaId ? new Set([filtros.cuentaId]) : null);
     const fifo = createFifoState();
     let oi = 0, ci = 0;
     const dates = [], bruto = [], neto = [], aportado = [];
@@ -863,7 +866,7 @@
         if (!activo || !matchAssetFilter(activo, fisc, filtros)) continue;
         let qty = 0, cost = 0;
         for (let i = 0; i < lots.length; i++) {
-          if (filtros.cuentaId && lots[i].cuentaId !== filtros.cuentaId) continue;
+          if (ctaSetH && !ctaSetH.has(lots[i].cuentaId)) continue;
           qty += lots[i].qty;
           cost += lots[i].costEUR;
         }
@@ -878,7 +881,7 @@
       let ef = 0;
       if (filtros.incluirEfectivo) {
         for (const [cid, saldo] of fifo.cashByCuenta.entries()) {
-          if (filtros.cuentaId && cid !== filtros.cuentaId) continue;
+          if (ctaSetH && !ctaSetH.has(cid)) continue;
           const c = cuentasMap.get(cid);
           const fisc = (c && c.fiscalidad === 'negro') ? 'negro' : 'blanco';
           if (!matchFiscalidad(fisc, filtros)) continue;
@@ -893,7 +896,7 @@
         else continue;
       }
       const realizedDay = fifo.realized.filter(ev => {
-        if (filtros.cuentaId && ev.cuentaId !== filtros.cuentaId) return false;
+        if (ctaSetH && !ctaSetH.has(ev.cuentaId)) return false;
         const a = activosMap.get(ev.activoId);
         return a ? matchAssetFilter(a, ev.fiscalidad, filtros) : matchFiscalidad(ev.fiscalidad, filtros);
       });

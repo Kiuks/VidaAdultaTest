@@ -22,6 +22,8 @@ a{display:block;width:min(90vw,360px);background:#fff;border-radius:14px;box-sha
 <h1>VidaAdulta TEST</h1>
 <a href="Ahorros/">💰 Ahorros</a>
 <a href="Tareas/">☑️ Tareas</a>
-<a href="Inversiones/">📈 Inversiones</a>
+<a id="lnkInv" href="Inversiones/" hidden>📈 Inversiones</a>
+<script src="menu.js"></script>
+<script>try { if (window.vaVerInversiones && window.vaVerInversiones()) document.getElementById('lnkInv').hidden = false; } catch (e) {}</script>
 </body>
 </html>

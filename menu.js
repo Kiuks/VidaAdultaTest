@@ -1,7 +1,7 @@
 // Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar entre módulos.
-// Visibilidad de Inversiones: solo si "Mostrar Inversión y Deudas" (verAvanzado) está activo en Ahorros,
-// o si Inversiones ya tiene operaciones/caja cargadas (si está vacío y desmarcas el flag, desaparece),
-// o si ya estás dentro de /Inversiones/.
+// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado) de Ahorros.
+// Antes también se mostraba si había operaciones cargadas → con el histórico importado el interruptor no hacía nada.
+// Único caso sin interruptor: navegador donde Ahorros nunca se ha abierto (no hay ajustes) → se muestra si hay datos de Inversiones.
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
@@ -11,7 +11,7 @@
     if (/^Inversiones$/i.test(actual)) return true;
     try {
       const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
-      if (ah && ah.verAvanzado === true) return true;
+      if (ah && typeof ah === 'object') return ah.verAvanzado === true;
       const inv = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null');
       if (inv) {
         const hasOps = Array.isArray(inv.ops) && inv.ops.some(x => x && !x.borrado);
@@ -21,6 +21,8 @@
     } catch (e) {}
     return false;
   }
+
+  window.vaVerInversiones = verInv;
 
   function construirLista() {
     const mods = [
