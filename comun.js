@@ -429,6 +429,88 @@
     });
   }
 
+
+  // ---------- Editor ÚNICO de interlocutor (regla global 4 [K 08-12]): lo usan Comunes, Inversiones (plataformas) y quien cree uno ----------
+  // editarInterlocutor(x | null, {roles:['plataforma'], nombre}) → Promise<id | null>. Cambiar aquí = cambia en todas las apps.
+  function editarInterlocutor(x, o) {
+    o = o || {};
+    return new Promise(res => {
+      if (x && x.sistema) { dlg({ texto: 'Kike e Inés son fijos: no se editan.', soloOk: true, ok: 'Vale' }).then(() => res(null)); return; }
+      if (!document.getElementById('vaIntSt')) {
+        const s = document.createElement('style'); s.id = 'vaIntSt';
+        s.textContent = `#vaInt{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1150;display:flex;align-items:flex-end;justify-content:center}
+#vaInt .m{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233}
+#vaInt .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}#vaInt .hd b{font-size:17px;color:#0c3a6d}
+#vaInt .hd button{border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px;font-size:15px;color:#0c3a6d;cursor:pointer}
+#vaInt label.f{display:block;font-size:.8rem;color:#68778d;margin:10px 0 4px}#vaInt input[type=text],#vaInt select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff}
+#vaInt .chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;margin:0}#vaInt .chk input{width:20px;height:20px;accent-color:#0c3a6d}
+#vaInt .roles{display:flex;gap:14px;flex-wrap:wrap}#vaInt .sm{font-size:.8rem;color:#68778d;margin-top:8px}
+#vaInt .b{width:100%;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}#vaInt .b.pri{background:#0c3a6d;color:#fff}#vaInt .b.red{background:#fdecea;color:#c0392b}`;
+        document.head.appendChild(s);
+      }
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const rolesIni = x ? (x.roles || []) : (o.roles || []);
+      const uso = x ? enUso(x.id) : [];
+      const bg = document.createElement('div'); bg.id = 'vaInt';
+      bg.innerHTML = `<div class="m" role="dialog" aria-modal="true"><div class="hd"><b>${esc(x ? x.nombre : 'Nuevo interlocutor')}</b><button type="button" data-x>✕</button></div>
+        <label class="f">Nombre</label><input type="text" data-k="nombre" maxlength="80" autocomplete="off" value="${esc(x ? x.nombre : (o.nombre || ''))}">
+        <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' }[r]}</label>`).join('')}</div>
+        <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
+          <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${x && x.compartido ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
+        <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
+        ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
+        <button type="button" class="b pri" data-ok>Guardar</button>${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
+      document.body.appendChild(bg);
+      const q = s => bg.querySelector(s);
+      q('[data-k="fisc"]').value = (x && x.fiscalidad) || 'blanco'; q('[data-k="div"]').value = (x && x.divisa) || 'EUR';
+      const platVis = () => { q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked; };
+      bg.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
+      const fin = v => { bg.remove(); res(v); };
+      q('[data-x]').onclick = () => fin(null);
+      bg.addEventListener('click', e => { if (e.target === bg) fin(null); });
+      q('[data-ok]').onclick = () => {
+        const nombre = q('[data-k="nombre"]').value.trim(); if (!nombre) { q('[data-k="nombre"]').focus(); return; }
+        const roles = [...bg.querySelectorAll('[data-rol]:checked')].map(c => c.dataset.rol);
+        if (!roles.length) { dlg({ texto: 'Marca al menos un rol.', soloOk: true, ok: 'Vale' }); return; }
+        const otro = buscarPorNombre(nombre); if (otro && (!x || otro.id !== x.id)) { dlg({ texto: 'Ya existe «' + otro.nombre + '».', soloOk: true, ok: 'Vale' }); return; }
+        const fus = q('[data-k="fus"]'); if (x && fus && fus.value) { fusionar(x.id, fus.value); fin(fus.value); return; }
+        const g = upsert(Object.assign({}, x || {}, { id: x ? x.id : (o.id || undefined), nombre, roles, compartido: q('[data-k="comp"]').checked, fiscalidad: q('[data-k="fisc"]').value, divisa: q('[data-k="div"]').value }));
+        fin(g ? g.id : null);
+      };
+      const del = q('[data-del]');
+      if (del) del.onclick = () => dlg({ titulo: 'Borrar interlocutor', texto: '¿Borrar «' + x.nombre + '»?', ok: 'Borrar', peligro: true }).then(si => { if (si) fin(borrar(x.id) ? x.id : null); });
+      setTimeout(() => q('[data-k="nombre"]').focus(), 30);
+    });
+  }
+
+  // ---------- Pop-up de otro módulo (regla global 4): se carga esa app oculta en un marco con #editar=… y solo se ve su hoja ----------
+  // abrirEnModulo('Ahorros', 'editar=<id>', alCerrar). La app destino llama a embebido('#suHoja') y avisa al cerrarla.
+  function abrirEnModulo(app, hash, alCerrar) {
+    const fr = document.createElement('iframe');
+    fr.src = '../' + app + '/#' + hash; fr.title = 'Editar';
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent';
+    const fin = ev => {
+      if (ev.source !== fr.contentWindow || !ev.data || ev.data.va !== 'edit-cerrado') return;
+      window.removeEventListener('message', fin);
+      fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
+      try { if (alCerrar) alCerrar(ev.data); } catch (e) {}
+      setTimeout(() => { fr.remove(); try { if (alCerrar) alCerrar({ tarde: true }); } catch (e) {} }, 6000);   // deja unos segundos para subir a la nube
+    };
+    window.addEventListener('message', fin);
+    document.body.appendChild(fr);
+    return fr;
+  }
+  const esEmbebido = () => document.documentElement.classList.contains('va-emb');
+  function embebido(sel, error) {
+    if (!esEmbebido()) return false;
+    const avisa = extra => { try { parent.postMessage(Object.assign({ va: 'edit-cerrado' }, extra || {}), location.origin); } catch (e) {} };
+    if (error) { avisa({ error }); return true; }
+    const el = document.querySelector(sel); if (!el) { avisa({ error: 'sin-hoja' }); return true; }
+    new MutationObserver(() => { if (el.hidden) avisa(); }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    return true;
+  }
+
   // ---------- Pantalla de progreso mientras una orden de Test pasa por las apps [K 08-12, F9] ----------
   const COLA_NOM = { copiar: 'Copiar de producción', demo: 'Cargar demo', vaciar: 'Vaciar', restaurar: 'Recuperar copia' };
   function colaVelo() {
@@ -469,7 +551,9 @@
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
-    dlg
+    dlg, editarInterlocutor, abrirEnModulo, embebido, esEmbebido
   };
+  // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
+  window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });
   setTimeout(arrancar, 0);
 })();

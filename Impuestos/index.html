@@ -54,7 +54,11 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
 input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* [F9] Modo embebido: otra app abre aquí el editor de pérdidas (#editar=perd:<id>|perd:nueva) */
+html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
+html.va-emb body{background:transparent!important}
 </style>
+<script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
@@ -187,6 +191,14 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
   C.onCambio(pintar);
   window.addEventListener('storage', pintar);
   pintar();
+  // [K 08-12, F9] Embebido: Inversiones › Ajustes › Pérdidas usa este mismo pop-up
+  if (C.esEmbebido && C.esEmbebido()) {
+    const m = (location.hash.match(/editar=perd:([^&]+)/) || [])[1];
+    const id = m ? decodeURIComponent(m) : '';
+    const x = id && id !== 'nueva' ? C.impPerdidas(true).find(p => p.id === id) : null;
+    if (id && id !== 'nueva' && !x) C.embebido('#dlg', 'no-encontrado');
+    else { abrir('perd', x); C.embebido('#dlg'); $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) $('#dlg').hidden = true; }); }
+  }
 })();
 </script>
 </body>

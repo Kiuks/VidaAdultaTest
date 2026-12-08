@@ -617,18 +617,7 @@
 </div>
 
 <!-- Modal Cuenta (INV_CUENTA) -->
-<div id="ctaBg" class="modal-bg" hidden>
-  <div class="modal">
-    <div class="modal-head"><h3 id="ctaModalTitle">Cuenta / Bróker</h3><button type="button" data-close="ctaBg">✕</button></div>
-    <label for="ctaNombre">Nombre (coincide con "Entidad" en Ahorros)</label>
-    <input id="ctaNombre" type="text" placeholder="Ej. Renta 4, Trade Republic, Clicktrade, Cripto">
-    <div class="grid2">
-      <div><label for="ctaFisc">Fiscalidad por defecto</label><select id="ctaFisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
-      <div><label for="ctaDiv">Divisa principal</label><select id="ctaDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
-    </div>
-    <button id="ctaSaveBtn" class="btn" type="button">Guardar cuenta</button>
-  </div>
-</div>
+<!-- [F9] ctaBg: ahora se usa el pop-up del módulo dueño (Comunes / Impuestos) -->
 
 <!-- Modal Activo (INV_ACTIVO) -->
 <div id="actBg" class="modal-bg" hidden>
@@ -666,20 +655,7 @@
 </div>
 
 <!-- Modal Pérdida arrastrada -->
-<div id="perdBg" class="modal-bg" hidden>
-  <div class="modal">
-    <div class="modal-head"><h3>Pérdida fiscal arrastrada</h3><button type="button" data-close="perdBg">✕</button></div>
-    <div class="grid2">
-      <div><label for="perdAnio">Ejercicio (Renta)</label><input id="perdAnio" type="number" min="2018" max="2035" value="2024"></div>
-      <div><label for="perdImp">Importe (€)</label><input id="perdImp" type="text" inputmode="decimal" placeholder="2500"></div>
-    </div>
-    <div class="grid2">
-      <div><label for="perdFisc">Tipo</label><select id="perdFisc"><option value="patrimonial">Patrimonial (ventas)</option><option value="capital_mobiliario">Capital mobiliario</option></select></div>
-      <div><label for="perdNota">Nota</label><input id="perdNota" type="text" placeholder="Ej. Fondo anterior Renta 4"></div>
-    </div>
-    <button id="perdSaveBtn" class="btn" type="button">Guardar pérdida</button>
-  </div>
-</div>
+<!-- [F9] perdBg: ahora se usa el pop-up del módulo dueño (Comunes / Impuestos) -->
 
 <!-- Modal Precio manual rápido -->
 <div id="pxBg" class="modal-bg" hidden>
@@ -2750,22 +2726,11 @@
   // [K 08-12, F9] Un movimiento de dinero (Inversión/Rescate) se edita con la misma hoja de Ahorros, sin salir de aquí:
   // Ahorros se carga oculto en un marco con #editar=<id>; al cerrar, se quita (unos segundos después, para que suba a la nube).
   function editarEnAhorros(id) {
-    if (!id) return;
-    const fr = document.createElement('iframe');
-    fr.src = '../Ahorros/#editar=' + encodeURIComponent(id);
-    fr.title = 'Editar movimiento';
-    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent';
-    const fin = ev => {
-      if (ev.source !== fr.contentWindow || !ev.data || ev.data.va !== 'edit-cerrado') return;
-      window.removeEventListener('message', fin);
-      fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
-      if (ev.data.error) toast('No encuentro ese movimiento en Ahorros de este navegador');
-      releerAhorros(true);
-      setTimeout(() => { fr.remove(); releerAhorros(true); }, 6000);
-    };
-    window.addEventListener('message', fin);
-    document.body.appendChild(fr);
+    if (!id || !window.VAComun) return;
+    window.VAComun.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(id), r => { if (r && r.error) toast('No encuentro ese movimiento en Ahorros de este navegador'); releerAhorros(true); });
   }
+  // [K 08-12, F9] Pérdidas a compensar = dato de Impuestos → se crean y editan con el pop-up de Impuestos
+  function editarPerdida(id) { if (window.VAComun) window.VAComun.abrirEnModulo('Impuestos', 'editar=perd:' + encodeURIComponent(id || 'nueva'), () => render()); }
   let editCajaId = null;
   // [F3] El modal «Mov. caja» guarda dividendo/comisión como INV_OP (origenCaja). Recibe un apunte de caja o una op.
   function openCajaModal(c = null) {
@@ -2842,6 +2807,7 @@
     perds.forEach(p => {
       const li = document.createElement('li');
       li.innerHTML = `<div class="li-main"><div class="li-title">${p.ejercicio} · ${fmt(p.importe)} <span class="badge sub">${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}</span></div><div class="li-sub">${esc(p.nota || 'Compensable 4 años')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
+      li.querySelector('.li-main').style.cursor = 'pointer'; li.querySelector('.li-main').onclick = () => editarPerdida(p.id);
       const del = li.querySelector('.del');
       del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } window.VAComun.upsertPerdida(Object.assign({}, p, { borrado: true })); render(); toast('Pérdida borrada'); };
       pl.appendChild(li);
@@ -2858,18 +2824,14 @@
 
   let editCtaId = null;
   function openCuentaModal(c = null) {
-    editCtaId = c ? c.id : null;
-    $('#ctaModalTitle').textContent = c ? 'Editar cuenta' : 'Nueva cuenta / bróker';
-    $('#ctaNombre').value = c ? c.nombre : ''; $('#ctaFisc').value = (c && c.fiscalidad) || 'blanco'; $('#ctaDiv').value = (c && c.divisa) || 'EUR';
-    $('#ctaBg').hidden = false;
+    // [K 08-12, F9] Regla global 4: la plataforma es un interlocutor de Comunes → mismo pop-up que en Comunes
+    if (window.VAComun && window.VAComun.editarInterlocutor) {
+      window.VAComun.editarInterlocutor(c ? (window.VAComun.get(c.id) || null) : null, { roles: ['plataforma'] })
+        .then(id => { state.cuentas = window.VAComun.plataformas(); render(); if (id) toast('Plataforma guardada'); });
+      return;
+    }
   }
   $('#addCuentaBtn').onclick = () => openCuentaModal(null);
-  $('#ctaSaveBtn').onclick = () => {
-    const nombre = ($('#ctaNombre').value || '').trim(); if (!nombre) { toast('Pon el nombre de la cuenta'); return; }
-    const obj = { id: editCtaId || uid('cta'), nombre, fiscalidad: $('#ctaFisc').value, divisa: $('#ctaDiv').value, ts: Date.now() };
-    if (editCtaId) { const i = state.cuentas.findIndex(x => x.id === editCtaId); if (i >= 0) state.cuentas[i] = obj; } else state.cuentas.push(obj);
-    $('#ctaBg').hidden = true; save(); render(); toast('Cuenta guardada');
-  };
 
   let editActId = null;
   // [K 08-12] Ficha mínima: Ticker/ISIN, Nombre, Clase (obligatorios) + Divisa, Sector, Mercado. Subclase, fuente e IDs alternativos
@@ -2943,13 +2905,7 @@
     });
   });
 
-  $('#addPerdBtn').onclick = () => { $('#perdImp').value = ''; $('#perdNota').value = ''; $('#perdBg').hidden = false; };
-  $('#perdSaveBtn').onclick = () => {
-    const anio = Number($('#perdAnio').value), imp = E.parseNum($('#perdImp').value);
-    if (!(anio >= 2018) || !(imp > 0)) { toast('Indica año e importe válidos'); return; }
-    window.VAComun.upsertPerdida({ id: uid('perd'), ejercicio: anio, importe: E.r2(imp), tipo: $('#perdFisc').value, nota: ($('#perdNota').value || '').trim() });
-    $('#perdBg').hidden = true; save(); render(); toast('Pérdida arrastrada guardada');
-  };
+  $('#addPerdBtn').onclick = () => editarPerdida(null);
   $('#ajSavePuente').onclick = () => { const f = $('#ajFechaPuente').value; if (!f) { toast('Elige una fecha'); return; } state.config.fechaInicioPuente = f; save(); syncAhorrosBridge(true); };
   $('#ajSaveClave').onclick = () => { state.config.clavePrecios = ($('#ajClavePrecios').value || '').trim(); save(); refreshPrices(true); };
 

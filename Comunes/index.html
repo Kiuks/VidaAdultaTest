@@ -100,25 +100,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   </div>
 </main>
 
-<div class="modal-bg" id="intBg" hidden><div class="modal">
-  <div class="modal-head"><h3 id="intTit">Interlocutor</h3><button type="button" id="intX">✕</button></div>
-  <label class="f" for="intNombre">Nombre</label><input type="text" id="intNombre" maxlength="80" autocomplete="off">
-  <label class="f">Roles</label>
-  <div class="roles">
-    <label class="chk"><input type="checkbox" data-rol="plataforma">Plataforma</label>
-    <label class="chk"><input type="checkbox" data-rol="acreedor">Acreedor</label>
-    <label class="chk"><input type="checkbox" data-rol="deudor">Deudor</label>
-  </div>
-  <div id="intPlat">
-    <label class="f" for="intFisc">Fiscalidad</label><select id="intFisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
-    <label class="f" for="intDiv">Divisa</label><select id="intDiv"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select>
-  </div>
-  <label class="chk" style="margin-top:12px"><input type="checkbox" id="intComp">Compartido (lo ve también tu pareja)</label>
-  <div class="small" id="intUso"></div>
-  <div id="intFusBox"><label class="f" for="intFus">Fusionar con (este desaparece y su nombre queda como alias)</label><select id="intFus"></select></div>
-  <button class="btn" id="intGuardar" type="button">Guardar</button>
-  <button class="btn red" id="intBorrar" type="button">Borrar</button>
-</div></div>
+<!-- [F9] El editor de interlocutor vive en comun.js (VAComun.editarInterlocutor): el mismo en todas las apps -->
 
 <nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
 <div id="toast"></div>
@@ -174,39 +156,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     }).join('');
     ul.querySelectorAll('li').forEach(li => { li.onclick = () => abrir(C.get(li.dataset.id)); });
   }
-  let editId = null;
-  function abrir(x) {
-    if (x && x.sistema) { toast('Kike e Inés son fijos: no se editan'); return; }
-    editId = x ? x.id : null;
-    $('#intTit').textContent = x ? x.nombre : 'Nuevo interlocutor';
-    $('#intNombre').value = x ? x.nombre : '';
-    document.querySelectorAll('[data-rol]').forEach(c => { c.checked = !!(x && (x.roles || []).includes(c.dataset.rol)); });
-    $('#intFisc').value = (x && x.fiscalidad) || 'blanco'; $('#intDiv').value = (x && x.divisa) || 'EUR';
-    $('#intComp').checked = !!(x && x.compartido);
-    const uso = x ? C.enUso(x.id) : [];
-    $('#intUso').textContent = uso.length ? 'En uso en este navegador: ' + uso.join(' · ') + ' (no se puede borrar).' : '';
-    $('#intBorrar').hidden = !x || uso.length > 0;
-    $('#intFusBox').hidden = !x;
-    if (x) $('#intFus').innerHTML = '<option value="">— no fusionar —</option>' + C.lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('');
-    platVis(); $('#intBg').hidden = false;
-  }
-  function platVis() { $('#intPlat').hidden = !document.querySelector('[data-rol="plataforma"]').checked; }
-  document.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; });
-  $('#intX').onclick = () => { $('#intBg').hidden = true; };
-  $('#intBg').onclick = e => { if (e.target.id === 'intBg') $('#intBg').hidden = true; };
+  // [K 08-12, F9] Regla global 4: mismo pop-up en todas las apps → VAComun.editarInterlocutor
+  function abrir(x) { C.editarInterlocutor(x).then(id => { if (id) toast('Guardado'); }); }
   $('#btnNuevoInt').onclick = () => abrir(null);
-  $('#intGuardar').onclick = () => {
-    const nombre = $('#intNombre').value.trim(); if (!nombre) { toast('Pon el nombre'); return; }
-    const roles = [...document.querySelectorAll('[data-rol]:checked')].map(c => c.dataset.rol);
-    if (!roles.length) { toast('Marca al menos un rol'); return; }
-    const otro = C.buscarPorNombre(nombre); if (otro && otro.id !== editId) { toast('Ya existe «' + otro.nombre + '»'); return; }
-    if (editId && $('#intFus').value) { C.fusionar(editId, $('#intFus').value); $('#intBg').hidden = true; toast('Fusionados'); return; }
-    const prev = editId ? C.get(editId) : null;
-    if (prev && prev.compartido && !$('#intComp').checked && C.enUso(editId).length) { /* uso compartido se comprobará en F2 con los MOV compartidos */ }
-    C.upsert(Object.assign({}, prev || {}, { id: editId || undefined, nombre, roles, compartido: $('#intComp').checked, fiscalidad: $('#intFisc').value, divisa: $('#intDiv').value }));
-    $('#intBg').hidden = true; toast('Guardado');
-  };
-  $('#intBorrar').onclick = () => doble($('#intBorrar'), '¿Seguro? Borrar', () => { if (C.borrar(editId)) { $('#intBg').hidden = true; toast('Borrado'); } else toast('Está en uso: no se puede borrar'); });
   $('#btnMigrar').onclick = () => {
     const creados = C.migrarTextosAhorros();
     $('#migrarRes').textContent = creados.length ? `Creados ${creados.length}: ${creados.join(', ')}. Si alguno está repetido, ábrelo y fusiónalo.` : 'No había textos nuevos en Ahorros (en este navegador).';

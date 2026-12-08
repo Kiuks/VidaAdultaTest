@@ -646,7 +646,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   const VC = () => window.VAComun || null;
   // ---------- [K 08-12, F4] Deudas: el MOV deuda/amortizacion cuelga de una cabecera DEU_DEUDA (deudaId) con sentido debo / me_deben ----------
   function sentidoMov(m){ const c = VC(); const d = c && m && m.deudaId ? c.getDeuda(m.deudaId) : null; return d ? c.sentidoDe(d) : 'debo'; }
-  const meDeben = m => (m.tipo==='deuda' || m.tipo==='amortizacion') && sentidoMov(m)==='me_deben';
+  const meDeben = m => (m.tipo==='deuda' || m.tipo==='amortizacion') && (m._sen ? m._sen==='me_deben' : sentidoMov(m)==='me_deben');
   const entradaMov = m => meDeben(m) ? !esEntrada(m.tipo) : esEntrada(m.tipo);   // Prestar = sale dinero, Cobrar = entra
   const etiquetaMov = m => meDeben(m) ? (m.tipo==='deuda' ? 'Préstamo' : 'Cobro') : tipoLabel[m.tipo];
   function rotularDeuda(sen){
@@ -1286,7 +1286,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     $('#editBg').hidden = false;
   }
   const EMB = document.documentElement.classList.contains('va-emb');
-  function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; if(EMB){ try{ parent.postMessage({va:'edit-cerrado'}, location.origin); }catch(e){} } }
+  function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; }
   $('#eCancel').onclick = closeEdit;
   $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
   // [K 08-12, F9] Única regla de aviso: el dinero no puede quedar en negativo. Rescate mayor que lo disponible en la plataforma → aviso ANTES de guardar.
@@ -1298,10 +1298,30 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const queda = cj[intId] - (imp - ya);
     return queda < -0.005 ? {queda, disp: cj[intId] + ya} : null;
   }
+  // Liquidez de Ahorros (lo que sale en «Liquidez estimada» / «Si no gastas más») tras un movimiento hipotético
+  function projActual(){ const now = mensual() ? monthStats(thisMes()) : weekStats(thisMon()); const left = now.budget - now.g + now.inc; return accumulated() + left + (now.active ? now.liq : 0); }
+  function liqNeg(fake, prevId){
+    const antes = projActual(), saved = data.movs; let despues;
+    data.movs = saved.filter(x => x.id!==prevId).concat(fake ? [fake] : []); indexDays();
+    try{ despues = projActual(); } finally { data.movs = saved; indexDays(); }
+    return (despues < -0.005 && despues < antes - 0.005) ? {antes, despues} : null;
+  }
+  // Devuelve el texto del aviso o null. Compartidos: se cuenta como propio solo si pagas tú (el resto lo pone tu pareja).
+  function avisoNeg(t, intId, imp, prev, o){
+    const r = rescateNeg(t, intId, imp, prev);
+    if(r) return 'En la plataforma hay '+fmt(r.disp)+' disponibles (según Inversiones). Con este rescate quedaría en '+fmt(r.queda)+'.\n\nFalta apuntar alguna venta o aportación, o el importe no es correcto.';
+    if(o && o.comp && o.paga!==miRol()) return null;
+    // Sin presupuesto puesto, «lo que te queda» no significa nada todavía → no se avisa
+    if(typeof (mensual() ? data.presupuestoMes : data.presupuesto)!=='number') return null;
+    const fake = {id:'__neg', tipo:t, importe:imp, fecha:o.fecha, _sen:o.sen};
+    const l = liqNeg(fake, prev && prev.id);
+    if(l) return (advOn() ? 'Tu liquidez estimada' : 'Lo que te queda')+' pasaría de '+fmt(l.antes)+' a '+fmt(l.despues)+'.\n\nRevisa el importe o apunta antes el ingreso que falta.';
+    return null;
+  }
   let negOk = false;
-  function avisarNeg(n, reintentar){
+  function avisarNeg(texto, reintentar){
     const C = VC(); if(!C || !C.dlg){ negOk = true; try{ reintentar(); } finally { negOk = false; } return; }
-    C.dlg({titulo:'⚠ Saldo negativo', texto:'En la plataforma hay '+fmt(n.disp)+' disponibles (según Inversiones). Con este rescate quedaría en '+fmt(n.queda)+'.\n\nFalta apuntar alguna venta o aportación, o el importe no es correcto.', ok:'Guardar igualmente', cancelar:'Revisar'})
+    C.dlg({titulo:'⚠ Saldo negativo', texto, ok:'Guardar igualmente', cancelar:'Revisar'})
       .then(si => { if(si){ negOk = true; try{ reintentar(); } finally { negOk = false; } } });
   }
   $('#eSave').onclick = () => {
@@ -1311,7 +1331,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const esDeuE = eTipo==='deuda' || eTipo==='amortizacion';
     const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
     const ri = resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : ''); if(!ri) return;
-    if(!negOk){ const n = rescateNeg(eTipo, ri.id, imp, prevM); if(n){ avisarNeg(n, () => $('#eSave').onclick()); return; } }
+    if(!negOk){ const av = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: $('#eFecha').value || prevM.fecha || todayIso(), sen: senE, comp: !!editComp, paga: editComp ? low(editComp.paga) : null}); if(av){ avisarNeg(av, () => $('#eSave').onclick()); return; } }
     const ent = ri.nombre;
     const ponInt = o => {
       if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
@@ -1349,7 +1369,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
     const esDeu = tipo==='deuda' || tipo==='amortizacion', sen = $('#deuSen').value;
     const ri = resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : ''); if(!ri) return;
-    if(!negOk){ const n = rescateNeg(tipo, ri.id, imp, null); if(n){ avisarNeg(n, () => $('#add').onclick()); return; } }
+    if(!negOk){ const r0 = esComp ? compLeer($('#fComp'), imp) : null; const av = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null}); if(av){ avisarNeg(av, () => $('#add').onclick()); return; } }
     let deudaId = '';
     if(esDeu && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, sen, true, esComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd){ deudaId = dd.id; if(tipo==='deuda' && !dd.principal) VC().upsertDeuda(Object.assign({}, dd, {principal: Math.round(imp*100)/100})); } }
     const ent = ri.nombre;
@@ -1555,7 +1575,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     $('#progBar').style.width = (Math.max(0, 1-used)*100)+'%';
     $('#prog').classList.toggle('over', left<0);
     $('#acc').textContent = fmt(acc);
-    $('#proj').textContent = fmt(proj);
+    $('#proj').textContent = (proj < -0.005 ? '⚠ ' : '') + fmt(proj);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', proj);
     $('#projLbl').innerHTML = advOn() ? 'Liquidez estimada<br>el domingo:' : 'Si no gastas más,<br>el domingo:';
     $('#accLbl').innerHTML = advOn() ? 'Liquidez hasta<br>la semana pasada' : 'Ahorrado hasta<br>la semana pasada';
@@ -1595,7 +1615,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     $('#progBar').style.width = (Math.max(0, 1-used)*100)+'%';
     $('#prog').classList.toggle('over', left<0);
     $('#acc').textContent = fmt(acc);
-    $('#proj').textContent = fmt(proj);
+    $('#proj').textContent = (proj < -0.005 ? '⚠ ' : '') + fmt(proj);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', proj);
     $('#projLbl').innerHTML = advOn() ? 'Liquidez estimada<br>a fin de mes:' : 'Si no gastas más,<br>a fin de mes:';
     $('#accLbl').innerHTML = advOn() ? 'Liquidez hasta<br>el mes pasado' : 'Ahorrado hasta<br>el mes pasado';
@@ -2429,7 +2449,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   if(EMB){
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
     const m = data.movs.find(x => x.id===id);
-    if(m) openEdit(m); else { try{ parent.postMessage({va:'edit-cerrado', error:'no-encontrado'}, location.origin); }catch(e){} }
+    if(m){ openEdit(m); VC().embebido('#editBg'); } else VC().embebido('#editBg', 'no-encontrado');
     $('#editBg').addEventListener('click', e => { if(e.target === $('#editBg')) closeEdit(); });
   }
 })();
