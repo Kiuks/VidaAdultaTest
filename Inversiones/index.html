@@ -975,7 +975,8 @@
     try {
       const anioHoy = Number(todayIso().slice(0, 4));
       const ejercicios = [anioHoy - 1, anioHoy].map(y => E.resumenEjercicio(pf.realized, perdidasImp(), y));   // [F5] para Impuestos
-      localStorage.setItem(P + 'va-inv-resumen', JSON.stringify({ valorEUR: E.r2(pf.brutoTotal), fecha: new Date().toISOString(), ejercicios }));
+      let cajas = null; try { cajas = E.cajaFinal(vs, vs.caja, prices); } catch (e) {}
+      localStorage.setItem(P + 'va-inv-resumen', JSON.stringify({ valorEUR: E.r2(pf.brutoTotal), fecha: new Date().toISOString(), ejercicios, cajas }));
     } catch (e) {}
     pf.revisar = E.revisarCuentas(vs, vs.caja, prices);
     lastPortfolio = pf;
@@ -2606,9 +2607,11 @@
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
         li.querySelector('.li-main').onclick = () => o.origenCaja ? openCajaModal(o) : openOpModal(o);
         const del = li.querySelector('.del');
-        del.onclick = () => {
+        del.onclick = async () => {
           if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
-          o.borrado = true; o.ts = Date.now(); save(); render(); toast('Operación borrada');
+          const sn = snapInv(); const oo = state.ops.find(x => x.id === o.id) || o; oo.borrado = true; oo.ts = Date.now();
+          if (!(await okNegativo(sn))) return;
+          save(); render(); toast('Operación borrada');
         };
       } else {
         const c = it.obj, cta = cuentasMap.get(c.cuentaId);
@@ -2620,12 +2623,14 @@
         </div>
         <div class="li-val num"><div class="v ${signo === '+' ? 'pos' : 'neg'}">${signo}${fmt(c.importe * (c.tipoCambioEUR || 1))}</div><div class="s muted">Liquidez</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
-        li.querySelector('.li-main').onclick = () => c.deAhorros ? toast('Se cambia en Ahorros (es un movimiento de dinero)') : openCajaModal(c);
+        li.querySelector('.li-main').onclick = () => c.deAhorros ? editarEnAhorros(c.ahorrosId) : openCajaModal(c);
         const del = li.querySelector('.del');
         if (c.deAhorros) del.hidden = true;
-        del.onclick = () => {
+        del.onclick = async () => {
           if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
-          c.borrado = true; c.ts = Date.now(); save(); render(); toast('Apunte de caja borrado');
+          const sn = snapInv(); const cc = state.caja.find(x => x.id === c.id) || c; cc.borrado = true; cc.ts = Date.now();
+          if (!(await okNegativo(sn))) return;
+          save(); render(); toast('Apunte de caja borrado');
         };
       }
       ul.appendChild(li);
@@ -2690,7 +2695,8 @@
   }
   $('#newOpBtn').onclick = () => openOpModal(null);
   $('#cartAddOpBtn').onclick = () => openOpModal(null);
-  $('#opSaveBtn').onclick = () => {
+  $('#opSaveBtn').onclick = async () => {
+    const sn = snapInv();
     const fecha = $('#opFecha').value || todayIso(), cuentaId = $('#opCuenta').value, activoId = $('#opActivo').value;
     const qty = E.parseNum($('#opQty').value), px = E.parseNum($('#opPrecio').value), com = E.parseNum($('#opCom').value);
     const divisa = $('#opDiv').value || 'EUR', fx = E.parseNum($('#opFx').value) || 1;
@@ -2706,6 +2712,7 @@
       const grp = uid('perm'), ts = Date.now();
       state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, fiscalidad, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, ts });
       state.ops.push({ id: uid('op'), fecha, cuentaId, activoId, tipo: 'compra', cantidad: qty, precioUnitario: px / qty, comision: 0, divisa, tipoCambioEUR: fx, fiscalidad, grupoId: grp, nota: nota || 'Permuta (entrada)', mueveCaja: false, ts });
+      if (!(await okNegativo(sn))) return;
       $('#opBg').hidden = true; save(); render(); toast('Permuta guardada (venta + compra FIFO)'); return;
     }
 
@@ -2717,9 +2724,48 @@
     }
     if (editOpId) { const i = state.ops.findIndex(x => x.id === editOpId); if (i >= 0) state.ops[i] = base; else state.ops.push(base); }
     else state.ops.push(base);
+    if (!(await okNegativo(sn))) return;
     $('#opBg').hidden = true; save(); render(); toast(editOpId ? 'Operación actualizada' : 'Operación guardada');
   };
 
+
+  // [K 08-12, F9] Única regla de aviso: el dinero de una plataforma no puede quedar en negativo. Se avisa ANTES de guardar.
+  const snapInv = () => ({ ops: state.ops.map(x => Object.assign({}, x)), caja: state.caja.map(x => Object.assign({}, x)) });
+  function revisarCon(sn) {
+    const o = { ops: state.ops, caja: state.caja };
+    if (sn) { state.ops = sn.ops; state.caja = sn.caja; }
+    try { const vs = vistaState(); return E.revisarCuentas(vs, vs.caja, prices); } finally { state.ops = o.ops; state.caja = o.caja; }
+  }
+  async function okNegativo(sn) {
+    let antes, despues;
+    try { antes = revisarCon(sn); despues = revisarCon(null); } catch (e) { return true; }
+    const nuevos = Object.keys(despues).filter(k => !antes[k] || despues[k].fecha < antes[k].fecha || despues[k].saldoEUR < antes[k].saldoEUR - 0.005);
+    if (!nuevos.length) return true;
+    const nom = k => ((state.cuentas.find(c => c.id === k) || {}).nombre) || 'Sin asignar';
+    const txt = nuevos.map(k => `${nom(k)}: en negativo desde ${fmtDMY(despues[k].fecha)} (${fmt(despues[k].saldoEUR)})`).join('\n');
+    const si = window.VAComun && window.VAComun.dlg ? await window.VAComun.dlg({ titulo: '⚠ Saldo negativo', texto: txt + '\n\nFalta apuntar una aportación en Ahorros, o sobra una compra o un rescate.', ok: 'Guardar igualmente', cancelar: 'Revisar' }) : true;
+    if (!si) { state.ops = sn.ops; state.caja = sn.caja; return false; }
+    return true;
+  }
+  // [K 08-12, F9] Un movimiento de dinero (Inversión/Rescate) se edita con la misma hoja de Ahorros, sin salir de aquí:
+  // Ahorros se carga oculto en un marco con #editar=<id>; al cerrar, se quita (unos segundos después, para que suba a la nube).
+  function editarEnAhorros(id) {
+    if (!id) return;
+    const fr = document.createElement('iframe');
+    fr.src = '../Ahorros/#editar=' + encodeURIComponent(id);
+    fr.title = 'Editar movimiento';
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent';
+    const fin = ev => {
+      if (ev.source !== fr.contentWindow || !ev.data || ev.data.va !== 'edit-cerrado') return;
+      window.removeEventListener('message', fin);
+      fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
+      if (ev.data.error) toast('No encuentro ese movimiento en Ahorros de este navegador');
+      releerAhorros(true);
+      setTimeout(() => { fr.remove(); releerAhorros(true); }, 6000);
+    };
+    window.addEventListener('message', fin);
+    document.body.appendChild(fr);
+  }
   let editCajaId = null;
   // [F3] El modal «Mov. caja» guarda dividendo/comisión como INV_OP (origenCaja). Recibe un apunte de caja o una op.
   function openCajaModal(c = null) {
@@ -2741,7 +2787,8 @@
   $('#newCajaBtn').onclick = () => openCajaModal(null);
   $('#cjTipo').addEventListener('change', () => { $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; });
   $('#cartAddCajaBtn').onclick = () => openCajaModal(null);
-  $('#cjSaveBtn').onclick = () => {
+  $('#cjSaveBtn').onclick = async () => {
+    const sn = snapInv();
     const imp = E.parseNum($('#cjImporte').value); if (!(imp > 0)) { toast('Pon un importe mayor que 0'); return; }
     const tipoCj = $('#cjTipo').value;
     if (tipoCj === 'dividendo' || tipoCj === 'comision') {
@@ -2753,6 +2800,7 @@
         divisa: $('#cjDiv').value || 'EUR', tipoCambioEUR: E.parseNum($('#cjFx').value) || 1, mueveCaja: true, origenCaja: true, retencion: tipoCj === 'dividendo' ? E.r2(E.parseNum($('#cjRet').value) || 0) : 0,
         nota: ($('#cjConcepto').value || '').trim() || (tipoCj === 'dividendo' ? 'Dividendo' : 'Comisión de custodia'), ts: Date.now() });
       if (prevOp) Object.assign(prevOp, op); else state.ops.push(op);
+      if (!(await okNegativo(sn))) return;
       $('#cajaBg').hidden = true; save(); render(); toast(tipoCj === 'dividendo' ? 'Dividendo guardado' : 'Comisión guardada'); return;
     }
     const existing = editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
@@ -2763,6 +2811,7 @@
       ahorrosMovId: existing ? (existing.ahorrosMovId || null) : null, estadoOrigen: existing ? (existing.estadoOrigen || 'ok') : 'ok', ts: Date.now()
     });
     if (existing) Object.assign(existing, obj); else state.caja.push(obj);
+    if (!(await okNegativo(sn))) return;
     $('#cajaBg').hidden = true; save(); render(); toast('Movimiento de caja guardado');
   };
 
@@ -3175,8 +3224,16 @@
       { id: 'op-d-rio', fecha: '2023-04-20', cuentaId: 'demo-cta-ct', activoId: 'act-rio', tipo: 'compra', cantidad: 15, precioUnitario: 66, comision: 5, divisa: 'USD', tipoCambioEUR: 0.91, fiscalidad: 'blanco', nota: 'Compra Rio Tinto (minería, USD)', mueveCaja: false, ts: tsNow },
       { id: 'op-d-alt', fecha: '2024-05-02', cuentaId: 'demo-cta-cr', activoId: 'act-alt', tipo: 'compra', cantidad: 1000, precioUnitario: 0.3, comision: 1, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Cripto sin precio automático', mueveCaja: false, ts: tsNow }
     );
-    // [F2] las aportaciones vienen de la demo de Ahorros; aquí solo el dividendo en efectivo
-    const demoCaja = [{ id: 'cj-demo-div-ibe', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', fecha: '2025-07-10', tipo: 'dividendo', importe: 48, divisa: 'EUR', tipoCambioEUR: 1, concepto: 'Dividendo Iberdrola (demo)', ts: tsNow }];
+    // [K 08-12, F9] Un ejemplo de cada tipo de operación: dividendo en efectivo (EUR y USD), staking en unidades y comisiones.
+    // Las aportaciones y rescates (Solo caja) vienen de la demo de Ahorros.
+    ops.push(
+      { id: 'op-d-div-ibe', fecha: '2025-07-10', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 48, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 9.12, nota: 'Dividendo Iberdrola (demo)', ts: tsNow },
+      { id: 'op-d-div-aapl', fecha: '2025-05-15', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 6.24, comision: 0, divisa: 'USD', tipoCambioEUR: 0.88, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 0.94, nota: 'Dividendo Apple (demo)', ts: tsNow },
+      { id: 'op-d-stk-eth', fecha: '2025-12-31', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'dividendo_staking', cantidad: 0.042, precioUnitario: 3400, comision: 0, divisa: 'USD', tipoCambioEUR: 0.86, fiscalidad: 'negro', mueveCaja: false, nota: 'Staking ETH 2025 (demo, en unidades)', ts: tsNow },
+      { id: 'op-d-com-r4', fecha: '2025-12-31', cuentaId: 'demo-cta-r4', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 18, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de custodia 2025 (demo)', ts: tsNow },
+      { id: 'op-d-com-ct', fecha: '2026-06-30', cuentaId: 'demo-cta-ct', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 2.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.87, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de mantenimiento (demo)', ts: tsNow }
+    );
+    const demoCaja = [];
     const withTombstones = (prevArr, nextArr) => {
       const nextIds = new Set(nextArr.map(x => x.id));
       const tombs = (prevArr || []).filter(x => x && x.id && !nextIds.has(x.id)).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));

@@ -65,8 +65,12 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   <div class="card">
     <h2><span>Módulos visibles</span></h2>
-    <label class="chk"><input type="checkbox" id="chkAvz">Mostrar Inversión y Deudas</label>
-    <p class="small">Activa en Ahorros Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones. Cada persona lo elige para sí.</p>
+    <label class="chk"><input type="checkbox" data-mod="ahorros">💰 Ahorros</label>
+    <label class="chk"><input type="checkbox" data-mod="tareas">☑️ Tareas</label>
+    <label class="chk"><input type="checkbox" data-mod="inversiones">📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></label>
+    <label class="chk"><input type="checkbox" data-mod="deudas">🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></label>
+    <label class="chk"><input type="checkbox" data-mod="impuestos">🧾 Impuestos</label>
+    <p class="small">Solo esconden pantallas: los datos se guardan igual. Un movimiento compartido (p. ej. un envío a inversión de los dos) sale en Ahorros aunque el otro tenga Inversiones oculto. Cada persona lo elige para sí.</p>
   </div>
 
   <div class="card" id="cardInt" hidden>
@@ -139,6 +143,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     $('#resBody').innerHTML = `<b>${esc(nom)}</b>` + Object.entries(Object.assign({ Comunes: q.resComunes || '' }, q.res || {})).filter(([, v]) => v).map(([k, v]) => `<div class="res"><b>${esc(k)}:</b> ${esc(v)}</div>`).join('');
     $('#cardRes').hidden = false;
     C.cola.limpiar();
+    const v = document.getElementById('vaCola'); if (v) v.remove();
+    C.dlg({ titulo: nom + ' · hecho', texto: Object.entries(Object.assign({ Comunes: q.resComunes || '' }, q.res || {})).filter(([, x]) => x).map(([k, x]) => k + ': ' + x).join('\n'), soloOk: true, ok: 'Vale' });
   }
   $('#resOk').onclick = () => { $('#cardRes').hidden = true; };
 
@@ -154,7 +160,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   $('#btnSalir').onclick = () => C.salir().then(() => toast('Sesión cerrada'));
 
   // ---------- Módulos visibles ----------
-  $('#chkAvz').onchange = () => { C.setVerAvanzado($('#chkAvz').checked); toast($('#chkAvz').checked ? 'Inversión y Deudas visibles' : 'Inversión y Deudas ocultas'); };
+  document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
   // ---------- Interlocutores ----------
   const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' };
@@ -270,7 +276,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   function pintar() {
     pintarCuenta();
-    $('#chkAvz').checked = C.verAvanzado() === true;
+    { const mv = C.modulos(); document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
     $('#cardInt').hidden = !verInterlocutores();
     if (!$('#cardInt').hidden) pintarLista();
   }

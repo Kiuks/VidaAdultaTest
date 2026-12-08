@@ -171,7 +171,12 @@
   /* [K 08-12, F3] Sin la flecha de Chrome en los campos con sugerencias (Concepto, Dónde / Con quién) */
   input[list]::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
   input[list]{-webkit-appearance:none;appearance:none}
+/* [F9] Modo embebido (Inversiones abre aquí el editor): solo se ve la hoja de edición */
+html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg){display:none!important}
+html.va-emb body{background:transparent!important}
+html.va-emb #editBg{background:rgba(12,24,42,.52)}
 </style>
+<script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div class="testbar" id="testbar" hidden>VERSIÓN DE PRUEBA · datos aparte, no toca la app real</div>
@@ -631,7 +636,11 @@
     return d;
   }
   // [K 08-12, F1] «Mostrar Inversión y Deudas» vive en Comunes (COM_AJUSTES); data.verAvanzado queda como respaldo antiguo.
-  const advOn = () => { try{ const v = window.VAComun && window.VAComun.verAvanzado(); if(typeof v==='boolean') return v; }catch(e){} return !!data.verAvanzado; };
+  // [K 08-12, F9] Módulos visibles (Comunes): Inversión/Rescate con «Inversiones», Deuda/Amortizar con «Deudas»
+  const modV = () => { try{ return window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; }catch(e){ return null; } };
+  const advOn = () => { const mv = modV(); if(mv) return !!(mv.inversiones || mv.deudas); try{ const v = window.VAComun && window.VAComun.verAvanzado(); if(typeof v==='boolean') return v; }catch(e){} return !!data.verAvanzado; };
+  const tipoVisible = t => { const mv = modV(); if(!mv) return true; if(t==='inversion' || t==='rescate') return !!mv.inversiones; if(t==='deuda' || t==='amortizacion') return !!mv.deudas; return true; };
+  function advTipos(){ ['inversion','rescate','deuda','amortizacion'].forEach(t => document.querySelectorAll('#tipoSegAdv [data-tipo="'+t+'"]').forEach(b => { b.hidden = !tipoVisible(t); })); }
   // ---------- [K 08-12, F2] Interlocutor obligatorio (matchcode COM_INTERLOCUTOR) en Inversión/Rescate/Deuda/Amortización ----------
   const rolDeTipo = t => (t==='inversion'||t==='rescate') ? 'plataforma' : (t==='deuda'||t==='amortizacion') ? 'acreedor' : '';
   const VC = () => window.VAComun || null;
@@ -1032,7 +1041,8 @@
     $('#tipoSegBase').hidden = advMode;
     $('#tipoSegAdv').hidden = !advMode;
     $('#advToggle').classList.toggle('on', advMode);
-    if(advMode && !esAdv(tipo)) setTipo('inversion');
+    advTipos();
+    if(advMode && (!esAdv(tipo) || !tipoVisible(tipo))) setTipo(['inversion','deuda','rescate','amortizacion'].find(tipoVisible) || 'inversion');
     else if(!advMode && esAdv(tipo)) setTipo('gasto');
     else { $('#entBox').hidden = !esAdv(tipo); compFormVis(); updateFormEmoji(); }
   }
@@ -1275,9 +1285,25 @@
     $('#eConcepto').value = m.concepto; $('#eEntidad').value = nombreInt(m); $('#eFecha').value = m.fecha;
     $('#editBg').hidden = false;
   }
-  function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; }
+  const EMB = document.documentElement.classList.contains('va-emb');
+  function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; if(EMB){ try{ parent.postMessage({va:'edit-cerrado'}, location.origin); }catch(e){} } }
   $('#eCancel').onclick = closeEdit;
   $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
+  // [K 08-12, F9] Única regla de aviso: el dinero no puede quedar en negativo. Rescate mayor que lo disponible en la plataforma → aviso ANTES de guardar.
+  function rescateNeg(t, intId, imp, prev){
+    if(t!=='rescate' || !intId) return null;
+    let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
+    const cj = r && r.cajas; if(!cj || typeof cj[intId]!=='number') return null;
+    const ya = (prev && prev.tipo==='rescate' && prev.interlocutorId===intId) ? (Number(prev.importe)||0) : 0;
+    const queda = cj[intId] - (imp - ya);
+    return queda < -0.005 ? {queda, disp: cj[intId] + ya} : null;
+  }
+  let negOk = false;
+  function avisarNeg(n, reintentar){
+    const C = VC(); if(!C || !C.dlg){ negOk = true; try{ reintentar(); } finally { negOk = false; } return; }
+    C.dlg({titulo:'⚠ Saldo negativo', texto:'En la plataforma hay '+fmt(n.disp)+' disponibles (según Inversiones). Con este rescate quedaría en '+fmt(n.queda)+'.\n\nFalta apuntar alguna venta o aportación, o el importe no es correcto.', ok:'Guardar igualmente', cancelar:'Revisar'})
+      .then(si => { if(si){ negOk = true; try{ reintentar(); } finally { negOk = false; } } });
+  }
   $('#eSave').onclick = () => {
     const imp = num($('#eImporte').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
@@ -1285,6 +1311,7 @@
     const esDeuE = eTipo==='deuda' || eTipo==='amortizacion';
     const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
     const ri = resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : ''); if(!ri) return;
+    if(!negOk){ const n = rescateNeg(eTipo, ri.id, imp, prevM); if(n){ avisarNeg(n, () => $('#eSave').onclick()); return; } }
     const ent = ri.nombre;
     const ponInt = o => {
       if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
@@ -1322,6 +1349,7 @@
     const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
     const esDeu = tipo==='deuda' || tipo==='amortizacion', sen = $('#deuSen').value;
     const ri = resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : ''); if(!ri) return;
+    if(!negOk){ const n = rescateNeg(tipo, ri.id, imp, null); if(n){ avisarNeg(n, () => $('#add').onclick()); return; } }
     let deudaId = '';
     if(esDeu && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, sen, true, esComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd){ deudaId = dd.id; if(tipo==='deuda' && !dd.principal) VC().upsertDeuda(Object.assign({}, dd, {principal: Math.round(imp*100)/100})); } }
     const ent = ri.nombre;
@@ -1445,7 +1473,7 @@
   });
   $('#deuSen').onchange = () => rotularDeuda($('#deuSen').value);
   $('#entidad').addEventListener('input', sentidoAuto);
-  $('#invIniQuitar').onclick = () => { if(!confirm('¿Quitar «Invertido ese día» ('+fmt(data.invertidoInicial||0)+')? Asegúrate de haber apuntado esas aportaciones como movimientos.')) return; data.invertidoInicial = 0; save(); render(); toast('Quitado'); };
+  $('#invIniQuitar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Quitar «Invertido ese día»', texto:'¿Quitar '+fmt(data.invertidoInicial||0)+'? Asegúrate de haber apuntado esas aportaciones como movimientos.', ok:'Quitar', peligro:true}))) return; data.invertidoInicial = 0; save(); render(); toast('Quitado'); };
   $('#inicioSave').onclick = () => {
     const v = $('#inicio').value; if(!v){ toast('Elige una fecha'); return; }
     const nuevo = iso(mensual() ? firstOfMonth(parse(v)) : monday(parse(v)));
@@ -2305,7 +2333,7 @@
     $('#notifRarasTxt').textContent = l.length ? l.length + ' guardada(s) en este móvil. Cópialas y pásaselas a Claude para que la app aprenda a leerlas.' : '';
   }
   $('#notifRarasCopiar').onclick = () => { const t = localStorage.getItem(NOTIF_RARAS) || '[]'; try{ navigator.clipboard.writeText(t).then(() => toast('Copiadas')).catch(() => toast('No se ha podido copiar')); }catch(e){ toast('No se ha podido copiar'); } };
-  $('#notifRarasBorrar').onclick = () => { if(!confirm('¿Vaciar la lista de notificaciones por aprender?')) return; localStorage.removeItem(NOTIF_RARAS); pintarRaras(); };
+  $('#notifRarasBorrar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Vaciar lista', texto:'¿Vaciar la lista de notificaciones por aprender?', ok:'Vaciar', peligro:true}))) return; localStorage.removeItem(NOTIF_RARAS); pintarRaras(); };
   $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; $('#importe').value = ''; $('#concepto').value = ''; $('#cobeeChk').checked = false; };
   function posibleDuplicado(o){
     const f0 = parse(todayIso());
@@ -2397,6 +2425,13 @@
   render();
   compPintar();
   tcRender();
+  // [K 08-12, F9] Editor embebido: Inversiones › Operaciones abre aquí el movimiento de dinero (#editar=<id>) con la misma hoja de Ahorros
+  if(EMB){
+    const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
+    const m = data.movs.find(x => x.id===id);
+    if(m) openEdit(m); else { try{ parent.postMessage({va:'edit-cerrado', error:'no-encontrado'}, location.origin); }catch(e){} }
+    $('#editBg').addEventListener('click', e => { if(e.target === $('#editBg')) closeEdit(); });
+  }
 })();
 </script>
 </body>

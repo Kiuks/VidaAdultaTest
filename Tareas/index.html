@@ -122,6 +122,7 @@ dialog::backdrop{background:#0006}
 <script type="module">
 // ===== Parámetros (ver doc VidaAdulta › Tareas › Parámetros fijos) =====
 const TEST = /VidaAdultaTest/i.test(location.pathname);
+const avisoDlg = m => window.VAComun.dlg({ texto: m, soloOk: true, ok: 'Vale' });
 if (TEST) { const tb = document.getElementById('testbar'); if (tb) tb.hidden = false; document.title = 'Tareas TEST · VidaAdulta'; }
 const CLAVE = (TEST ? 'test-' : '') + 'tareas-v1'; // localStorage propio; NUNCA usar 'ahorros-ines-v1'
 const SDK = '10.12.2';                           // Firebase JS SDK (CDN gstatic)
@@ -292,16 +293,18 @@ function pintarListas() {
     abrirLista(e.dataset.id);
   });
   $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
-    const l = S.listas[b.dataset.ren]; const n = prompt('Nuevo nombre', l.nombre);
-    if (n && n.trim()) { tocar('listas', { ...l, nombre: n.trim() }); pintar(); }
+    const l = S.listas[b.dataset.ren];
+    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); pintar(); } });
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.bor];
-    if (confirm(`¿Borrar la lista "${l.nombre}"? Se puede recuperar desde Ajustes.`)) { tocar('listas', { ...l, borrado: true }); pintar(); }
+    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Borrar «${l.nombre}»? Se puede recuperar desde Ajustes.`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); pintar(); } });
   });
   $('#bNueva').onclick = () => {
-    const n = prompt('Nombre de la lista'); if (!n || !n.trim()) return;
-    tocar('listas', { id: nid('l'), nombre: n.trim(), modo: 'hechas', orden: listasVivas().length, borrado: false }); pintar();
+    window.VAComun.dlg({ titulo: 'Nueva lista', campo: { placeholder: 'Nombre de la lista' }, ok: 'Crear' }).then(n => {
+      if (!n) return;
+      tocar('listas', { id: nid('l'), nombre: n, modo: 'hechas', orden: listasVivas().length, borrado: false }); pintar();
+    });
   };
 }
 
@@ -357,7 +360,7 @@ function pintarLista() {
   f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
   f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
   f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
-  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; if (confirm(`¿Borrar "${t.concepto}" definitivamente?`)) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } });
+  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } }); });
 }
 function filaHtml(t) {
   const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
@@ -535,14 +538,14 @@ function pintarAjustes() {
         if (window.VABackup && window.VABackup.isUnifiedBackup(parsed)) {
           window.VABackup.openRestoreUnifiedDialog(parsed, { moduloActual: 'tareas', onApplyCurrent: aplicarCopiaTareas });
         } else aplicarCopiaTareas(parsed);
-      } catch (e) { alert('Archivo de copia no válido'); }
+      } catch (e) { avisoDlg('Archivo de copia no válido'); }
       ev.target.value = '';
     };
     r.readAsText(f);
   };
   if ($('#bCopyProdTar')) {
     $('#bCopyProdTar').onclick = async () => {
-      if (!usuario || !fb) { alert('Entra con Google primero para leer producción'); return; }
+      if (!usuario || !fb) { avisoDlg('Entra con Google primero para leer producción'); return; }
       try {
         const [ls, ts, aj] = await Promise.all([
           fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
@@ -553,9 +556,9 @@ function pintarAjustes() {
         ls.forEach(d => { listas[d.id] = d.data(); });
         ts.forEach(d => { tareas[d.id] = d.data(); });
         aplicarCopiaTareas({ listas, tareas, ajustes: aj.exists() ? aj.data() : null });
-        alert(`Copiadas de producción: ${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas.`);
+        avisoDlg(`Copiadas de producción: ${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas.`);
       } catch (e) {
-        alert(e?.code === 'permission-denied' ? 'Esta cuenta de test no tiene permiso para leer producción' : 'Error leyendo producción');
+        avisoDlg(e?.code === 'permission-denied' ? 'Esta cuenta de test no tiene permiso para leer producción' : 'Error leyendo producción');
       }
     };
   }
@@ -582,7 +585,7 @@ function pintarCuentaAjustes() {
 }
 function entrar() {
   fb.au.signInWithPopup(fb.auth, new fb.au.GoogleAuthProvider())
-    .catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('No se pudo entrar: ' + (e.code || e.message)); });
+    .catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') avisoDlg('No se pudo entrar: ' + (e.code || e.message)); });
 }
 $('#bEntrar').onclick = entrar;
 

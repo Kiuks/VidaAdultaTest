@@ -9,6 +9,7 @@
 
   function verInv() {
     if (/^Inversiones$/i.test(actual)) return true;
+    try { if (window.VAComun && window.VAComun.modulos) return !!window.VAComun.modulos().inversiones; } catch (e) {}
     // [K 08-12, F1] Manda COM_AJUSTES (página Comunes); si aún no existe, el interruptor antiguo de Ahorros.
     try { const v = window.VAComun && window.VAComun.verAvanzado(); if (typeof v === 'boolean') return v; } catch (e) {}
     try {
@@ -27,6 +28,14 @@
   window.vaVerInversiones = verInv;
 
   function construirLista() {
+    // [K 08-12, F9] Manda el interruptor de cada módulo (Comunes › Módulos visibles); la pantalla en la que estás siempre sale.
+    let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
+    if (mv) {
+      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos']];
+      const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
+      out.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
+      return out;
+    }
     const mods = [
       { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
       { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }

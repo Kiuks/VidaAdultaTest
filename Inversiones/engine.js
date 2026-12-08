@@ -1012,6 +1012,17 @@
     }
     return out;
   }
+  // [F9] Dinero disponible hoy por plataforma (sin filtros): lo lee Ahorros para avisar antes de guardar un rescate
+  function cajaFinal(state, caja, prices) {
+    const cuentasMap = new Map((state.cuentas || []).filter(c => c && !c.borrado).map(c => [c.id, c]));
+    const ev = [];
+    sortOps(state.ops || []).forEach(op => ev.push({ fecha: op.fecha, op }));
+    (caja || []).forEach(c => { if (c && !c.borrado && c.fecha) ev.push({ fecha: c.fecha, c }); });
+    ev.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+    const fifo = createFifoState();
+    ev.forEach(e => { if (e.op) applyOpToFifo(fifo, e.op, cuentasMap); else applyCajaToFifo(fifo, e.c, prices); });
+    const out = {}; fifo.cashByCuenta.forEach((v, cid) => { out[cid] = r2(v); }); return out;
+  }
 
   // ---------- Puente Ahorros.MOV -> INV_CAJA (obsoleto desde F2; se mantiene para leer datos antiguos) ----------
   function reconcileAhorrosBridge(state, ahorrosMovs) {
@@ -1311,7 +1322,7 @@
     setPreciosManuales,
     precioManualEn,
     cajaVista,
-    revisarCuentas,
+    revisarCuentas, cajaFinal,
     parseGenericOpsCsv,
     CSV_TEMPLATE,
     decryptPricesEnvelope

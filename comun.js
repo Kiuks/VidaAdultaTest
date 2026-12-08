@@ -203,10 +203,20 @@
     try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && typeof ah.verAvanzado === 'boolean') return ah.verAvanzado; } catch (e) {}
     return null;
   }
-  function setVerAvanzado(b) {
-    st.ajustes = Object.assign({}, st.ajustes, { verAvanzado: !!b, ts: Date.now() }); st.pend._aj = 1;
+  // [K 08-12, F9] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
+  // Por defecto Ahorros y Tareas; los demás siguen al antiguo «Mostrar Inversión y Deudas» (verAvanzado), que se mantiene = inversiones || deudas.
+  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos'];
+  function modulos() {
+    const av = verAvanzado() === true, m = st.ajustes.modulos;
+    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av }, m && typeof m === 'object' ? m : {});
+  }
+  function setModulos(cambios) {
+    const m = Object.assign(modulos(), cambios || {});
+    MODULOS.forEach(k => { m[k] = !!m[k]; });
+    st.ajustes = Object.assign({}, st.ajustes, { modulos: m, verAvanzado: !!(m.inversiones || m.deudas), ts: Date.now() }); st.pend._aj = 1;
     guardar(); programar(); emitir();
   }
+  function setVerAvanzado(b) { setModulos({ inversiones: !!b, deudas: !!b, impuestos: !!b }); }
 
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
@@ -273,7 +283,7 @@
     });
     const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
     Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
-    if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = { verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }; delete st.pend._aj; cambio = true; }
+    if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); delete st.pend._aj; cambio = true; }
     else if (typeof st.ajustes.verAvanzado === 'boolean' && (!r.aj || (Number(st.ajustes.ts) || 0) > (Number(r.aj.ts) || 0))) st.pend._aj = 1;
     guardar(); if (cambio) emitir();
   }
@@ -386,11 +396,69 @@
   }
   const colaActiva = app => { const q = colaLeer(); return !!(q && q.apps[q.i] === app); };
 
+  // ---------- Diálogos propios (sustituyen prompt/confirm/alert del navegador) [K 08-12, F9] ----------
+  // dlg({titulo, texto, campo:{valor, placeholder}, ok, cancelar, peligro, soloOk}) → Promise: texto (con campo), true, o null si cancela
+  function dlg(o) {
+    o = o || {};
+    return new Promise(res => {
+      if (!document.getElementById('vaDlgSt')) {
+        const s = document.createElement('style'); s.id = 'vaDlgSt';
+        s.textContent = `#vaDlg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
+#vaDlg .h{background:#fff;width:100%;max-width:420px;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#vaDlg .t{font-weight:700;font-size:16px;color:#0c3a6d;margin-bottom:6px}#vaDlg .x{font-size:14px;line-height:1.45;color:#3b4a5e;white-space:pre-line}
+#vaDlg input{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px}
+#vaDlg .bs{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
+#vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}`;
+        document.head.appendChild(s);
+      }
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const bg = document.createElement('div'); bg.id = 'vaDlg';
+      bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
+        ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
+        <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
+      document.body.appendChild(bg);
+      const inp = bg.querySelector('input');
+      const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
+      const ok = () => { if (inp) { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fin(v); } else fin(true); };
+      const kd = e => { if (e.key === 'Escape') { e.preventDefault(); fin(o.soloOk ? true : null); } else if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+      document.addEventListener('keydown', kd, true);
+      bg.querySelector('.si').onclick = ok;
+      const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
+      bg.addEventListener('click', e => { if (e.target === bg && !o.soloOk) fin(null); });
+      setTimeout(() => (inp || bg.querySelector('.si')).focus(), 30);
+    });
+  }
+
+  // ---------- Pantalla de progreso mientras una orden de Test pasa por las apps [K 08-12, F9] ----------
+  const COLA_NOM = { copiar: 'Copiar de producción', demo: 'Cargar demo', vaciar: 'Vaciar', restaurar: 'Recuperar copia' };
+  function colaVelo() {
+    const q = colaLeer(); if (!q || q.i >= q.apps.length) return;
+    const pintar = () => {
+      const q2 = colaLeer(); if (!q2) { const v = document.getElementById('vaCola'); if (v) v.remove(); return; }
+      let v = document.getElementById('vaCola');
+      if (!v) {
+        v = document.createElement('div'); v.id = 'vaCola';
+        v.style.cssText = 'position:fixed;inset:0;z-index:1300;background:rgba(244,247,251,.97);display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233';
+        document.body.appendChild(v);
+      }
+      const pasos = ['Comunes'].concat(q2.apps), hecho = k => k === 'Comunes' ? true : q2.apps.indexOf(k) < q2.i;
+      const pct = Math.round(100 * (q2.i + 1) / (q2.apps.length + 1));
+      v.innerHTML = `<div style="width:100%;max-width:360px;padding:20px;text-align:center">
+        <div style="font-weight:800;font-size:17px;color:#0c3a6d">${COLA_NOM[q2.cmd] || q2.cmd}</div>
+        <div style="font-size:13px;color:#68778d;margin:4px 0 14px">Trabajando… no cierres la app</div>
+        <div style="height:8px;background:#e3e9f1;border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#0c3a6d;transition:width .4s"></div></div>
+        <div style="text-align:left;margin-top:14px;font-size:14px;line-height:1.9">${pasos.map(k => `<div>${hecho(k) ? '✔' : (k === q2.apps[q2.i] ? '⏳' : '·')} ${k}</div>`).join('')}</div></div>`;
+    };
+    const go = () => { pintar(); setInterval(pintar, 700); };
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  }
+  colaVelo();
+
   window.VAComun = {
     esTest, P, ROLES, norm,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
     plataformas, importarPlataformas, migrarTextosAhorros,
-    verAvanzado, setVerAvanzado,
+    verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
@@ -400,7 +468,8 @@
     reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
-    cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva }
+    cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
+    dlg
   };
   setTimeout(arrancar, 0);
 })();
