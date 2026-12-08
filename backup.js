@@ -40,6 +40,12 @@
       const c = Array.isArray(data.caja) ? data.caja.filter(x => x && !x.borrado).length : 0;
       return `${o} ops · ${c} caja`;
     }
+    if (mod === 'comun') {
+      const it = Object.values(data.items || {}).filter(x => x && !x.borrado);
+      const pl = it.filter(x => (x.roles || []).includes('plataforma')).length;
+      const de = Object.values(data.deudas || {}).filter(x => x && !x.borrado).length;
+      return `${it.length} interlocutores (${pl} plataformas) · ${de} deudas`;
+    }
     return 'disponible';
   }
 
@@ -55,6 +61,9 @@
     const ahorros = overrideMod === 'ahorros' && overrideData ? overrideData : leerMod('ahorros');
     const tareas = overrideMod === 'tareas' && overrideData ? overrideData : leerMod('tareas');
     const inversiones = overrideMod === 'inversiones' && overrideData ? overrideData : leerMod('inversiones');
+    // [K 08-12] Toda copia completa lleva los maestros comunes (interlocutores/plataformas, deudas, impuestos, ajustes)
+    let comun = null;
+    try { comun = window.VAComun && window.VAComun.estado ? window.VAComun.estado() : leerMod('comun'); } catch (e) { comun = leerMod('comun'); }
     return {
       v: 1,
       tipo: 'vidaadulta-completa',
@@ -63,7 +72,8 @@
       modulos: {
         ...(ahorros ? { ahorros } : {}),
         ...(tareas ? { tareas } : {}),
-        ...(inversiones ? { inversiones } : {})
+        ...(inversiones ? { inversiones } : {}),
+        ...(comun ? { comun } : {})
       }
     };
   }
@@ -94,18 +104,18 @@
   const cerrar = () => bg.classList.remove('on');
   bg.addEventListener('click', e => { if (e.target === bg) cerrar(); });
 
-  const NOMBRES = { ahorros: '💰 Ahorros', tareas: '☑️ Tareas', inversiones: '📈 Inversiones' };
+  const NOMBRES = { ahorros: '💰 Ahorros', tareas: '☑️ Tareas', inversiones: '📈 Inversiones', comun: '🧩 Comunes (maestros, deudas, impuestos)' };
 
   function openExportDialog({ moduloActual, datosActuales, onSingleExport, onDone }) {
     const payload = buildUnifiedPayload(moduloActual, datosActuales);
-    const mods = ['ahorros', 'tareas', 'inversiones'];
+    const mods = ['comun', 'ahorros', 'tareas', 'inversiones'];
     const rowsHtml = mods.map(m => {
       const d = payload.modulos[m];
       return `<div class="modrow"><span><b>${NOMBRES[m]}</b></span><small>${resumenMod(m, d)}</small></div>`;
     }).join('');
     const h = bg.querySelector('.hoja');
     h.innerHTML = `<div class="cab"><span>Guardar copia de seguridad</span><button type="button" id="vaBkX">✕</button></div>
-      <div class="desc">Puedes guardar una copia única de toda VidaAdulta (Ahorros, Tareas e Inversiones) o solo de ${NOMBRES[moduloActual] || moduloActual}.</div>
+      <div class="desc">Puedes guardar una copia única de toda VidaAdulta (maestros comunes y todas las apps) o solo de ${NOMBRES[moduloActual] || moduloActual}.</div>
       ${rowsHtml}
       <div class="acts">
         <button type="button" class="b pri" id="vaBkAll">Guardar copia completa de VidaAdulta</button>
@@ -129,7 +139,7 @@
   }
 
   function openRestoreUnifiedDialog(obj, { moduloActual, onApplyCurrent, onDone }) {
-    const mods = ['ahorros', 'tareas', 'inversiones'].filter(m => obj.modulos[m]);
+    const mods = ['comun', 'ahorros', 'tareas', 'inversiones'].filter(m => obj.modulos[m]);
     const h = bg.querySelector('.hoja');
     h.innerHTML = `<div class="cab"><span>Recuperar copia completa</span><button type="button" id="vaBkX">✕</button></div>
       <div class="desc">Copia de VidaAdulta (${obj.entorno === 'test' ? 'Test' : 'Producción'}, ${obj.fecha ? new Date(obj.fecha).toLocaleString('es-ES') : ''}). Elige qué apps restaurar:</div>
@@ -141,7 +151,12 @@
     h.querySelector('#vaBkRest').onclick = () => {
       const sel = Array.from(h.querySelectorAll('[data-rmod]:checked')).map(i => i.dataset.rmod);
       if (!sel.length) return;
-      sel.forEach(m => {
+      // Comunes primero (las apps usan sus plataformas e interlocutores); se fusiona, no se pisa
+      if (sel.includes('comun') && window.VAComun && obj.modulos.comun.items) {
+        const c = obj.modulos.comun;
+        window.VAComun.fusionarRemoto({ priv: c.items, comp: null, aj: c.ajustes || null, deuPriv: c.deudas || null, imp: c.imp || null, revivir: true });
+      }
+      sel.filter(m => m !== 'comun').forEach(m => {
         if (m === moduloActual && onApplyCurrent) {
           onApplyCurrent(obj.modulos[m]);
         } else {

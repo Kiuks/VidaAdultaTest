@@ -1304,7 +1304,7 @@
       cl.querySelectorAll('[data-caja-cta]').forEach(li => {
         li.onclick = () => {
           const cid = li.dataset.cajaCta;
-          $('#opFilTipo').value = 'caja';
+          $('#opFilTipo').value = ''; // [K 08-12] Tipo: Todos, para ver por qué queda en negativo
           cartCuentaSel = new Set(cid && cid !== '__sin_asignar__' ? [cid] : []);
           showTab('operaciones');
           render();
@@ -2958,9 +2958,16 @@
     const mergeArr = (target, incoming) => {
       if (!Array.isArray(incoming)) return 0;
       const ids = new Set(target.map(x => x.id)); let n = 0;
-      incoming.forEach(x => { if (x && x.id && !ids.has(x.id)) { target.push(x); ids.add(x.id); n++; } });
+      incoming.forEach(x => {
+        if (!x || !x.id) return;
+        if (!ids.has(x.id)) { target.push(x); ids.add(x.id); n++; return; }
+        // lo que «Vaciar» dejó borrado vuelve si la copia lo trae vivo
+        const i = target.findIndex(y => y && y.id === x.id);
+        if (i >= 0 && target[i].borrado && !x.borrado) { target[i] = Object.assign({}, x, { ts: Math.max(Date.now(), (Number(target[i].ts) || 0) + 1) }); n++; }
+      });
       return n;
     };
+    if (window.VAComun && Array.isArray(d.cuentas)) window.VAComun.importarPlataformas(d.cuentas, true);
     const out = { cuentas: mergeArr(state.cuentas, d.cuentas), activos: mergeArr(state.activos, d.activos), caja: mergeArr(state.caja, d.caja), ops: mergeArr(state.ops, d.ops),
       precios: mergeArr(state.precios, d.precios), perdidas: mergeArr(state.perdidas, d.perdidas) };
     if (conConfig && d.config) { copiaAutoLocal('recuperar copia'); state.config = Object.assign({}, state.config, d.config); }
@@ -3203,6 +3210,7 @@
       if (rem.config) state.config = Object.assign(state.config, rem.config);
       if (!state.config.clavePrecios && keepKey) state.config.clavePrecios = keepKey;
       if (rem.maestros) { state.cuentas = rem.maestros.cuentas || []; state.activos = rem.maestros.activos || []; }
+      if (window.VAComun) window.VAComun.importarPlataformas(state.cuentas, true);
       state.caja = rem.caja || [];
       state.ops = rem.ops || [];
       state.precios = rem.precios || [];

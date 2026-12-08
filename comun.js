@@ -116,15 +116,17 @@
     return todos(true).filter(x => (x.roles || []).includes('plataforma'))
       .map(x => ({ id: x.id, nombre: x.nombre, fiscalidad: x.fiscalidad || 'blanco', divisa: x.divisa || 'EUR', ts: x.ts, ...(x.alias ? { alias: x.alias } : {}), ...(x.borrado ? { borrado: true } : {}), ...(x.demo ? { demo: true } : {}) }));
   }
-  function importarPlataformas(cuentas) {
+  function importarPlataformas(cuentas, forzar) {
     let n = 0;
     (cuentas || []).forEach(c => {
       if (!c || !c.id) return;
       const l = st.items[c.id], cts = Number(c.ts) || 0;
-      if (l && (Number(l.ts) || 0) >= cts) return;
+      // forzar (Copiar de producción / Recuperar copia): revive la plataforma que «Vaciar» dejó borrada con ts más nuevo
+      const revive = !!(forzar && l && l.borrado && !c.borrado);
+      if (l && (Number(l.ts) || 0) >= cts && !revive) return;
       const roles = new Set([...(l && l.roles || []), 'plataforma']);
       st.items[c.id] = limpiar(Object.assign({}, l || {}, { id: c.id, nombre: c.nombre, fiscalidad: c.fiscalidad, divisa: c.divisa, roles: [...roles],
-        compartido: l ? l.compartido : false, borrado: !!c.borrado, demo: !!(c.demo || /^demo-/.test(c.id)), ts: cts || Date.now() }));
+        compartido: l ? l.compartido : false, borrado: !!c.borrado, demo: !!(c.demo || /^demo-/.test(c.id)), ts: revive ? Math.max(Date.now(), (Number(l.ts) || 0) + 1) : (cts || Date.now()) }));
       st.pend[c.id] = 1; n++;
     });
     if (n) { guardar(); programar(); emitir(); }
@@ -243,26 +245,28 @@
   }
   function fusionarRemoto(r) {
     let cambio = false;
-    const mezcla = items => Object.values(items || {}).forEach(x => {
-      if (!x || !x.id) return;
-      const l = st.items[x.id];
+    // r.revivir (Copiar de producción / Recuperar copia): lo que llega vivo gana a lo que «Vaciar» dejó borrado aunque sea más antiguo
+    const rev = (x, l) => (r.revivir && l && l.borrado && !x.borrado) ? Object.assign({}, x, { ts: Math.max(Date.now(), (Number(l.ts) || 0) + 1) }) : x;
+    const mezcla = items => Object.values(items || {}).forEach(x0 => {
+      if (!x0 || !x0.id) return;
+      const l = st.items[x0.id], x = rev(x0, l); if (x !== x0) st.pend[x.id] = 1;
       if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; delete st.pend[x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
     });
     mezcla(r.priv); if (r.comp) mezcla(r.comp);
     st.deudas ||= {};
-    [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x => {
-      if (!x || !x.id) return;
-      const l = st.deudas[x.id];
+    [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x0 => {
+      if (!x0 || !x0.id) return;
+      const l = st.deudas[x0.id], x = rev(x0, l); if (x !== x0) st.pend['deu:' + x.id] = 1;
       if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; delete st.pend['deu:' + x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
     }));
     st.imp ||= {};
     Object.keys(IMP_COL).forEach(col => {
       st.imp[col] ||= {};
-      Object.values((r.imp || {})[col] || {}).forEach(x => {
-        if (!x || !x.id) return;
-        const l = st.imp[col][x.id], k = IMP_COL[col] + ':' + x.id;
+      Object.values((r.imp || {})[col] || {}).forEach(x0 => {
+        if (!x0 || !x0.id) return;
+        const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l); if (x !== x0) st.pend[k] = 1;
         if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; delete st.pend[k]; cambio = true; }
         else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
       });

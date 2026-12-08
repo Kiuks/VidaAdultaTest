@@ -224,7 +224,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       try {
         const d = JSON.parse(r.result);
         if (!window.VABackup.isUnifiedBackup(d)) { toast('No es una copia completa de VidaAdulta (las de una sola app se recuperan dentro de esa app)'); return; }
-        if (d.modulos.comun && d.modulos.comun.items) C.fusionarRemoto({ priv: d.modulos.comun.items, comp: null, aj: d.modulos.comun.ajustes || null, deuPriv: d.modulos.comun.deudas || null, imp: d.modulos.comun.imp || null });
+        if (d.modulos.comun && d.modulos.comun.items) C.fusionarRemoto({ priv: d.modulos.comun.items, comp: null, aj: d.modulos.comun.ajustes || null, deuPriv: d.modulos.comun.deudas || null, imp: d.modulos.comun.imp || null, revivir: true });
         C.cola.pedir('restaurar', d.modulos);
       } catch (e) { toast('Archivo no válido'); }
       ev.target.value = '';
@@ -263,7 +263,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   $('#btnCopiarProd').onclick = async () => {
     if (!C.nube.user) { toast('Entra con Google primero para leer producción'); return; }
     let txt = 'sin maestro común en producción';
-    try { const p = await C.leerProd(); if (p) { const n = Object.keys(p.priv).length + Object.keys(p.comp).length; if (n || p.aj) { C.fusionarRemoto(p); txt = `${n} interlocutores copiados`; } } }
+    try { const p = await C.leerProd(); if (p) { const n = Object.keys(p.priv).length + Object.keys(p.comp).length; if (n || p.aj) { C.fusionarRemoto(Object.assign(p, { revivir: true })); txt = `${n} interlocutores copiados`; } } }
     catch (e) { txt = /permission/i.test(e && (e.code || e.message) || '') ? 'esta cuenta no puede leer producción' : 'no se pudo leer producción'; }
     C.cola.pedir('copiar'); guardarResComunes(txt);
   };
