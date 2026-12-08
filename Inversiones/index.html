@@ -157,11 +157,20 @@
     body.tab-grafica main{max-width:100%;margin:0;padding:6px 10px 64px}
     body.tab-grafica .tv-box{height:calc(100dvh - 185px);min-height:190px}
   }
-  /* barras distribución */
-  .bar-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  /* barras distribución interactivas */
+  .bar-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .bar-item{padding:6px 8px;border-radius:10px;border:1px solid transparent;transition:background .12s,border-color .12s,opacity .12s}
+  .bar-item.clickable{cursor:pointer;user-select:none}
+  .bar-item.clickable:hover{background:#f4f7fc}
+  .bar-item.on{background:#eaf2ff;border-color:#93c5fd}
+  .bar-item.dim{opacity:.48}
   .bar-item .top{display:flex;justify-content:space-between;font-size:.84rem;gap:8px}
   .bar-item .trk{height:7px;background:var(--bg);border-radius:5px;overflow:hidden;margin-top:3px}
   .bar-item .trk i{display:block;height:100%;background:var(--brand2);border-radius:5px}
+  .dist-head-r{display:flex;align-items:center;gap:6px}
+  .dist-clear{border:1px solid #fecaca;background:#fef2f2;color:var(--red);border-radius:8px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+  .dist-clear:hover{background:#fee2e2}
+  .dist-clear svg{width:15px;height:15px;display:block}
   /* listas */
   ul.list{list-style:none;margin:6px 0 0;padding:0}
   ul.list li{display:flex;align-items:center;gap:9px;padding:10px 2px;border-top:1px solid var(--line)}
@@ -260,16 +269,6 @@
       </div>
       <ul id="opsList" class="list"></ul>
     </div>
-
-    <div class="card">
-      <h2>Carga histórica (JSON / CSV)</h2>
-      <div class="small">Importa el JSON generado con tus extractos de brókers/exchanges o un CSV genérico (fusión por ID sin duplicar).</div>
-      <div class="row" style="margin-top:8px">
-        <button id="impFileBtn" class="btn sec" type="button" style="margin:0">Importar JSON / CSV</button>
-        <button id="dlCsvTplBtn" class="btn sec" type="button" style="margin:0">Plantilla CSV</button>
-      </div>
-      <input id="impFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
-    </div>
   </section>
 
   <!-- ==================== PESTAÑA 2: CARTERA ==================== -->
@@ -284,11 +283,16 @@
     <div class="card">
       <h2>
         <span>Distribución</span>
-        <span id="distCount" class="small" style="margin:0"></span>
+        <span class="dist-head-r">
+          <button id="distClearBtn" class="dist-clear" type="button" title="Quitar filtros" aria-label="Quitar filtros" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.013 3H2l8 9.46V19l4 2v-8.54l.9-1.055"/><path d="m22 3-5 5"/><path d="m17 3 5 5"/></svg>
+          </button>
+          <span id="distCount" class="small" style="margin:0"></span>
+        </span>
       </h2>
       <div class="seg mini" id="distSeg">
         <button type="button" data-dist="clase" class="on">Clase</button>
-        <button type="button" data-dist="subclase">Subclase</button>
+        <button type="button" data-dist="activo">Activo</button>
         <button type="button" data-dist="cuenta">Cuenta</button>
       </div>
       <div id="distBars" class="bar-list"></div>
@@ -415,6 +419,16 @@
       </h2>
       <div class="small">Compensan plusvalías antes de aplicar los tramos IRPF durante 4 años.</div>
       <ul id="perdList" class="list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Carga histórica (JSON / CSV)</h2>
+      <div class="small">Importa el JSON generado con tus extractos de brókers/exchanges o un CSV genérico (fusión por ID sin duplicar).</div>
+      <div class="row" style="margin-top:8px">
+        <button id="impFileBtn" class="btn sec" type="button" style="margin:0">Importar JSON / CSV</button>
+        <button id="dlCsvTplBtn" class="btn sec" type="button" style="margin:0">Plantilla CSV</button>
+      </div>
+      <input id="impFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
     </div>
 
     <div class="card">
@@ -778,9 +792,11 @@
   })();
 
   let filtros = E.defaultFiltros();
-  let cartClaseSel = new Set(); // filtros propios de Cartera (vacío = todas las clases + efectivo)
+  let cartClaseSel = new Set();  // filtros propios de Cartera: clases + 'efectivo'
+  let cartActivoSel = new Set(); // filtros propios de Cartera: activoIds
+  let cartCuentaSel = new Set(); // filtros propios de Cartera: cuentaIds
   let hdrMode = 'neto';      // 'neto' | 'bruto'
-  let distMode = 'clase';    // 'clase' | 'subclase' | 'cuenta'
+  let distMode = 'clase';    // 'clase' | 'activo' | 'cuenta'
   let activeTab = 'operaciones';
   let chartProdSub = '';     // '' = toda la cartera; si no, subclase/símbolo en la pestaña Gráfica
   let chartRange = 'ALL';
@@ -801,11 +817,26 @@
   let lastSeries = null;
   let dateIndexMap = new Map();
 
-  function getCarteraFiltros() {
-    if (cartClaseSel.size === 0) return Object.assign({}, filtros, { clases: [], incluirEfectivo: true });
-    const hasEf = cartClaseSel.has('efectivo');
-    const cls = [...cartClaseSel].filter(x => x !== 'efectivo');
-    return Object.assign({}, filtros, { clases: cls.length ? cls : ['__ninguna__'], incluirEfectivo: hasEf });
+  function hasCarteraFilters() {
+    return cartClaseSel.size > 0 || cartActivoSel.size > 0 || cartCuentaSel.size > 0;
+  }
+
+  function getCarteraFiltros(omitDim = '') {
+    const out = Object.assign({}, filtros, { clases: [], activoIds: [], cuentaIds: [], incluirEfectivo: true });
+    if (omitDim !== 'clase' && cartClaseSel.size > 0) {
+      const hasEf = cartClaseSel.has('efectivo');
+      const cls = [...cartClaseSel].filter(x => x !== 'efectivo');
+      out.clases = cls.length ? cls : ['__ninguna__'];
+      out.incluirEfectivo = hasEf;
+    }
+    if (omitDim !== 'activo' && cartActivoSel.size > 0) {
+      out.activoIds = [...cartActivoSel];
+      if (!cartClaseSel.has('efectivo')) out.incluirEfectivo = false;
+    }
+    if (omitDim !== 'cuenta' && cartCuentaSel.size > 0) {
+      out.cuentaIds = [...cartCuentaSel];
+    }
+    return out;
   }
 
   function saveLinksIndex() {
@@ -844,7 +875,7 @@
     const hoy = todayIso();
     const pf = E.computePortfolio(state, prices, filtros, hoy);
     lastPortfolio = pf;
-    const pfCart = cartClaseSel.size === 0 ? pf : E.computePortfolio(state, prices, getCarteraFiltros(), hoy);
+    const pfCart = !hasCarteraFilters() ? pf : E.computePortfolio(state, prices, getCarteraFiltros(), hoy);
     lastCarteraPf = pfCart;
 
     // Cabecera (flag Neto / Bruto + paleta unificada + impuestos/multas siempre en rojo)
@@ -1015,21 +1046,42 @@
       ? ` <span class="tag-bn ${fisc === 'negro' ? 'n' : 'b'}" title="${fisc === 'negro' ? 'Negro' : 'Blanco'}">${fisc === 'negro' ? 'N' : 'B'}</span>`
       : '';
 
-    // Distribución (Clase / Subclase / Cuenta) en Neto o Bruto según switch global
+    // Distribución interactiva (Clase / Activo / Cuenta) en Neto o Bruto según switch global
+    // Mantiene los filtros de las otras pestañas al navegar y permite seleccionar/deseleccionar tocando cada barra
     $$('#distSeg button').forEach(b => b.classList.toggle('on', b.dataset.dist === distMode));
-    const list = distMode === 'subclase' ? (useNeto ? pf.desgloseSubclaseNeto : pf.desgloseSubclase)
-      : distMode === 'cuenta' ? (useNeto ? pf.desgloseCuentaNeto : pf.desgloseCuenta)
-      : (useNeto ? pf.desgloseClaseNeto : pf.desgloseClase);
+    const clearBtn = $('#distClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasCarteraFilters();
+
+    const pfDist = hasCarteraFilters() ? E.computePortfolio(state, prices, getCarteraFiltros(distMode), todayIso()) : pf;
+    const list = distMode === 'activo' ? (useNeto ? pfDist.desgloseActivoNeto : pfDist.desgloseActivo)
+      : distMode === 'cuenta' ? (useNeto ? pfDist.desgloseCuentaNeto : pfDist.desgloseCuenta)
+      : (useNeto ? pfDist.desgloseClaseNeto : pfDist.desgloseClase);
+    const activeSet = distMode === 'activo' ? cartActivoSel : distMode === 'cuenta' ? cartCuentaSel : cartClaseSel;
     $('#distCount').textContent = (pf.posiciones.length === 1 ? '1 posición' : `${pf.posiciones.length} posiciones`) + (useNeto ? ' · Neto' : ' · Bruto');
     const db = $('#distBars');
     if (!list.length) {
       db.innerHTML = '<div class="empty">Sin datos con los filtros actuales</div>';
     } else {
-      db.innerHTML = list.map(x => `
-        <div class="bar-item">
+      const anyInDim = activeSet.size > 0;
+      db.innerHTML = list.map(x => {
+        const isOn = activeSet.has(x.key);
+        const cls = 'bar-item clickable' + (isOn ? ' on' : (anyInDim ? ' dim' : ''));
+        return `<div class="${cls}" role="button" tabindex="0" data-dist-key="${esc(x.key)}">
           <div class="top num"><span><b>${esc(x.label)}</b></span><span>${fmt(x.valorEUR)} <span class="muted">(${x.pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %)</span></span></div>
           <div class="trk"><i style="width:${Math.min(100, Math.max(2, x.pct))}%;background:${useNeto ? 'var(--neto)' : 'var(--bruto)'}"></i></div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
+      db.querySelectorAll('[data-dist-key]').forEach(el => {
+        const toggle = () => {
+          const k = el.dataset.distKey;
+          if (!k) return;
+          if (activeSet.has(k)) activeSet.delete(k);
+          else activeSet.add(k);
+          render();
+        };
+        el.onclick = toggle;
+        el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } };
+      });
     }
 
     // Alertas puente Ahorros
@@ -1138,19 +1190,34 @@
     } else {
       cl.innerHTML = pf.cajasPorCuenta.map(c => {
         const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;
-        return `<li>
+        return `<li data-caja-cta="${esc(c.cuentaId)}" style="cursor:pointer" title="Ver movimientos de caja en Operaciones">
           <div class="li-main">
             <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${c.alertas ? ` <span class="badge warn">${c.alertas} aviso${c.alertas > 1 ? 's' : ''}</span>` : ''}</div>
-            <div class="li-sub">Divisa base: ${esc(c.divisa)}</div>
+            <div class="li-sub">Divisa base: ${esc(c.divisa)} · Toca para ver apuntes de caja</div>
           </div>
           <div class="li-val num"><div class="v ${c.saldoEUR < 0 ? 'neg' : ''}">${fmt(c.saldoEUR)}</div><div class="s muted">Disponible</div></div>
         </li>`;
       }).join('');
+      cl.querySelectorAll('[data-caja-cta]').forEach(li => {
+        li.onclick = () => {
+          const cid = li.dataset.cajaCta;
+          $('#opFilTipo').value = 'caja';
+          $('#opFilCuenta').value = cid && cid !== '__sin_asignar__' ? cid : '';
+          showTab('operaciones');
+          renderOperaciones();
+        };
+      });
     }
   }
   $$('#distSeg button').forEach(b => {
     b.onclick = () => { distMode = b.dataset.dist; if (lastCarteraPf) renderCartera(lastCarteraPf); };
   });
+  $('#distClearBtn').onclick = () => {
+    cartClaseSel.clear();
+    cartActivoSel.clear();
+    cartCuentaSel.clear();
+    render();
+  };
 
   // ---------- Pestaña 3: Gráfica TradingView Lightweight Charts + Capa interactiva v3 ----------
   let tvChart = null;
