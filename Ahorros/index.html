@@ -2295,8 +2295,9 @@
     return {app, raw: todo, importe, tipo: entra ? 'ingreso' : 'gasto', concepto, pago, regla: false};
   }
   function guardarRara(o){
-    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); l.push({ts: new Date().toISOString(), app: o.app, texto: o.raw}); localStorage.setItem(NOTIF_RARAS, JSON.stringify(l.slice(-50))); }catch(e){}
-    pintarRaras();
+    const ts = new Date().toISOString();
+    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); l.push({ts, app: o.app, texto: o.raw, propuesta: o.importe > 0 ? {tipo: o.tipo, importe: o.importe, concepto: o.concepto, pago: o.pago||''} : null}); localStorage.setItem(NOTIF_RARAS, JSON.stringify(l.slice(-50))); }catch(e){}
+    pintarRaras(); return ts;
   }
   function pintarRaras(){
     let l = []; try{ l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); }catch(e){}
@@ -2318,17 +2319,27 @@
     const o = leerNotif(raw);
     const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
     $('#notifBox').hidden = false; $('#notifRaw').textContent = (o.app ? o.app + ': ' : '') + o.raw; $('#notifDup').hidden = true;
-    if(!(o.importe > 0)){ $('#notifEstado').textContent = 'No he sabido leer el importe: apúntalo a mano. La guardo en Ajustes › Notificaciones por aprender.'; guardarRara(o); return; }
+    notifTs = null;
+    if(!(o.importe > 0)){ $('#notifEstado').textContent = 'No he sabido leer el importe: apúntalo a mano. La guardo en Ajustes › Notificaciones por aprender.'; notifTs = guardarRara(o); return; }
     if(advOn() && esAdv(tipo)) setAdvMode(false);
     setTipo(o.tipo);
     $('#importe').value = String(o.importe).replace('.', ','); $('#concepto').value = o.concepto; $('#fecha').value = todayIso();
     if(o.pago === 'cobee' && !$('#cobeeChkBox').hidden) $('#cobeeChk').checked = true;
     updateFormEmoji();
     $('#notifEstado').textContent = (o.regla ? 'Leída con la regla de ' + (o.app || 'este banco') : 'Leída con el lector genérico: revisa importe, tipo y concepto') + '. Pulsa «Añadir» para guardarla.';
-    if(!o.regla) guardarRara(o);
+    if(!o.regla) notifTs = guardarRara(o);
     const d = posibleDuplicado(o);
     if(d){ $('#notifDup').hidden = false; $('#notifDup').textContent = '⚠ Posible duplicado: ' + d.concepto + ' · ' + fmt(d.importe) + ' · ' + d.fecha; }
   }
+  // Lo que finalmente se apunta (corregido a mano) se guarda junto a la notificación: sirve para escribir la regla del banco.
+  let notifTs = null;
+  document.addEventListener('click', e => {
+    if(!notifTs || $('#notifBox').hidden || !e.target.closest || !e.target.closest('#add')) return;
+    const imp = num($('#importe').value); if(!(imp > 0)) return;
+    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'), x = l.find(r => r.ts===notifTs);
+      if(x){ x.apuntado = {tipo, importe: Math.round(imp*100)/100, concepto: ($('#concepto').value||'').trim(), pago: $('#cobeeChk').checked ? 'cobee' : ''}; localStorage.setItem(NOTIF_RARAS, JSON.stringify(l)); } }catch(err){}
+    notifTs = null;
+  }, true);
   window.addEventListener('hashchange', recibirNotif);
   setTimeout(recibirNotif, 300); pintarRaras();
   $('#add').addEventListener('click', () => { setTimeout(() => { if(!$('#importe').value) $('#notifBox').hidden = true; }, 50); });
