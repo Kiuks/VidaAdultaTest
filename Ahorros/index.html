@@ -224,6 +224,8 @@
       <div id="entBox" hidden>
         <label for="entidad" id="entLbl">Dónde / Con quién</label>
         <input id="entidad" list="entidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
+        <div id="deuSenBox" hidden style="margin-top:6px"><label for="deuSen">¿Quién debe?</label>
+          <select id="deuSen"><option value="debo">Yo debo (Deuda / Amortizar)</option><option value="me_deben">Me deben (Prestar / Cobrar)</option></select></div>
       </div>
       <datalist id="entidades"></datalist>
       <label for="fecha">Fecha</label>
@@ -255,6 +257,7 @@
       <div class="stats">
         <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
         <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
+        <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
         <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
       </div>
       <div class="ents" id="patEnts" hidden></div>
@@ -597,6 +600,38 @@
   // ---------- [K 08-12, F2] Interlocutor obligatorio (matchcode COM_INTERLOCUTOR) en Inversión/Rescate/Deuda/Amortización ----------
   const rolDeTipo = t => (t==='inversion'||t==='rescate') ? 'plataforma' : (t==='deuda'||t==='amortizacion') ? 'acreedor' : '';
   const VC = () => window.VAComun || null;
+  // ---------- [K 08-12, F4] Deudas: el MOV deuda/amortizacion cuelga de una cabecera DEU_DEUDA (deudaId) con sentido debo / me_deben ----------
+  function sentidoMov(m){ const c = VC(); const d = c && m && m.deudaId ? c.getDeuda(m.deudaId) : null; return d ? c.sentidoDe(d) : 'debo'; }
+  const meDeben = m => (m.tipo==='deuda' || m.tipo==='amortizacion') && sentidoMov(m)==='me_deben';
+  const entradaMov = m => meDeben(m) ? !esEntrada(m.tipo) : esEntrada(m.tipo);   // Prestar = sale dinero, Cobrar = entra
+  const etiquetaMov = m => meDeben(m) ? (m.tipo==='deuda' ? 'Préstamo' : 'Cobro') : tipoLabel[m.tipo];
+  function rotularDeuda(sen){
+    const me = sen==='me_deben';
+    document.querySelectorAll('[data-tipo="deuda"]').forEach(b => b.textContent = me ? 'Prestar' : 'Deuda');
+    document.querySelectorAll('[data-tipo="amortizacion"]').forEach(b => b.textContent = me ? 'Cobrar' : 'Amortizar');
+  }
+  // Al escribir el interlocutor: si ya tiene una deuda abierta, manda su sentido.
+  function sentidoAuto(){
+    const c = VC(); if(!c || !(tipo==='deuda'||tipo==='amortizacion')) return;
+    const o = c.buscarPorNombre($('#entidad').value);
+    const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+    const d = o ? c.deudas().find(x => x.estado!=='cerrada' && (o.sistema ? (x.compartido && !x.interlocutorId) : (x.interlocutorId===o.id && !!x.compartido===esComp))) : null;
+    $('#deuSen').disabled = !!d;
+    if(d) $('#deuSen').value = c.sentidoDe(d);
+    else if(o && !o.sistema && (o.roles||[]).includes('deudor') && !(o.roles||[]).includes('acreedor')) $('#deuSen').value = 'me_deben';
+    rotularDeuda($('#deuSen').value);
+  }
+  // Movimientos de deuda antiguos (sin deudaId) → cabecera abierta de su interlocutor (sentido debo, como se apuntaban). Idempotente.
+  function enlazarDeudas(){
+    const c = VC(); if(!c) return 0;
+    let n = 0;
+    data.movs.forEach(m => {
+      if(!m || m.deudaId || !(m.tipo==='deuda'||m.tipo==='amortizacion') || !m.interlocutorId) return;
+      const d = c.deudaAbierta(m.interlocutorId, null, true, false); if(d){ m.deudaId = d.id; n++; }
+    });
+    if(n) save();
+    return n;
+  }
   function nombreInt(m){ const c = VC(); const o = c && m && m.interlocutorId ? c.get(m.interlocutorId) : null; return o && !o.borrado ? o.nombre : ((m && m.entidad) || ''); }
   function llenarEntidades(t){
     const c = VC(), rol = rolDeTipo(t), dl = document.getElementById('entidades'); if(!dl) return;
@@ -608,8 +643,8 @@
     dl.innerHTML = nombres.slice(0,60).map(n => `<option value="${esc(n)}">`).join('');
   }
   // Devuelve {id, nombre}; null = no se guarda (vacío o cancelado). Alta automática si no existe; si se usa en un compartido pasa a compartido (aviso + Cancelar).
-  function resolverInt(texto, t, compartido){
-    const rol = rolDeTipo(t); if(!rol) return {id:'', nombre:''};
+  function resolverInt(texto, t, compartido, rolForzado){
+    const rol = rolForzado || rolDeTipo(t); if(!rol) return {id:'', nombre:''};
     const nom = String(texto||'').trim().slice(0,80);
     if(!nom){ toast(rol==='plataforma' ? 'Elige la plataforma (obligatorio)' : 'Elige con quién (obligatorio)'); return null; }
     const c = VC(); if(!c) return {id:'', nombre:nom};
@@ -617,7 +652,7 @@
     if(!o || o.borrado){ o = c.upsert({nombre:nom, roles:[rol], compartido:!!compartido}); toast('Alta en Interlocutores: '+o.nombre); return {id:o.id, nombre:o.nombre}; }
     if(o.sistema) return {id:o.id, nombre:o.nombre};
     const roles = o.roles||[];
-    const rolOk = rol==='plataforma' ? roles.includes('plataforma') : (roles.includes('acreedor')||roles.includes('deudor'));
+    const rolOk = rol==='plataforma' ? roles.includes('plataforma') : roles.includes(rol);
     if(!rolOk) o = c.upsert(Object.assign({}, o, {roles:[...roles, rol]}));
     if(compartido && !o.compartido){
       if(!confirm('«'+o.nombre+'» pasará a ser compartido: '+pNom()+' lo verá en sus Interlocutores. ¿Seguir?')) return null;
@@ -774,8 +809,8 @@
       else if(m.tipo==='ingreso') d.i += m.importe;
       else if(m.tipo==='inversion'){ d.liq -= m.importe; d.inv += m.importe; }
       else if(m.tipo==='rescate'){ d.liq += m.importe; d.inv -= m.importe; }
-      else if(m.tipo==='deuda'){ d.liq += m.importe; d.debt += m.importe; }
-      else if(m.tipo==='amortizacion'){ d.liq -= m.importe; d.debt -= m.importe; }
+      else if(m.tipo==='deuda'){ if(meDeben(m)) d.liq -= m.importe; else { d.liq += m.importe; d.debt += m.importe; } }
+      else if(m.tipo==='amortizacion'){ if(meDeben(m)) d.liq += m.importe; else { d.liq -= m.importe; d.debt -= m.importe; } }
       d.movs.push(m);
     });
   }
@@ -818,8 +853,8 @@
   // total = liquidez acumulada de periodos cerrados (sin movimientos avanzados coincide al céntimo con ahorro acumulado)
   function accumulated(){ const c = closedWeeks(); return c.length ? c[c.length-1].liq : data.saldoInicial; }
   function patrimonioStats(liquidez){
-    let inv = data.invertidoInicial||0, debt = data.deudaInicial||0;
-    const invEnt = new Map(), debtEnt = new Map();
+    let inv = data.invertidoInicial||0, debt = data.deudaInicial||0, cred = 0;
+    const invEnt = new Map(), debtEnt = new Map(), credEnt = new Map();
     const sumEnt = (map, raw, delta) => {
       const k = norm(raw); if(!k) return;
       const prev = map.get(k) || {nom: raw.trim(), val: 0};
@@ -832,16 +867,18 @@
       if(m.tipo==='inversion'){ inv += m.importe; if(ent) sumEnt(invEnt, ent, m.importe); return; }
       if(m.tipo==='rescate'){ inv -= m.importe; if(ent) sumEnt(invEnt, ent, -m.importe); return; }
       if(!activoFecha(m.fecha)) return;
-      if(m.tipo==='deuda'){ debt += m.importe; if(ent) sumEnt(debtEnt, ent, m.importe); }
+      if(meDeben(m)){ const sg = m.tipo==='deuda' ? 1 : -1; cred += sg*m.importe; if(ent) sumEnt(credEnt, ent, sg*m.importe); }
+      else if(m.tipo==='deuda'){ debt += m.importe; if(ent) sumEnt(debtEnt, ent, m.importe); }
       else if(m.tipo==='amortizacion'){ debt -= m.importe; if(ent) sumEnt(debtEnt, ent, -m.importe); }
     });
-    inv = Math.round(inv*100)/100; debt = Math.round(debt*100)/100;
-    const neto = Math.round((liquidez + inv - debt)*100)/100;
+    inv = Math.round(inv*100)/100; debt = Math.round(debt*100)/100; cred = Math.round(cred*100)/100;
+    const neto = Math.round((liquidez + inv + cred - debt)*100)/100;
     const ents = [
       ...[...invEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom, val:x.val})),
-      ...[...debtEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'debt', nom:x.nom, val:x.val}))
+      ...[...debtEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'debt', nom:x.nom, val:x.val})),
+      ...[...credEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom+' (te debe)', val:x.val}))
     ];
-    return {inv, debt, neto, ents};
+    return {inv, debt, cred, neto, ents};
   }
   function pintarPatrimonio(liquidez){
     const on = advOn();
@@ -850,6 +887,7 @@
     const p = patrimonioStats(liquidez);
     $('#patInv').textContent = fmt(p.inv);
     $('#patDebt').textContent = fmt(p.debt);
+    $('#patCredBox').hidden = !(Math.abs(p.cred)>=0.005); $('#patCred').textContent = fmt(p.cred);
     $('#patNeto').textContent = fmt(p.neto);
     $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
     const box = $('#patEnts');
@@ -940,6 +978,8 @@
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
     $('#entBox').hidden = !esAdv(t);
     llenarEntidades(t); $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
+    $('#deuSenBox').hidden = !(t==='deuda' || t==='amortizacion');
+    if(t==='deuda' || t==='amortizacion') sentidoAuto();
     compFormVis();
     updateFormEmoji();
   }
@@ -982,7 +1022,7 @@
       const imp = parteDe(g, yo);
       if(!(imp>0)) return null;
       return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:imp,
-        concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId ? {interlocutorId:g.interlocutorId} : {})};
+        concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId ? {interlocutorId:g.interlocutorId} : {}), ...(g.deudaId ? {deudaId:g.deudaId} : {})};
     }).filter(Boolean);
   }
   function compTag(m){
@@ -1189,9 +1229,18 @@
   $('#eSave').onclick = () => {
     const imp = num($('#eImporte').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
-    const ri = resolverInt($('#eEntidad').value, eTipo, !!editComp); if(!ri) return;
+    const prevM = editComp || data.movs.find(x => x.id===editId) || {};
+    const esDeuE = eTipo==='deuda' || eTipo==='amortizacion';
+    const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
+    const ri = resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : ''); if(!ri) return;
     const ent = ri.nombre;
-    const ponInt = o => { if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId; };
+    const ponInt = o => {
+      if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
+      if(!esDeuE) { delete o.deudaId; return; }
+      const d0 = o.deudaId && VC() ? VC().getDeuda(o.deudaId) : null;
+      const mismo = d0 && (d0.interlocutorId ? d0.interlocutorId===ri.id : (ri.id==='int-kike'||ri.id==='int-ines'));
+      if(!mismo && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, senE, true, !!editComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd) o.deudaId = dd.id; }
+    };
     if(editComp){
       const r = compLeer($('#eComp'), imp); if(!r) return;
       const g = Object.assign({}, editComp, r, {tipo: eTipo, importe: Math.round(imp*100)/100,
@@ -1217,7 +1266,10 @@
     const imp = num($('#importe').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#importe').focus(); return; }
     const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
-    const ri = resolverInt($('#entidad').value, tipo, esComp); if(!ri) return;
+    const esDeu = tipo==='deuda' || tipo==='amortizacion', sen = $('#deuSen').value;
+    const ri = resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : ''); if(!ri) return;
+    let deudaId = '';
+    if(esDeu && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, sen, true, esComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd){ deudaId = dd.id; if(tipo==='deuda' && !dd.principal) VC().upsertDeuda(Object.assign({}, dd, {principal: Math.round(imp*100)/100})); } }
     const ent = ri.nombre;
     const concepto = ($('#concepto').value||'').trim() || (ent ? (tipoLabel[tipo]+' · '+ent) : (tipoLabel[tipo]||'Movimiento'));
     const fecha = $('#fecha').value || todayIso();
@@ -1230,6 +1282,7 @@
         fecha, concepto, importe: Math.round(imp*100)/100, creadoPor: miEmail(), ts: Date.now()}, r);
       if(ent) g.entidad = ent;
       if(ri.id) g.interlocutorId = ri.id;
+      if(deudaId) g.deudaId = deudaId;
       save();
       $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; $('#compChk').checked = false;
       updateFormEmoji(); curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
@@ -1239,6 +1292,7 @@
     const mov = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto};
     if(ent) mov.entidad = ent;
     if(ri.id) mov.interlocutorId = ri.id;
+    if(deudaId) mov.deudaId = deudaId;
     data.movs.push(mov);
     save();
     $('#importe').value=''; $('#concepto').value=''; $('#entidad').value='';
@@ -1274,6 +1328,8 @@
     data.periodo = b.dataset.per;
     save(); render(); toast(mensual() ? 'Modo mensual' : 'Modo semanal');
   });
+  $('#deuSen').onchange = () => rotularDeuda($('#deuSen').value);
+  $('#entidad').addEventListener('input', sentidoAuto);
   $('#invIniQuitar').onclick = () => { if(!confirm('¿Quitar «Invertido ese día» ('+fmt(data.invertidoInicial||0)+')? Asegúrate de haber apuntado esas aportaciones como movimientos.')) return; data.invertidoInicial = 0; save(); render(); toast('Quitado'); };
   $('#inicioSave').onclick = () => {
     const v = $('#inicio').value; if(!v){ toast('Elige una fecha'); return; }
@@ -1305,12 +1361,12 @@
     const cls = m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
       : (m.tipo==='inversion' || m.tipo==='rescate') ? 'inv'
       : (m.tipo==='deuda' || m.tipo==='amortizacion') ? 'debt' : 'reem';
-    const signo = m.tipo==='reembolso' ? '' : (esEntrada(m.tipo) ? '+' : '−');
+    const signo = m.tipo==='reembolso' ? '' : (entradaMov(m) ? '+' : '−');
     const d = parse(m.fecha);
     const meta = [];
     if(withDate) meta.push(`${DIA[d.getDay()].slice(0,3)} ${d.getDate()} ${MES[d.getMonth()]}`);
     if(m.tipo==='ingreso') meta.push('dinero extra');
-    else if(esAdv(m.tipo)) meta.push(tipoLabel[m.tipo]);
+    else if(esAdv(m.tipo)) meta.push(etiquetaMov(m));
     { const en = nombreInt(m); if(en) meta.push(esc(en)); }
     li.innerHTML = `<button class="dot ${cls}" aria-label="Cambiar emoticono"></button>
       <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}</div></div>
@@ -1858,7 +1914,7 @@
 
   // Retrocompatible con dispositivos en v6: si entidad está vacía o los campos v7 están por defecto, genera la misma firma exacta que v6
   const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '')
-    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '');   // [F2] campos nuevos solo si existen (firma v6/v7 intacta)
+    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '');   // [F2] campos nuevos solo si existen (firma v6/v7 intacta)
   const ajustesDe = d => ({presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
     saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
     verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
@@ -1988,7 +2044,7 @@
 
   async function nubeArrancar(user){
     nubeListo = true; nubeError = '';
-    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); colaAhorros(); if(enlazarInterlocutores()) render(); return; }
+    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); colaAhorros(); if(enlazarInterlocutores() + enlazarDeudas()) render(); return; }
     const c = nubeCfg();
     if(c.uid && c.uid!==user.uid && !nubeOk(c)){ nubeGuardarCfg({}); return nubeArrancar(user); }   // la otra cuenta nunca sincronizó: se libera
     if(c.uid && c.uid!==user.uid){
@@ -2007,14 +2063,21 @@
     nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
     nubeEstado();
     colaAhorros();
-    if(enlazarInterlocutores()){ render(); }
+    if(VC()) VC().setMiRol(miRol());
+    if(enlazarInterlocutores() + enlazarDeudas()){ render(); }
   }
 
   // ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
   function demoAhorros(){
     const hoy = new Date(), mov = [];
     const f = (mAtras, dia) => iso(new Date(hoy.getFullYear(), hoy.getMonth()-mAtras, Math.min(dia, 28)));
-    const add = (id, fecha, tipo, importe, concepto, entidad) => { if(fecha <= todayIso()) mov.push(Object.assign({id:'demo-a-'+id, fecha, tipo, importe, concepto}, entidad ? {entidad} : {})); };
+    const add = (id, fecha, tipo, importe, concepto, entidad, extra) => { if(fecha <= todayIso()) mov.push(Object.assign({id:'demo-a-'+id, fecha, tipo, importe, concepto}, entidad ? {entidad} : {}, extra||{})); };
+    // [F4] Cabeceras demo (las crea también Comunes; aquí por si se carga la demo solo desde Ahorros)
+    const c = VC();
+    if(c){
+      if(!c.getDeuda('demo-deu-padre')) c.upsertDeuda({id:'demo-deu-padre', interlocutorId:(c.buscarPorNombre('Padre (demo)')||{}).id||'demo-int-padre', sentido:'debo', principal:6000, interes:0, nota:'Préstamo del coche (demo)', demo:true});
+      if(!c.getDeuda('demo-deu-carlos')){ const o = c.buscarPorNombre('Amigo Carlos') || c.upsert({id:'demo-int-carlos', nombre:'Amigo Carlos', roles:['deudor'], demo:true}); c.upsertDeuda({id:'demo-deu-carlos', interlocutorId:o.id, sentido:'me_deben', principal:800, interes:0, nota:'Préstamo a Carlos (demo)', demo:true}); }
+    }
     [2,1,0].forEach(m => {
       add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona'); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona');
       add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina'); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante');
@@ -2027,9 +2090,11 @@
     add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic');
     add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto');
     add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic');
-    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)');
-    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)');
-    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)');
+    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
+    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
+    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
+    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
+    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
     copiaAuto('antes de cargar demo');
     const ids = new Set(data.movs.map(m => m.id)); let n = 0;
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });

@@ -821,12 +821,20 @@
       delete a.precioManual; delete a.precioManualFecha; a.ts = ts; ch = true;
     });
     const pIds = new Set(state.perdidas.map(p => p.id));
-    (state.config.perdidasArrastradas || []).forEach(p => {
-      if (!p || pIds.has(p.id)) return;
-      state.perdidas.push({ id: p.id || uid('perd'), ejercicio: Number(p.anio) || 0, importe: E.r2(Number(p.importe) || 0), tipo: 'patrimonial',
-        nota: ((p.nota || '') + (p.fiscalidad === 'negro' ? ' (antes negro)' : '')).trim(), ts }); ch = true;
+    // Solo las de blanco son IMP_PERDIDA (lo que dice la Renta). Las de negro NO se declaran: se quedan como simulación del bloque negro.
+    const cfgP = state.config.perdidasArrastradas || [];
+    cfgP.forEach(p => {
+      if (!p || p.fiscalidad === 'negro' || pIds.has(p.id)) return;
+      state.perdidas.push({ id: p.id || uid('perd'), ejercicio: Number(p.anio) || 0, importe: E.r2(Number(p.importe) || 0), tipo: 'patrimonial', nota: p.nota || '', ts }); ch = true;
     });
-    if ((state.config.perdidasArrastradas || []).length) { state.config.perdidasArrastradas = []; ch = true; }
+    // Arreglo 08-12: la 1.ª versión de F3 pasó las de negro a blanco con la nota «(antes negro)» → se devuelven a negro.
+    const negras = cfgP.filter(p => p && p.fiscalidad === 'negro');
+    state.perdidas.forEach(p => {
+      if (!p || p.borrado || !/\(antes negro\)$/.test(p.nota || '')) return;
+      if (!negras.some(n => n.id === p.id)) negras.push({ id: p.id, anio: p.ejercicio, importe: p.importe, fiscalidad: 'negro', nota: (p.nota || '').replace(/\s*\(antes negro\)$/, '') });
+      p.borrado = true; p.ts = ts; ch = true;
+    });
+    if (cfgP.length !== negras.length || negras.some((n, i) => cfgP[i] !== n)) { state.config.perdidasArrastradas = negras; ch = true; }
     const opIds = new Set(state.ops.map(o => o.id));
     state.caja.forEach(c => {
       if (!c || c.borrado || c.ahorrosMovId || (c.tipo !== 'dividendo' && c.tipo !== 'comision')) return;
@@ -906,7 +914,8 @@
   let ahMovs = [];
   try { const loc = JSON.parse(localStorage.getItem(AHORROS_KEY)); if (loc && Array.isArray(loc.movs)) ahMovs = loc.movs; } catch (e) {}
   const vistaState = () => Object.assign({}, state, { caja: E.cajaVista(state, ahMovs),
-    config: Object.assign({}, state.config, { perdidasArrastradas: (state.perdidas || []).filter(p => p && !p.borrado).map(p => ({ id: p.id, anio: p.ejercicio, importe: p.importe, fiscalidad: 'blanco', nota: p.nota })) }) });
+    config: Object.assign({}, state.config, { perdidasArrastradas: (state.perdidas || []).filter(p => p && !p.borrado).map(p => ({ id: p.id, anio: p.ejercicio, importe: p.importe, fiscalidad: 'blanco', nota: p.nota }))
+      .concat((state.config.perdidasArrastradas || []).filter(p => p && p.fiscalidad === 'negro')) }) });
   async function releerAhorros(pintar = true) {
     const nuevos = await readAhorrosMovs();
     if (JSON.stringify(nuevos.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado])) !== JSON.stringify(ahMovs.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado]))) { ahMovs = nuevos; if (pintar) render(); }
@@ -2769,6 +2778,14 @@
       li.innerHTML = `<div class="li-main"><div class="li-title">${p.ejercicio} · ${fmt(p.importe)} <span class="badge sub">${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}</span></div><div class="li-sub">${esc(p.nota || 'Compensable 4 años')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       const del = li.querySelector('.del');
       del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } p.borrado = true; p.ts = Date.now(); save(); render(); toast('Pérdida borrada'); };
+      pl.appendChild(li);
+    });
+    // Pérdidas de negro antiguas: no son de la Renta, solo cuentan en la simulación del bloque negro
+    (state.config.perdidasArrastradas || []).filter(p => p && p.fiscalidad === 'negro').forEach(p => {
+      const li = document.createElement('li');
+      li.innerHTML = `<div class="li-main"><div class="li-title">${p.anio} · ${fmt(p.importe)} <span class="badge negro">Negro</span></div><div class="li-sub">${esc(p.nota || '')} · solo simulación del bloque negro (no declarada)</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
+      const del = li.querySelector('.del');
+      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } state.config.perdidasArrastradas = state.config.perdidasArrastradas.filter(x => x.id !== p.id); state.config.ts = Date.now(); save(); render(); toast('Pérdida borrada'); };
       pl.appendChild(li);
     });
   }

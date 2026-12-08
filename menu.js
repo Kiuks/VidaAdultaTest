@@ -5,7 +5,7 @@
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Comunes)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Comunes)\//i) || [])[1] || '';
 
   function verInv() {
     if (/^Inversiones$/i.test(actual)) return true;
@@ -32,6 +32,8 @@
       { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
     ];
     if (verInv()) mods.push({ nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' });
+    // [K 08-12, F4] Deudas: solo si hay alguna DEU_DEUDA (también la compartida con la pareja → a Inés le aparece)
+    try { if (/^Deudas$/i.test(actual) || (window.VAComun && window.VAComun.deudas().length)) mods.push({ nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' }); } catch (e) {}
     mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
     return mods;
   }

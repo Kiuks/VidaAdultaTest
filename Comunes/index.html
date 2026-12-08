@@ -224,7 +224,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       try {
         const d = JSON.parse(r.result);
         if (!window.VABackup.isUnifiedBackup(d)) { toast('No es una copia completa de VidaAdulta (las de una sola app se recuperan dentro de esa app)'); return; }
-        if (d.modulos.comun && d.modulos.comun.items) C.fusionarRemoto({ priv: d.modulos.comun.items, comp: null, aj: d.modulos.comun.ajustes || null });
+        if (d.modulos.comun && d.modulos.comun.items) C.fusionarRemoto({ priv: d.modulos.comun.items, comp: null, aj: d.modulos.comun.ajustes || null, deuPriv: d.modulos.comun.deudas || null });
         C.cola.pedir('restaurar', d.modulos);
       } catch (e) { toast('Archivo no válido'); }
       ev.target.value = '';
@@ -245,10 +245,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
   $('#btnDemo').onclick = () => {
     DEMO_INT.forEach(x => C.upsert(Object.assign({ demo: true }, x)));
-    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores demo`);
+    // [F4] Deudas demo: padre (debo, 0 %) y amigo (me deben). Los movimientos los pone la demo de Ahorros con su deudaId.
+    C.upsertDeuda({ id: 'demo-deu-padre', interlocutorId: 'demo-int-padre', sentido: 'debo', principal: 6000, interes: 0, nota: 'Préstamo del coche (demo)', demo: true });
+    C.upsertDeuda({ id: 'demo-deu-carlos', interlocutorId: 'demo-int-carlos', sentido: 'me_deben', principal: 800, interes: 0, nota: 'Préstamo a Carlos (demo)', demo: true });
+    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores y 2 deudas demo`);
   };
   $('#btnVaciar').onclick = () => doble($('#btnVaciar'), '¿Seguro? Vaciar TODO Test', () => {
     const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true })));
+    C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true })));
     C.cola.pedir('vaciar'); guardarResComunes(`${xs.length} interlocutores borrados`);
   });
   $('#btnCopiarProd').onclick = async () => {

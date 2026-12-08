@@ -32,8 +32,8 @@
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function cargar() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; return s; } } catch (e) {}
-    return { v: 1, items: {}, ajustes: {}, pend: {} };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; return s; } } catch (e) {}
+    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} };
   }
   let st = cargar();
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -147,6 +147,40 @@
     return creados;
   }
 
+  // ---------- [K 08-12, F4] DEU_DEUDA (cabecera; el saldo sale siempre de AHO_MOV.deudaId) ----------
+  // Privada: usuarios/{uid}/maestros/deudas · compartida (préstamo formal Kike↔Inés): compartidos/pareja/maestros/deudas.
+  // Compartida: sentidos = {kike, ines}; cada uno ve el suyo y el interlocutor es el otro.
+  const invSentido = x => x === 'debo' ? 'me_deben' : 'debo';
+  const nidD = () => 'deu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function deudas(incluirBorradas) { return Object.values(st.deudas || {}).filter(d => d && d.id && (incluirBorradas || !d.borrado)); }
+  function getDeuda(id) { return (st.deudas || {})[id] || null; }
+  function miRol() { return st.rol || ''; }
+  function setMiRol(r) { if ((r === 'kike' || r === 'ines') && st.rol !== r) { st.rol = r; guardar(); } }
+  function sentidoDe(d) { if (!d) return ''; if (d.compartido && d.sentidos) return d.sentidos[miRol()] || d.sentido || 'debo'; return d.sentido || 'debo'; }
+  function interlocutorDe(d) { if (!d) return null; if (d.compartido && !d.interlocutorId) return get(miRol() === 'ines' ? 'int-kike' : 'int-ines'); return get(d.interlocutorId); }
+  function upsertDeuda(o) {
+    if (!o) return null;
+    const prev = o.id ? st.deudas[o.id] : null;
+    const d = Object.assign({}, prev || {}, o, { id: o.id || nidD(), ts: Date.now() });
+    d.sentido = d.sentido === 'me_deben' ? 'me_deben' : 'debo';
+    // Préstamo entre Kike e Inés (sin interlocutorId): cada uno ve el sentido contrario. Deuda compartida con un tercero (hipoteca): mismo sentido para los dos.
+    if (d.compartido && !d.sentidos) { const yo = miRol() || 'kike'; d.sentidos = { [yo]: d.sentido, [yo === 'kike' ? 'ines' : 'kike']: d.interlocutorId ? d.sentido : invSentido(d.sentido) }; }
+    if (!d.estado) d.estado = 'abierta';
+    if (!d.creadoPor && nube.user) d.creadoPor = nube.user.email || nube.user.uid;
+    st.deudas[d.id] = d; st.pend['deu:' + d.id] = 1;
+    guardar(); programar(); emitir();
+    return d;
+  }
+  // Cabecera abierta para ese interlocutor (o la pareja); si no hay, la crea mínima.
+  function deudaAbierta(interlocutorId, sentido, crear, compartido) {
+    const esPareja = interlocutorId === 'int-kike' || interlocutorId === 'int-ines';
+    const ok = x => x.estado !== 'cerrada' && (!sentido || sentidoDe(x) === sentido) &&
+      (esPareja ? (x.compartido && !x.interlocutorId) : (x.interlocutorId === interlocutorId && !!x.compartido === !!compartido));
+    const d = deudas().find(ok);
+    if (d || !crear) return d || null;
+    return upsertDeuda(esPareja ? { compartido: true, sentido: sentido || 'debo' } : { interlocutorId, sentido: sentido || 'debo', compartido: !!compartido });
+  }
+
   // ---------- COM_AJUSTES ----------
   function verAvanzado() {
     if (typeof st.ajustes.verAvanzado === 'boolean') return st.ajustes.verAvanzado;
@@ -176,6 +210,8 @@
   const docPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'interlocutores');
   const docComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'interlocutores');
   const docAj = uid => M.fs.doc(db, ROOT, uid, 'meta', 'comun');
+  const docDeuPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'deudas');
+  const docDeuComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'deudas');
   async function leerNube(uid) {
     if (M.mock) return M.mock.leer(uid);
     const { fs } = M;
@@ -183,7 +219,10 @@
     let c = null;
     try { const s = await fs.getDoc(docComp()); c = s.exists() ? (s.data().items || {}) : {}; nube.compartidoOk = true; }
     catch (e) { nube.compartidoOk = false; }
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null };
+    let dp = {}, dc = null;
+    try { const s = await fs.getDoc(docDeuPriv(uid)); dp = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    try { const s = await fs.getDoc(docDeuComp()); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc };
   }
   function fusionarRemoto(r) {
     let cambio = false;
@@ -194,6 +233,13 @@
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
     });
     mezcla(r.priv); if (r.comp) mezcla(r.comp);
+    st.deudas ||= {};
+    [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x => {
+      if (!x || !x.id) return;
+      const l = st.deudas[x.id];
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; delete st.pend['deu:' + x.id]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
+    }));
     const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
     Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = { verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }; delete st.pend._aj; cambio = true; }
@@ -210,6 +256,14 @@
         if (id === '_aj') {
           if (M.mock) await M.mock.escribirAj(uid, st.ajustes); else await M.fs.setDoc(docAj(uid), st.ajustes);
           if (st.pend._aj === marca) delete st.pend._aj; continue;
+        }
+        if (id.startsWith('deu:')) {
+          const d = st.deudas[id.slice(4)]; if (!d) { delete st.pend[id]; continue; }
+          if (d.compartido && nube.compartidoOk === false) continue;
+          if (M.mock) { if (M.mock.escribirDeuda) await M.mock.escribirDeuda(uid, d); }
+          else await M.fs.setDoc(d.compartido ? docDeuComp() : docDeuPriv(uid), { items: { [d.id]: d } }, { merge: true });
+          if (st.deudas[d.id] && st.deudas[d.id].ts === d.ts) delete st.pend[id];
+          continue;
         }
         const o = st.items[id]; if (!o) { delete st.pend[id]; continue; }
         if (o.compartido && nube.compartidoOk === false) continue;   // reglas aún sin publicar: se queda pendiente
@@ -258,7 +312,10 @@
     const { fs } = M; const uid = nube.user.uid;
     const [p, a] = await Promise.all([fs.getDoc(fs.doc(db, 'usuarios', uid, 'maestros', 'interlocutores')), fs.getDoc(fs.doc(db, 'usuarios', uid, 'meta', 'comun'))]);
     let c = {}; try { const s = await fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'maestros', 'interlocutores')); c = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null };
+    let dp = {}, dc = {};
+    try { const s = await fs.getDoc(fs.doc(db, 'usuarios', uid, 'maestros', 'deudas')); dp = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    try { const s = await fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'maestros', 'deudas')); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc };
   }
 
   // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Comunes) ----------
@@ -293,10 +350,11 @@
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
     plataformas, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado,
+    deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto,
     estado: () => st,
-    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {} }, nuevo, { pend: {} }); Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
+    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva }
   };

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Deudas · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
+header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+main{max-width:620px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
+.card h2 span{flex:1}
+.small{font-size:.82rem;color:var(--sub)}
+.btn{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:.92rem;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
+.btn.sec{background:#eef2f7;color:var(--blue)}
+.btn.red{background:#fdecee;color:#b3261e}
+.btn.sm{display:inline-block;width:auto;padding:6px 10px;margin:0;font-size:.8rem}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue)}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+ul.list li:last-child{border-bottom:0}
+.li-main{flex:1;min-width:0}
+.li-title{font-weight:600}
+.li-sub{font-size:.78rem;color:var(--sub)}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#eef2f7;color:var(--blue)}
+.badge.negro{background:#2b2b2b;color:#fff}.badge.comp{background:#e6f4ea;color:#1e6b34}
+.res{background:#f6f9fc;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+.modal-bg{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:900}
+.modal-bg[hidden]{display:none}
+.modal{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.modal-head{display:flex;align-items:center;margin-bottom:8px}.modal-head h3{flex:1;margin:0;color:var(--blue);font-size:1.05rem}
+.modal-head button{border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
+input[type=text],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
+.roles{display:flex;gap:14px;flex-wrap:wrap}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#172233;color:#fff;padding:9px 14px;border-radius:10px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1200}
+#toast.on{opacity:1}
+
+.badge.me{background:#e6f4ea;color:#1e6b34}.badge.debo{background:#fdecee;color:#b3261e}.badge.cerr{background:#eee;color:#666}
+.num{font-variant-numeric:tabular-nums}
+.v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
+input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
+<header><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></header>
+<main>
+  <div class="card">
+    <h2><span>Resumen</span><button class="btn sm" id="btnNueva" type="button">+ Deuda</button></h2>
+    <div class="g2"><div><div class="small">Debo</div><div class="v neg num" id="totDebo">0,00 €</div></div><div><div class="small">Me deben</div><div class="v pos num" id="totMe">0,00 €</div></div></div>
+  </div>
+  <div class="card"><h2><span>Abiertas</span></h2><ul class="list" id="listAb"></ul></div>
+  <div class="card"><h2><span>Cerradas</span></h2><ul class="list" id="listCe"></ul></div>
+  <p class="small" style="text-align:center">Una deuda se crea sola al apuntar en Ahorros una Deuda o un Préstamo contra alguien sin deuda abierta.</p>
+</main>
+<div id="dlg" class="modal-bg" hidden><div class="modal">
+  <div class="modal-head"><h3 id="dlgTit">Deuda</h3><button type="button" id="dlgX">✕</button></div>
+  <div id="nuevaBox">
+    <label class="f" for="fInt">Con quién</label><input type="text" id="fInt" list="ints" autocomplete="off"><datalist id="ints"></datalist>
+    <label class="f" for="fSen">¿Quién debe?</label><select id="fSen"><option value="debo">Yo debo</option><option value="me_deben">Me deben</option></select>
+  </div>
+  <div class="g2">
+    <div><label class="f" for="fPrin">Importe inicial (€)</label><input type="text" id="fPrin" inputmode="decimal"></div>
+    <div><label class="f" for="fEst">Estado</label><select id="fEst"><option value="abierta">Abierta</option><option value="cerrada">Cerrada</option></select></div>
+  </div>
+  <div class="g2">
+    <div><label class="f" for="fInt2">Interés anual (%)</label><input type="text" id="fInt2" inputmode="decimal" placeholder="0"></div>
+    <div><label class="f" for="fTipo">Tipo de interés</label><select id="fTipo"><option value="fijo">Fijo</option><option value="variable">Variable</option></select></div>
+  </div>
+  <div class="g2">
+    <div><label class="f" for="fPlazo">Plazo (meses)</label><input type="number" id="fPlazo" min="0"></div>
+    <div><label class="f" for="fNota">Nota</label><input type="text" id="fNota"></div>
+  </div>
+  <button class="btn" id="dlgOk" type="button">Guardar</button>
+  <h3 style="font-size:.95rem;color:var(--blue);margin:14px 0 4px" id="movsTit">Movimientos (en Ahorros)</h3>
+  <ul class="list" id="movsList"></ul>
+</div></div>
+<div id="toast"></div>
+<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<script src="../comun.js"></script>
+<script src="../menu.js"></script>
+<script>
+(function(){
+  'use strict';
+  // [K 08-12, F4] Módulo Deudas: cabecera DEU_DEUDA (comun.js); el saldo pendiente se calcula al vuelo de AHO_MOV.deudaId (nunca se guarda).
+  const C = window.VAComun, P = C.P;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const fmt = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const num = v => { const x = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : x; };
+  const fdmy = f => String(f || '').split('-').reverse().join('/');
+  let tT; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2200); };
+  if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
+
+  // Movimientos de Ahorros de ESTE navegador: los propios y mi parte de los compartidos
+  function movsAhorros() {
+    const out = [];
+    try { const a = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (a && Array.isArray(a.movs)) a.movs.forEach(m => { if (m && !m.borrado && m.deudaId) out.push(m); }); } catch (e) {}
+    try {
+      const c = JSON.parse(localStorage.getItem(P + 'va-ahorros-compartidos') || 'null'); const yo = C.miRol();
+      if (c && Array.isArray(c.list) && yo) c.list.forEach(g => {
+        if (!g || g.borrado || !g.deudaId) return;
+        const p = (g.partes || []).find(x => String(x.e).toLowerCase() === yo);
+        if (p && Number(p.n) > 0) out.push({ id: g.id, fecha: g.fecha, tipo: g.tipo, importe: Number(p.n), concepto: g.concepto, deudaId: g.deudaId, comp: true });
+      });
+    } catch (e) {}
+    return out;
+  }
+  function saldo(d, movs) {
+    const ms = movs.filter(m => m.deudaId === d.id);
+    const s = ms.reduce((t, m) => t + (m.tipo === 'deuda' ? 1 : m.tipo === 'amortizacion' ? -1 : 0) * (Number(m.importe) || 0), 0);
+    return { pendiente: Math.round(s * 100) / 100, movs: ms.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)) };
+  }
+  const nomDe = d => { const o = C.interlocutorDe(d); return o ? o.nombre : '(sin interlocutor)'; };
+
+  function pintar() {
+    const movs = movsAhorros(); let debo = 0, me = 0;
+    const li = d => {
+      const sen = C.sentidoDe(d), s = saldo(d, movs);
+      if (d.estado !== 'cerrada') { if (sen === 'me_deben') me += s.pendiente; else debo += s.pendiente; }
+      return `<li data-id="${esc(d.id)}"><div class="li-main"><div class="li-title">${esc(nomDe(d))} <span class="badge ${sen === 'me_deben' ? 'me' : 'debo'}">${sen === 'me_deben' ? 'Me debe' : 'Debo'}</span>${d.compartido ? '<span class="badge comp">Compartida</span>' : ''}${d.estado === 'cerrada' ? '<span class="badge cerr">Cerrada</span>' : ''}</div>
+        <div class="li-sub">${d.principal ? 'Inicial ' + fmt(d.principal) + ' · ' : ''}${s.movs.length} movimiento(s)${d.interes ? ' · ' + String(d.interes).replace('.', ',') + ' % ' + (d.tipoInteres || 'fijo') : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div></div>
+        <div class="v num ${sen === 'me_deben' ? 'pos' : 'neg'}">${fmt(s.pendiente)}</div></li>`;
+    };
+    const ds = C.deudas().sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'es'));
+    const ab = ds.filter(d => d.estado !== 'cerrada'), ce = ds.filter(d => d.estado === 'cerrada');
+    $('#listAb').innerHTML = ab.map(li).join('') || '<li class="small" style="justify-content:center">Sin deudas abiertas</li>';
+    $('#listCe').innerHTML = ce.map(li).join('') || '<li class="small" style="justify-content:center">Ninguna</li>';
+    $('#totDebo').textContent = fmt(debo); $('#totMe').textContent = fmt(me);
+    document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => abrir(C.getDeuda(e.dataset.id)));
+  }
+
+  let edit = null;
+  function abrir(d) {
+    edit = d || null;
+    $('#dlgTit').textContent = d ? nomDe(d) : 'Nueva deuda';
+    $('#nuevaBox').hidden = !!d;
+    $('#ints').innerHTML = C.todos().filter(o => !o.borrado).map(o => `<option value="${esc(o.nombre)}">`).join('');
+    $('#fInt').value = ''; $('#fSen').value = 'debo';
+    $('#fPrin').value = d && d.principal ? String(d.principal).replace('.', ',') : '';
+    $('#fEst').value = (d && d.estado) || 'abierta';
+    $('#fInt2').value = d && d.interes ? String(d.interes).replace('.', ',') : '';
+    $('#fTipo').value = (d && d.tipoInteres) || 'fijo';
+    $('#fPlazo').value = d && d.plazoMeses ? d.plazoMeses : '';
+    $('#fNota').value = (d && d.nota) || '';
+    const s = d ? saldo(d, movsAhorros()) : { movs: [] }, sen = d ? C.sentidoDe(d) : 'debo';
+    const lbl = m => sen === 'me_deben' ? (m.tipo === 'deuda' ? 'Préstamo' : 'Cobro') : (m.tipo === 'deuda' ? 'Deuda' : 'Amortización');
+    $('#movsTit').hidden = !d;
+    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || '<li class="small">Aún sin movimientos: se apuntan en Ahorros.</li>') : '';
+    $('#dlg').hidden = false;
+  }
+  $('#dlgX').onclick = () => { $('#dlg').hidden = true; };
+  $('#btnNueva').onclick = () => abrir(null);
+  $('#dlgOk').onclick = () => {
+    const base = { principal: Math.round(num($('#fPrin').value) * 100) / 100, estado: $('#fEst').value, interes: num($('#fInt2').value), tipoInteres: $('#fTipo').value,
+      plazoMeses: parseInt($('#fPlazo').value, 10) || 0, nota: ($('#fNota').value || '').trim().slice(0, 120) };
+    if (edit) { C.upsertDeuda(Object.assign({}, edit, base)); $('#dlg').hidden = true; toast('Deuda guardada'); pintar(); return; }
+    const nom = ($('#fInt').value || '').trim(); if (!nom) { toast('Elige con quién'); return; }
+    const sen = $('#fSen').value, rol = sen === 'me_deben' ? 'deudor' : 'acreedor';
+    let o = C.buscarPorNombre(nom);
+    if (!o) o = C.upsert({ nombre: nom, roles: [rol], compartido: false });
+    else if (!o.sistema && !(o.roles || []).includes(rol)) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] }));
+    const pareja = o.id === 'int-kike' || o.id === 'int-ines';
+    C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen }, base));
+    $('#dlg').hidden = true; toast('Deuda creada'); pintar();
+  };
+  C.onCambio(pintar);
+  window.addEventListener('storage', pintar);
+  pintar();
+})();
+</script>
+</body>
+</html>
