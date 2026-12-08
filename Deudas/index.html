@@ -173,7 +173,8 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     const nom = ($('#fInt').value || '').trim(); if (!nom) { toast('Elige con quién'); return; }
     const sen = $('#fSen').value, rol = sen === 'me_deben' ? 'deudor' : 'acreedor';
     let o = C.buscarPorNombre(nom);
-    if (!o) o = C.upsert({ nombre: nom, roles: [rol], compartido: false });
+    // [K 09-12, F9d] Regla 4: un nombre nuevo se da de alta con el editor único de interlocutor (el de Comunes)
+    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol] }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
     else if (!o.sistema && !(o.roles || []).includes(rol)) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] }));
     const pareja = o.id === 'int-kike' || o.id === 'int-ines';
     C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen }, base));

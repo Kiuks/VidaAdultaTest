@@ -415,11 +415,13 @@
       const bg = document.createElement('div'); bg.id = 'vaDlg';
       bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
         ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
+        ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
         <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
       document.body.appendChild(bg);
-      const inp = bg.querySelector('input');
+      const inp = bg.querySelector('input[type=text]');
       const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
-      const ok = () => { if (inp) { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fin(v); } else fin(true); };
+      const chk = bg.querySelector('[data-chk]');
+      const ok = () => { if (inp) { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fin(chk ? { texto: v, check: chk.checked } : v); } else fin(chk ? { check: chk.checked } : true); };
       const kd = e => { if (e.key === 'Escape') { e.preventDefault(); fin(o.soloOk ? true : null); } else if (e.key === 'Enter') { e.preventDefault(); ok(); } };
       document.addEventListener('keydown', kd, true);
       bg.querySelector('.si').onclick = ok;
@@ -457,7 +459,7 @@
         <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' }[r]}</label>`).join('')}</div>
         <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
           <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
-        <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${x && x.compartido ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
         ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
         <button type="button" class="b pri" data-ok>Guardar</button>${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
