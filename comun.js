@@ -125,8 +125,10 @@
       const revive = !!(forzar && l && l.borrado && !c.borrado);
       if (l && (Number(l.ts) || 0) >= cts && !revive) return;
       const roles = new Set([...(l && l.roles || []), 'plataforma']);
+      const otrosRoles = (l && l.roles || []).filter(r => r !== 'plataforma');
+      const borradoReal = !!c.borrado && !otrosRoles.length;
       st.items[c.id] = limpiar(Object.assign({}, l || {}, { id: c.id, nombre: c.nombre, fiscalidad: c.fiscalidad, divisa: c.divisa, roles: [...roles],
-        compartido: l ? l.compartido : false, borrado: !!c.borrado, demo: !!(c.demo || /^demo-/.test(c.id)), ts: revive ? Math.max(Date.now(), (Number(l.ts) || 0) + 1) : (cts || Date.now()) }));
+        compartido: l ? l.compartido : false, borrado: borradoReal, demo: !!(c.demo || /^demo-/.test(c.id)), ts: revive ? Math.max(Date.now(), (Number(l.ts) || 0) + 1) : (cts || Date.now()) }));
       st.pend[c.id] = 1; n++;
     });
     if (n) { guardar(); programar(); emitir(); }
@@ -164,6 +166,7 @@
     if (!o) return null;
     const prev = o.id ? st.deudas[o.id] : null;
     const d = Object.assign({}, prev || {}, o, { id: o.id || nidD(), ts: Date.now() });
+    if (!d.borrado) delete d.borrado;
     d.sentido = d.sentido === 'me_deben' ? 'me_deben' : 'debo';
     // Préstamo entre Kike e Inés (sin interlocutorId): cada uno ve el sentido contrario. Deuda compartida con un tercero (hipoteca): mismo sentido para los dos.
     if (d.compartido && !d.sentidos) { const yo = miRol() || 'kike'; d.sentidos = { [yo]: d.sentido, [yo === 'kike' ? 'ines' : 'kike']: d.interlocutorId ? d.sentido : invSentido(d.sentido) }; }
@@ -192,6 +195,7 @@
     st.imp ||= {}; st.imp[col] ||= {};
     const prev = o.id ? st.imp[col][o.id] : null;
     const x = Object.assign({}, prev || {}, o, { id: o.id || (IMP_COL[col] + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), ts: (opciones && opciones.conservarTs && o.ts) ? o.ts : Date.now() });
+    if (!x.borrado) delete x.borrado;
     st.imp[col][x.id] = x; st.pend[IMP_COL[col] + ':' + x.id] = 1;
     guardar(); programar(); emitir();
     return x;

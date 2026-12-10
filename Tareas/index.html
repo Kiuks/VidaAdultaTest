@@ -736,18 +736,27 @@ async function colaTareas() {
       return `${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas`;
     },
     demo: async () => {
-      const L = [{ id: 'demo-l-casa', nombre: 'Casa (demo)', modo: 'hechas', orden: 10 }, { id: 'demo-l-recados', nombre: 'Recados (demo)', modo: 'archivar', orden: 11 }];
-      L.forEach(l => tocar('listas', { ...l, borrado: false }));
+      const L = [
+        { id: 'demo-l-casa', nombre: 'Casa con Inés (demo)', modo: 'hechas', orden: 10, privada: false },
+        { id: 'demo-l-recados', nombre: 'Compra compartida (demo)', modo: 'archivar', orden: 11, privada: false },
+        { id: 'demo-l-privada', nombre: 'Personal solo mía (demo)', modo: 'hechas', orden: 12, privada: true }
+      ];
+      L.forEach(l => tocar('listas', { ...l, borrado: false, eliminado: false }));
       const T = [
         ['casa-1', 'demo-l-casa', 'Cambiar bombilla del baño', 'poco', 'poco', 'rapida', {}],
-        ['casa-2', 'demo-l-casa', 'Pintar el salón', 'medio', 'medio', 'larga', {}],
+        ['casa-2', 'demo-l-casa', 'Pintar el salón con Inés', 'medio', 'medio', 'larga', {}],
         ['casa-3', 'demo-l-casa', 'Pagar seguro del coche', 'mucho', 'mucho', 'rapida', {}],
         ['casa-4', 'demo-l-casa', 'Renovar DNI', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 20) }],
+        ['casa-5', 'demo-l-casa', 'Revisar contrato luz', 'medio', 'medio', 'rapida', { est: 'hecho' }],
+        ['rec-0', 'demo-l-recados', 'Aceite de oliva', 'medio', 'medio', 'rapida', {}],
         ['rec-1', 'demo-l-recados', 'Leche', 'medio', 'medio', 'rapida', { est: 'hecho', archivada: true }],
-        ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }]];
-      T.forEach(([id, lista, concepto, imp, urg, dur, extra]) => tocar('tareas', Object.assign({ id: 'demo-t-' + id, lista, concepto, imp, urg, dur, est: 'pendiente', prevista: hoy(), limite: null, archivada: false, borrado: false }, extra)));
+        ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }],
+        ['priv-1', 'demo-l-privada', 'Revisar cartera inversiones', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 10) }],
+        ['priv-2', 'demo-l-privada', 'Backup portátil personal', 'medio', 'poco', 'rapida', { est: 'hecho' }]
+      ];
+      T.forEach(([id, lista, concepto, imp, urg, dur, extra]) => tocar('tareas', Object.assign({ id: 'demo-t-' + id, lista, concepto, imp, urg, dur, est: 'pendiente', prevista: hoy(), limite: null, archivada: false, borrado: false, eliminado: false }, extra)));
       pintar(); await subido();
-      return `${L.length} listas y ${T.length} tareas (1 archivada, 1 en papelera)`;
+      return `${L.length} listas (2 compartidas, 1 privada) y ${T.length} tareas`;
     },
     vaciar: async () => {
       let n = 0;

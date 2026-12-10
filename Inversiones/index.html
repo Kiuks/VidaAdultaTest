@@ -3187,7 +3187,9 @@
       { id: 'op-d-div-aapl', fecha: '2025-05-15', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 6.24, comision: 0, divisa: 'USD', tipoCambioEUR: 0.88, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 0.94, nota: 'Dividendo Apple (demo)', ts: tsNow },
       { id: 'op-d-stk-eth', fecha: '2025-12-31', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'dividendo_staking', cantidad: 0.042, precioUnitario: 3400, comision: 0, divisa: 'USD', tipoCambioEUR: 0.86, fiscalidad: 'negro', mueveCaja: false, nota: 'Staking ETH 2025 (demo, en unidades)', ts: tsNow },
       { id: 'op-d-com-r4', fecha: '2025-12-31', cuentaId: 'demo-cta-r4', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 18, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de custodia 2025 (demo)', ts: tsNow },
-      { id: 'op-d-com-ct', fecha: '2026-06-30', cuentaId: 'demo-cta-ct', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 2.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.87, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de mantenimiento (demo)', ts: tsNow }
+      { id: 'op-d-com-ct', fecha: '2026-06-30', cuentaId: 'demo-cta-ct', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 2.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.87, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de mantenimiento (demo)', ts: tsNow },
+      { id: 'op-d-vta-aapl26', fecha: '2026-04-10', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'venta', cantidad: 4, precioUnitario: 215, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Venta parcial Apple 2026 con plusvalía (demo)', ts: tsNow },
+      { id: 'op-d-div-ibe26', fecha: '2026-07-10', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 52, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 9.88, nota: 'Dividendo Iberdrola 2026 (demo)', ts: tsNow }
     );
     const demoCaja = [];
     const withTombstones = (prevArr, nextArr) => {
@@ -3195,8 +3197,12 @@
       const tombs = (prevArr || []).filter(x => x && x.id && !nextIds.has(x.id)).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
       return nextArr.concat(tombs);
     };
-    if (window.VAComun && !window.VAComun.impPerdidas().some(p => p.id === 'perd-demo-2024'))
-      window.VAComun.upsertPerdida({ id: 'perd-demo-2024', ejercicio: 2024, importe: 1200, tipo: 'patrimonial', nota: 'Pérdida de la Renta 2024 (demo)', demo: true });
+    if (window.VAComun) {
+      if (!window.VAComun.impPerdidas().some(p => p.id === 'perd-demo-2024'))
+        window.VAComun.upsertPerdida({ id: 'perd-demo-2024', ejercicio: 2024, importe: 1200, tipo: 'patrimonial', nota: 'Pérdida patrimonial Renta 2024 (demo)', demo: true, borrado: false });
+      if (!window.VAComun.impPerdidas().some(p => p.id === 'perd-demo-2025-cap'))
+        window.VAComun.upsertPerdida({ id: 'perd-demo-2025-cap', ejercicio: 2025, importe: 350, tipo: 'capital_mobiliario', nota: 'Pérdida capital mobiliario 2025 (demo)', demo: true, borrado: false });
+    }
     state = {
       v: 1,
       config: { fechaInicioPuente: todayIso(), clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [], ts: tsNow },

@@ -2269,8 +2269,14 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     // [F4] Cabeceras demo (las crea también Comunes; aquí por si se carga la demo solo desde Ahorros)
     const c = VC();
     if(c){
-      if(!c.getDeuda('demo-deu-padre')) c.upsertDeuda({id:'demo-deu-padre', interlocutorId:(c.buscarPorNombre('Padre (demo)')||{}).id||'demo-int-padre', sentido:'debo', principal:6000, interes:0, nota:'Préstamo del coche (demo)', demo:true});
-      if(!c.getDeuda('demo-deu-carlos')){ const o = c.buscarPorNombre('Amigo Carlos') || c.upsert({id:'demo-int-carlos', nombre:'Amigo Carlos', roles:['deudor'], demo:true}); c.upsertDeuda({id:'demo-deu-carlos', interlocutorId:o.id, sentido:'me_deben', principal:800, interes:0, nota:'Préstamo a Carlos (demo)', demo:true}); }
+      const dPa = c.getDeuda('demo-deu-padre');
+      if(!dPa || dPa.borrado) c.upsertDeuda({id:'demo-deu-padre', interlocutorId:(c.buscarPorNombre('Padre (demo)')||{}).id||'demo-int-padre', sentido:'debo', estado:'abierta', principal:6000, interes:0, nota:'Préstamo del coche (demo)', demo:true, borrado:false});
+      const dCa = c.getDeuda('demo-deu-carlos');
+      if(!dCa || dCa.borrado){ const o = c.buscarPorNombre('Amigo Carlos') || c.upsert({id:'demo-int-carlos', nombre:'Amigo Carlos', roles:['deudor'], demo:true, borrado:false}); c.upsertDeuda({id:'demo-deu-carlos', interlocutorId:o.id, sentido:'me_deben', estado:'abierta', principal:800, interes:0, nota:'Préstamo a Carlos (demo)', demo:true, borrado:false}); }
+      const dCe = c.getDeuda('demo-deu-cerrada');
+      if(!dCe || dCe.borrado) c.upsertDeuda({id:'demo-deu-cerrada', interlocutorId:(c.buscarPorNombre('Padre (demo)')||{}).id||'demo-int-padre', sentido:'debo', estado:'cerrada', principal:1000, interes:0, nota:'Préstamo antiguo pagado (demo)', demo:true, borrado:false});
+      const dPa2 = c.getDeuda('demo-deu-pareja');
+      if(!dPa2 || dPa2.borrado) c.upsertDeuda({id:'demo-deu-pareja', sentido:'me_deben', compartido:true, estado:'abierta', principal:400, interes:0, nota:'Adelanto vacaciones pareja (demo)', demo:true, borrado:false});
     }
     [2,1,0].forEach(m => {
       add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona'); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona');
@@ -2291,6 +2297,10 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
     add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
     add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
+    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
+    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
+    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
+    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
     copiaAuto('antes de cargar demo');
     const ids = new Set(data.movs.map(m => m.id)); let n = 0;
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
@@ -2309,9 +2319,26 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       demo: async () => {
         const n = demoAhorros(); let c = '';
         if(nubeUser && miRol() && nube().compSet){
-          const yo = miRol(), otro = otroRol();
-          const g = {id:'demo-c-cena', tipo:'gasto', fecha: todayIso(), concepto:'Cena compartida (demo)', importe: 60, paga: yo, partes:[{e:yo, n:30}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()};
-          try{ await nube().compSet(COMP_PAR, g); c = ' + 1 compartido 50/50'; }catch(e){ c = ' (compartido no guardado: '+(e.code||e.message)+')'; }
+          const yo = miRol(), otro = otroRol(), hoyD = new Date();
+          const fC = (mA, d) => { const x = iso(new Date(hoyD.getFullYear(), hoyD.getMonth()-mA, Math.min(d, 28))); return x <= todayIso() ? x : todayIso(); };
+          const comps = [
+            {id:'demo-c-cena', tipo:'gasto', fecha: todayIso(), concepto:'Cena compartida 50/50 (demo)', importe: 60, paga: yo, partes:[{e:yo, n:30}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-super', tipo:'gasto', fecha: fC(0,4), concepto:'Compra súper desigual (demo)', importe: 90, paga: otro, partes:[{e:yo, n:60}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-blabla', tipo:'ingreso', fecha: fC(0,3), concepto:'BlaBlaCar compartido (demo)', importe: 40, paga: yo, partes:[{e:yo, n:20}, {e:otro, n:20}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-saldar', tipo:'reembolso', fecha: fC(0,2), concepto:'Pago parcial saldar (demo)', importe: 15, paga: otro, partes:[{e:yo, n:15}, {e:otro, n:0}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-ini', tipo:'deuda', fecha: fC(2,1), concepto:'Hipoteca piso (demo)', importe: 120000, paga: yo, partes:[{e:yo, n:60000}, {e:otro, n:60000}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c1', tipo:'amortizacion', fecha: fC(0,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()}
+          ];
+          let okC = 0, errC = '';
+          for(const g of comps){
+            try{
+              await nube().compSet(COMP_PAR, g);
+              const idx = comp.findIndex(x => x.id===g.id); if(idx>=0) comp[idx] = g; else comp.push(g);
+              okC++;
+            }catch(e){ errC = e.code||e.message; }
+          }
+          compPar = COMP_PAR; compCache(); render(); compPintar();
+          c = okC ? ` + ${okC} compartidos` : ` (compartidos no guardados: ${errC})`;
         }
         await enCola(subir);
         return `${n} movimientos demo${c}`;
