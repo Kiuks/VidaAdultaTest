@@ -22,7 +22,7 @@
     messagingSenderId: '138424289640',
     appId: '1:138424289640:web:8ece34477a2c0566602edd'
   };
-  const ROLES = ['plataforma', 'acreedor', 'deudor'];
+  const ROLES = ['plataforma', 'acreedor', 'deudor', 'cuenta'];
   const SISTEMA = [
     { id: 'int-kike', nombre: 'Kike', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 },
     { id: 'int-ines', nombre: 'Inés', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 }
@@ -94,7 +94,7 @@
       const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
       if (ah && Array.isArray(ah.movs)) {
         const nombres = [o.nombre].concat(o.alias || []).map(norm);
-        const n = ah.movs.filter(m => m && (m.interlocutorId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
+        const n = ah.movs.filter(m => m && (m.interlocutorId === id || m.bolsaId === id || m.bolsaDestinoId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
         if (n) usos.push(`${n} en Ahorros`);
       }
     } catch (e) {}
@@ -207,13 +207,14 @@
     try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && typeof ah.verAvanzado === 'boolean') return ah.verAvanzado; } catch (e) {}
     return null;
   }
-  // [K 08-12, F9] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
-  // Por defecto Ahorros y Tareas; los demás siguen al antiguo «Mostrar Inversión y Deudas» (verAvanzado), que se mantiene = inversiones || deudas.
-  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos'];
+  // [K 08-12, F9; 13-12 Bolsas Q5] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
+  // Por defecto Ahorros y Tareas; Bolsas apagado por defecto (Inés no ve cambios).
+  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'bolsas'];
   function modulos() {
     const av = verAvanzado() === true, m = st.ajustes.modulos;
-    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av }, m && typeof m === 'object' ? m : {});
+    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, bolsas: false }, m && typeof m === 'object' ? m : {});
   }
+  function cuentas() { return lista('cuenta').filter(x => !x.sistema); }
   function setModulos(cambios) {
     const m = Object.assign(modulos(), cambios || {});
     MODULOS.forEach(k => { m[k] = !!m[k]; });
@@ -263,16 +264,16 @@
     const rev = (x, l) => (r.revivir && l && l.borrado && !x.borrado) ? Object.assign({}, x, { ts: Math.max(Date.now(), (Number(l.ts) || 0) + 1) }) : x;
     const mezcla = items => Object.values(items || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
-      const l = st.items[x0.id], x = rev(x0, l); if (x !== x0) st.pend[x.id] = 1;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; delete st.pend[x.id]; cambio = true; }
+      const l = st.items[x0.id], x = rev(x0, l), revivido = x !== x0;
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; if (revivido) st.pend[x.id] = 1; else delete st.pend[x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
     });
     mezcla(r.priv); if (r.comp) mezcla(r.comp);
     st.deudas ||= {};
     [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
-      const l = st.deudas[x0.id], x = rev(x0, l); if (x !== x0) st.pend['deu:' + x.id] = 1;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; delete st.pend['deu:' + x.id]; cambio = true; }
+      const l = st.deudas[x0.id], x = rev(x0, l), revivido = x !== x0;
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; if (revivido) st.pend['deu:' + x.id] = 1; else delete st.pend['deu:' + x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
     }));
     st.imp ||= {};
@@ -280,8 +281,8 @@
       st.imp[col] ||= {};
       Object.values((r.imp || {})[col] || {}).forEach(x0 => {
         if (!x0 || !x0.id) return;
-        const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l); if (x !== x0) st.pend[k] = 1;
-        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; delete st.pend[k]; cambio = true; }
+        const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l), revivido = x !== x0;
+        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; if (revivido) st.pend[k] = 1; else delete st.pend[k]; cambio = true; }
         else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
       });
     });
@@ -373,6 +374,46 @@
     return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
   }
 
+  // Solo Test: espejo completo desde producción (ddmm interlocutores/deudas + ddvv impuestos + customizing módulos),
+  // elevando ts para ganar a lápidas de «Vaciar» y marcando todo como pendiente de subir a la nube de Test.
+  function aplicarDesdeProd(p) {
+    if (!p || typeof p !== 'object') return { ints: 0, deus: 0, perds: 0, ejers: 0, aj: false };
+    const now = Date.now();
+    const bump = (x, prev) => Object.assign({}, x, { ts: Math.max(now, (Number(prev && prev.ts) || 0) + 1) });
+    const espejoMap = (dest, incomingObj, pref) => {
+      const seen = new Set(); let vivos = 0;
+      Object.values(incomingObj || {}).forEach(x => {
+        if (!x || !x.id) return;
+        seen.add(x.id);
+        dest[x.id] = bump(x, dest[x.id]);
+        st.pend[pref + x.id] = 1;
+        if (!x.borrado) vivos++;
+      });
+      Object.keys(dest).forEach(id => {
+        if (!seen.has(id) && dest[id] && !dest[id].borrado) {
+          dest[id] = Object.assign({}, dest[id], { borrado: true, ts: Math.max(now, (Number(dest[id].ts) || 0) + 1) });
+          st.pend[pref + id] = 1;
+        }
+      });
+      return vivos;
+    };
+    const allInt = Object.assign({}, p.priv || {}, p.comp || {});
+    const ints = espejoMap(st.items, allInt, '');
+    st.deudas ||= {};
+    const allDeu = Object.assign({}, p.deuPriv || {}, p.deuComp || {});
+    const deus = espejoMap(st.deudas, allDeu, 'deu:');
+    st.imp ||= { perdidas: {}, ejercicios: {} };
+    const perds = espejoMap(st.imp.perdidas ||= {}, (p.imp && p.imp.perdidas) || {}, 'perd:');
+    const ejers = espejoMap(st.imp.ejercicios ||= {}, (p.imp && p.imp.ejercicios) || {}, 'ejer:');
+    let aj = false;
+    if (p.aj && typeof p.aj === 'object') {
+      st.ajustes = Object.assign({}, p.aj, { ts: Math.max(now, (Number(st.ajustes && st.ajustes.ts) || 0) + 1) });
+      st.pend._aj = 1; aj = true;
+    }
+    guardar(); programar(); emitir();
+    return { ints, deus, perds, ejers, aj };
+  }
+
   // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Comunes) ----------
   const APPS = ['Ahorros', 'Tareas', 'Inversiones'];
   function colaLeer() { try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return q && Date.now() - q.ts < 15 * 60e3 ? q : null; } catch (e) { return null; } }
@@ -457,17 +498,27 @@
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const rolesIni = x ? (x.roles || []) : (o.roles || []);
       const uso = x ? enUso(x.id) : [];
+      const enComunes = /\/Comunes\//i.test(location.pathname);
+      const navBtns = [];
+      if (x && !x.sistema) {
+        if (!enComunes) navBtns.push({ lbl: '⚙️ Ver en Comunes', url: '../Comunes/#int=' + encodeURIComponent(x.id) });
+        else {
+          if ((x.roles || []).includes('plataforma')) navBtns.push({ lbl: '📈 Ver en Inversiones', url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(x.id) });
+          if (deudas().some(d => d.interlocutorId === x.id)) navBtns.push({ lbl: '🤝 Ver en Deudas', url: '../Deudas/#int=' + encodeURIComponent(x.id) });
+        }
+      }
       const bg = document.createElement('div'); bg.id = 'vaInt';
       bg.innerHTML = `<div class="m" role="dialog" aria-modal="true"><div class="hd"><b>${esc(x ? x.nombre : 'Nuevo interlocutor')}</b><button type="button" data-x>✕</button></div>
         <label class="f">Nombre</label><input type="text" data-k="nombre" maxlength="80" autocomplete="off" value="${esc(x ? x.nombre : (o.nombre || ''))}">
-        <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' }[r]}</label>`).join('')}</div>
+        <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor', 'cuenta'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' }[r]}</label>`).join('')}</div>
         <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
           <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
         <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
         ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
-        <button type="button" class="b pri" data-ok>Guardar</button>${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
+        <button type="button" class="b pri" data-ok>Guardar</button>${navBtns.map((nb, i) => `<button type="button" class="b" style="background:#eef2f7;color:#0c3a6d" data-nav="${i}">${esc(nb.lbl)}</button>`).join('')}${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
       document.body.appendChild(bg);
+      bg.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => { const u = navBtns[+b.dataset.nav].url; bg.remove(); location.href = u; }; });
       const q = s => bg.querySelector(s);
       q('[data-k="fisc"]').value = (x && x.fiscalidad) || 'blanco'; q('[data-k="div"]').value = (x && x.divisa) || 'EUR';
       const platVis = () => { q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked; };
@@ -495,13 +546,20 @@
   function abrirEnModulo(app, hash, alCerrar) {
     const fr = document.createElement('iframe');
     fr.src = '../' + app + '/#' + hash; fr.title = 'Editar';
-    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent';
+    fr.setAttribute('allowtransparency', 'true');
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent;color-scheme:normal';
     const fin = ev => {
       if (ev.source !== fr.contentWindow || !ev.data) return;
       if (ev.data.va === 'ir-ahorros') {
         window.removeEventListener('message', fin);
         fr.remove();
         location.href = '../Ahorros/#fecha=' + encodeURIComponent(ev.data.fecha || '') + (ev.data.id ? '&mov=' + encodeURIComponent(ev.data.id) : '');
+        return;
+      }
+      if (ev.data.va === 'ir-modulo' && ev.data.url) {
+        window.removeEventListener('message', fin);
+        fr.remove();
+        location.href = ev.data.url;
         return;
       }
       if (ev.data.va !== 'edit-cerrado') return;
@@ -552,13 +610,13 @@
   window.VAComun = {
     esTest, P, ROLES, norm,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
-    plataformas, importarPlataformas, migrarTextosAhorros,
+    plataformas, cuentas, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     onCambio: f => oyentes.push(f),
-    nube, entrar, salir, leerProd, fusionarRemoto,
+    nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,
     reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },

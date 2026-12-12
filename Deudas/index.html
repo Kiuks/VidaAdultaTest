@@ -233,6 +233,17 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
   C.onCambio(pintar);
   window.addEventListener('storage', pintar);
   pintar();
+  // Navegación directa desde Ahorros / Comunes (#deuda=<id> | #int=<interlocutorId>)
+  function abrirDesdeHash() {
+    const h = (location.hash || '').replace(/^#/, ''); if (!h) return;
+    const p = new URLSearchParams(h);
+    const did = p.get('deuda'), iid = p.get('int');
+    const d = did ? C.getDeuda(did) : (iid ? C.deudas().find(x => x.interlocutorId === iid && x.estado !== 'cerrada') || C.deudas().find(x => x.interlocutorId === iid) : null);
+    if (d && !d.borrado) abrir(d);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', abrirDesdeHash);
+  abrirDesdeHash();
 })();
 </script>
 </body>

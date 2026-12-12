@@ -54,9 +54,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
 input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-/* [F9] Modo embebido: otra app abre aquí el editor de pérdidas (#editar=perd:<id>|perd:nueva) */
+/* [F9] Modo embebido: otra app abre aquí el editor de pérdidas (#editar=perd:<id>|perd:nueva), transparente sobre el módulo origen */
+html.va-emb, html.va-emb body{background:transparent!important}
 html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
-html.va-emb body{background:transparent!important}
 </style>
 <script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
@@ -200,6 +200,14 @@ html.va-emb body{background:transparent!important}
     if (m === 'perd') {
       $('#dlgTit').textContent = x ? 'Pérdida a compensar' : 'Nueva pérdida a compensar';
       $('#pAnio').value = x ? x.ejercicio : anioHoy - 1; val('#pImp', x && x.importe); $('#pTipo').value = (x && x.tipo) || 'patrimonial'; $('#pNota').value = (x && x.nota) || '';
+      if (C.esEmbebido && C.esEmbebido()) {
+        btnAho.textContent = '🧾 Ver en Impuestos';
+        btnAho.hidden = false;
+        btnAho.onclick = () => {
+          try { if (parent && parent !== window) { parent.postMessage({ va: 'ir-modulo', url: '../Impuestos/' }, location.origin); return; } } catch (e) {}
+          location.href = '../Impuestos/';
+        };
+      }
     } else {
       $('#dlgTit').textContent = x ? 'Renta ' + x.anio : 'Nueva Renta declarada';
       $('#eAnio').value = x ? x.anio : anioHoy - 1; val('#eBase', x && x.base); val('#eCuota', x && x.cuota); val('#eRet', x && x.retenciones); val('#eRes', x && x.resultado); $('#eNota').value = (x && x.nota) || '';
@@ -246,6 +254,17 @@ html.va-emb body{background:transparent!important}
   C.onCambio(pintar);
   window.addEventListener('storage', pintar);
   pintar();
+  // Navegación directa desde Ahorros (#ej=<id>)
+  function abrirDesdeHash() {
+    if (C.esEmbebido && C.esEmbebido()) return;
+    const m = (location.hash || '').match(/ej=([^&]+)/);
+    if (!m) return;
+    const x = C.impEjercicios().find(e => e.id === decodeURIComponent(m[1]));
+    if (x) abrir('ej', x);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', abrirDesdeHash);
+  abrirDesdeHash();
   // [K 08-12, F9] Embebido: Inversiones › Ajustes › Pérdidas usa este mismo pop-up
   if (C.esEmbebido && C.esEmbebido()) {
     const m = (location.hash.match(/editar=perd:([^&]+)/) || [])[1];

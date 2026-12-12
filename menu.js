@@ -59,9 +59,42 @@
 #vaMenu .rej{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #vaMenu a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border-radius:14px;background:#f3f6fa;color:#0c3a6d;text-decoration:none;font-size:15px}
 #vaMenu a b{font-size:30px;font-weight:normal}
-#vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}`;
+#vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}
+#vaNegBanner{position:sticky;top:0;z-index:950;background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#vaNegBanner[hidden]{display:none}
+#vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}`;
   document.head.appendChild(st);
 
+  // [K 12-12, Q24] Aviso permanente (no descartable) en todos los módulos mientras alguna bolsa o plataforma esté en negativo
+  const nb = document.createElement('div');
+  nb.id = 'vaNegBanner'; nb.hidden = true;
+  const escM = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  function pintarNegBanner() {
+    if (document.documentElement.classList.contains('va-emb')) { nb.hidden = true; return; }
+    const items = [];
+    try {
+      const r = JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null');
+      const cj = r && r.cajas;
+      if (cj) Object.keys(cj).forEach(id => {
+        if (typeof cj[id] === 'number' && cj[id] < -0.005) {
+          const o = window.VAComun && window.VAComun.get ? window.VAComun.get(id) : null;
+          items.push({ nom: (o && o.nombre) || 'Plataforma', val: cj[id], url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(id) });
+        }
+      });
+    } catch (e) {}
+    try {
+      const bn = JSON.parse(localStorage.getItem(P + 'va-bolsas-neg') || '[]');
+      if (Array.isArray(bn)) bn.forEach(x => {
+        if (x && typeof x.saldo === 'number' && x.saldo < -0.005) {
+          items.push({ nom: x.nombre || 'Bolsa', val: x.saldo, url: '../Ahorros/#patrimonio' });
+        }
+      });
+    } catch (e) {}
+    if (!items.length) { nb.hidden = true; nb.innerHTML = ''; return; }
+    nb.hidden = false;
+    nb.innerHTML = '<span>⚠ Saldo negativo:</span>' + items.map(it => `<a href="${it.url}">${escM(it.nom)} (${fmtM(it.val)})</a>`).join('<span>·</span>');
+  }
   const m = document.createElement('div');
   m.id = 'vaMenu';
   function pintarMenu() {
@@ -70,8 +103,11 @@
       mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
   }
   pintarMenu();
-  const montar = () => document.body.appendChild(m);
+  const montar = () => { document.body.appendChild(m); document.body.insertBefore(nb, document.body.firstChild); pintarNegBanner(); };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
+  window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); });
+  if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(pintarNegBanner);
+  window.vaPintarNegBanner = pintarNegBanner;
   const cerrar = () => m.classList.remove('on');
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('.cab button')) cerrar(); });
   m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); cerrar(); } });

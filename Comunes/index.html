@@ -70,6 +70,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <label class="chk"><input type="checkbox" data-mod="inversiones">📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></label>
     <label class="chk"><input type="checkbox" data-mod="deudas">🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></label>
     <label class="chk"><input type="checkbox" data-mod="impuestos">🧾 Impuestos</label>
+    <label class="chk"><input type="checkbox" data-mod="bolsas">👛 Bolsas <span class="small">(cuentas en Ahorros: Revolut, TR, Efectivo…)</span></label>
     <p class="small">Solo esconden pantallas: los datos se guardan igual. Un movimiento compartido (p. ej. un envío a inversión de los dos) sale en Ahorros aunque el otro tenga Inversiones oculto. Cada persona lo elige para sí.</p>
   </div>
 
@@ -145,8 +146,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
   // ---------- Interlocutores ----------
-  const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' };
-  function verInterlocutores() { return C.verAvanzado() === true || C.lista().some(x => !x.sistema); }
+  const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' };
+  function verInterlocutores() { return C.verAvanzado() === true || !!(C.modulos && C.modulos().bolsas) || C.lista().some(x => !x.sistema); }
   function pintarLista() {
     const ul = $('#intList'); const xs = C.lista();
     ul.innerHTML = xs.map(x => {
@@ -197,7 +198,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     { id: 'demo-int-hipoteca', nombre: 'Banco Hipoteca', roles: ['plataforma', 'acreedor'], compartido: true, fiscalidad: 'blanco', divisa: 'EUR' },
     { id: 'demo-cta-r4', nombre: 'Renta 4', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'EUR' },
     { id: 'demo-cta-ct', nombre: 'Clicktrade', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'USD' },
-    { id: 'demo-cta-tr', nombre: 'Trade Republic', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-tr', nombre: 'Trade Republic', roles: ['plataforma', 'cuenta'], fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-rev', nombre: 'Revolut', roles: ['cuenta'], compartido: false },
+    { id: 'demo-cta-efe', nombre: 'Efectivo', roles: ['cuenta'], compartido: false },
     { id: 'demo-cta-cr', nombre: 'Exchange cripto', roles: ['plataforma'], fiscalidad: 'negro', divisa: 'USD' }
   ];
   function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
@@ -227,8 +230,20 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   $('#btnCopiarProd').onclick = async () => {
     if (!C.nube.user) { toast('Entra con Google primero para leer producción'); return; }
     let txt = 'sin maestro común en producción';
-    try { const p = await C.leerProd(); if (p) { const n = Object.keys(p.priv).length + Object.keys(p.comp).length; if (n || p.aj) { C.fusionarRemoto(Object.assign(p, { revivir: true })); txt = `${n} interlocutores copiados`; } } }
-    catch (e) { txt = /permission/i.test(e && (e.code || e.message) || '') ? 'esta cuenta no puede leer producción' : 'no se pudo leer producción'; }
+    try {
+      const p = await C.leerProd();
+      if (p) {
+        const c = C.aplicarDesdeProd ? C.aplicarDesdeProd(p) : { ints: 0, deus: 0, perds: 0, ejers: 0, aj: false };
+        await C.subirYa();
+        const partes = [];
+        if (c.ints) partes.push(`${c.ints} interlocutores`);
+        if (c.deus) partes.push(`${c.deus} deudas`);
+        if (c.perds) partes.push(`${c.perds} pérdidas`);
+        if (c.ejers) partes.push(`${c.ejers} ejercicios`);
+        if (c.aj) partes.push('módulos');
+        if (partes.length) txt = partes.join(', ') + ' copiados';
+      }
+    } catch (e) { txt = /permission/i.test(e && (e.code || e.message) || '') ? 'esta cuenta no puede leer producción' : 'no se pudo leer producción'; }
     C.cola.pedir('copiar'); guardarResComunes(txt);
   };
 
@@ -240,6 +255,16 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   }
   C.onCambio(pintar);
   pintar();
+  // Navegación directa desde otro módulo (#int=<id>)
+  function abrirDesdeHash() {
+    const m = (location.hash || '').match(/int=([^&]+)/);
+    if (!m) return;
+    const x = C.get(decodeURIComponent(m[1]));
+    if (x && !x.borrado) abrir(x);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', abrirDesdeHash);
+  abrirDesdeHash();
 })();
 </script>
 </body>

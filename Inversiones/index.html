@@ -3221,23 +3221,51 @@
     if (!nubeUser || !nube() || !nube().fetchProd) { toast('Entra con Google primero para leer producción'); return; }
     try {
       const rem = await nube().fetchProd(nubeUser.uid);
-      if (!rem || (!rem.ops.length && !rem.caja.length && !(rem.maestros && rem.maestros.cuentas && rem.maestros.cuentas.length))) {
+      const remAct = (rem && rem.maestros && rem.maestros.activos) || [];
+      const remCta = (rem && rem.maestros && rem.maestros.cuentas) || [];
+      const hayAlgo = rem && (rem.ops.length || rem.caja.length || remAct.length || remCta.length || (rem.precios && rem.precios.length) || rem.config);
+      if (!hayAlgo) {
         toast('Todavía no hay datos de Inversiones en producción');
         return;
       }
       copiaAutoLocal('antes copiar desde prod');
       const keepKey = state.config.clavePrecios || '';
+      const tsNow = Date.now();
+      // Espejo con ts nuevo (gana a lápidas de «Vaciar») + lápida para registros que solo existían en Test
+      const mirrorArr = (prevArr, prodArr) => {
+        const prevMap = new Map((prevArr || []).filter(x => x && x.id).map(x => [x.id, x]));
+        const prodIds = new Set();
+        const out = (prodArr || []).filter(x => x && x.id).map(x => {
+          prodIds.add(x.id);
+          const prev = prevMap.get(x.id);
+          return Object.assign({}, x, { ts: Math.max(tsNow, (Number(prev && prev.ts) || 0) + 1) });
+        });
+        prevMap.forEach((p, id) => {
+          if (!prodIds.has(id) && !p.borrado) out.push(Object.assign({}, p, { borrado: true, ts: Math.max(tsNow, (Number(p.ts) || 0) + 1) }));
+        });
+        return out;
+      };
+      const prevState = state;
       state = emptyState();
-      if (rem.config) state.config = Object.assign(state.config, rem.config);
+      if (rem.config) state.config = Object.assign(state.config, rem.config, { ts: Math.max(tsNow, (Number(prevState.config && prevState.config.ts) || 0) + 1) });
       if (!state.config.clavePrecios && keepKey) state.config.clavePrecios = keepKey;
-      if (rem.maestros) { state.cuentas = rem.maestros.cuentas || []; state.activos = rem.maestros.activos || []; }
-      if (window.VAComun) window.VAComun.importarPlataformas(state.cuentas, true);
-      state.caja = rem.caja || [];
-      state.ops = rem.ops || [];
-      state.precios = rem.precios || [];
-      state.perdidas = rem.perdidas || [];
+      state.activos = mirrorArr(prevState.activos, remAct);
+      if (window.VAComun) {
+        if (remCta.length) window.VAComun.importarPlataformas(remCta, true);
+        state.cuentas = window.VAComun.plataformas();
+      } else {
+        state.cuentas = mirrorArr(prevState.cuentas, remCta);
+      }
+      state.caja = mirrorArr(prevState.caja, rem.caja);
+      state.ops = mirrorArr(prevState.ops, rem.ops);
+      state.precios = mirrorArr(prevState.precios, rem.precios);
+      state.perdidas = [];
+      E.setPreciosManuales(state.precios);
       save(); render();
-      toast(`Copiados de producción: ${state.ops.length} ops, ${state.caja.length} caja`);
+      const nOps = state.ops.filter(x => !x.borrado).length;
+      const nAct = state.activos.filter(x => !x.borrado).length;
+      const nPx = state.precios.filter(x => !x.borrado).length;
+      toast(`Copiados de producción: ${nOps} ops, ${nAct} activos${nPx ? `, ${nPx} precios` : ''}`);
     } catch (e) {
       toast(/permission/i.test(e && (e.code || e.message) || '') ? 'Esta cuenta de test no tiene permiso para leer producción' : 'No se pudo leer producción');
     }

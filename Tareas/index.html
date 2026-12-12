@@ -732,8 +732,20 @@ async function colaTareas() {
         fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))]);
       const listas = {}, tareas = {}; ls.forEach(d => { listas[d.id] = d.data(); }); ts.forEach(d => { tareas[d.id] = d.data(); });
       await leerPrivProd(listas, tareas);
-      aplicarCopiaT({ listas, tareas, ajustes: aj.exists() ? aj.data() : null }); await subido();
-      return `${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas`;
+      const now = Date.now();
+      const bump = (x, prev) => Object.assign({}, x, { actualizado: Math.max(now, (Number(prev && prev.actualizado) || 0) + 1) });
+      // Marcar como eliminados los que solo existían en Test
+      Object.values(S.tareas).forEach(t => { if (t && t.id && !tareas[t.id] && !t.eliminado) tocar('tareas', { ...t, eliminado: true }); });
+      Object.values(S.listas).forEach(l => { if (l && l.id && !listas[l.id] && !l.eliminado) tocar('listas', { ...l, borrado: true, eliminado: true }); });
+      // Copiar con timestamp nuevo para ganar a las lápidas de «Vaciar»
+      const lsUp = {}, tsUp = {};
+      Object.values(listas).forEach(l => { if (l && l.id) lsUp[l.id] = bump(l, S.listas[l.id]); });
+      Object.values(tareas).forEach(t => { if (t && t.id) tsUp[t.id] = bump(t, S.tareas[t.id]); });
+      const ajUp = aj.exists() ? bump(aj.data(), S.ajustes) : null;
+      aplicarCopiaT({ listas: lsUp, tareas: tsUp, ajustes: ajUp }); await subido();
+      const nl = Object.values(lsUp).filter(l => !l.borrado && !l.eliminado).length;
+      const nt = Object.values(tsUp).filter(t => !t.borrado && !t.eliminado).length;
+      return `${nl} listas, ${nt} tareas` + (ajUp ? ' y ajustes' : '');
     },
     demo: async () => {
       const L = [
