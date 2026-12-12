@@ -54,6 +54,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
 input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prog{height:6px;background:#e6ecf4;border-radius:4px;overflow:hidden;margin-top:5px}
+.prog>i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.prog.me>i{background:#1e6b34}
 </style>
 </head>
 <body>
@@ -86,7 +89,10 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     <div><label class="f" for="fPlazo">Plazo (meses)</label><input type="number" id="fPlazo" min="0"></div>
     <div><label class="f" for="fNota">Nota</label><input type="text" id="fNota"></div>
   </div>
+  <div id="cuotaInfo" class="res" hidden></div>
   <button class="btn" id="dlgOk" type="button">Guardar</button>
+  <button class="btn sec" id="btnApuntar" type="button" hidden>+ Apuntar movimiento en Ahorros</button>
+  <button class="btn red" id="dlgDel" type="button" hidden>Borrar deuda</button>
   <h3 style="font-size:.95rem;color:var(--blue);margin:14px 0 4px" id="movsTit">Movimientos (en Ahorros)</h3>
   <ul class="list" id="movsList"></ul>
 </div></div>
@@ -128,13 +134,35 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
   }
   const nomDe = d => { const o = C.interlocutorDe(d); return o ? o.nombre : '(sin interlocutor)'; };
 
+  function cuotaFrancesa(prin, interesAnual, plazoMeses) {
+    const P0 = Number(prin) || 0, n = parseInt(plazoMeses, 10) || 0, tin = Number(interesAnual) || 0;
+    if (!(P0 > 0) || !(n > 0)) return null;
+    const r = tin / 100 / 12;
+    const cuota = r > 0 ? (P0 * r) / (1 - Math.pow(1 + r, -n)) : P0 / n;
+    const total = cuota * n;
+    return { cuota: Math.round(cuota * 100) / 100, total: Math.round(total * 100) / 100, intereses: Math.round((total - P0) * 100) / 100 };
+  }
+  function pintarCuota() {
+    const c = cuotaFrancesa(num($('#fPrin').value), num($('#fInt2').value), $('#fPlazo').value);
+    const box = $('#cuotaInfo'); if (!box) return;
+    if (!c) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `Cuota mensual estimada: <b>${fmt(c.cuota)}</b>${c.intereses > 0 ? ` · Intereses totales aprox.: <b>${fmt(c.intereses)}</b>` : ' (0 % interés)'}`;
+  }
+  ['#fPrin', '#fInt2', '#fPlazo'].forEach(sel => $(sel).addEventListener('input', pintarCuota));
+
   function pintar() {
     const movs = movsAhorros(); let debo = 0, me = 0;
     const li = d => {
       const sen = C.sentidoDe(d), s = saldo(d, movs);
       if (d.estado !== 'cerrada') { if (sen === 'me_deben') me += s.pendiente; else debo += s.pendiente; }
+      const prin = Number(d.principal) || 0;
+      const amort = prin > 0 ? Math.max(0, Math.round((prin - s.pendiente) * 100) / 100) : 0;
+      const pct = prin > 0 ? Math.min(100, Math.max(0, Math.round((amort / prin) * 100))) : null;
+      const cf = cuotaFrancesa(prin, d.interes, d.plazoMeses);
       return `<li data-id="${esc(d.id)}"><div class="li-main"><div class="li-title">${esc(nomDe(d))} <span class="badge ${sen === 'me_deben' ? 'me' : 'debo'}">${sen === 'me_deben' ? 'Me debe' : 'Debo'}</span>${d.compartido ? '<span class="badge comp">Compartida</span>' : ''}${d.estado === 'cerrada' ? '<span class="badge cerr">Cerrada</span>' : ''}</div>
-        <div class="li-sub">${d.principal ? 'Inicial ' + fmt(d.principal) + ' · ' : ''}${s.movs.length} movimiento(s)${d.interes ? ' · ' + String(d.interes).replace('.', ',') + ' % ' + (d.tipoInteres || 'fijo') : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div></div>
+        <div class="li-sub">${prin ? 'Inicial ' + fmt(prin) + (pct !== null ? ' · ' + pct + ' % amort.' : '') + ' · ' : ''}${s.movs.length} ${s.movs.length === 1 ? 'movimiento' : 'movimientos'}${d.interes ? ' · ' + String(d.interes).replace('.', ',') + ' % ' + (d.tipoInteres || 'fijo') : ''}${cf ? ' · ~' + fmt(cf.cuota) + '/mes' : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div>
+        ${pct !== null ? `<div class="prog${sen === 'me_deben' ? ' me' : ''}"><i style="width:${pct}%"></i></div>` : ''}</div>
         <div class="v num ${sen === 'me_deben' ? 'pos' : 'neg'}">${fmt(s.pendiente)}</div></li>`;
     };
     const ds = C.deudas().sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'es'));
@@ -158,12 +186,34 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     $('#fTipo').value = (d && d.tipoInteres) || 'fijo';
     $('#fPlazo').value = d && d.plazoMeses ? d.plazoMeses : '';
     $('#fNota').value = (d && d.nota) || '';
+    pintarCuota();
     const s = d ? saldo(d, movsAhorros()) : { movs: [] }, sen = d ? C.sentidoDe(d) : 'debo';
     const lbl = m => sen === 'me_deben' ? (m.tipo === 'deuda' ? 'Préstamo' : 'Cobro') : (m.tipo === 'deuda' ? 'Deuda' : 'Amortización');
+    $('#btnApuntar').hidden = !d;
+    if (d) {
+      const iObj = C.interlocutorDe(d);
+      $('#btnApuntar').onclick = () => { location.href = '../Ahorros/#nuevo=deuda&int=' + encodeURIComponent(iObj ? iObj.id : '') + '&sen=' + encodeURIComponent(sen); };
+    }
+    const delBtn = $('#dlgDel');
+    delBtn.hidden = !(d && s.movs.length === 0);
+    delBtn.classList.remove('sure'); delBtn.textContent = 'Borrar deuda';
     $('#movsTit').hidden = !d;
-    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || '<li class="small">Aún sin movimientos: se apuntan en Ahorros.</li>') : '';
+    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li data-mid="${esc(m.id)}" style="cursor:pointer"><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || '<li class="small">Aún sin movimientos: se apuntan en Ahorros.</li>') : '';
+    $('#movsList').querySelectorAll('[data-mid]').forEach(li => {
+      li.onclick = () => {
+        if (!C.abrirEnModulo) return;
+        C.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(li.dataset.mid), () => { pintar(); if (edit) abrir(C.getDeuda(edit.id)); });
+      };
+    });
     $('#dlg').hidden = false;
   }
+  $('#dlgDel').onclick = () => {
+    if (!edit) return;
+    const b = $('#dlgDel');
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Borrar deuda'; }, 3000); return; }
+    C.upsertDeuda(Object.assign({}, edit, { borrado: true }));
+    $('#dlg').hidden = true; toast('Deuda borrada'); pintar();
+  };
   $('#dlgX').onclick = () => { $('#dlg').hidden = true; };
   $('#btnNueva').onclick = () => abrir(null);
   $('#dlgOk').onclick = () => {

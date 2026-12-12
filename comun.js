@@ -497,7 +497,14 @@
     fr.src = '../' + app + '/#' + hash; fr.title = 'Editar';
     fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent';
     const fin = ev => {
-      if (ev.source !== fr.contentWindow || !ev.data || ev.data.va !== 'edit-cerrado') return;
+      if (ev.source !== fr.contentWindow || !ev.data) return;
+      if (ev.data.va === 'ir-ahorros') {
+        window.removeEventListener('message', fin);
+        fr.remove();
+        location.href = '../Ahorros/#fecha=' + encodeURIComponent(ev.data.fecha || '') + (ev.data.id ? '&mov=' + encodeURIComponent(ev.data.id) : '');
+        return;
+      }
+      if (ev.data.va !== 'edit-cerrado') return;
       window.removeEventListener('message', fin);
       fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
       try { if (alCerrar) alCerrar(ev.data); } catch (e) {}

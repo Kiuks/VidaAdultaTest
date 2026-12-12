@@ -163,6 +163,7 @@
   .bar-item.clickable{cursor:pointer;user-select:none}
   .bar-item.clickable:hover{background:#f4f7fc}
   .bar-item.on{background:#eaf2ff;border-color:#93c5fd}
+  li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1.2s}
   .bar-item.dim{opacity:.48}
   .bar-item .top{display:flex;justify-content:space-between;font-size:.84rem;gap:8px}
   .bar-item .trk{height:7px;background:var(--bg);border-radius:5px;overflow:hidden;margin-top:3px}
@@ -309,7 +310,6 @@
         <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" hidden title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí desde la fecha de corte (Ajustes) entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
       </h2>
       <div class="pleg-body">
-        <div class="small">Lo que apuntas como Inversión en Ahorros entra aquí como dinero disponible en el bróker hasta que registras la compra. «Traer de Ahorros» lo vuelve a leer al momento (también se hace solo al abrir).</div>
         <ul id="cajaCuentasList" class="list"></ul>
         <button id="cartAddCajaBtn" class="btn sec" type="button">+ Aportación / Retirada manual</button>
       </div>
@@ -575,7 +575,7 @@
     </div>
     <div class="grid2">
       <div><label for="opFx">Tipo cambio a EUR (1 div = X €)</label><input id="opFx" type="text" inputmode="decimal" value="1"></div>
-      <div><label for="opFisc">Fiscalidad</label><select id="opFisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
+      <div><label for="opFisc">Fiscalidad (de la cuenta)</label><select id="opFisc" disabled title="Se hereda del maestro de cuenta (Comunes / Ajustes)"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
     </div>
     <label for="opNota">Nota (opcional)</label>
     <input id="opNota" type="text" placeholder="Ej. Aportación mensual, traspaso Renta 4…">
@@ -1237,8 +1237,7 @@
     const cerr = [];
     state.activos.filter(a => a && !a.borrado && !abiertos.has(a.id)).forEach(a => {
       const ops = state.ops.filter(o => o && !o.borrado && o.activoId === a.id && (!fil.cuentaIds.length || fil.cuentaIds.includes(o.cuentaId)));
-      const fiscs = new Set(ops.map(o => (o.fiscalidad === 'blanco' || o.fiscalidad === 'negro') ? o.fiscalidad
-        : ((cuentasMapC.get(o.cuentaId) || {}).fiscalidad === 'negro' ? 'negro' : 'blanco')));
+      const fiscs = new Set(ops.map(o => E.getOpFiscalidad(o, cuentasMapC)));
       if (!fiscs.size) fiscs.add('blanco');
       if (![...fiscs].some(f => E.matchAssetFilter(a, f, fil))) return;
       if (fil.cuentaIds.length && !ops.length) return;
@@ -1268,12 +1267,14 @@
     } else if (!pf.cajasPorCuenta.length) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Da de alta tus plataformas en Comunes y apunta las aportaciones en Ahorros (Inversión)</li>';
     } else {
+      const divSym = d => ({ EUR: '€', USD: '$', GBP: '£', CHF: 'CHF' }[String(d || 'EUR').toUpperCase()] || String(d || '€'));
       cl.innerHTML = pf.cajasPorCuenta.map(c => {
         const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;
-        return `<li data-caja-cta="${esc(c.cuentaId)}" style="cursor:pointer" title="Ver movimientos de caja en Operaciones">
+        const sym = divSym(c.divisa);
+        return `<li data-caja-cta="${esc(c.cuentaId)}" style="cursor:pointer" title="Ver operaciones de esta cuenta">
           <div class="li-main">
-            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
-            <div class="li-sub">${revisar[c.cuentaId] ? `Negativo desde ${fmtDMY(revisar[c.cuentaId].fecha)} (${fmt(revisar[c.cuentaId].saldoEUR)}) · ` : ''}Divisa base: ${esc(c.divisa)} · Toca para ver apuntes de caja</div>
+            <div class="li-title">${esc(c.nombre)} <span class="muted">(${esc(sym)})</span>${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
+            ${revisar[c.cuentaId] ? `<div class="li-sub">Negativo desde ${fmtDMY(revisar[c.cuentaId].fecha)} (${fmt(revisar[c.cuentaId].saldoEUR)})</div>` : ''}
           </div>
           <div class="li-val num"><div class="v ${c.saldoEUR < 0 ? 'neg' : ''}">${fmt(c.saldoEUR)}</div><div class="s muted">Disponible</div></div>
         </li>`;
@@ -2544,8 +2545,7 @@
       state.ops.filter(o => o && !o.borrado).forEach(o => {
         if (filT && o.tipo !== filT) return;
         if (!ctaOk(o.cuentaId)) return;
-        const c = cuentasMap.get(o.cuentaId);
-        const fisc = (o.fiscalidad === 'blanco' || o.fiscalidad === 'negro') ? o.fiscalidad : (c && c.fiscalidad === 'negro' ? 'negro' : 'blanco');
+        const fisc = E.getOpFiscalidad(o, cuentasMap);
         const a = activosMap.get(o.activoId);
         if (a ? !E.matchAssetFilter(a, fisc, fil) : (!E.matchFiscalidad(fisc, fil) || fil.clases.length || fil.activoIds.length)) return;
         items.push({ kind: 'op', fecha: o.fecha, ts: o.ts || 0, obj: o });
@@ -2572,11 +2572,12 @@
       const li = document.createElement('li');
       if (it.kind === 'op') {
         const o = it.obj, a = activosMap.get(o.activoId), c = cuentasMap.get(o.cuentaId);
+        const fisc = E.getOpFiscalidad(o, cuentasMap);
         const tot = ((Number(o.cantidad) || 0) * (Number(o.precioUnitario) || 0) + (o.tipo === 'compra' ? (Number(o.comision) || 0) : -(Number(o.comision) || 0))) * (Number(o.tipoCambioEUR) || 1);
         const totCj = o.origenCaja ? (o.tipo === 'comision' ? -1 : 1) * ((Number(o.precioUnitario) || 0) - (Number(o.retencion) || 0)) * (Number(o.tipoCambioEUR) || 1) : null;
         const tLbl = o.origenCaja ? (o.tipo === 'comision' ? 'Comisión' : 'Dividendo') : ({ compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking', comision: 'Comisión' }[o.tipo] || o.tipo);
         li.innerHTML = `<div class="li-main">
-          <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${o.fiscalidad || 'blanco'}">${o.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span></div>
+          <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${fisc}">${fisc === 'negro' ? 'Negro' : 'Blanco'}</span></div>
           <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${o.origenCaja ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
         </div>
         <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmt(totCj !== null ? totCj : tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
@@ -2591,6 +2592,7 @@
         };
       } else {
         const c = it.obj, cta = cuentasMap.get(c.cuentaId);
+        if (c.ahorrosId) li.dataset.ahId = c.ahorrosId;
         const signo = (c.tipo === 'aportacion' || c.tipo === 'dividendo') ? '+' : '−';
         const sem = c.deAhorros ? ' <span class="badge ok">Ahorros</span>' : '';
         li.innerHTML = `<div class="li-main">
@@ -2664,7 +2666,8 @@
     $('#opCom').value = op && op.comision ? String(op.comision).replace('.', ',') : '0';
     $('#opDiv').value = (op && op.divisa) || 'EUR';
     $('#opFx').value = String((op && op.tipoCambioEUR) || 1).replace('.', ',');
-    $('#opFisc').value = (op && op.fiscalidad) || ($('#opFisc').value || 'blanco');
+    const cSel = state.cuentas.find(x => x.id === $('#opCuenta').value);
+    $('#opFisc').value = (cSel && cSel.fiscalidad === 'negro') ? 'negro' : (cSel ? 'blanco' : ((op && op.fiscalidad === 'negro') ? 'negro' : 'blanco'));
     $('#opNota').value = (op && op.nota) || '';
     $('#opMueveCaja').checked = op ? !!op.mueveCaja : true;
     $('#opBg').hidden = false;
@@ -2676,7 +2679,6 @@
     const fecha = $('#opFecha').value || todayIso(), cuentaId = $('#opCuenta').value, activoId = $('#opActivo').value;
     const qty = E.parseNum($('#opQty').value), px = E.parseNum($('#opPrecio').value), com = E.parseNum($('#opCom').value);
     const divisa = $('#opDiv').value || 'EUR', fx = E.parseNum($('#opFx').value) || 1;
-    const fiscalidad = $('#opFisc').value === 'negro' ? 'negro' : 'blanco';
     const nota = ($('#opNota').value || '').trim(), mueveCaja = $('#opMueveCaja').checked;
     if (!cuentaId) { toast('Crea primero una cuenta en Ajustes'); return; }
     if (!activoId) { toast('Crea primero un activo en Ajustes'); return; }
@@ -2686,13 +2688,13 @@
       const srcId = $('#opSrcActivo').value, srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0) || !(px > 0)) { toast('Indica activo/cantidad saliente, entrante y valor total'); return; }
       const grp = uid('perm'), ts = Date.now();
-      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, fiscalidad, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, ts });
-      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId, tipo: 'compra', cantidad: qty, precioUnitario: px / qty, comision: 0, divisa, tipoCambioEUR: fx, fiscalidad, grupoId: grp, nota: nota || 'Permuta (entrada)', mueveCaja: false, ts });
+      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, ts });
+      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId, tipo: 'compra', cantidad: qty, precioUnitario: px / qty, comision: 0, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (entrada)', mueveCaja: false, ts });
       if (!(await okNegativo(sn))) return;
       $('#opBg').hidden = true; save(); render(); toast('Permuta guardada (venta + compra FIFO)'); return;
     }
 
-    const base = { id: editOpId || uid('op'), fecha, cuentaId, activoId, tipo: opFormTipo, cantidad: qty, precioUnitario: px, comision: com, divisa, tipoCambioEUR: fx, fiscalidad, nota, mueveCaja: opFormTipo === 'traspaso' ? false : mueveCaja, ts: Date.now() };
+    const base = { id: editOpId || uid('op'), fecha, cuentaId, activoId, tipo: opFormTipo, cantidad: qty, precioUnitario: px, comision: com, divisa, tipoCambioEUR: fx, nota, mueveCaja: opFormTipo === 'traspaso' ? false : mueveCaja, ts: Date.now() };
     if (opFormTipo === 'traspaso') {
       const srcId = $('#opSrcActivo').value, srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0)) { toast('Indica fondo origen y participaciones salientes'); return; }
@@ -3379,8 +3381,37 @@
   $('#nubeLogin').onclick = () => nube().login().catch(() => toast('No se pudo abrir Google'));
   $('#nubeLogout').onclick = () => nube().logout().then(() => toast('Sesión cerrada'));
 
+  // [K 12-12] Navegación directa desde Ahorros (#tab=operaciones&cuenta=<id>&mov=<id>)
+  function aplicarHashNav() {
+    const h = (location.hash || '').replace(/^#/, '');
+    if (!h) return;
+    const p = new URLSearchParams(h);
+    const tab = p.get('tab'), cta = p.get('cuenta'), mov = p.get('mov');
+    if (!tab && !cta) return;
+    if (cta) {
+      cartClaseSel.clear(); cartActivoSel.clear();
+      cartCuentaSel = new Set([cta]);
+      const c = state.cuentas.find(x => x && !x.borrado && x.id === cta);
+      if (c && c.fiscalidad === 'negro') filtros.incluirNegro = true;
+      else if (c) filtros.incluirBlanco = true;
+      $('#opFilTipo').value = '';
+    }
+    if (tab === 'operaciones' || cta) showTab('operaciones');
+    else if (['cartera', 'grafica', 'ajustes'].includes(tab)) showTab(tab);
+    render();
+    if (mov) {
+      setTimeout(() => {
+        const el = [...$$('#opsList li')].find(li => li.dataset.ahId === mov);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); }
+      }, 60);
+    }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', aplicarHashNav);
+
   // Arranque
   render();
+  aplicarHashNav();
   syncAhorrosBridge(false);
   if (nube()) nube().init(nubeArrancar);
 })();

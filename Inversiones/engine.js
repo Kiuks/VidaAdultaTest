@@ -307,10 +307,12 @@
     };
   }
 
+  // [K 12-12] La fiscalidad vive en el dato maestro de cuenta/plataforma (COM_INTERLOCUTOR): cambiar la cuenta actualiza todas sus operaciones.
+  // Solo se usa op.fiscalidad como respaldo si la operación no apunta a ninguna cuenta existente.
   function getOpFiscalidad(op, cuentasMap) {
-    if (op.fiscalidad === 'blanco' || op.fiscalidad === 'negro') return op.fiscalidad;
-    const c = cuentasMap.get(op.cuentaId);
-    return (c && c.fiscalidad === 'negro') ? 'negro' : 'blanco';
+    const c = cuentasMap && cuentasMap.get(op.cuentaId);
+    if (c && (c.fiscalidad === 'blanco' || c.fiscalidad === 'negro')) return c.fiscalidad;
+    return op && op.fiscalidad === 'negro' ? 'negro' : 'blanco';
   }
 
   function applyOpToFifo(fifo, op, cuentasMap) {
@@ -543,21 +545,83 @@
     };
   }
 
-  // ---------- [K 08-12, F5] Resumen de un ejercicio (solo blanco = lo declarable) para el módulo Impuestos ----------
-  // Base del ahorro = ganancias/pérdidas de ventas + dividendos del año; compensa pérdidas IMP_PERDIDA de los 4 años anteriores.
+  // ---------- [K 08-12, F5; 12-12 límite 25 % Art. 49 LIRPF] Resumen de un ejercicio (solo blanco = lo declarable) ----------
+  // Separa compartimentos de la base del ahorro:
+  //   · GPP (ganancias/pérdidas patrimoniales = ventas)
+  //   · RCM (rendimientos capital mobiliario = dividendos + intereses opcionales)
+  // 1) Cruce dentro del ejercicio con tope del 25 % del saldo positivo del otro compartimento.
+  // 2) Compensación de pérdidas IMP_PERDIDA de los 4 años anteriores: primero en su bolsa (sin tope) y el resto en la otra bolsa hasta completar el 25 % de ese compartimento.
   // Es una ESTIMACIÓN: lo declarado (IMP_EJERCICIO) manda.
-  function resumenEjercicio(realized, perdidas, anio) {
+  function resumenEjercicio(realized, perdidas, anio, interesesExtra) {
     const ev = (realized || []).filter(e => e && e.fiscalidad !== 'negro' && Number(e.anio) === Number(anio));
     const ventas = r2(ev.filter(e => e.tipo === 'venta').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
-    const dividendos = r2(ev.filter(e => e.tipo === 'dividendo_staking').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
-    const retenciones = r2(ev.reduce((s, e) => s + (Number(e.retencionEUR) || 0), 0));
+    const dividendosInv = r2(ev.filter(e => e.tipo === 'dividendo_staking').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
+    const intereses = r2(Number(interesesExtra && interesesExtra.importe) || 0);
+    const dividendos = r2(dividendosInv + intereses);
+    const retenciones = r2(ev.reduce((s, e) => s + (Number(e.retencionEUR) || 0), 0) + (Number(interesesExtra && interesesExtra.retenciones) || 0));
     const bruto = r2(ventas + dividendos);
-    const disp = r2((perdidas || []).filter(p => p && !p.borrado && Number(p.ejercicio) < Number(anio) && Number(anio) - Number(p.ejercicio) <= CONST.ANIOS_PRESCRIPCION)
-      .reduce((s, p) => s + (Number(p.importe) || 0), 0));
-    const compensadas = bruto > 0 ? r2(Math.min(bruto, disp)) : 0;
-    const base = r2(Math.max(0, bruto - compensadas));
+
+    // Paso 1: cruce dentro del ejercicio (límite 25 %)
+    let gpp = ventas, rcm = dividendos, cruceActual = 0, limite25Aplicado = false;
+    let cruceSobreRcm = 0, cruceSobreGpp = 0;
+    if (gpp < 0 && rcm > 0) {
+      const tope = r2(rcm * 0.25);
+      const c = r2(Math.min(-gpp, tope));
+      if (-gpp > tope + 0.005) limite25Aplicado = true;
+      rcm = r2(rcm - c); gpp = r2(gpp + c); cruceActual = c; cruceSobreRcm = c;
+    } else if (rcm < 0 && gpp > 0) {
+      const tope = r2(gpp * 0.25);
+      const c = r2(Math.min(-rcm, tope));
+      if (-rcm > tope + 0.005) limite25Aplicado = true;
+      gpp = r2(gpp - c); rcm = r2(rcm + c); cruceActual = c; cruceSobreGpp = c;
+    }
+
+    // Paso 2: pérdidas arrastradas de los 4 años anteriores por bolsa
+    const vigentes = (perdidas || []).filter(p => p && !p.borrado && Number(p.ejercicio) < Number(anio) && Number(anio) - Number(p.ejercicio) <= CONST.ANIOS_PRESCRIPCION);
+    const dispPat = r2(vigentes.filter(p => p.tipo !== 'capital_mobiliario').reduce((s, p) => s + (Number(p.importe) || 0), 0));
+    const dispRcm = r2(vigentes.filter(p => p.tipo === 'capital_mobiliario').reduce((s, p) => s + (Number(p.importe) || 0), 0));
+    const disp = r2(dispPat + dispRcm);
+
+    // 2a) Mismo compartimento (sin tope)
+    let remPat = dispPat, remRcm = dispRcm;
+    const compPatPropio = gpp > 0 ? r2(Math.min(gpp, remPat)) : 0;
+    gpp = r2(gpp - compPatPropio); remPat = r2(remPat - compPatPropio);
+    const compRcmPropio = rcm > 0 ? r2(Math.min(rcm, remRcm)) : 0;
+    rcm = r2(rcm - compRcmPropio); remRcm = r2(remRcm - compRcmPropio);
+
+    // 2b) Cruce con el otro compartimento (hasta completar el 25 % del saldo positivo del año)
+    let compPatCruce = 0, compRcmCruce = 0;
+    if (remPat > 0 && rcm > 0) {
+      const topeRcm = r2(Math.max(0, r2(Math.max(0, dividendos) * 0.25) - cruceSobreRcm));
+      const maxC = r2(Math.min(rcm, topeRcm));
+      compPatCruce = r2(Math.min(remPat, maxC));
+      if (remPat > topeRcm + 0.005 && rcm > topeRcm + 0.005) limite25Aplicado = true;
+      rcm = r2(rcm - compPatCruce); remPat = r2(remPat - compPatCruce);
+    }
+    if (remRcm > 0 && gpp > 0) {
+      const topeGpp = r2(Math.max(0, r2(Math.max(0, ventas) * 0.25) - cruceSobreGpp));
+      const maxC = r2(Math.min(gpp, topeGpp));
+      compRcmCruce = r2(Math.min(remRcm, maxC));
+      if (remRcm > topeGpp + 0.005 && gpp > topeGpp + 0.005) limite25Aplicado = true;
+      gpp = r2(gpp - compRcmCruce); remRcm = r2(remRcm - compRcmCruce);
+    }
+
+    const compensadasPropio = r2(compPatPropio + compRcmPropio);
+    const compensadasCruce = r2(compPatCruce + compRcmCruce);
+    const compensadas = r2(compensadasPropio + compensadasCruce);
+    const base = r2(Math.max(0, gpp) + Math.max(0, rcm));
     const cuota = irpfAhorro(base);
-    return { anio: Number(anio), ventas, dividendos, bruto, perdidasDisponibles: disp, compensadas, base, cuota, retenciones, resultado: r2(cuota - retenciones), perdidaNueva: bruto < 0 ? r2(-bruto) : 0 };
+    const perdidaNuevaPat = gpp < 0 ? r2(-gpp) : 0;
+    const perdidaNuevaRcm = rcm < 0 ? r2(-rcm) : 0;
+    const perdidaNueva = r2(perdidaNuevaPat + perdidaNuevaRcm);
+    return {
+      anio: Number(anio), ventas, dividendos, dividendosInv, intereses, bruto,
+      cruceEjercicio: cruceActual,
+      perdidasDisponibles: disp, perdidasPatDisp: dispPat, perdidasRcmDisp: dispRcm,
+      compensadas, compensadasPropio, compensadasCruce, limite25Aplicado,
+      base, cuota, retenciones, resultado: r2(cuota - retenciones),
+      perdidaNueva, perdidaNuevaPat, perdidaNuevaRcm
+    };
   }
 
   // ---------- Foto actual de la cartera (KPIs, posiciones, efectivo, desgloses) ----------
@@ -1309,6 +1373,7 @@
     defaultFiltros,
     matchFiscalidad,
     matchAssetFilter,
+    getOpFiscalidad,
     computePortfolio,
     computeHistorySeries,
     computeSma,

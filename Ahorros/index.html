@@ -175,6 +175,7 @@
 html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg){display:none!important}
 html.va-emb body{background:transparent!important}
 html.va-emb #editBg{background:rgba(12,24,42,.52)}
+li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1.2s}
 </style>
 <script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
@@ -449,7 +450,6 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 <div class="sheet-bg" id="editBg" hidden>
   <div class="sheet edit-sheet">
     <b>Editar movimiento</b>
-    <div id="eInvWarn" class="banner" style="padding:10px;margin:8px 0;font-size:.82rem" hidden>⚠️ Inversiones dependientes realizadas: puedes modificarlo aquí; en Inversiones saldrá un semáforo para revisarlo.</div>
     <div class="seg" id="eTipoSeg">
       <button class="gasto" data-etipo="gasto">− Gasto</button>
       <button class="ingreso" data-etipo="ingreso">+ Dinero extra</button>
@@ -482,6 +482,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       <button class="btn sec" id="eCancel">Cancelar</button>
       <button class="btn" id="eSave">Guardar</button>
     </div>
+    <button class="btn sec" id="eNavBtn" type="button" hidden style="margin-top:8px"></button>
   </div>
 </div>
 
@@ -1257,6 +1258,36 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
   // ventana de edición de un movimiento (encima de la pestaña que estés viendo)
   let eTipo = 'gasto';
+  let editMovRef = null;
+  function actualizarNavEdit(){
+    const btn = $('#eNavBtn'); if(!btn) return;
+    const m = editMovRef;
+    if(!m){ btn.hidden = true; btn.onclick = null; return; }
+    if(EMB){
+      const f = $('#eFecha').value || m.fecha || todayIso();
+      const d = parse(f);
+      btn.textContent = '💰 Ver en Ahorros (' + monthLabel(d).toLowerCase() + ' ' + d.getFullYear() + ')';
+      btn.hidden = false;
+      btn.onclick = () => {
+        const msg = { va: 'ir-ahorros', fecha: f, id: m.id };
+        try{ if(parent && parent !== window) { parent.postMessage(msg, location.origin); return; } }catch(e){}
+        try{ window.top.location.href = '../Ahorros/#fecha=' + encodeURIComponent(f) + '&mov=' + encodeURIComponent(m.id); }catch(e){}
+      };
+      return;
+    }
+    if(eTipo==='inversion' || eTipo==='rescate'){
+      const C = VC();
+      let pid = m.interlocutorId || '';
+      if(!pid && C){ const o = C.buscarPorNombre($('#eEntidad').value || m.entidad || ''); if(o) pid = o.id; }
+      if(pid){
+        btn.textContent = '📈 Ver en Inversiones';
+        btn.hidden = false;
+        btn.onclick = () => { location.href = '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(pid) + '&mov=' + encodeURIComponent(m.id); };
+        return;
+      }
+    }
+    btn.hidden = true; btn.onclick = null;
+  }
   function setETipo(t){
     eTipo = t;
     document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
@@ -1265,18 +1296,10 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
     $('#eCobeeBox').hidden = !(t==='gasto' && (advOn() || $('#eCobeeChk').checked));
+    actualizarNavEdit();
   }
   document.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => setETipo(b.dataset.etipo));
   let editComp = null;   // movimiento compartido abierto en la ventana (null = movimiento propio)
-  function tieneInvDependiente(m){
-    if(!m) return false;
-    try{
-      const lk = JSON.parse(localStorage.getItem(P+'va-inv-links'));
-      if(lk && Array.isArray(lk.ids) && lk.ids.includes(m.id)) return true;
-    }catch(e){}
-    if((m.tipo==='inversion' || m.tipo==='rescate') && localStorage.getItem(P+'va-inv-v1')) return true;
-    return false;
-  }
   function openEdit(m){
     if(m.origen==='cobee'){   // la compensación Cobee se edita desde su gasto
       const ref = m.refId ? data.movs.find(x => x.id===m.refId) : (compMovs().find(x => x.compId===m.refComp) || null);
@@ -1284,8 +1307,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     }
     if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
     if(m.tipo==='reembolso'){ toast('Para cambiar un reembolso o saldo inicial, bórralo (✕) y créalo de nuevo'); return; }
-    editComp = null; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
-    if($('#eInvWarn')) $('#eInvWarn').hidden = !tieneInvDependiente(m);
+    editComp = null; editMovRef = m; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
     const verAdv = !!(advOn() || esAdv(m.tipo));
     $('#eTipoSegAdv').hidden = !verAdv;
     if(m.origen==='compartido'){
@@ -1296,25 +1318,41 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       $('#eComp').hidden = false; compPoner($('#eComp'), g);
       $('#eImporte').value = String(g.importe).replace('.', ',');
       $('#eConcepto').value = g.concepto; $('#eEntidad').value = nombreInt(g); $('#eFecha').value = g.fecha;
+      actualizarNavEdit();
       $('#editBg').hidden = false; return;
     }
     editId = m.id; $('#eCobeeChk').checked = m.pago==='cobee'; setETipo(m.tipo);
     $('#eImporte').value = String(m.importe).replace('.', ',');
     $('#eConcepto').value = m.concepto; $('#eEntidad').value = nombreInt(m); $('#eFecha').value = m.fecha;
+    actualizarNavEdit();
     $('#editBg').hidden = false;
   }
   const EMB = document.documentElement.classList.contains('va-emb');
-  function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; }
+  function closeEdit(){ editId = null; editComp = null; editMovRef = null; $('#editBg').hidden = true; }
   $('#eCancel').onclick = closeEdit;
   $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
-  // [K 08-12, F9] Única regla de aviso: el dinero no puede quedar en negativo. Rescate mayor que lo disponible en la plataforma → aviso ANTES de guardar.
-  function rescateNeg(t, intId, imp, prev){
-    if(t!=='rescate' || !intId) return null;
+  // [K 08-12, F9; 12-12] Única regla de aviso: el dinero no puede quedar en negativo. Comprueba cualquier alta, cambio o borrado que reste liquidez a una plataforma.
+  function platNeg(t, intId, imp, prev){
     let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
-    const cj = r && r.cajas; if(!cj || typeof cj[intId]!=='number') return null;
-    const ya = (prev && prev.tipo==='rescate' && prev.interlocutorId===intId) ? (Number(prev.importe)||0) : 0;
-    const queda = cj[intId] - (imp - ya);
-    return queda < -0.005 ? {queda, disp: cj[intId] + ya} : null;
+    const cj = r && r.cajas; if(!cj) return null;
+    const ef = (tipoM, pid, val) => !pid ? 0 : (tipoM==='inversion' ? (Number(val)||0) : tipoM==='rescate' ? -(Number(val)||0) : 0);
+    const pids = new Set();
+    if(intId && (t==='inversion' || t==='rescate')) pids.add(intId);
+    if(prev && prev.interlocutorId && (prev.tipo==='inversion' || prev.tipo==='rescate')) pids.add(prev.interlocutorId);
+    for(const pid of pids){
+      if(typeof cj[pid] !== 'number') continue;
+      const antes = ef(prev && prev.tipo, prev && prev.interlocutorId === pid ? pid : '', prev && prev.importe);
+      const despues = ef(t, intId === pid ? pid : '', imp);
+      const delta = despues - antes;
+      if(delta < -0.005){
+        const queda = cj[pid] + delta;
+        if(queda < -0.005){
+          const nom = (VC() && VC().get(pid) && VC().get(pid).nombre) || (prev && prev.entidad) || 'la plataforma';
+          return { pid, nom, disp: cj[pid], queda };
+        }
+      }
+    }
+    return null;
   }
   // Liquidez de Ahorros (lo que sale en «Liquidez estimada» / «Si no gastas más») tras un movimiento hipotético
   function projActual(){ const now = mensual() ? monthStats(thisMes()) : weekStats(thisMon()); const left = now.budget - now.g + now.inc; return accumulated() + left + (now.active ? now.liq : 0); }
@@ -1326,8 +1364,8 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   }
   // Devuelve el texto del aviso o null. Compartidos: se cuenta como propio solo si pagas tú (el resto lo pone tu pareja).
   function avisoNeg(t, intId, imp, prev, o){
-    const r = rescateNeg(t, intId, imp, prev);
-    if(r) return 'En la plataforma hay '+fmt(r.disp)+' disponibles (según Inversiones). Con este rescate quedaría en '+fmt(r.queda)+'.\n\nFalta apuntar alguna venta o aportación, o el importe no es correcto.';
+    const r = platNeg(t, intId, imp, prev);
+    if(r) return 'En '+r.nom+' hay '+fmt(r.disp)+' disponibles. Con este cambio quedaría en '+fmt(r.queda)+'.\n\nRevisa el importe o apunta antes la operación que falta.';
     if(o && o.comp && o.paga!==miRol()) return null;
     // Sin presupuesto puesto, «lo que te queda» no significa nada todavía → no se avisa
     if(typeof (mensual() ? data.presupuestoMes : data.presupuesto)!=='number') return null;
@@ -1370,7 +1408,6 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       closeEdit(); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
     const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
-    const avInv = tieneInvDependiente(m);
     Object.assign(m, {tipo: eTipo, importe: Math.round(imp*100)/100,
       concepto: ($('#eConcepto').value||'').trim() || (tipoLabel[eTipo]||'Movimiento'),
       fecha: $('#eFecha').value || m.fecha});
@@ -1379,7 +1416,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     ponInt(m);
     save(); closeEdit(); render();
     try{ if(!document.querySelector('[data-page="calendario"]').hidden) drawCalendar(); }catch(e){}
-    toast(avInv ? 'Cambios guardados · Inversiones dependientes realizadas' : 'Cambios guardados');
+    toast('Cambios guardados');
   };
   $('#add').onclick = () => {
     const imp = num($('#importe').value);
@@ -1415,6 +1452,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(ent) mov.entidad = ent;
     if(ri.id) mov.interlocutorId = ri.id;
     if(deudaId) mov.deudaId = deudaId;
+    if(pendImpEjId){ mov.impEjercicioId = pendImpEjId; pendImpEjId = ''; }
     if(tipo==='gasto' && $('#cobeeChk').checked) mov.pago = 'cobee';
     $('#cobeeChk').checked = false;
     data.movs.push(mov);
@@ -1539,6 +1577,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   // ---------- pintar ----------
   function movItem(m, withDate){
     const li = document.createElement('li');
+    li.dataset.movId = m.id;
     const cls = m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
       : (m.tipo==='inversion' || m.tipo==='rescate') ? 'inv'
       : (m.tipo==='deuda' || m.tipo==='amortizacion') ? 'debt' : 'reem';
@@ -1570,11 +1609,19 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
         setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
       if(m.origen==='cobee'){ toast('Es la compensación de un gasto con Cobee: quita «Pagado con Cobee» en el gasto o borra el gasto'); return; }
-      if(m.id===editId) closeEdit();
-      if(m.origen==='compartido'){ compBorrar(m.compId); return; }
-      const avInv = tieneInvDependiente(m);
-      data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
-      toast(avInv ? 'Borrado · Inversiones dependientes realizadas' : 'Borrado');
+      const ejecutarBorrado = () => {
+        if(m.id===editId) closeEdit();
+        if(m.origen==='compartido'){ compBorrar(m.compId); return; }
+        data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
+        toast('Borrado');
+      };
+      const pn = platNeg('', '', 0, m);
+      if(pn && VC() && VC().dlg){
+        VC().dlg({titulo:'⚠ Saldo negativo', texto:'En '+pn.nom+' hay '+fmt(pn.disp)+' disponibles. Al borrar este movimiento quedaría en '+fmt(pn.queda)+'.', ok:'Borrar igualmente', cancelar:'Cancelar', peligro:true})
+          .then(si => { if(si) ejecutarBorrado(); });
+        return;
+      }
+      ejecutarBorrado();
     };
     return li;
   }
@@ -2104,7 +2151,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
   // Retrocompatible con dispositivos en v6: si entidad está vacía o los campos v7 están por defecto, genera la misma firma exacta que v6
   const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '')
-    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '');   // [F2] campos nuevos solo si existen (firma v6/v7 intacta)
+    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '') + (m.impEjercicioId ? '|ej:'+m.impEjercicioId : '');   // [F2] campos nuevos solo si existen (firma v6/v7 intacta)
   const ajustesDe = d => ({presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
     saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
     verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
@@ -2485,15 +2532,69 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
   let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
 
+  let pendImpEjId = '';
+  // [K 12-12] Navegación directa desde Inversiones/Deudas/Impuestos (#fecha=AAAA-MM-DD&mov=<id> · #nuevo=deuda|renta)
+  function aplicarHashNavAhorros(){
+    if(EMB) return;
+    const h = (location.hash || '').replace(/^#/, '');
+    if(!h || h.startsWith('n=')) return;
+    const p = new URLSearchParams(h);
+    const fecha = p.get('fecha'), mov = p.get('mov'), nuevo = p.get('nuevo');
+    if(fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)){
+      const d = parse(fecha);
+      curMes = firstOfMonth(d); curMon = monday(d);
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      render();
+      if(mov){
+        setTimeout(() => {
+          const el = [...document.querySelectorAll('#movs li')].find(li => li.dataset.movId === mov || li.dataset.movId === 'cp-' + mov);
+          if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); }
+        }, 60);
+      }
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      return;
+    }
+    if(nuevo === 'deuda'){
+      const intId = p.get('int') || '', sen = p.get('sen') === 'me_deben' ? 'me_deben' : 'debo';
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      if(!advMode && typeof setAdvMode === 'function') setAdvMode(true);
+      if($('#deuSen')) $('#deuSen').value = sen;
+      setTipo('amortizacion');
+      const o = intId && VC() ? VC().get(intId) : null;
+      if(o) $('#entidad').value = o.nombre;
+      sentidoAuto();
+      if($('#deuSen') && !$('#deuSen').disabled){ $('#deuSen').value = sen; rotularDeuda(sen); }
+      $('#fecha').value = todayIso();
+      setTimeout(() => { $('#importe').focus(); }, 60);
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      return;
+    }
+    if(nuevo === 'renta'){
+      const ej = p.get('ej') || '', anio = p.get('anio') || '', imp = p.get('imp') || '', t = p.get('tipo') === 'ingreso' ? 'ingreso' : 'gasto';
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      if(advMode && typeof setAdvMode === 'function') setAdvMode(false);
+      setTipo(t);
+      pendImpEjId = ej;
+      if(imp) $('#importe').value = String(imp).replace('.', ',');
+      $('#concepto').value = 'Renta ' + anio;
+      $('#fecha').value = todayIso();
+      updateFormEmoji();
+      setTimeout(() => { $('#importe').focus(); }, 60);
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  }
+  window.addEventListener('hashchange', aplicarHashNavAhorros);
+
   if(TEST){ $('#testbar').hidden = false; document.querySelector('header h1').textContent = 'Ahorros · PRUEBA'; document.title += ' (prueba)'; }
   updateFormEmoji();
   render();
   compPintar();
   tcRender();
-  // [K 08-12, F9] Editor embebido: Inversiones › Operaciones abre aquí el movimiento de dinero (#editar=<id>) con la misma hoja de Ahorros
+  aplicarHashNavAhorros();
+  // [K 08-12, F9] Editor embebido: Inversiones / Deudas abre aquí el movimiento (#editar=<id>) con la misma hoja de Ahorros
   if(EMB){
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
-    const m = data.movs.find(x => x.id===id);
+    const m = data.movs.find(x => x.id===id) || compMovs().find(x => x.compId===id || x.id===id);
     if(m){ openEdit(m); VC().embebido('#editBg'); } else VC().embebido('#editBg', 'no-encontrado');
     $('#editBg').addEventListener('click', e => { if(e.target === $('#editBg')) closeEdit(); });
   }

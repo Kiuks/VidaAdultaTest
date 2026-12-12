@@ -98,12 +98,14 @@ html.va-emb body{background:transparent!important}
       <div><label class="f" for="eNota">Nota</label><input type="text" id="eNota"></div></div>
   </div>
   <button class="btn" id="dlgOk" type="button">Guardar</button>
+  <button class="btn sec" id="dlgAho" type="button" hidden></button>
   <button class="btn red" id="dlgDel" type="button">Borrar</button>
 </div></div>
 <div id="toast"></div>
 <nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
 <script src="../comun.js"></script>
 <script src="../menu.js"></script>
+<script src="../Inversiones/engine.js"></script>
 <script>
 (function(){
   'use strict';
@@ -119,23 +121,58 @@ html.va-emb body{background:transparent!important}
   if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
   const anioHoy = new Date().getFullYear();
 
+  const fdmy = f => String(f || '').split('-').reverse().join('/');
   function resumenInv() { try { return JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null'); } catch (e) { return null; } }
+  function invLocal() { try { return JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null'); } catch (e) { return null; } }
+  function movRenta(ejId) {
+    if (!ejId) return null;
+    try {
+      const a = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
+      return a && Array.isArray(a.movs) ? a.movs.find(m => m && !m.borrado && m.impEjercicioId === ejId) || null : null;
+    } catch (e) { return null; }
+  }
+  function calcularVivo(anioSel) {
+    const E = window.InvEngine, inv = invLocal();
+    if (!E || !inv || (!Array.isArray(inv.ops) || !inv.ops.length)) return null;
+    try {
+      const cuentas = C.plataformas().length ? C.plataformas() : (inv.cuentas || []);
+      const pf = E.computePortfolio({ cuentas, activos: inv.activos || [], ops: inv.ops || [], caja: [], config: inv.config || {} }, {}, E.defaultFiltros(), String(anioSel) + '-12-31');
+      const aniosSet = new Set([anioHoy, anioHoy - 1]);
+      (pf.realized || []).forEach(ev => { if (ev && ev.fiscalidad !== 'negro' && ev.anio) aniosSet.add(Number(ev.anio)); });
+      const anios = [...aniosSet].sort((a, b) => b - a);
+      const res = E.resumenEjercicio(pf.realized, C.impPerdidas(), anioSel);
+      return { vivo: true, anios, res };
+    } catch (e) { return null; }
+  }
   function pintarEst() {
-    const r = resumenInv(), ejs = (r && Array.isArray(r.ejercicios)) ? r.ejercicios : [];
     const sel = $('#selAnio'), prev = sel.value;
-    sel.innerHTML = [anioHoy, anioHoy - 1].map(y => `<option value="${y}">${y}</option>`).join('');
-    sel.value = prev || String(anioHoy - 1 >= 0 ? anioHoy : anioHoy);
-    const e = ejs.find(x => String(x.anio) === sel.value);
+    const targetAnio = Number(prev) || anioHoy;
+    const vivo = calcularVivo(targetAnio);
+    const r = resumenInv();
+    const anios = vivo ? vivo.anios : [anioHoy, anioHoy - 1];
+    sel.innerHTML = anios.map(y => `<option value="${y}">${y}</option>`).join('');
+    sel.value = anios.includes(targetAnio) ? String(targetAnio) : String(anios[0]);
+    const ySel = Number(sel.value);
+    const e = vivo ? (ySel === targetAnio ? vivo.res : (calcularVivo(ySel) || {}).res)
+      : ((r && Array.isArray(r.ejercicios)) ? r.ejercicios.find(x => Number(x.anio) === ySel) : null);
     if (!e) { $('#estBody').innerHTML = 'Abre Inversiones en este dispositivo para calcularla.'; return; }
-    const dec = C.impEjercicios().find(x => String(x.anio) === sel.value);
-    $('#estBody').innerHTML = `Ventas (ganancia/pérdida): <b>${fmt(e.ventas)}</b><br>Dividendos: <b>${fmt(e.dividendos)}</b><br>
-      Pérdidas de años anteriores compensadas: <b>−${fmt(e.compensadas)}</b> (disponibles ${fmt(e.perdidasDisponibles)})<br>
+    const dec = C.impEjercicios().find(x => Number(x.anio) === ySel);
+    const detPerd = typeof e.perdidasPatDisp === 'number'
+      ? ` (patrimonial ${fmt(e.perdidasPatDisp)} · cap. mob. ${fmt(e.perdidasRcmDisp)})`
+      : '';
+    const nota25 = e.limite25Aplicado ? ' · <span class="badge">Límite 25 % aplicado</span>' : '';
+    const nuevaTxt = e.perdidaNueva > 0
+      ? `<br>Este año deja pérdida compensable de <b>${fmt(e.perdidaNueva)}</b>${e.perdidaNuevaPat > 0 && e.perdidaNuevaRcm > 0 ? ` (patrimonial ${fmt(e.perdidaNuevaPat)} · cap. mob. ${fmt(e.perdidaNuevaRcm)})` : e.perdidaNuevaRcm > 0 ? ' (capital mobiliario)' : ' (patrimonial)'}: apúntala en «Pérdidas a compensar» cuando la declares.`
+      : '';
+    $('#estBody').innerHTML = `Ventas (ganancia/pérdida patrimonial): <b>${fmt(e.ventas)}</b><br>Dividendos (capital mobiliario): <b>${fmt(e.dividendos)}</b>
+      ${e.cruceEjercicio > 0 ? `<br>Cruce mismo ejercicio (máx. 25 %): <b>${fmt(e.cruceEjercicio)}</b>` : ''}<br>
+      Pérdidas de años anteriores compensadas: <b>−${fmt(e.compensadas)}</b> (disponibles ${fmt(e.perdidasDisponibles)}${detPerd})${nota25}<br>
       Base del ahorro estimada: <b>${fmt(e.base)}</b> · Cuota estimada: <b>${fmt(e.cuota)}</b><br>
       Retenciones (dividendos con impuesto pagado): <b>−${fmt(e.retenciones)}</b><br>
       Resultado estimado: <b>${e.resultado >= 0 ? 'a pagar ' + fmt(e.resultado) : 'a devolver ' + fmt(-e.resultado)}</b>
-      ${e.perdidaNueva ? `<br>Este año deja una pérdida de <b>${fmt(e.perdidaNueva)}</b>: apúntala en «Pérdidas a compensar» cuando la declares.` : ''}
+      ${nuevaTxt}
       ${dec ? `<br><br>Declarado ${esc(dec.anio)}: base ${fmt(dec.base)} · resultado ${fmt(dec.resultado)}` : ''}
-      <br><span style="opacity:.75">Calculado en Inversiones el ${String(r.fecha || '').slice(0, 10).split('-').reverse().join('/')}. Simplificado: no aplica el límite del 25 % al cruzar pérdidas entre ventas y dividendos.</span>`;
+      <br><span style="opacity:.75">${vivo ? 'Calculado al vuelo con tus operaciones y pérdidas (regla IRPF límite 25 % entre bolsas).' : 'Último cálculo de Inversiones el ' + fdmy(String(r && r.fecha || '').slice(0, 10)) + '.'}</span>`;
   }
   function pintar() {
     pintarEst();
@@ -145,7 +182,11 @@ html.va-emb body{background:transparent!important}
       return `<li data-p="${esc(p.id)}"><div class="li-main"><div class="li-title">${esc(p.ejercicio)} · ${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}${cad ? ' <span class="badge cerr">Caducada</span>' : ''}</div><div class="li-sub">${esc(p.nota || 'Compensable hasta ' + (Number(p.ejercicio) + 4))}</div></div><div class="v num">${fmt(p.importe)}</div></li>`;
     }).join('') || '<li class="small" style="justify-content:center">Sin pérdidas pendientes</li>';
     const es = C.impEjercicios().sort((a, b) => b.anio - a.anio);
-    $('#listEj').innerHTML = es.map(e => `<li data-e="${esc(e.id)}"><div class="li-main"><div class="li-title">${esc(e.anio)}</div><div class="li-sub">Base ${fmt(e.base)} · cuota ${fmt(e.cuota)} · retenciones ${fmt(e.retenciones)}${e.nota ? ' · ' + esc(e.nota) : ''}</div></div><div class="v num ${e.resultado > 0 ? 'neg' : 'pos'}">${fmt(e.resultado)}</div></li>`).join('')
+    $('#listEj').innerHTML = es.map(e => {
+      const m = movRenta(e.id);
+      const tag = m ? ` <span class="badge comp">${m.tipo === 'ingreso' ? 'Cobrado ✔' : 'Pagado ✔'}</span>` : '';
+      return `<li data-e="${esc(e.id)}"><div class="li-main"><div class="li-title">${esc(e.anio)}${tag}</div><div class="li-sub">Base ${fmt(e.base)} · cuota ${fmt(e.cuota)} · retenciones ${fmt(e.retenciones)}${e.nota ? ' · ' + esc(e.nota) : ''}</div></div><div class="v num ${e.resultado > 0 ? 'neg' : 'pos'}">${fmt(e.resultado)}</div></li>`;
+    }).join('')
       || '<li class="small" style="justify-content:center">Aún no has apuntado ninguna Renta</li>';
     document.querySelectorAll('[data-p]').forEach(li => li.onclick = () => abrir('perd', C.impPerdidas().find(x => x.id === li.dataset.p)));
     document.querySelectorAll('[data-e]').forEach(li => li.onclick = () => abrir('ej', C.impEjercicios().find(x => x.id === li.dataset.e)));
@@ -155,12 +196,26 @@ html.va-emb body{background:transparent!important}
   function abrir(m, x) {
     modo = m; edit = x || null;
     $('#fPerd').hidden = m !== 'perd'; $('#fEj').hidden = m !== 'ej'; $('#dlgDel').hidden = !x;
+    const btnAho = $('#dlgAho'); btnAho.hidden = true; btnAho.onclick = null;
     if (m === 'perd') {
       $('#dlgTit').textContent = x ? 'Pérdida a compensar' : 'Nueva pérdida a compensar';
       $('#pAnio').value = x ? x.ejercicio : anioHoy - 1; val('#pImp', x && x.importe); $('#pTipo').value = (x && x.tipo) || 'patrimonial'; $('#pNota').value = (x && x.nota) || '';
     } else {
       $('#dlgTit').textContent = x ? 'Renta ' + x.anio : 'Nueva Renta declarada';
       $('#eAnio').value = x ? x.anio : anioHoy - 1; val('#eBase', x && x.base); val('#eCuota', x && x.cuota); val('#eRet', x && x.retenciones); val('#eRes', x && x.resultado); $('#eNota').value = (x && x.nota) || '';
+      if (x) {
+        const mv = movRenta(x.id);
+        if (mv) {
+          btnAho.textContent = '💰 Ver en Ahorros (' + fdmy(mv.fecha) + ')';
+          btnAho.hidden = false;
+          btnAho.onclick = () => { location.href = '../Ahorros/#fecha=' + encodeURIComponent(mv.fecha) + '&mov=' + encodeURIComponent(mv.id); };
+        } else if (Number(x.resultado) !== 0) {
+          const pagar = Number(x.resultado) > 0;
+          btnAho.textContent = '💰 Apuntar ' + (pagar ? 'pago' : 'devolución') + ' en Ahorros';
+          btnAho.hidden = false;
+          btnAho.onclick = () => { location.href = '../Ahorros/#nuevo=renta&ej=' + encodeURIComponent(x.id) + '&anio=' + encodeURIComponent(x.anio) + '&imp=' + encodeURIComponent(Math.abs(Number(x.resultado))) + '&tipo=' + (pagar ? 'gasto' : 'ingreso'); };
+        }
+      }
     }
     $('#dlg').hidden = false;
   }
