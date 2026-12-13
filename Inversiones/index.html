@@ -2638,22 +2638,65 @@
   }
   $$('#opTipoSeg button').forEach(b => { b.onclick = () => setOpFormTipo(b.dataset.opt); });
 
-  function fillOpSelects() {
+  function fillOpSelects(keepCta, keepAct, keepSrc) {
     const cuentas = state.cuentas.filter(c => c && !c.borrado);
     const activos = state.activos.filter(a => a && !a.borrado);
-    $('#opCuenta').innerHTML = cuentas.length
+    $('#opCuenta').innerHTML = (cuentas.length
       ? cuentas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${c.fiscalidad})</option>`).join('')
-      : '<option value="">Crea primero una cuenta en Ajustes</option>';
-    const aOpts = activos.length
+      : '<option value="">— Sin cuentas —</option>') + '<option value="__nueva__">+ Crear cuenta / bróker…</option>';
+    const aOpts = (activos.length
       ? activos.map(a => `<option value="${esc(a.id)}">${esc(a.simbolo)} · ${esc(a.nombre || a.simbolo)}</option>`).join('')
-      : '<option value="">Crea primero un activo en Ajustes</option>';
+      : '<option value="">— Sin activos —</option>') + '<option value="__nuevo__">+ Crear activo…</option>';
     $('#opActivo').innerHTML = aOpts;
     $('#opSrcActivo').innerHTML = aOpts;
+    if (keepCta && cuentas.some(c => c.id === keepCta)) $('#opCuenta').value = keepCta;
+    if (keepAct && activos.some(a => a.id === keepAct)) $('#opActivo').value = keepAct;
+    if (keepSrc && activos.some(a => a.id === keepSrc)) $('#opSrcActivo').value = keepSrc;
+    $('#opCuenta').dataset.prev = $('#opCuenta').value;
+    $('#opActivo').dataset.prev = $('#opActivo').value;
+    $('#opSrcActivo').dataset.prev = $('#opSrcActivo').value;
   }
-  $('#opCuenta').onchange = () => {
+  function syncOpFisc() {
     const c = state.cuentas.find(x => x.id === $('#opCuenta').value);
     if (c) { $('#opFisc').value = c.fiscalidad === 'negro' ? 'negro' : 'blanco'; if (c.divisa) $('#opDiv').value = c.divisa; }
+  }
+  let onActCreated = null;
+  function abrirCrearCuentaPara(sel, onDone) {
+    const prev = sel.dataset.prev || '';
+    sel.value = prev;
+    if (!window.VAComun || !window.VAComun.editarInterlocutor) return;
+    window.VAComun.editarInterlocutor(null, { roles: ['plataforma'], volver: true }).then(id => {
+      if (!id) return;
+      state.cuentas = window.VAComun.plataformas();
+      if (onDone) onDone(id);
+    });
+  }
+  function abrirCrearActivoPara(sel) {
+    const prev = sel.dataset.prev || '';
+    sel.value = prev;
+    onActCreated = id => {
+      const cVal = $('#opCuenta').value, aVal = sel === $('#opActivo') ? id : $('#opActivo').value, sVal = sel === $('#opSrcActivo') ? id : $('#opSrcActivo').value;
+      fillOpSelects(cVal, aVal, sVal);
+    };
+    openActivoModal(null, true);
+  }
+  $('#opCuenta').onchange = () => {
+    if ($('#opCuenta').value === '__nueva__') {
+      abrirCrearCuentaPara($('#opCuenta'), id => {
+        fillOpSelects(id, $('#opActivo').value, $('#opSrcActivo').value);
+        syncOpFisc();
+      });
+      return;
+    }
+    $('#opCuenta').dataset.prev = $('#opCuenta').value;
+    syncOpFisc();
   };
+  ['#opActivo', '#opSrcActivo'].forEach(s => {
+    $(s).onchange = () => {
+      if ($(s).value === '__nuevo__') { abrirCrearActivoPara($(s)); return; }
+      $(s).dataset.prev = $(s).value;
+    };
+  });
   $('#opDiv').onchange = () => {
     if ($('#opDiv').value === 'EUR') $('#opFx').value = '1';
     else $('#opFx').value = E.getFxToEur('USD', prices, $('#opFecha').value || todayIso()).toFixed(4).replace('.', ',');
@@ -2665,9 +2708,12 @@
     $('#opModalTitle').textContent = op ? 'Editar operación' : 'Nueva operación';
     setOpFormTipo(op ? op.tipo : 'compra');
     $('#opFecha').value = op ? op.fecha : todayIso();
-    if (op && op.cuentaId) $('#opCuenta').value = op.cuentaId; else $('#opCuenta').onchange();
+    if (op && op.cuentaId) $('#opCuenta').value = op.cuentaId; else syncOpFisc();
     if (op && op.activoId) $('#opActivo').value = op.activoId;
     if (op && op.activoOrigenId) $('#opSrcActivo').value = op.activoOrigenId;
+    $('#opCuenta').dataset.prev = $('#opCuenta').value;
+    $('#opActivo').dataset.prev = $('#opActivo').value;
+    $('#opSrcActivo').dataset.prev = $('#opSrcActivo').value;
     $('#opSrcQty').value = op && op.cantidadOrigen ? String(op.cantidadOrigen).replace('.', ',') : '';
     $('#opQty').value = op ? String(op.cantidad).replace('.', ',') : '';
     $('#opPrecio').value = op ? String(op.precioUnitario).replace('.', ',') : '';
@@ -2747,12 +2793,13 @@
     if (c && c.origenCaja) c = { id: c.id, fecha: c.fecha, tipo: c.tipo === 'comision' ? 'comision' : 'dividendo', cuentaId: c.cuentaId, importe: c.precioUnitario, divisa: c.divisa, tipoCambioEUR: c.tipoCambioEUR, concepto: c.nota, retencion: c.retencion, esOp: true };
     setTimeout(() => { $('#cjRet').value = c && c.retencion ? String(c.retencion).replace('.', ',') : ''; $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; }, 0);
     const cuentas = state.cuentas.filter(x => x && !x.borrado);
-    $('#cjCuenta').innerHTML = '<option value="">Sin asignar</option>' + cuentas.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('');
+    $('#cjCuenta').innerHTML = '<option value="">Sin asignar</option>' + cuentas.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('') + '<option value="__nueva__">+ Crear cuenta / bróker…</option>';
     editCajaId = c ? c.id : null;
     $('#cajaModalTitle').textContent = c ? 'Editar movimiento de caja' : 'Nuevo movimiento de caja';
     $('#cjFecha').value = c ? c.fecha : todayIso();
     $('#cjTipo').value = (c && c.tipo) || 'dividendo';
     $('#cjCuenta').value = (c && c.cuentaId) || (cuentas[0] ? cuentas[0].id : '');
+    $('#cjCuenta').dataset.prev = $('#cjCuenta').value;
     $('#cjImporte').value = c ? String(c.importe).replace('.', ',') : '';
     $('#cjDiv').value = (c && c.divisa) || 'EUR';
     $('#cjFx').value = String((c && c.tipoCambioEUR) || 1).replace('.', ',');
@@ -2761,6 +2808,18 @@
   }
   $('#newCajaBtn').onclick = () => openCajaModal(null);
   $('#cjTipo').addEventListener('change', () => { $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; });
+  $('#cjCuenta').addEventListener('change', () => {
+    if ($('#cjCuenta').value === '__nueva__') {
+      abrirCrearCuentaPara($('#cjCuenta'), id => {
+        const cuentas = state.cuentas.filter(x => x && !x.borrado);
+        $('#cjCuenta').innerHTML = '<option value="">Sin asignar</option>' + cuentas.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('') + '<option value="__nueva__">+ Crear cuenta / bróker…</option>';
+        $('#cjCuenta').value = id;
+        $('#cjCuenta').dataset.prev = id;
+      });
+      return;
+    }
+    $('#cjCuenta').dataset.prev = $('#cjCuenta').value;
+  });
   $('#cartAddCajaBtn').onclick = () => openCajaModal(null);
   $('#cjSaveBtn').onclick = async () => {
     const sn = snapInv();
@@ -2858,7 +2917,7 @@
     $('#actManBox').hidden = !!auto;
     $('#actTraspBox').hidden = $('#actClase').value !== 'fondo';
   }
-  function openActivoModal(a = null) {
+  function openActivoModal(a = null, volver = false) {
     editActId = a ? a.id : null;
     $('#actModalTitle').textContent = a ? (a.nombre || a.simbolo) : 'Nuevo activo';
     $('#actSimbolo').value = a ? a.simbolo : ''; $('#actNombre').value = a ? (a.nombre || '') : '';
@@ -2868,12 +2927,14 @@
     { const u = a ? E.precioManualEn(a, null) : null; $('#actPrecioMan').value = u ? String(E.r2(u.precio)).replace('.', ',') : ''; }
     $('#actTrasp').checked = !!(a && a.traspasable);
     $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
+    $('#actSaveBtn').textContent = volver ? 'Guardar y volver' : 'Guardar';
+    $('#actBg').style.zIndex = volver ? '65' : '';
     pintarPrecioActivo();
     $('#actBg').hidden = false;
   }
   $('#actClase').onchange = pintarPrecioActivo;
   $('#actSimbolo').oninput = pintarPrecioActivo;
-  $('#addActivoBtn').onclick = e => { e.stopPropagation(); openActivoModal(null); };
+  $('#addActivoBtn').onclick = e => { e.stopPropagation(); onActCreated = null; openActivoModal(null, false); };
   $('#actSaveBtn').onclick = () => {
     const simbolo = ($('#actSimbolo').value || '').trim(); if (!simbolo) { toast('Pon el ticker o ISIN'); return; }
     const nombre = ($('#actNombre').value || '').trim(); if (!nombre) { toast('Pon el nombre'); return; }
@@ -2892,6 +2953,7 @@
     }
     if (prev) { const i = state.activos.indexOf(prev); state.activos[i] = obj; } else state.activos.push(obj);
     $('#actBg').hidden = true; save(); render(); toast('Activo guardado');
+    if (onActCreated) { const cb = onActCreated; onActCreated = null; cb(obj.id); }
   };
   $('#actDelBtn').onclick = () => {
     const a = state.activos.find(x => x.id === editActId);

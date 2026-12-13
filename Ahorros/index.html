@@ -262,7 +262,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <label for="concepto">Concepto</label>
       <div class="row">
         <button class="emobtn" id="formEmoji" aria-label="Elegir emoticono">🧾</button>
-        <input id="concepto" list="conceptos" placeholder="Súper, BlaBlaCar, cena…" autocomplete="off">
+        <input id="concepto" list="conceptos" placeholder="Súper, gasolina, ..." autocomplete="off">
       </div>
       <datalist id="conceptos"></datalist>
       <div id="entBox" hidden>
@@ -437,7 +437,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 
     <section class="card">
       <h2>Movimientos compartidos</h2>
+      <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk">Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</label>
       <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google (abajo, «Sincronizar»). Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
+      <details id="compAjBox" style="margin-top:8px"><summary class="small" id="compAjSum" style="cursor:pointer;font-weight:600">Ver movimientos compartidos (0)</summary><ul class="movs" id="compAjList"></ul></details>
     </section>
 
     <section class="card">
@@ -735,23 +737,24 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     return n;
   }
   function nombreInt(m){ const c = VC(); const o = c && m && m.interlocutorId ? c.get(m.interlocutorId) : null; return o && !o.borrado ? o.nombre : ((m && m.entidad) || ''); }
-  function llenarEntidades(t, dlId){
-    const c = VC(), rol = rolDeTipo(t), dl = document.getElementById(dlId || 'entidades'); if(!dl) return;
-    let nombres = [];
-    if(c && rol){
-      if(t === 'amortizacion'){
-        // [K 13-12] En Amortizar / Cobrar: matchcode solo contra deudores/acreedores con deuda ABIERTA activa
-        const activos = new Set();
-        c.deudas().filter(d => d && !d.borrado && d.estado !== 'cerrada').forEach(d => {
-          const o = c.interlocutorDe ? c.interlocutorDe(d) : c.get(d.interlocutorId);
-          if(o && !o.borrado) activos.add(o.nombre);
-        });
-        nombres = [...activos].sort((a,b) => a.localeCompare(b,'es'));
-      } else {
-        const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
-        nombres = c.todos().filter(o => !o.borrado && ok(o)).map(o => o.nombre).sort((a,b) => a.localeCompare(b,'es'));
-      }
+  function itemsEntidades(t){
+    const c = VC(), rol = rolDeTipo(t);
+    if(!c || !rol) return [];
+    if(t === 'amortizacion'){
+      // [K 13-12] En Amortizar / Cobrar: matchcode solo contra deudores/acreedores con deuda ABIERTA activa
+      const mapa = new Map();
+      c.deudas().filter(d => d && !d.borrado && d.estado !== 'cerrada').forEach(d => {
+        const o = c.interlocutorDe ? c.interlocutorDe(d) : c.get(d.interlocutorId);
+        if(o && !o.borrado && !mapa.has(o.id)) mapa.set(o.id, { id: o.id, nombre: o.nombre });
+      });
+      return [...mapa.values()].sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
     }
+    const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
+    return c.todos().filter(o => !o.borrado && ok(o)).map(o => ({ id: o.id, nombre: o.nombre })).sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  }
+  function llenarEntidades(t, dlId){
+    const dl = document.getElementById(dlId || 'entidades'); if(!dl) return;
+    const nombres = itemsEntidades(t).map(x => x.nombre);
     dl.innerHTML = nombres.slice(0,60).map(n => `<option value="${esc(n)}">`).join('');
   }
   // Devuelve {id, nombre}; null = no se guarda (vacío o cancelado). Alta automática si no existe; si se usa en un compartido pasa a compartido (aviso + Cancelar).
@@ -764,7 +767,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const c = VC(); if(!c) return {id:'', nombre:nom};
     let o = c.buscarPorNombre(nom);
     if(!o || o.borrado){
-      if(reintentar && c.editarInterlocutor){ c.editarInterlocutor(null, {nombre:nom, roles:[rol], compartido:!!compartido}).then(id => { if(id) reintentar(id); }); return null; }
+      if(reintentar && c.editarInterlocutor){ c.editarInterlocutor(null, {nombre:nom, roles:[rol], compartido:!!compartido, volver:true}).then(id => { if(id) reintentar(id); }); return null; }
       o = c.upsert({nombre:nom, roles:[rol], compartido:!!compartido}); toast('Alta en Interlocutores: '+o.nombre); return {id:o.id, nombre:o.nombre};
     }
     if(o.sistema) return {id:o.id, nombre:o.nombre};
@@ -1037,8 +1040,69 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!sel) return;
     const bs = listaBolsas();
     const cur = val !== undefined ? String(val || '') : (conDef ? bolsaDefecto() : String(sel.value || ''));
-    sel.innerHTML = bs.map(b => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join('');
-    sel.value = bs.some(b => b.id === cur) ? cur : '';
+    sel.innerHTML = bs.map(b => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join('') + '<option value="__nueva__">+ Crear bolsa…</option>';
+    const elegido = bs.some(b => b.id === cur) ? cur : '';
+    sel.value = elegido;
+    sel.dataset.prev = elegido;
+  }
+  function conectarCrearBolsa(sel){
+    if(!sel || sel._vaCB) return;
+    sel._vaCB = true;
+    sel.addEventListener('change', () => {
+      if(sel.value !== '__nueva__'){ sel.dataset.prev = sel.value; return; }
+      const prev = sel.dataset.prev || '';
+      sel.value = prev;
+      const c = VC();
+      if(!c || !c.editarInterlocutor) return;
+      c.editarInterlocutor(null, { roles: ['cuenta'], volver: true }).then(id => {
+        if(!id) return;
+        ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => {
+          const el = $(s);
+          if(el && el.options.length) llenarBolsas(el, el === sel ? id : el.dataset.prev, false);
+        });
+        sel.value = id; sel.dataset.prev = id;
+      });
+    });
+  }
+  ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => conectarCrearBolsa($(s)));
+  if(VC() && VC().matchcode){
+    VC().matchcode($('#entidad'), {
+      getItems: () => itemsEntidades(tipo),
+      labelNuevo: () => rolDeTipo(tipo) === 'plataforma' ? '+ Crear plataforma…' : '+ Crear interlocutor…',
+      onSelect: () => { if(tipo==='deuda'||tipo==='amortizacion') sentidoAuto(); },
+      onCreate: txt => {
+        const c = VC(); if(!c || !c.editarInterlocutor) return;
+        const esDeu = tipo==='deuda'||tipo==='amortizacion';
+        const rol = esDeu ? ($('#deuSen').value==='me_deben' ? 'deudor' : 'acreedor') : (rolDeTipo(tipo) || 'plataforma');
+        const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+        c.editarInterlocutor(null, { nombre: txt, roles: [rol], compartido: esComp, volver: true }).then(id => {
+          const o = id && c.get(id); if(!o) return;
+          if(tipo === 'amortizacion' && c.deudaAbierta) c.deudaAbierta(o.id, $('#deuSen').value, true, esComp);
+          llenarEntidades(tipo, 'entidades');
+          $('#entidad').value = o.nombre;
+          if(esDeu) sentidoAuto();
+        });
+      }
+    });
+    VC().matchcode($('#eEntidad'), {
+      getItems: () => itemsEntidades(eTipo),
+      labelNuevo: () => rolDeTipo(eTipo) === 'plataforma' ? '+ Crear plataforma…' : '+ Crear interlocutor…',
+      onSelect: () => { actualizarNavEdit(); },
+      onCreate: txt => {
+        const c = VC(); if(!c || !c.editarInterlocutor) return;
+        const esDeuE = eTipo==='deuda'||eTipo==='amortizacion';
+        const prevM = editComp || data.movs.find(x => x.id===editId) || {};
+        const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
+        const rol = esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : (rolDeTipo(eTipo) || 'plataforma');
+        c.editarInterlocutor(null, { nombre: txt, roles: [rol], compartido: !!editComp, volver: true }).then(id => {
+          const o = id && c.get(id); if(!o) return;
+          if(eTipo === 'amortizacion' && c.deudaAbierta) c.deudaAbierta(o.id, senE, true, !!editComp);
+          llenarEntidades(eTipo, 'eEntidades');
+          $('#eEntidad').value = o.nombre;
+          actualizarNavEdit();
+        });
+      }
+    });
   }
   function saldosPorBolsa(extraMov, omitId){
     const bs = listaBolsas();
@@ -1138,7 +1202,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if($('#patBolsas')) $('#patBolsas').hidden = on;
     if($('#patBolsasCaret')) $('#patBolsasCaret').textContent = on ? '▸' : '▾';
   }
-  try{ aplicarPatPliegue(localStorage.getItem(PAT_PLEG_KEY) === '1'); }catch(e){}
+  try{ aplicarPatPliegue(localStorage.getItem(PAT_PLEG_KEY) !== '0'); }catch(e){}
   try{ aplicarBolsasPliegue(localStorage.getItem(BOLSAS_PLEG_KEY) === '1'); }catch(e){}
   if($('#patHead')) $('#patHead').onclick = () => {
     const on = !$('#patBody').hidden;
@@ -1276,11 +1340,31 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const c = ($('#concepto').value||'').trim();
     openPicker(c ? `Emoticono para "${c}"` : 'Elige emoticono', $('#formEmoji').textContent, e => { formChoice = e; updateFormEmoji(); });
   };
+  const PH_CON = {
+    gasto: 'Súper, gasolina, ...',
+    ingreso: 'BlaBlaCar, propina, ...',
+    inversion: 'Fondos, acciones, ...',
+    rescate: 'Fondos, acciones, ...',
+    deuda: 'Coche, Hipoteca, ...',
+    amortizacion: 'Coche, Hipoteca, ...',
+    traspaso: 'Sacar efectivo, recargar tarjeta, ...'
+  };
+  const PH_ENT = {
+    inversion: 'Renta 4, MyInvestor, ...',
+    rescate: 'Renta 4, MyInvestor, ...',
+    deuda: 'Padre, Banco, ...',
+    amortizacion: 'Padre, Banco, ...'
+  };
   function setTipo(t){
     tipo = t;
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
+    $('#concepto').placeholder = PH_CON[t] || 'Súper, gasolina, ...';
     $('#entBox').hidden = !esAdv(t);
-    if(esAdv(t)){ llenarEntidades(t, 'entidades'); $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; }
+    if(esAdv(t)){
+      llenarEntidades(t, 'entidades');
+      $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
+      $('#entidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...';
+    }
     $('#deuSenBox').hidden = !(t==='deuda' || t==='amortizacion');
     if(t==='deuda' || t==='amortizacion') sentidoAuto();
     compFormVis();
@@ -1316,15 +1400,20 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const parDe = () => miRol() ? COMP_PAR : '';
   const parteDe = (g, r) => { const x = (g.partes||[]).find(p => low(p.e)===r); return x ? x.n : 0; };
   (function(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list) && c.par===COMP_PAR){ comp = c.list; compPar = c.par; } }catch(e){} })();
+  const COMP_UI_KEY = P + 'va-mostrar-comp';
+  function compUiOn(){
+    try{ const v = localStorage.getItem(COMP_UI_KEY); if(v !== null) return v === '1'; }catch(e){}
+    return TEST;
+  }
   function compMovs(){
-    const yo = miRol(); if(!compPar || !yo) return [];
+    const yo = miRol(); if(!yo) return [];
     return comp.map(g => {
       if(g.tipo==='reembolso'){
         return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe,
           concepto:g.concepto||'Saldar cuentas', origen:'compartido'};
       }
       const imp = parteDe(g, yo);
-      if(!(imp>0)) return null;
+      if(!(imp>0) && low(g.paga)!==yo) return null;
       return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:imp,
         concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId ? {interlocutorId:g.interlocutorId} : {}), ...(g.deudaId ? {deudaId:g.deudaId} : {}), ...(g.pago ? {pago:g.pago} : {}), ...(g.bolsaId && low(g.paga)===yo ? {bolsaId:g.bolsaId} : {})};
     }).filter(Boolean);
@@ -1354,8 +1443,24 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const pl = (n, s, p) => n+' '+(n===1 ? s : p);
   function compPintar(){
     document.querySelectorAll('.pnom').forEach(e => e.textContent = pNom());
+    if($('#verCompChk')) $('#verCompChk').checked = compUiOn();
     compFormVis();
-    const on = !!(compPar && nubeUser);
+    // Lista completa en Ajustes › Movimientos compartidos
+    const ajSum = $('#compAjSum'), ajList = $('#compAjList');
+    if(ajSum && ajList){
+      const ordenC = comp.slice().sort((a,b) => String(b.fecha||'').localeCompare(String(a.fecha||'')) || (b.ts||0) - (a.ts||0));
+      ajSum.textContent = `Ver movimientos compartidos (${ordenC.length})`;
+      ajList.innerHTML = '';
+      if(!ordenC.length) ajList.innerHTML = '<li class="empty" style="border:0;justify-content:center">Ningún movimiento compartido</li>';
+      else ordenC.forEach(g => {
+        const yo = miRol();
+        const m = g.tipo==='reembolso'
+          ? {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe, concepto:g.concepto||'Saldar cuentas', origen:'compartido'}
+          : {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:yo ? parteDe(g, yo) : g.importe, concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId?{interlocutorId:g.interlocutorId}:{}), ...(g.deudaId?{deudaId:g.deudaId}:{})};
+        ajList.appendChild(movItem(m, true));
+      });
+    }
+    const on = !!(compPar && nubeUser) && (compUiOn() || comp.length > 0);
     $('#compCard').hidden = !on; if(!on) return;
     const s = compSaldo();
     $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estás en paz con '+pNom()
@@ -1389,7 +1494,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     }
   }
   function compFormVis(){
-    const on = !!(compPar && nubeUser), adv = advOn(), bol = bolsasOn(), tr = esTraspaso(tipo);
+    const on = !!(compPar && nubeUser) && compUiOn(), adv = advOn(), bol = bolsasOn(), tr = esTraspaso(tipo);
     $('#compChkBox').hidden = !on || tr;
     if(tr) $('#compChk').checked = false;
     $('#cobeeChkBox').hidden = !(adv && tipo==='gasto');
@@ -1469,6 +1574,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   compUI($('#fComp')); compUI($('#eComp'));
   $('#compChk').onchange = compFormVis;
+  if($('#verCompChk')) $('#verCompChk').onchange = () => {
+    try{ localStorage.setItem(COMP_UI_KEY, $('#verCompChk').checked ? '1' : '0'); }catch(e){}
+    compPintar();
+  };
   $('#compSaldar').onclick = () => {
     const b = $('#compSaldar'), s = compSaldo();
     if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = '¿Seguro?';
@@ -1573,8 +1682,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function setETipo(t){
     eTipo = t;
     document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
+    $('#eConcepto').placeholder = PH_CON[t] || 'Súper, gasolina, ...';
     $('#eEntBox').hidden = !esAdv(t);
-    if(esAdv(t)){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; }
+    if(esAdv(t)){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; $('#eEntidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...'; }
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
     $('#eCobeeBox').hidden = !(t==='gasto' && (advOn() || $('#eCobeeChk').checked));

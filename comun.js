@@ -745,7 +745,7 @@
         <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
         ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
-        <button type="button" class="b pri" data-ok>Guardar</button>${navBtns.map((nb, i) => `<button type="button" class="b" style="background:#eef2f7;color:#0c3a6d" data-nav="${i}">${esc(nb.lbl)}</button>`).join('')}${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
+        <button type="button" class="b pri" data-ok>${o.volver ? 'Guardar y volver' : 'Guardar'}</button>${navBtns.map((nb, i) => `<button type="button" class="b" style="background:#eef2f7;color:#0c3a6d" data-nav="${i}">${esc(nb.lbl)}</button>`).join('')}${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
       document.body.appendChild(bg);
       bg.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => { const u = navBtns[+b.dataset.nav].url; bg.remove(); location.href = u; }; });
       const q = s => bg.querySelector(s);
@@ -768,6 +768,89 @@
       if (del) del.onclick = () => dlg({ titulo: 'Borrar interlocutor', texto: '¿Borrar «' + x.nombre + '»?', ok: 'Borrar', peligro: true }).then(si => { if (si) fin(borrar(x.id) ? x.id : null); });
       setTimeout(() => q('[data-k="nombre"]').focus(), 30);
     });
+  }
+
+  // ---------- Matchcode común (regla transversal [K 13-12]): lista filtrada de existentes + "+ Crear nuevo…" ----------
+  function matchcode(inp, cfg) {
+    if (!inp || inp._vaMc) return null;
+    inp._vaMc = true;
+    inp.removeAttribute('list');
+    if (!document.getElementById('vaMcSt')) {
+      const s = document.createElement('style'); s.id = 'vaMcSt';
+      s.textContent = `.va-mc{position:fixed;z-index:1120;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 8px 28px rgba(12,24,42,.18);max-height:220px;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.va-mc[hidden]{display:none}
+.va-mc button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;font-size:14.5px;color:#172233;cursor:pointer;border-bottom:1px solid #eef2f7}
+.va-mc button:last-child{border-bottom:0}
+.va-mc button:hover,.va-mc button:active{background:#f0f5fc}
+.va-mc button.va-mc-new{color:#0c3a6d;font-weight:700;background:#f5f8fd}
+.va-mc button.va-mc-new:hover{background:#e6effa}`;
+      document.head.appendChild(s);
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const box = document.createElement('div');
+    box.className = 'va-mc'; box.hidden = true;
+    document.body.appendChild(box);
+    const posicionar = () => {
+      const r = inp.getBoundingClientRect();
+      box.style.left = Math.max(8, r.left) + 'px';
+      box.style.width = Math.min(window.innerWidth - 16, Math.max(180, r.width)) + 'px';
+      const abajo = window.innerHeight - r.bottom - 10;
+      if (abajo >= 120 || abajo >= r.top) {
+        box.style.top = (r.bottom + 4) + 'px';
+        box.style.bottom = '';
+        box.style.maxHeight = Math.min(220, Math.max(110, abajo)) + 'px';
+      } else {
+        box.style.top = '';
+        box.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+        box.style.maxHeight = Math.min(220, Math.max(110, r.top - 10)) + 'px';
+      }
+    };
+    const cerrar = () => { box.hidden = true; };
+    const pintar = () => {
+      const q = (inp.value || '').trim();
+      const qn = norm(q);
+      const todosIt = (cfg.getItems ? cfg.getItems() : []) || [];
+      const vis = qn ? todosIt.filter(x => norm(x.nombre).includes(qn)) : todosIt;
+      const exacto = qn && todosIt.some(x => norm(x.nombre) === qn);
+      const lblBase = typeof cfg.labelNuevo === 'function' ? cfg.labelNuevo() : (cfg.labelNuevo || '+ Crear nuevo…');
+      const lblNew = (q && !exacto) ? `+ Crear «${q}»…` : lblBase;
+      box.innerHTML = vis.slice(0, 40).map((x, i) => `<button type="button" data-mc-i="${i}">${esc(x.nombre)}</button>`).join('') +
+        `<button type="button" class="va-mc-new" data-mc-new>${esc(lblNew)}</button>`;
+      box.querySelectorAll('[data-mc-i]').forEach(b => {
+        const elegir = ev => {
+          ev.preventDefault();
+          const it = vis[+b.dataset.mcI];
+          if (it) {
+            inp.value = it.nombre;
+            cerrar();
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+            if (cfg.onSelect) cfg.onSelect(it);
+          }
+        };
+        b.onmousedown = elegir;
+        b.onclick = elegir;
+      });
+      const bNew = box.querySelector('[data-mc-new]');
+      if (bNew) {
+        const crear = ev => {
+          ev.preventDefault();
+          cerrar();
+          if (cfg.onCreate) cfg.onCreate((inp.value || '').trim());
+        };
+        bNew.onmousedown = crear;
+        bNew.onclick = crear;
+      }
+      posicionar();
+      box.hidden = false;
+    };
+    inp.addEventListener('focus', pintar);
+    inp.addEventListener('click', pintar);
+    inp.addEventListener('input', pintar);
+    inp.addEventListener('blur', () => setTimeout(cerrar, 120));
+    window.addEventListener('resize', () => { if (!box.hidden) posicionar(); });
+    window.addEventListener('scroll', () => { if (!box.hidden) posicionar(); }, true);
+    return { pintar, cerrar, el: box };
   }
 
   // ---------- Pop-up de otro módulo (regla global 4): se carga esa app oculta en un marco con #editar=… y solo se ve su hoja ----------
@@ -853,7 +936,7 @@
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
-    dlg, editarInterlocutor, abrirEnModulo, embebido, esEmbebido
+    dlg, editarInterlocutor, matchcode, abrirEnModulo, embebido, esEmbebido
   };
   try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer

@@ -175,12 +175,29 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => abrir(C.getDeuda(e.dataset.id)));
   }
 
-  function llenarIntsDeuda() {
+  function itemsIntsDeuda() {
     const rol = $('#fSen').value === 'me_deben' ? 'deudor' : 'acreedor';
     const ok = o => !o.borrado && ((o.roles || []).includes(rol) || (o.roles || []).includes('acreedor') || (o.roles || []).includes('deudor') || o.sistema);
-    $('#ints').innerHTML = C.todos().filter(ok).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(o => `<option value="${esc(o.nombre)}">`).join('');
+    return C.todos().filter(ok).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(o => ({ id: o.id, nombre: o.nombre }));
+  }
+  function llenarIntsDeuda() {
+    $('#ints').innerHTML = itemsIntsDeuda().map(o => `<option value="${esc(o.nombre)}">`).join('');
   }
   $('#fSen').addEventListener('change', llenarIntsDeuda);
+  if (C.matchcode) {
+    C.matchcode($('#fInt'), {
+      getItems: itemsIntsDeuda,
+      labelNuevo: '+ Crear interlocutor…',
+      onCreate: txt => {
+        if (!C.editarInterlocutor) return;
+        const rol = $('#fSen').value === 'me_deben' ? 'deudor' : 'acreedor';
+        C.editarInterlocutor(null, { nombre: txt, roles: [rol], volver: true }).then(id => {
+          const x = id && C.get(id);
+          if (x) { llenarIntsDeuda(); $('#fInt').value = x.nombre; }
+        });
+      }
+    });
+  }
 
   let edit = null;
   function abrir(d) {
@@ -233,7 +250,7 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     const sen = $('#fSen').value, rol = sen === 'me_deben' ? 'deudor' : 'acreedor';
     let o = C.buscarPorNombre(nom);
     // [K 09-12, F9d] Regla 4: un nombre nuevo se da de alta con el editor único de interlocutor (el de Comunes)
-    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol] }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
+    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol], volver: true }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
     else if (!o.sistema && !(o.roles || []).includes(rol)) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] }));
     const pareja = o.id === 'int-kike' || o.id === 'int-ines';
     C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen }, base));

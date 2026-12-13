@@ -64,8 +64,9 @@
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
 [data-va-bell-slot]{display:contents}
-[data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start}
-[data-va-bell]:active{background:rgba(255,255,255,.28)}
+[data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,box-shadow .18s}
+[data-va-bell].has-pend{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 2px rgba(245,158,11,.38),0 2px 8px rgba(0,0,0,.22)}
+[data-va-bell]:active{filter:brightness(1.08)}
 [data-va-bell][hidden]{display:none!important}
 [data-va-bell] .va-bdg{position:absolute;top:-5px;right:-5px;background:#d6404d;color:#fff;font:700 10px/16px system-ui,sans-serif;min-width:16px;height:16px;border-radius:99px;padding:0 4px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25);font-style:normal}
 #vaBandeja{position:fixed;inset:0;background:rgba(12,24,42,.52);display:none;align-items:flex-end;justify-content:center;z-index:1050}
@@ -143,7 +144,7 @@
     const hdr = document.querySelector('header');
     if (!slot && !hdr) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('data-va-bell', ''); b.setAttribute('aria-label', 'Bandeja'); b.title = 'Bandeja'; b.hidden = true;
+    b.type = 'button'; b.setAttribute('data-va-bell', ''); b.setAttribute('aria-label', 'Bandeja'); b.title = 'Bandeja';
     b.innerHTML = '🔔<i class="va-bdg" hidden></i>';
     b.onclick = () => abrirBandeja();
     if (slot) {
@@ -161,7 +162,8 @@
     const pend = C && C.bandeja ? C.bandeja(false).length : 0;
     const negs = getNegItems().length;
     const badge = pend + negs;
-    bellBtn.hidden = badge === 0;
+    bellBtn.hidden = false;
+    bellBtn.classList.toggle('has-pend', badge > 0);
     const bi = bellBtn.querySelector('.va-bdg');
     if (bi) { bi.hidden = badge === 0; bi.textContent = badge > 99 ? '99+' : String(badge); }
   }
@@ -199,9 +201,7 @@
     if (negs.length) {
       html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negs.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
     }
-    if (!pend.length) {
-      html += `<div style="text-align:center;color:#68778d;padding:18px 8px;font-size:14px">No tienes notificaciones pendientes por revisar.</div>`;
-    } else {
+    if (pend.length) {
       html += pend.map(it => {
         const esInv = it.modulo === 'inversiones';
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
