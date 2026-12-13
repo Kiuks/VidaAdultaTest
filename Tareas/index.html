@@ -38,26 +38,31 @@ nav button.on{color:var(--azul);font-weight:600}
 .btn{border:0;border-radius:10px;background:var(--azul);color:#fff;padding:10px 14px;font-size:15px}
 .btn.sec{background:#e4eaf2;color:var(--azul)}
 .btn.peligro{background:#fde7e7;color:var(--rojo)}
-.alta{display:flex;gap:8px;margin-bottom:12px}
-.alta input{flex:1;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
-.fila{display:flex;align-items:center;padding:8px 6px 8px 12px;border-bottom:1px solid #eef1f5}
+.alta{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.alta input{flex:1;min-width:140px;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
+.alta select{font-size:14px;padding:8px;border:1px solid #cfd7e2;border-radius:10px;background:#fff;max-width:150px}
+.fila{display:flex;align-items:center;padding:8px 4px 8px 10px;border-bottom:1px solid #eef1f5}
 .fila:last-child{border-bottom:0}
-.fila .con{flex:1;min-width:0;padding:4px 0;word-break:break-word}
+.fila .con{flex:1;min-width:0;padding:4px 4px 4px 0;word-break:break-word;cursor:pointer}
 .fila .con small{display:block;color:var(--gris);font-size:12px}
 .fila.hecho .con{text-decoration:line-through;color:var(--gris)}
 .fila.top .con{font-weight:600}
-.chip{border:0;background:#eef2f7;border-radius:8px;width:44px;height:32px;margin-left:3px;font-size:16px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px}
+.chip{border:0;background:#eef2f7;border-radius:8px;width:38px;height:32px;margin-left:3px;font-size:15px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px;cursor:pointer}
 .chip svg,.mc-op .ico svg{display:block}
 .edcab{display:flex;gap:8px;align-items:center}
 .edcab input{flex:1;min-width:0;font-size:18px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
 .edcab .ib{font-size:22px;padding:6px 8px}
-.chip.est svg{width:28px;height:28px}
-.chip.est{width:40px;height:40px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
-.cabfila .est{width:40px;margin:0 8px 0 0;text-align:center;flex:none}
+.chip.est svg{width:24px;height:24px}
+.chip.est{width:36px;height:36px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
+.cabfila .est{width:36px;margin:0 8px 0 0;text-align:center;flex:none}
 .alta .btn.sec{padding:8px 10px;display:inline-flex;align-items:center}
-.cabfila{display:flex;align-items:flex-end;padding:8px 6px 6px 12px;border-bottom:1px solid #dde3ea;font-size:10.5px;color:var(--gris);letter-spacing:-.3px}
+.cabfila{display:flex;align-items:flex-end;padding:8px 4px 6px 10px;border-bottom:1px solid #dde3ea;font-size:10px;color:var(--gris);letter-spacing:-.3px}
 .cabfila .con{flex:1}
-.cabfila span:not(.con):not(.est){width:44px;margin-left:3px;font-size:9px;text-align:center;flex:none;overflow:hidden}
+.cabfila span.col-c{width:38px;margin-left:3px;font-size:8.8px;text-align:center;flex:none;overflow:hidden}
+.cabfila span.col-del{width:30px;margin-left:2px;flex:none}
+.del-row{width:30px;height:32px;margin-left:2px;padding:0;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;opacity:.68}
+.del-row:hover,.del-row:active{opacity:1;color:var(--rojo)}
+.sec-tit{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);margin:2px 2px 6px}
 .mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
 .mc-op.on{background:#e6effa;outline:2px solid var(--azul2)}
 .mc-op .ico{width:52px;display:flex;justify-content:center;font-size:20px;letter-spacing:-1px;flex:none}
@@ -101,13 +106,14 @@ dialog::backdrop{background:#0006}
 <div id="testbar" style="background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.75rem;font-weight:700;padding:4px" hidden>ENTORNO DE PRUEBAS · Tareas (datos aislados)</div>
 <header>
   <h1 id="titulo">Tareas</h1>
-  <span id="nube"></span>
   <button id="bEntrar" hidden>Entrar con Google</button>
+  <span data-va-bell-slot></span>
 </header>
 <div id="aviso"></div>
 <main id="main"></main>
 <nav>
   <button data-p="listas" class="on"><b>☰</b>Listas</button>
+  <button data-p="tareas"><b>☑️</b>Tareas</button>
   <button data-p="cal"><b>📅</b>Calendario</button>
   <button data-p="ajustes"><b>⚙</b>Ajustes</button>
   <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
@@ -285,24 +291,36 @@ function vaciarPapelera() {
   const lim = Date.now() - d * 864e5;
   vivas().filter(t => t.borrado && (t.actualizado || 0) < lim).forEach(t => tocar('tareas', { ...t, eliminado: true }));
 }
-// Refrescar [K 26-11]: el orden NO cambia al tocar iconos; solo al entrar en la lista o con el botón ↻.
-// En listas "archivar" (Compra súper) las hechas pasan a "Para volver a añadir" en ese momento.
-function reordenar(id) {
-  if (S.listas[id]?.modo === 'archivar') vivas().filter(t => t.lista === id && t.est === 'hecho' && !t.archivada && !t.borrado).forEach(t => tocar('tareas', { ...t, archivada: true }));
+// Refrescar [K 26-11; unificado K 13-12]: el orden NO cambia al tocar iconos; solo al acceder a la pantalla o al pulsar ↻.
+// Al pulsar ↻ (pasarHechas=true), todas las tareas hechas tachadas pasan al apartado Hechas (archivada:true).
+function pasarTachadasAHechas(filtroLista) {
+  const vivasListas = new Set(listasVivas().map(l => l.id));
+  vivas().filter(t => (!filtroLista ? vivasListas.has(t.lista) : t.lista === filtroLista) && t.est === 'hecho' && !t.archivada && !t.borrado)
+    .forEach(t => tocar('tareas', { ...t, archivada: true }));
+}
+function reordenar(id, pasarHechas = false) {
+  if (pasarHechas) pasarTachadasAHechas(id);
   orden = ordenar(vivas().filter(t => t.lista === id && !t.borrado && !t.archivada)).map(t => t.id);
+}
+function reordenarTodas(filtroLista, pasarHechas = false) {
+  if (pasarHechas) pasarTachadasAHechas(filtroLista || null);
+  const vivasListas = new Set(listasVivas().map(l => l.id));
+  ordenTodas = ordenar(vivas().filter(t => (!filtroLista ? vivasListas.has(t.lista) : t.lista === filtroLista) && !t.borrado && !t.archivada)).map(t => t.id);
 }
 
 // ---------- Pantallas ----------
-let pantalla = 'listas', listaAbierta = null, orden = [], calMes = null, calSel = null, calFiltro = '';
+let pantalla = 'listas', listaAbierta = null, orden = [], ordenTodas = [], tarFiltro = '', calMes = null, calSel = null, calFiltro = '';
 function ir(p) {
   pantalla = p; listaAbierta = null;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  if (p === 'tareas') reordenarTodas(tarFiltro, false);
   pintar();
 }
 document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => ir(b.dataset.p));
 function pintar() {
   $('#main').classList.toggle('llenar', pantalla === 'listas' && !listaAbierta);
   if (pantalla === 'listas') listaAbierta ? pintarLista() : pintarListas();
+  else if (pantalla === 'tareas') pintarTareas();
   else if (pantalla === 'cal') pintarCal();
   else pintarAjustes();
 }
@@ -342,25 +360,80 @@ function pintarListas() {
   };
 }
 
+const ICONO_REFR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.5v4h-4"/><path d="M6.3 21.5v-4h4"/></svg>';
+
 function abrirLista(id) {
   listaAbierta = id; $('#main').classList.remove('llenar');
-  reordenar(id);
+  reordenar(id, false);
   pintarLista();
 }
+
+function pintarSecciones(cont, { todas, ordArr, dlEl, mostrarLista, repintar }) {
+  const openH = !!cont.querySelector('details[data-sec="hechas"]')?.open;
+  const openP = !!cont.querySelector('details[data-sec="papelera"]')?.open;
+  const activas = todas.filter(t => !t.borrado && !t.archivada);
+  activas.forEach(t => { if (!ordArr.includes(t.id)) ordArr.push(t.id); });
+  const setAct = new Set(activas.map(t => t.id));
+  const filas = ordArr.map(id => S.tareas[id]).filter(t => t && setAct.has(t.id));
+  const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
+  const pap = todas.filter(t => t.borrado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
+  if (dlEl) dlEl.innerHTML = arch.map(t => `<option value="${esc(t.concepto)}">`).join('');
+  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span class="col-c">Urgencia</span><span class="col-c">Importancia</span><span class="col-c">Duración</span><span class="col-del"></span></div>`;
+  const nomL = t => mostrarLista && S.listas[t.lista] ? `<small style="color:var(--gris);display:block">${esc(S.listas[t.lista].nombre)}</small>` : '';
+  let h = `<div class="sec-tit">Activas (${filas.length})</div>`;
+  h += filas.length ? `<div class="card">${cab}${filas.map(t => filaHtml(t, mostrarLista)).join('')}</div>` : '<div class="vacio">Sin tareas activas</div>';
+  h += `<div class="leyenda">Bandera: marca hecha · ↻ pasa las tachadas a Hechas y reordena · 🗑️ envía a Papelera.</div>`;
+  h += `<details data-sec="hechas"${openH ? ' open' : ''}><summary>Hechas (${arch.length})</summary>`;
+  h += arch.length ? `<div class="card">${arch.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}${nomL(t)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button><button class="ib del-row" data-pap="${t.id}" title="A la papelera" aria-label="A la papelera">🗑️</button></div>`).join('')}</div>` : '<div class="vacio" style="padding:10px">Ninguna tarea hecha</div>';
+  h += `</details>`;
+  h += `<details data-sec="papelera"${openP ? ' open' : ''}><summary>Papelera (${pap.length})</summary>`;
+  h += pap.length ? `<div class="card">${pap.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}${nomL(t)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div>` : '<div class="vacio" style="padding:10px">Papelera vacía</div>';
+  h += `</details>`;
+  cont.innerHTML = h;
+  cont.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => {
+    const [id, c] = b.dataset.rot.split('|'); const t = S.tareas[id];
+    if (c === 'est') { fijar(t, 'est', t.est === 'hecho' ? 'pendiente' : 'hecho'); repintar(); }
+    else matchcode(id, c);
+  });
+  cont.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
+  cont.querySelectorAll('[data-pap]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.pap]; if (!t) return;
+    window.VAComun.dlg({ titulo: 'Enviar a la papelera', texto: `¿Mover «${t.concepto}» a la papelera?`, ok: 'A la papelera', peligro: true })
+      .then(si => { if (si) { tocar('tareas', { ...t, borrado: true }); repintar(); } });
+  });
+  cont.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.rest]; if (!t) return;
+    tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() });
+    ordArr.unshift(t.id); avisarLista(t.lista, 'Añadida', t.concepto); repintar();
+  });
+  cont.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.recu]; if (!t) return;
+    // [K 13-12] Restaurar desde Papelera vuelve SIEMPRE a Activas (no archivada, pendiente)
+    tocar('tareas', { ...t, borrado: false, archivada: false, est: 'pendiente' });
+    if (!ordArr.includes(t.id)) ordArr.unshift(t.id);
+    repintar();
+  });
+  cont.querySelectorAll('[data-def]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.def]; if (!t) return;
+    window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true })
+      .then(si => { if (si) { tocar('tareas', { ...t, eliminado: true }); repintar(); } });
+  });
+}
+
 function pintarLista() {
   const l = S.listas[listaAbierta];
   if (!l || l.borrado) { listaAbierta = null; return pintarListas(); }
   $('#titulo').textContent = l.nombre;
   if (!$('#vistaLista') || $('#vistaLista').dataset.id !== l.id) {
     $('#main').innerHTML = `<div id="vistaLista" data-id="${l.id}">
-      <h2><button class="ib" id="bVolver">←</button><span class="t">${esc(l.nombre)}</span>
-        <button class="btn sec" id="bModo" style="font-size:12px;padding:6px 8px"></button></h2>
-      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button><button type="button" class="btn sec" id="bRefr" title="Refrescar orden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.5v4h-4"/><path d="M6.3 21.5v-4h4"/></svg></button></form>
+      <h2><button class="ib" id="bVolver">←</button><span class="t">${esc(l.nombre)}</span></h2>
+      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button><button type="button" class="btn sec" id="bRefr" title="Pasar tachadas a Hechas y reordenar">${ICONO_REFR}</button></form>
       <datalist id="dlArch"></datalist>
       <div id="filas"></div></div>`;
     $('#bVolver').onclick = () => { listaAbierta = null; pintar(); };
-    $('#bRefr').onclick = () => { reordenar(listaAbierta); pintarLista(); };
-    $('#bModo').onclick = () => { const x = S.listas[listaAbierta]; tocar('listas', { ...x, modo: x.modo === 'archivar' ? 'hechas' : 'archivar' }); pintarLista(); };
+    $('#bRefr').onclick = () => { reordenar(listaAbierta, true); pintarLista(); };
     $('#fAlta').onsubmit = ev => {
       ev.preventDefault();
       const txt = $('#iAlta').value.trim(); if (!txt) return;
@@ -370,39 +443,62 @@ function pintarLista() {
       $('#iAlta').value = ''; pintarLista();
     };
   }
-  $('#bModo').textContent = l.modo === 'archivar' ? 'Hechas: archivar al ↻' : 'Hechas: dejar';
   const todas = vivas().filter(t => t.lista === l.id);
-  const activas = todas.filter(t => !t.borrado && !t.archivada);
-  activas.forEach(t => { if (!orden.includes(t.id)) orden.push(t.id); });
-  const filas = orden.map(id => S.tareas[id]).filter(t => t && !t.eliminado && !t.borrado && !t.archivada && t.lista === l.id);
-  const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
-  const pap = todas.filter(t => t.borrado);
-  $('#dlArch').innerHTML = arch.map(t => `<option value="${esc(t.concepto)}">`).join('');
-  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span>Urgencia</span><span>Importancia</span><span>Duración</span></div>`;
-  let h = filas.length ? `<div class="card">${cab}${filas.map(filaHtml).join('')}</div>` : '<div class="vacio">Lista vacía</div>';
-  h += `<div class="leyenda">Bandera: 1 toque cambia el estado · otros iconos: tocar y elegir · texto: editar la tarea · ↻ reordena.</div>`;
-  if (arch.length) h += `<details><summary>Para volver a añadir (${arch.length})</summary><div class="card">${arch.map(t =>
-    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button></div>`).join('')}</div></details>`;
-  if (pap.length) h += `<details><summary>Papelera (${pap.length})</summary><div class="card">${pap.map(t =>
-    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div></details>`;
-  const f = $('#filas'); f.innerHTML = h;
-  f.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => {
-    const [id, c] = b.dataset.rot.split('|'); const t = S.tareas[id];
-    if (c === 'est') { fijar(t, 'est', t.est === 'hecho' ? 'pendiente' : 'hecho'); pintarLista(); }
-    else matchcode(id, c);
-  });
-  f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
-  f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); avisarLista(t.lista, 'Añadida', t.concepto); pintarLista(); });
-  f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
-  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } }); });
+  pintarSecciones($('#filas'), { todas, ordArr: orden, dlEl: $('#dlArch'), mostrarLista: false, repintar: pintarLista });
 }
-function filaHtml(t) {
+
+function pintarTareas() {
+  $('#titulo').textContent = 'Tareas';
+  const ls = listasVivas();
+  if (tarFiltro && (!S.listas[tarFiltro] || S.listas[tarFiltro].borrado)) tarFiltro = '';
+  const vivasIds = new Set(ls.map(l => l.id));
+  if (!$('#vistaTareas')) {
+    $('#main').innerHTML = `<div id="vistaTareas">
+      <div class="filtro" id="tarFiltros"></div>
+      <form class="alta" id="fAltaT">
+        <input id="iAltaT" list="dlArchT" placeholder="Nueva tarea…" autocomplete="off">
+        <select id="sListaT" aria-label="Lista destino"></select>
+        <button class="btn">+</button>
+        <button type="button" class="btn sec" id="bRefrT" title="Pasar tachadas a Hechas y reordenar">${ICONO_REFR}</button>
+      </form>
+      <datalist id="dlArchT"></datalist>
+      <div id="filasT"></div>
+    </div>`;
+    $('#bRefrT').onclick = () => { reordenarTodas(tarFiltro, true); pintarTareas(); };
+    $('#fAltaT').onsubmit = ev => {
+      ev.preventDefault();
+      const txt = $('#iAltaT').value.trim(); if (!txt) return;
+      const dest = tarFiltro || ($('#sListaT') && $('#sListaT').value) || (listasVivas()[0]?.id);
+      if (!dest) { avisoDlg('Crea primero una lista en la pestaña Listas.'); return; }
+      const arch = vivas().find(t => t.lista === dest && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
+      if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); ordenTodas.unshift(arch.id); avisarLista(dest, 'Añadida', arch.concepto); }
+      else ordenTodas.unshift(nuevaTarea(dest, txt).id);
+      $('#iAltaT').value = ''; pintarTareas();
+    };
+  }
+  const fBox = $('#tarFiltros');
+  fBox.innerHTML = [{ id: '', nombre: 'Todas' }, ...ls].map(l => `<button type="button" data-tf="${l.id}"${l.id === tarFiltro ? ' class="on"' : ''}>${esc(l.nombre)}</button>`).join('');
+  fBox.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { tarFiltro = b.dataset.tf; reordenarTodas(tarFiltro, false); pintarTareas(); });
+  const selL = $('#sListaT');
+  const prevSel = selL.value;
+  selL.innerHTML = ls.map(l => `<option value="${l.id}">${esc(l.nombre)}</option>`).join('');
+  if (prevSel && vivasIds.has(prevSel)) selL.value = prevSel;
+  selL.hidden = !!tarFiltro || ls.length <= 1;
+  const todas = vivas().filter(t => vivasIds.has(t.lista) && (!tarFiltro || t.lista === tarFiltro));
+  pintarSecciones($('#filasT'), { todas, ordArr: ordenTodas, dlEl: $('#dlArchT'), mostrarLista: !tarFiltro, repintar: pintarTareas });
+}
+
+function filaHtml(t, mostrarLista) {
   const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
-  const sub = t.urg === 'fecha' ? `<small>límite ${corta(t.limite)}</small>` : '';
+  const subParts = [];
+  if (mostrarLista && S.listas[t.lista]) subParts.push(esc(S.listas[t.lista].nombre));
+  if (t.urg === 'fecha') subParts.push('límite ' + corta(t.limite));
+  const sub = subParts.length ? `<small>${subParts.join(' · ')}</small>` : '';
   const chip = c => `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${DESC[c][t[c]][0]}">${icono(c, t)}</button>`;
   const e = t.est === 'hecho' ? 'hecho' : 'pendiente';
   const est = `<button class="chip est" data-rot="${t.id}|est" title="Estado: ${DESC.est[e][0]} (toca para cambiar)">${ICONO.est[e]}</button>`;
-  return `<div class="fila${cls}">${est}<div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}</div>`;
+  const del = `<button class="ib del-row" data-pap="${t.id}" title="A la papelera" aria-label="A la papelera">🗑️</button>`;
+  return `<div class="fila${cls}">${est}<div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}${del}</div>`;
 }
 
 // ---------- Match code [K 26-11]: 1.er toque abre las opciones, 2.º toque elige. Fecha límite → 3.er toque en el día. ----------
@@ -457,7 +553,7 @@ function editar(id) {
       <div class="dos"><div class="campo"><label>Urgencia</label>${sel('urg', 'urg')}</div><div class="campo"><label>Fecha límite</label><input type="date" data-k="limite"></div></div>
       <div class="dos"><div class="campo"><label>Importancia</label>${sel('imp', 'imp')}</div><div class="campo"><label>Duración</label>${sel('dur', 'dur')}</div></div>
       <div class="campo"><label>Fecha prevista</label><input type="date" data-k="prevista" value="${t0.prevista || ''}"></div>
-      <div class="acciones"><button class="btn sec" id="edArch">Archivar</button><button class="btn peligro der" id="edPap">A la papelera</button></div>
+      <div class="acciones"><button class="btn sec" id="edArch">Pasar a Hechas</button><button class="btn peligro der" id="edPap">A la papelera</button></div>
     </div>`;
   const cerrar = () => { const v = $('#edC').value.trim(); if (v && v !== cur().concepto) cambia('concepto', v); d.close(); };
   const lim = d.querySelector('[data-k="limite"]');
@@ -467,7 +563,7 @@ function editar(id) {
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
   d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); });
-  $('#edArch').onclick = () => { tocar('tareas', { ...cur(), archivada: true }); d.close(); };
+  $('#edArch').onclick = () => { tocar('tareas', { ...cur(), archivada: true, est: 'hecho' }); d.close(); };
   $('#edPap').onclick = () => { tocar('tareas', { ...cur(), borrado: true }); d.close(); };
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
@@ -605,9 +701,7 @@ let fb = null, estadoNube = 'cargando', errorNube = '', primera = {}, temporizad
 const enVuelo = new Set();
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = t ? 'block' : 'none'; }
 function pintarNube() {
-  const n = Object.keys(S.pend).length;
   $('#bEntrar').hidden = !(fb && !usuario);
-  $('#nube').textContent = !fb ? (estadoNube === 'error' ? '⚠ sin nube' : '…') : !usuario ? '' : errorNube ? '⚠' : n ? `☁ ↑${n}` : '☁ ✓';
   aviso(errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
   if (pantalla === 'ajustes') pintarCuentaAjustes();
 }
@@ -702,7 +796,7 @@ function conectar() {
 function desconectar() { desuscribir.forEach(f => f()); desuscribir = []; errorNube = ''; }
 function repintarSuave() {
   const act = document.activeElement;
-  if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta')) return;
+  if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta' && act.id !== 'iAltaT')) return;
   pintar();
 }
 async function iniciarFirebase() {

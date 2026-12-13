@@ -63,9 +63,11 @@
 #vaNegBanner{position:sticky;top:0;z-index:950;background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
-[data-va-bell]{position:relative}
+[data-va-bell-slot]{display:contents}
+[data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start}
+[data-va-bell]:active{background:rgba(255,255,255,.28)}
 [data-va-bell][hidden]{display:none!important}
-[data-va-bell] .va-bdg{position:absolute;top:1px;right:calc(50% - 18px);background:#d6404d;color:#fff;font:700 10px/15px system-ui,sans-serif;min-width:15px;height:15px;border-radius:99px;padding:0 4px;text-align:center}
+[data-va-bell] .va-bdg{position:absolute;top:-5px;right:-5px;background:#d6404d;color:#fff;font:700 10px/16px system-ui,sans-serif;min-width:16px;height:16px;border-radius:99px;padding:0 4px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25);font-style:normal}
 #vaBandeja{position:fixed;inset:0;background:rgba(12,24,42,.52);display:none;align-items:flex-end;justify-content:center;z-index:1050}
 #vaBandeja.on{display:flex}
 #vaBandeja .hoja{background:#fff;width:100%;max-width:580px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233}
@@ -126,28 +128,40 @@
     pintarCampana();
   }
 
-  // [K 13-12, Paso 4] Campana 🔔 + Hoja transparente de Bandeja (COM_BANDEJA)
+  // [K 13-12, Paso 4] Campana 🔔 arriba a la derecha en cabecera común + Hoja transparente de Bandeja (COM_BANDEJA)
+  const APPS_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>';
+  function unificarBotonApps() {
+    document.querySelectorAll('[data-apps]').forEach(btn => {
+      if (btn.querySelector('svg')) return;
+      btn.innerHTML = `<span style="display:flex;height:1.35rem;align-items:center;justify-content:center">${APPS_SVG}</span>Apps`;
+    });
+  }
   let bellBtn = null;
   function inyectarCampana() {
     if (document.documentElement.classList.contains('va-emb') || bellBtn) return;
-    const appsBtn = document.querySelector('[data-apps]');
-    if (!appsBtn || !appsBtn.parentElement) return;
+    const slot = document.querySelector('[data-va-bell-slot]');
+    const hdr = document.querySelector('header');
+    if (!slot && !hdr) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('data-va-bell', ''); b.hidden = true;
-    const usaB = !!appsBtn.querySelector('b');
-    b.innerHTML = (usaB ? '<b>🔔</b>' : '<span style="font-size:1.25rem;line-height:1.1">🔔</span>') + 'Bandeja<i class="va-bdg" hidden></i>';
+    b.type = 'button'; b.setAttribute('data-va-bell', ''); b.setAttribute('aria-label', 'Bandeja'); b.title = 'Bandeja'; b.hidden = true;
+    b.innerHTML = '🔔<i class="va-bdg" hidden></i>';
     b.onclick = () => abrirBandeja();
-    appsBtn.parentElement.insertBefore(b, appsBtn);
+    if (slot) {
+      slot.appendChild(b);
+    } else {
+      if (getComputedStyle(hdr).position === 'static') hdr.style.position = 'relative';
+      b.style.position = 'absolute'; b.style.top = 'calc(12px + env(safe-area-inset-top))'; b.style.right = '12px';
+      hdr.appendChild(b);
+    }
     bellBtn = b;
   }
   function pintarCampana() {
     if (!bellBtn) return;
     const C = window.VAComun;
     const pend = C && C.bandeja ? C.bandeja(false).length : 0;
-    const todo = C && C.bandeja ? C.bandeja(true).length : 0;
     const negs = getNegItems().length;
     const badge = pend + negs;
-    bellBtn.hidden = badge === 0 && todo === 0;
+    bellBtn.hidden = badge === 0;
     const bi = bellBtn.querySelector('.va-bdg');
     if (bi) { bi.hidden = badge === 0; bi.textContent = badge > 99 ? '99+' : String(badge); }
   }
@@ -327,7 +341,7 @@
       mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
   }
   pintarMenu();
-  const montar = () => { document.body.appendChild(m); document.body.appendChild(bnEl); document.body.insertBefore(nb, document.body.firstChild); inyectarCampana(); pintarNegBanner(); pintarCampana(); };
+  const montar = () => { document.body.appendChild(m); document.body.appendChild(bnEl); document.body.insertBefore(nb, document.body.firstChild); unificarBotonApps(); inyectarCampana(); pintarNegBanner(); pintarCampana(); };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
   window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
   if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });

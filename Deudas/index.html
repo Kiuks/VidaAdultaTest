@@ -13,6 +13,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
 header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header .htop>div{flex:1;min-width:0}
 header h1{margin:0;font-size:1.25rem}
 header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
 main{max-width:620px;margin:0 auto;padding:12px}
@@ -61,7 +63,7 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
-<header><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></header>
+<header><div class="htop"><div><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card">
     <h2><span>Resumen</span><button class="btn sm" id="btnNueva" type="button">+ Deuda</button></h2>
@@ -173,13 +175,20 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => abrir(C.getDeuda(e.dataset.id)));
   }
 
+  function llenarIntsDeuda() {
+    const rol = $('#fSen').value === 'me_deben' ? 'deudor' : 'acreedor';
+    const ok = o => !o.borrado && ((o.roles || []).includes(rol) || (o.roles || []).includes('acreedor') || (o.roles || []).includes('deudor') || o.sistema);
+    $('#ints').innerHTML = C.todos().filter(ok).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(o => `<option value="${esc(o.nombre)}">`).join('');
+  }
+  $('#fSen').addEventListener('change', llenarIntsDeuda);
+
   let edit = null;
   function abrir(d) {
     edit = d || null;
     $('#dlgTit').textContent = d ? nomDe(d) : 'Nueva deuda';
     $('#nuevaBox').hidden = !!d;
-    $('#ints').innerHTML = C.todos().filter(o => !o.borrado).map(o => `<option value="${esc(o.nombre)}">`).join('');
     $('#fInt').value = ''; $('#fSen').value = 'debo';
+    llenarIntsDeuda();
     $('#fPrin').value = d && d.principal ? String(d.principal).replace('.', ',') : '';
     $('#fEst').value = (d && d.estado) || 'abierta';
     $('#fInt2').value = d && d.interes ? String(d.interes).replace('.', ',') : '';

@@ -181,7 +181,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 .pat-head .caret{font-size:.9rem;color:var(--muted)}
 .pat-head .res{margin-left:auto;font-size:.82rem;font-weight:600;color:var(--muted)}
 #patBody{margin-top:10px}
-.pat-sub{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.pat-sub{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.pat-sub .caret{font-size:.86rem;color:var(--muted)}
 .bolsas-list{list-style:none;margin:0 0 10px;padding:0}
 .bolsa-row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line)}
 .bolsa-row:last-child{border-bottom:0}
@@ -211,6 +212,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <div class="total" id="left">0,00 €</div>
     </div>
     <button class="animal" id="calAnimal" hidden aria-label="Ampliar foto"><img id="calAnimalImg" alt=""></button>
+    <span data-va-bell-slot></span>
   </div>
   <div class="prog" id="prog"><i id="progBar" style="width:0"></i></div>
   <div class="acc">
@@ -299,7 +301,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <h2 class="pat-head" id="patHead"><span class="caret" id="patCaret">▾</span><span>Patrimonio</span><span class="res" id="patResumen"></span></h2>
       <div id="patBody">
         <div id="patBolsasWrap" hidden>
-          <div class="pat-sub"><span>Liquidez por bolsa</span><span id="patBolsasTot"></span></div>
+          <div class="pat-sub" id="patBolsasHead" role="button" tabindex="0"><span class="caret" id="patBolsasCaret">▾</span><span style="flex:1">Liquidez (bolsas)</span><span id="patBolsasTot"></span></div>
           <ul class="bolsas-list" id="patBolsas"></ul>
         </div>
         <div id="patAdvWrap" hidden>
@@ -308,8 +310,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
             <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
             <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
             <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
+            <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
           </div>
-          <div class="pat-line neto"><span>Patrimonio neto</span><span id="patNeto">0,00 €</span></div>
           <div class="pat-line inv" id="patInvRow" hidden>
             <span>De Inversiones: valor hoy <b id="patInvHoy"></b></span>
             <a id="patInvLink" class="app-btn" href="../Inversiones/" title="Abrir Inversiones" aria-label="Abrir Inversiones">📈</a>
@@ -519,7 +521,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <input id="eConcepto" list="conceptos" autocomplete="off">
     <div id="eEntBox" hidden>
       <label for="eEntidad" id="eEntLbl">Dónde / Con quién</label>
-      <input id="eEntidad" list="entidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
+      <input id="eEntidad" list="eEntidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
+      <datalist id="eEntidades"></datalist>
     </div>
     <label for="eFecha">Fecha</label>
     <input id="eFecha" type="date">
@@ -732,8 +735,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     return n;
   }
   function nombreInt(m){ const c = VC(); const o = c && m && m.interlocutorId ? c.get(m.interlocutorId) : null; return o && !o.borrado ? o.nombre : ((m && m.entidad) || ''); }
-  function llenarEntidades(t){
-    const c = VC(), rol = rolDeTipo(t), dl = document.getElementById('entidades'); if(!dl) return;
+  function llenarEntidades(t, dlId){
+    const c = VC(), rol = rolDeTipo(t), dl = document.getElementById(dlId || 'entidades'); if(!dl) return;
     let nombres = [];
     if(c && rol){
       if(t === 'amortizacion'){
@@ -1080,29 +1083,72 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function cuadrarBolsa(id, nom, calc){
     const C = VC(); if(!C || !C.dlg) return;
-    C.dlg({ titulo: 'Cuadrar ' + nom, texto: 'Saldo calculado: ' + fmt(calc) + '.\n¿Cuánto dinero real hay ahora en «' + nom + '»?', campo: { valor: String(calc).replace('.', ','), placeholder: '0,00' }, ok: 'Cuadrar' })
-      .then(v => {
-        if(v === null) return;
-        const real = num(v);
-        if(isNaN(real)){ toast('Pon un importe válido'); return; }
-        const diff = Math.round((real - calc) * 100) / 100;
-        if(Math.abs(diff) < 0.005){ toast('Ya cuadra'); return; }
+    const todas = saldosPorBolsa();
+    const opciones = [];
+    if(id){
+      const sb = todas.find(b => b.id === '');
+      opciones.push({ value: '__sin__', label: 'Sin bolsa' + (sb ? ' (' + fmt(sb.saldo) + ')' : '') });
+    }
+    todas.forEach(b => {
+      if(b.id === id || b.id === '') return;
+      opciones.push({ value: b.id, label: b.nombre + ' (' + fmt(b.saldo) + ')' });
+    });
+    opciones.push({ value: '__ninguna__', label: 'Ninguna (ajuste directo ingreso/gasto)' });
+    const defContra = id ? '__sin__' : '__ninguna__';
+    C.dlg({
+      titulo: 'Cuadrar ' + nom,
+      texto: 'Saldo calculado: ' + fmt(calc) + '.\n¿Cuánto dinero real hay ahora en «' + nom + '»?',
+      campo: { valor: String(calc).replace('.', ','), placeholder: '0,00' },
+      select: { label: 'Trasladar diferencia contra bolsa (puede quedar en negativo):', opciones, valor: defContra },
+      ok: 'Cuadrar'
+    }).then(r => {
+      if(r === null) return;
+      const v = typeof r === 'object' ? r.texto : r;
+      const sel = typeof r === 'object' ? (r.select || defContra) : '__ninguna__';
+      const real = num(v);
+      if(isNaN(real)){ toast('Pon un importe válido'); return; }
+      const diff = Math.round((real - calc) * 100) / 100;
+      if(Math.abs(diff) < 0.005){ toast('Ya cuadra'); return; }
+      if(sel === '__ninguna__'){
         const mov = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fecha: todayIso(), tipo: diff > 0 ? 'ingreso' : 'gasto', importe: Math.abs(diff), concepto: 'Ajuste de cuadre' };
         if(id) mov.bolsaId = id;
         data.movs.push(mov); save(); render();
         toast('Ajuste de cuadre apuntado: ' + (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)));
-      });
+      } else {
+        const contraId = sel === '__sin__' ? '' : sel;
+        const contraObj = todas.find(b => b.id === contraId);
+        const contraNom = contraObj ? contraObj.nombre : 'Sin bolsa';
+        const mov = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fecha: todayIso(), tipo: 'traspaso', importe: Math.abs(diff), concepto: 'Ajuste de cuadre' };
+        const origId = diff > 0 ? contraId : id;
+        const destId = diff > 0 ? id : contraId;
+        if(origId) mov.bolsaId = origId;
+        if(destId) mov.bolsaDestinoId = destId;
+        data.movs.push(mov); save(); render();
+        toast('Cuadre trasladado ' + (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)) + ' contra ' + contraNom);
+      }
+    });
   }
   const PAT_PLEG_KEY = P + 'va-pat-plegado';
+  const BOLSAS_PLEG_KEY = P + 'va-bolsas-plegado';
   function aplicarPatPliegue(on){
     if($('#patBody')) $('#patBody').hidden = on;
     if($('#patCaret')) $('#patCaret').textContent = on ? '▸' : '▾';
   }
+  function aplicarBolsasPliegue(on){
+    if($('#patBolsas')) $('#patBolsas').hidden = on;
+    if($('#patBolsasCaret')) $('#patBolsasCaret').textContent = on ? '▸' : '▾';
+  }
   try{ aplicarPatPliegue(localStorage.getItem(PAT_PLEG_KEY) === '1'); }catch(e){}
+  try{ aplicarBolsasPliegue(localStorage.getItem(BOLSAS_PLEG_KEY) === '1'); }catch(e){}
   if($('#patHead')) $('#patHead').onclick = () => {
     const on = !$('#patBody').hidden;
     aplicarPatPliegue(on);
     try{ localStorage.setItem(PAT_PLEG_KEY, on ? '1' : '0'); }catch(e){}
+  };
+  if($('#patBolsasHead')) $('#patBolsasHead').onclick = () => {
+    const on = !$('#patBolsas').hidden;
+    aplicarBolsasPliegue(on);
+    try{ localStorage.setItem(BOLSAS_PLEG_KEY, on ? '1' : '0'); }catch(e){}
   };
 
   function pintarPatrimonio(liquidez){
@@ -1141,13 +1187,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       bWrap.hidden = true; bBox.innerHTML = '';
       try{ localStorage.removeItem(P + 'va-bolsas-neg'); if(window.vaPintarNegBanner) window.vaPintarNegBanner(); }catch(e){}
     }
-    // Parte inferior: Patrimonio colateral (2 tarjetas compactas + Patrimonio neto en texto + De Inversiones con botón icono 📈)
+    // Parte inferior: 3 tarjetas (Enviado a plataformas, Deudas, Patrimonio neto; + Me deben si > 0) + De Inversiones con botón icono 📈
     if($('#patAdvWrap')) $('#patAdvWrap').hidden = !adv;
     if($('#patSep')) $('#patSep').hidden = !(bol && adv);
     if(adv){
       $('#patInv').textContent = fmt(p.inv);
       $('#patDebt').textContent = fmt(p.debt);
-      $('#patCredBox').hidden = !(Math.abs(p.cred)>=0.005); $('#patCred').textContent = fmt(p.cred);
+      const hasCred = Math.abs(p.cred)>=0.005;
+      $('#patCredBox').hidden = !hasCred; $('#patCred').textContent = fmt(p.cred);
+      if($('#patStats')) $('#patStats').style.gridTemplateColumns = hasCred ? '1fr 1fr' : '1fr 1fr 1fr';
       $('#patNeto').textContent = fmt(p.neto);
       $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
     }
@@ -1232,7 +1280,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     tipo = t;
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
     $('#entBox').hidden = !esAdv(t);
-    if(esAdv(t)){ llenarEntidades(t); $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; }
+    if(esAdv(t)){ llenarEntidades(t, 'entidades'); $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; }
     $('#deuSenBox').hidden = !(t==='deuda' || t==='amortizacion');
     if(t==='deuda' || t==='amortizacion') sentidoAuto();
     compFormVis();
@@ -1526,7 +1574,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     eTipo = t;
     document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
     $('#eEntBox').hidden = !esAdv(t);
-    if(esAdv(t)){ llenarEntidades(t); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; }
+    if(esAdv(t)){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; }
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
     $('#eCobeeBox').hidden = !(t==='gasto' && (advOn() || $('#eCobeeChk').checked));
@@ -2006,7 +2054,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(m.concepto) cnt[m.concepto]=(cnt[m.concepto]||0)+1;
     });
     $('#conceptos').innerHTML = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,30).map(c=>`<option value="${esc(c)}">`).join('');
-    llenarEntidades(editId||editComp ? eTipo : tipo);
+    llenarEntidades(tipo, 'entidades');
+    if(editId||editComp) llenarEntidades(eTipo, 'eEntidades');
 
     // ajustes
     const M = mensual(), baseP = M ? data.presupuestoMes : data.presupuesto;

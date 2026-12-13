@@ -35,7 +35,8 @@
   .hmode button.on{background:#fff;color:var(--neto)}
   .hmode button[data-hmode="bruto"].on{color:var(--bruto)}
   .hbtn{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;
-    border-radius:9px;padding:5px 9px;font-size:.76rem;font-weight:600;cursor:pointer}
+    border-radius:10px;min-width:36px;height:36px;padding:0 10px;font-size:.9rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  #hdrModeSeg button[data-hmode="bruto"].on{background:var(--bruto);color:#fff}
   .hbtn:active{background:rgba(255,255,255,.26)}
   .total{font-size:2.1rem;font-weight:750;margin-top:4px;letter-spacing:-.5px;line-height:1.1;color:#fff}
   .total.is-bruto{color:#86efac}
@@ -221,11 +222,8 @@
   <div class="htop">
     <h1 id="hdrTitle">Patrimonio neto · Solo Blanco</h1>
     <div class="hactions">
-      <div class="hmode" id="hdrModeSeg">
-        <button type="button" data-hmode="neto" class="on">Neto</button>
-        <button type="button" data-hmode="bruto">Bruto</button>
-      </div>
       <button id="refreshPricesBtn" class="hbtn" type="button">↻</button>
+      <span data-va-bell-slot></span>
     </div>
   </div>
   <div id="hdrMainVal" class="total num">0,00 €</div>
@@ -396,6 +394,16 @@
         <button id="nubeLogin" class="btn" type="button" style="margin:0">Entrar con Google</button>
         <button id="nubeLogout" class="btn sec" type="button" style="margin:0" hidden>Cerrar sesión</button>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>Visualización</h2>
+      <label style="margin-top:0">Cifra principal en cabecera y cartera</label>
+      <div class="seg" id="hdrModeSeg">
+        <button type="button" data-hmode="neto" class="on">Neto (tras impuestos)</button>
+        <button type="button" data-hmode="bruto">Bruto</button>
+      </div>
+      <div class="small">En cabecera, cartera y gráfica siempre se muestran ambos valores; esto solo cambia cuál destaca en grande.</div>
     </div>
 
     <div class="card">
@@ -691,7 +699,7 @@
     <button type="button" data-tab="grafica"><span>📈</span>Gráfica</button>
     <button type="button" data-tab="operaciones"><span>🧾</span>Operaciones</button>
     <button type="button" data-tab="ajustes"><span>⚙️</span>Ajustes</button>
-    <button type="button" data-apps><span>⊞</span>Apps</button>
+    <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
   </div>
 </nav>
 <div id="toast"></div>
@@ -852,7 +860,7 @@
   let cartClaseSel = new Set();  // filtros propios de Cartera: clases + 'efectivo'
   let cartActivoSel = new Set(); // filtros propios de Cartera: activoIds
   let cartCuentaSel = new Set(); // filtros propios de Cartera: cuentaIds
-  let hdrMode = 'neto';      // 'neto' | 'bruto'
+  let hdrMode = (() => { try { return localStorage.getItem(P + 'va-inv-hdrmode') === 'bruto' ? 'bruto' : 'neto'; } catch (e) { return 'neto'; } })();      // 'neto' | 'bruto'
   let distMode = 'clase';    // 'clase' | 'activo' | 'cuenta'
   let activeTab = 'cartera';
   let chartRange = 'ALL';
@@ -1027,7 +1035,7 @@
     });
   }
 
-  $$('#hdrModeSeg button').forEach(b => { b.onclick = () => { hdrMode = b.dataset.hmode; render(); }; });
+  $$('#hdrModeSeg button').forEach(b => { b.onclick = () => { hdrMode = b.dataset.hmode; try { localStorage.setItem(P + 'va-inv-hdrmode', hdrMode); } catch (e) {} render(); }; });
   $('#togBlanco').onclick = () => {
     if (filtros.incluirBlanco && !filtros.incluirNegro) { toast('Deja al menos Blanco o Negro activo'); return; }
     filtros.incluirBlanco = !filtros.incluirBlanco; customRange = null; render();

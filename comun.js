@@ -669,7 +669,8 @@
         s.textContent = `#vaDlg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
 #vaDlg .h{background:#fff;width:100%;max-width:420px;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #vaDlg .t{font-weight:700;font-size:16px;color:#0c3a6d;margin-bottom:6px}#vaDlg .x{font-size:14px;line-height:1.45;color:#3b4a5e;white-space:pre-line}
-#vaDlg input{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px}
+#vaDlg input,#vaDlg select{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff;color:#172233}
+#vaDlg .slbl{display:block;font-size:12.5px;color:#68778d;margin-top:10px;margin-bottom:-6px}
 #vaDlg .bs{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
 #vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}`;
         document.head.appendChild(s);
@@ -678,13 +679,23 @@
       const bg = document.createElement('div'); bg.id = 'vaDlg';
       bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
         ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
+        ${o.select ? `${o.select.label ? `<label class="slbl">${esc(o.select.label)}</label>` : ''}<select data-sel>${(o.select.opciones || []).map(op => `<option value="${esc(op.value)}"${op.value === o.select.valor ? ' selected' : ''}>${esc(op.label)}</option>`).join('')}</select>` : ''}
         ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
         <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
       document.body.appendChild(bg);
       const inp = bg.querySelector('input[type=text]');
       const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
       const chk = bg.querySelector('[data-chk]');
-      const ok = () => { if (inp) { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fin(chk ? { texto: v, check: chk.checked } : v); } else fin(chk ? { check: chk.checked } : true); };
+      const sel = bg.querySelector('[data-sel]');
+      const ok = () => {
+        if (inp) {
+          const v = inp.value.trim(); if (!v) { inp.focus(); return; }
+          if (chk || sel) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+          else fin(v);
+        } else if (chk || sel) {
+          fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+        } else fin(true);
+      };
       const kd = e => { if (e.key === 'Escape') { e.preventDefault(); fin(o.soloOk ? true : null); } else if (e.key === 'Enter') { e.preventDefault(); ok(); } };
       document.addEventListener('keydown', kd, true);
       bg.querySelector('.si').onclick = ok;

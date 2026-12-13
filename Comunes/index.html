@@ -13,6 +13,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
 header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header .htop>div{flex:1;min-width:0}
 header h1{margin:0;font-size:1.25rem}
 header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
 main{max-width:620px;margin:0 auto;padding:12px}
@@ -52,7 +54,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
-<header><h1>⚙️ Comunes</h1><p>Lo que comparten todas las apps: copias, interlocutores y módulos visibles.</p></header>
+<header><div class="htop"><div><h1>⚙️ Comunes</h1><p>Lo que comparten todas las apps: copias, interlocutores y módulos visibles.</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card" id="cardRes" hidden><h2><span>Resultado de la última orden</span></h2><div id="resBody"></div><button class="btn sec" id="resOk">Entendido</button></div>
 
