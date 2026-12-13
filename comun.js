@@ -32,8 +32,8 @@
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function cargar() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; return s; } } catch (e) {}
-    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} } };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; return s; } } catch (e) {}
+    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {} };
   }
   let st = cargar();
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -223,6 +223,185 @@
   }
   function setVerAvanzado(b) { setModulos({ inversiones: !!b, deudas: !!b, impuestos: !!b }); }
 
+  // ---------- [K 13-12, Paso 4] COM_BANDEJA (notificaciones recibidas para revisar en lote, en nube) ----------
+  const nidB = () => 'bn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const hoyIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  function numNotif(t) {
+    t = String(t || '').replace(/\s/g, '');
+    if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (t.includes(',')) t = t.replace(',', '.');
+    else if (/\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
+    const n = parseFloat(t); return isNaN(n) ? null : Math.round(n * 100) / 100;
+  }
+  function bandeja(incluirTodo) {
+    return Object.values(st.bandeja || {})
+      .filter(x => x && x.id && !x.borrado && (incluirTodo || x.estado === 'pendiente'))
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  }
+  function upsertBandeja(o) {
+    if (!o) return null;
+    st.bandeja ||= {};
+    const prev = o.id ? st.bandeja[o.id] : null;
+    const x = Object.assign({ estado: 'pendiente', modulo: 'ahorros', fecha: hoyIso(), tipo: 'gasto' }, prev || {}, o, { id: o.id || nidB(), ts: Date.now() });
+    if (!x.borrado) delete x.borrado;
+    st.bandeja[x.id] = x; st.pend['bn:' + x.id] = 1;
+    guardar(); programar(); emitir();
+    return x;
+  }
+  function buscarBolsaPorTexto(app, todo) {
+    const ctas = cuentas();
+    const aN = norm(app), tN = norm(todo);
+    for (const c of ctas) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => aN && (aN.includes(n) || n.includes(aN)))) return c.id;
+    }
+    for (const c of ctas) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => n.length >= 3 && tN.includes(n))) return c.id;
+    }
+    return '';
+  }
+  function buscarPlatPorTexto(app, todo) {
+    const plats = plataformas().filter(x => !x.borrado);
+    const aN = norm(app), tN = norm(todo);
+    for (const c of plats) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => aN && (aN.includes(n) || n.includes(aN)))) return c.id;
+    }
+    for (const c of plats) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => n.length >= 3 && tN.includes(n))) return c.id;
+    }
+    return '';
+  }
+  function parseNotif(raw) {
+    const partes = String(raw || '').split('|');
+    const app = (partes.length >= 3 ? partes[0] : '').trim();
+    const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
+    const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length - 1]).trim();
+    const todo = (titulo + ' ' + texto).trim();
+    const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b|\$|USD\b)/i)
+      || todo.match(/(?:€|EUR|\$|USD)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
+    const importe = mImp ? numNotif(mImp[2]) : null;
+    const esDiv = /dividendo|dividend|staking|cup[oó]n|recompensa|reward/i.test(todo);
+    const platId = buscarPlatPorTexto(app, todo);
+    const bolsaId = buscarBolsaPorTexto(app, todo);
+    const soloPlat = platId && !bolsaId;
+    if (esDiv || soloPlat) {
+      let retencion = 0;
+      const mRet = todo.match(/retenci[oó]n[^0-9]{0,12}(\d+(?:[.,]\d{1,2})?)/i);
+      if (mRet) retencion = numNotif(mRet[1]) || 0;
+      const concepto = (titulo && !/€|\$|\d/.test(titulo)) ? titulo : (esDiv ? ('Dividendo ' + (app || '')).trim() : (app || 'Dividendo'));
+      return { app, raw: todo, importe, modulo: 'inversiones', tipo: 'dividendo_staking', concepto, plataformaId: platId, retencion, fecha: hoyIso(), regla: false };
+    }
+    if (!(importe > 0)) return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: app || 'Notificación', bolsaId, pago: '', fecha: hoyIso(), regla: false };
+    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || (mImp && mImp[1] === '+');
+    let concepto = '';
+    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
+    if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
+    if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
+    const pago = /cobee/i.test(app + ' ' + todo) && !entra ? 'cobee' : '';
+    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: pago === 'cobee' ? '' : bolsaId, pago, fecha: hoyIso(), regla: false };
+  }
+  function recibirEnBandeja(raw) {
+    const o = parseNotif(raw);
+    // [Q8] Emparejar traspaso entre bolsas: 2 notificaciones opuestas del mismo importe (±0,01 €), ±2 días y bolsas distintas → 1 fila Traspaso
+    if (o.modulo === 'ahorros' && o.importe > 0 && o.bolsaId && (o.tipo === 'gasto' || o.tipo === 'ingreso')) {
+      const f0 = new Date(o.fecha + 'T12:00:00').getTime();
+      const opuesto = o.tipo === 'gasto' ? 'ingreso' : 'gasto';
+      const par = bandeja(false).find(x =>
+        x.modulo === 'ahorros' && x.tipo === opuesto && x.bolsaId && x.bolsaId !== o.bolsaId &&
+        Math.abs((Number(x.importe) || 0) - o.importe) <= 0.011 &&
+        Math.abs((new Date((x.fecha || hoyIso()) + 'T12:00:00').getTime() - f0) / 864e5) <= 2
+      );
+      if (par) {
+        const oriId = o.tipo === 'gasto' ? o.bolsaId : par.bolsaId;
+        const destId = o.tipo === 'ingreso' ? o.bolsaId : par.bolsaId;
+        const nomOri = (get(oriId) && get(oriId).nombre) || 'Bolsa';
+        const nomDest = (get(destId) && get(destId).nombre) || 'Bolsa';
+        return upsertBandeja(Object.assign({}, par, {
+          tipo: 'traspaso', bolsaId: oriId, bolsaDestinoId: destId,
+          concepto: `Traspaso ${nomOri} → ${nomDest}`,
+          raw: `${par.raw || ''} // ${o.raw || ''}`.trim(), emparejado: true
+        }));
+      }
+    }
+    return upsertBandeja(Object.assign({ estado: 'pendiente' }, o));
+  }
+  function migrarNotifRaras() {
+    const k = P + 'va-notif-raras';
+    let l = []; try { l = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
+    if (!Array.isArray(l) || !l.length) return 0;
+    let n = 0;
+    l.forEach((r, idx) => {
+      if (!r) return;
+      const id = 'bn-mig-' + String(r.ts || idx).replace(/[^a-zA-Z0-9]/g, '').slice(-14) + '-' + idx;
+      if (st.bandeja && st.bandeja[id]) return;
+      const p = r.propuesta || {};
+      const ap = r.apuntado || null;
+      upsertBandeja({
+        id, estado: ap ? 'aceptada' : 'pendiente', modulo: 'ahorros',
+        fecha: String(r.ts || hoyIso()).slice(0, 10),
+        tipo: (ap && ap.tipo) || p.tipo || 'gasto',
+        importe: (ap && ap.importe) || p.importe || null,
+        concepto: (ap && ap.concepto) || p.concepto || r.app || 'Notificación',
+        pago: (ap && ap.pago) || p.pago || '',
+        app: r.app || '', raw: r.texto || '', apuntado: ap
+      });
+      n++;
+    });
+    try { localStorage.removeItem(k); } catch (e) {}
+    return n;
+  }
+
+  // ---------- [K 13-12, Paso 4] Notificaciones salientes a tu pareja (ntfy, opción 1B, activables por app) ----------
+  function notifCfg(rol) {
+    const r = rol || miRol() || 'kike';
+    const c = (st.notifComp || {})[r] || {};
+    return { canal: String(c.canal || ''), tareas: !!c.tareas, ahorros: !!c.ahorros, ts: Number(c.ts) || 0 };
+  }
+  function setNotifCfg(cambios, rol) {
+    const r = rol || miRol() || 'kike';
+    st.notifComp ||= {};
+    const prev = notifCfg(r);
+    const next = {
+      canal: String(cambios && cambios.canal !== undefined ? cambios.canal : prev.canal).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+      tareas: cambios && cambios.tareas !== undefined ? !!cambios.tareas : prev.tareas,
+      ahorros: cambios && cambios.ahorros !== undefined ? !!cambios.ahorros : prev.ahorros,
+      ts: Date.now()
+    };
+    st.notifComp[r] = next; st.pend['ntf:' + r] = 1;
+    guardar(); programar(); emitir();
+    return next;
+  }
+  function enviarNtfy(canal, appKey, titulo, mensaje) {
+    if (!canal) return Promise.resolve({ ok: false, error: 'sin-canal' });
+    const tit = (esTest ? '[TEST] ' : '') + String(titulo || 'VidaAdulta');
+    const body = String(mensaje || '');
+    if (typeof window.VA_NTFY_HOOK === 'function') {
+      try { window.VA_NTFY_HOOK({ canal, app: appKey, titulo: tit, mensaje: body }); } catch (e) {}
+      return Promise.resolve({ ok: true, mock: true });
+    }
+    const safeTitle = tit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').trim() || 'VidaAdulta';
+    return fetch('https://ntfy.sh/' + encodeURIComponent(canal), {
+      method: 'POST',
+      headers: { Title: safeTitle, Tags: appKey === 'tareas' ? 'white_check_mark' : 'moneybag' },
+      body
+    }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  function avisarPareja(appKey, titulo, mensaje) {
+    const yo = miRol() || 'kike', otro = yo === 'kike' ? 'ines' : 'kike';
+    const cfg = notifCfg(otro);
+    if (!cfg.canal || !cfg[appKey]) return false;
+    enviarNtfy(cfg.canal, appKey, titulo, mensaje);
+    return true;
+  }
+  function probarNotif() {
+    const cfg = notifCfg();
+    if (!cfg.canal) return Promise.resolve({ ok: false, error: 'Pon primero un canal privado de ntfy' });
+    return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba', 'Notificaciones activas correctamente.');
+  }
+
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
   let M = null, auth = null, db = null, tSubir = null, subiendo = false;
@@ -244,6 +423,8 @@
   const docDeuPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'deudas');
   const docDeuComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'deudas');
   const docImp = (uid, col) => M.fs.doc(db, ROOT, uid, 'imp', col);
+  const docBandeja = uid => M.fs.doc(db, ROOT, uid, 'bandeja', 'items');
+  const docNotifComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'notif');
   async function leerNube(uid) {
     if (M.mock) return M.mock.leer(uid);
     const { fs } = M;
@@ -256,7 +437,10 @@
     try { const s = await fs.getDoc(docDeuComp()); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     const imp = {};
     for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(docImp(uid, col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
+    let bn = {}, ntf = null;
+    try { const s = await fs.getDoc(docBandeja(uid)); bn = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    try { const s = await fs.getDoc(docNotifComp()); ntf = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp, bandeja: bn, notifComp: ntf };
   }
   function fusionarRemoto(r) {
     let cambio = false;
@@ -286,6 +470,20 @@
         else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
       });
     });
+    st.bandeja ||= {};
+    Object.values(r.bandeja || {}).forEach(x0 => {
+      if (!x0 || !x0.id) return;
+      const l = st.bandeja[x0.id], x = rev(x0, l), revivido = x !== x0;
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.bandeja[x.id] = x; if (revivido) st.pend['bn:' + x.id] = 1; else delete st.pend['bn:' + x.id]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['bn:' + x.id] = 1;
+    });
+    st.notifComp ||= {};
+    Object.entries(r.notifComp || {}).forEach(([rol, c]) => {
+      if (!c || (rol !== 'kike' && rol !== 'ines')) return;
+      const l = st.notifComp[rol];
+      if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(c.ts) || 0)) st.pend['ntf:' + rol] = 1;
+    });
     const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
     Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); delete st.pend._aj; cambio = true; }
@@ -303,29 +501,48 @@
           if (M.mock) await M.mock.escribirAj(uid, st.ajustes); else await M.fs.setDoc(docAj(uid), st.ajustes);
           if (st.pend._aj === marca) delete st.pend._aj; continue;
         }
+        if (id.startsWith('bn:')) {
+          const x = (st.bandeja || {})[id.slice(3)]; if (!x) { delete st.pend[id]; continue; }
+          const xW = Object.assign({ borrado: false }, x);
+          if (M.mock) { if (M.mock.escribirBandeja) await M.mock.escribirBandeja(uid, xW); }
+          else await M.fs.setDoc(docBandeja(uid), { items: { [x.id]: xW } }, { merge: true });
+          if (st.bandeja[x.id] && st.bandeja[x.id].ts === x.ts) delete st.pend[id];
+          continue;
+        }
+        if (id.startsWith('ntf:')) {
+          const rol = id.slice(4), c = (st.notifComp || {})[rol]; if (!c) { delete st.pend[id]; continue; }
+          if (nube.compartidoOk === false) continue;
+          if (M.mock) { if (M.mock.escribirNotif) await M.mock.escribirNotif(rol, c); }
+          else await M.fs.setDoc(docNotifComp(), { items: { [rol]: c } }, { merge: true });
+          if (st.notifComp[rol] && st.notifComp[rol].ts === c.ts) delete st.pend[id];
+          continue;
+        }
         const colImp = Object.keys(IMP_COL).find(col => id.startsWith(IMP_COL[col] + ':'));
         if (colImp) {
           const x = (st.imp[colImp] || {})[id.slice(IMP_COL[colImp].length + 1)]; if (!x) { delete st.pend[id]; continue; }
-          if (M.mock) { if (M.mock.escribirImp) await M.mock.escribirImp(uid, colImp, x); }
-          else await M.fs.setDoc(docImp(uid, colImp), { items: { [x.id]: x } }, { merge: true });
+          const xW = Object.assign({ borrado: false }, x);
+          if (M.mock) { if (M.mock.escribirImp) await M.mock.escribirImp(uid, colImp, xW); }
+          else await M.fs.setDoc(docImp(uid, colImp), { items: { [x.id]: xW } }, { merge: true });
           if (st.imp[colImp][x.id] && st.imp[colImp][x.id].ts === x.ts) delete st.pend[id];
           continue;
         }
         if (id.startsWith('deu:')) {
           const d = st.deudas[id.slice(4)]; if (!d) { delete st.pend[id]; continue; }
           if (d.compartido && nube.compartidoOk === false) continue;
-          if (M.mock) { if (M.mock.escribirDeuda) await M.mock.escribirDeuda(uid, d); }
-          else await M.fs.setDoc(d.compartido ? docDeuComp() : docDeuPriv(uid), { items: { [d.id]: d } }, { merge: true });
+          const dW = Object.assign({ borrado: false }, d);
+          if (M.mock) { if (M.mock.escribirDeuda) await M.mock.escribirDeuda(uid, dW); }
+          else await M.fs.setDoc(d.compartido ? docDeuComp() : docDeuPriv(uid), { items: { [d.id]: dW } }, { merge: true });
           if (st.deudas[d.id] && st.deudas[d.id].ts === d.ts) delete st.pend[id];
           continue;
         }
         const o = st.items[id]; if (!o) { delete st.pend[id]; continue; }
         if (o.compartido && nube.compartidoOk === false) continue;   // reglas aún sin publicar: se queda pendiente
         try {
-          if (M.mock) await M.mock.escribir(uid, o);
+          const oW = Object.assign({ borrado: false }, o);
+          if (M.mock) await M.mock.escribir(uid, oW);
           else {
             const { fs } = M;
-            await fs.setDoc(o.compartido ? docComp() : docPriv(uid), { items: { [id]: o } }, { merge: true });
+            await fs.setDoc(o.compartido ? docComp() : docPriv(uid), { items: { [id]: oW } }, { merge: true });
             if (marca === 'mover') { try { await fs.updateDoc(o.compartido ? docPriv(uid) : docComp(), { ['items.' + id]: fs.deleteField() }); } catch (e) {} }
           }
           if (st.items[id] && st.items[id].ts === o.ts) delete st.pend[id];
@@ -344,6 +561,7 @@
     const alEntrar = async u => {
       nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
       if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
+      if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
       if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
       st.uid = u.uid; guardar();
       try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); }
@@ -615,15 +833,18 @@
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja,
+    notifCfg, setNotifCfg, avisarPareja, probarNotif,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,
-    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
-      Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
+    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, bandeja: {}, notifComp: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; st.bandeja ||= {}; st.notifComp ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
+      Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
     dlg, editarInterlocutor, abrirEnModulo, embebido, esEmbebido
   };
+  try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
   window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });
   setTimeout(arrancar, 0);

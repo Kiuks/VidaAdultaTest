@@ -259,17 +259,26 @@ function cambiarPrivacidad(l, priv) {
   [['listas', l.id], ...ts.map(t => ['tareas', t.id])].forEach(([c, i]) => { S.pend[(priv ? 'fant:' : 'qp:') + c + '/' + i] = 1; });
   guardar(); programarSubida(); pintar();
 }
+function avisarLista(listaId, accion, concepto) {
+  const l = S.listas[listaId];
+  if (!l || l.privada) return;
+  if (window.VAComun && window.VAComun.avisarPareja) {
+    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), accion + ': ' + concepto);
+  }
+}
 function nuevaTarea(lista, concepto) {
   const a = A();
   const t = { id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false };
   if (t.urg === 'fecha') t.limite = limiteDefecto();
   tocar('tareas', t);
+  avisarLista(lista, 'Nueva', concepto);
   return t;
 }
 function fijar(t, campo, nv, limite) {
   const c = { ...t, [campo]: nv };
   if (campo === 'urg') c.limite = nv === 'fecha' ? (limite || t.limite || limiteDefecto()) : null;
   tocar('tareas', c);
+  if (campo === 'est' && nv === 'hecho' && t.est !== 'hecho') avisarLista(t.lista, 'Hecha', t.concepto);
 }
 function vaciarPapelera() {
   const d = Number(A().vaciado); if (!d) return;
@@ -356,7 +365,7 @@ function pintarLista() {
       ev.preventDefault();
       const txt = $('#iAlta').value.trim(); if (!txt) return;
       const arch = vivas().find(t => t.lista === listaAbierta && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
-      if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(arch.id); }
+      if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(arch.id); avisarLista(listaAbierta, 'Añadida', arch.concepto); }
       else orden.unshift(nuevaTarea(listaAbierta, txt).id);
       $('#iAlta').value = ''; pintarLista();
     };
@@ -383,7 +392,7 @@ function pintarLista() {
     else matchcode(id, c);
   });
   f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
-  f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
+  f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); avisarLista(t.lista, 'Añadida', t.concepto); pintarLista(); });
   f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
   f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } }); });
 }

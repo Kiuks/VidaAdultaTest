@@ -180,17 +180,23 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 .pat-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin:0}
 .pat-head .caret{font-size:.9rem;color:var(--muted)}
 .pat-head .res{margin-left:auto;font-size:.82rem;font-weight:600;color:var(--muted)}
-#patBody{margin-top:12px}
-.bolsas-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
-.bolsa-card{background:var(--bg);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:4px}
-.bolsa-card.neg{outline:2px solid var(--red);background:var(--red-bg)}
-.bolsa-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.bolsa-nom{font-size:.78rem;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bolsa-val{font-size:.98rem;font-weight:700;font-variant-numeric:tabular-nums}
-.bolsa-card.neg .bolsa-val{color:var(--red)}
-.bolsa-btn{border:0;background:#fff;color:var(--brand);border-radius:7px;padding:3px 7px;font-size:.72rem;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.pat-inv-link{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:.82rem}
-.pat-inv-link b{color:var(--inv)}
+#patBody{margin-top:10px}
+.pat-sub{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.bolsas-list{list-style:none;margin:0 0 10px;padding:0}
+.bolsa-row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.bolsa-row:last-child{border-bottom:0}
+.bolsa-row.neg{background:var(--red-bg);border-radius:9px;padding:7px 8px;margin:2px 0;border-bottom:0}
+.bolsa-nom{flex:1;font-size:.9rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bolsa-val{font-size:.92rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bolsa-row.neg .bolsa-val{color:var(--red)}
+.bolsa-btn{border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:8px;padding:4px 8px;font-size:.74rem;font-weight:700;cursor:pointer}
+.pat-sep{border:0;border-top:1px solid var(--line);margin:8px 0 10px}
+.pat-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px;font-size:.9rem}
+.pat-line.neto{font-weight:700;font-size:.96rem;padding-top:8px}
+.pat-line.inv{font-size:.86rem;color:var(--muted);padding-top:4px}
+.pat-line.inv b{color:var(--ink)}
+.app-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-decoration:none;font-size:1.15rem;flex:none}
+.app-btn:active{transform:scale(.95)}
 </style>
 <script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
@@ -225,7 +231,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     </div>
 
     <section class="card" id="notifBox" hidden style="border:1px dashed var(--brand)">
-      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📲 Desde una notificación</b><button type="button" class="btn inline sec" id="notifDescartar">Descartar</button></div>
+      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">🔔 Guardada en Bandeja</b><button type="button" class="btn inline" id="notifVerBtn">Ver Bandeja</button><button type="button" class="btn inline sec" id="notifDescartar">✕</button></div>
       <div class="small" id="notifEstado" style="margin-top:4px"></div>
       <div class="small" id="notifDup" hidden style="margin-top:4px;color:var(--red)"></div>
       <div class="small" id="notifRaw" style="margin-top:6px;opacity:.75;word-break:break-word"></div>
@@ -292,14 +298,23 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <section class="card" id="patCard" hidden>
       <h2 class="pat-head" id="patHead"><span class="caret" id="patCaret">▾</span><span>Patrimonio</span><span class="res" id="patResumen"></span></h2>
       <div id="patBody">
-        <div class="bolsas-grid" id="patBolsas" hidden></div>
-        <div class="stats" id="patStats">
-          <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
-          <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
-          <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
-          <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
+        <div id="patBolsasWrap" hidden>
+          <div class="pat-sub"><span>Liquidez por bolsa</span><span id="patBolsasTot"></span></div>
+          <ul class="bolsas-list" id="patBolsas"></ul>
         </div>
-        <a id="patInvLink" class="pat-inv-link" href="../Inversiones/" hidden><span>De Inversiones: valor hoy <b id="patInvHoy"></b></span><span>›</span></a>
+        <div id="patAdvWrap" hidden>
+          <hr class="pat-sep" id="patSep" hidden>
+          <div class="stats" id="patStats">
+            <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
+            <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
+            <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
+          </div>
+          <div class="pat-line neto"><span>Patrimonio neto</span><span id="patNeto">0,00 €</span></div>
+          <div class="pat-line inv" id="patInvRow" hidden>
+            <span>De Inversiones: valor hoy <b id="patInvHoy"></b></span>
+            <a id="patInvLink" class="app-btn" href="../Inversiones/" title="Abrir Inversiones" aria-label="Abrir Inversiones">📈</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -721,8 +736,18 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const c = VC(), rol = rolDeTipo(t), dl = document.getElementById('entidades'); if(!dl) return;
     let nombres = [];
     if(c && rol){
-      const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
-      nombres = c.todos().filter(o => !o.borrado && ok(o)).map(o => o.nombre).sort((a,b) => a.localeCompare(b,'es'));
+      if(t === 'amortizacion'){
+        // [K 13-12] En Amortizar / Cobrar: matchcode solo contra deudores/acreedores con deuda ABIERTA activa
+        const activos = new Set();
+        c.deudas().filter(d => d && !d.borrado && d.estado !== 'cerrada').forEach(d => {
+          const o = c.interlocutorDe ? c.interlocutorDe(d) : c.get(d.interlocutorId);
+          if(o && !o.borrado) activos.add(o.nombre);
+        });
+        nombres = [...activos].sort((a,b) => a.localeCompare(b,'es'));
+      } else {
+        const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
+        nombres = c.todos().filter(o => !o.borrado && ok(o)).map(o => o.nombre).sort((a,b) => a.localeCompare(b,'es'));
+      }
     }
     dl.innerHTML = nombres.slice(0,60).map(n => `<option value="${esc(n)}">`).join('');
   }
@@ -1090,15 +1115,18 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     }
     const p = patrimonioStats(liquidez);
     if($('#patResumen')) $('#patResumen').textContent = fmt(adv ? p.neto : liquidez);
-    // Parte superior: Bolsas (Revolut, TR, Efectivo… + Sin bolsa por defecto)
-    const bBox = $('#patBolsas');
+    // Parte superior: Liquidez por bolsa (filas compactas limpias + Sin bolsa siempre por defecto)
+    const bWrap = $('#patBolsasWrap'), bBox = $('#patBolsas');
     if(bol){
       const bs = saldosPorBolsa();
-      bBox.hidden = false;
-      bBox.innerHTML = bs.map(b => `<div class="bolsa-card${b.saldo < -0.005 ? ' neg' : ''}">
-        <div class="bolsa-top"><span class="bolsa-nom" title="${esc(b.nombre)}">${esc(b.nombre)}</span><button type="button" class="bolsa-btn" data-cuadrar="${esc(b.id)}">Cuadrar</button></div>
-        <div class="bolsa-val">${b.saldo < -0.005 ? '⚠ ' : ''}${fmt(b.saldo)}</div>
-      </div>`).join('');
+      const totB = Math.round(bs.reduce((s, b) => s + b.saldo, 0) * 100) / 100;
+      bWrap.hidden = false;
+      if($('#patBolsasTot')) $('#patBolsasTot').textContent = fmt(totB);
+      bBox.innerHTML = bs.map(b => `<li class="bolsa-row${b.saldo < -0.005 ? ' neg' : ''}">
+        <span class="bolsa-nom" title="${esc(b.nombre)}">${esc(b.nombre)}</span>
+        <span class="bolsa-val">${b.saldo < -0.005 ? '⚠ ' : ''}${fmt(b.saldo)}</span>
+        <button type="button" class="bolsa-btn" data-cuadrar="${esc(b.id)}">Cuadrar</button>
+      </li>`).join('');
       bBox.querySelectorAll('[data-cuadrar]').forEach(btn => {
         const b = bs.find(x => x.id === btn.dataset.cuadrar);
         if(b) btn.onclick = () => cuadrarBolsa(b.id, b.nombre, b.saldo);
@@ -1110,11 +1138,12 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         if(window.vaPintarNegBanner) window.vaPintarNegBanner();
       }catch(e){}
     } else {
-      bBox.hidden = true; bBox.innerHTML = '';
+      bWrap.hidden = true; bBox.innerHTML = '';
       try{ localStorage.removeItem(P + 'va-bolsas-neg'); if(window.vaPintarNegBanner) window.vaPintarNegBanner(); }catch(e){}
     }
-    // Parte inferior: las 3 tarjetas de siempre (Enviado a plataformas, Deudas [+ Me deben], Patrimonio neto)
-    $('#patStats').hidden = !adv;
+    // Parte inferior: Patrimonio colateral (2 tarjetas compactas + Patrimonio neto en texto + De Inversiones con botón icono 📈)
+    if($('#patAdvWrap')) $('#patAdvWrap').hidden = !adv;
+    if($('#patSep')) $('#patSep').hidden = !(bol && adv);
     if(adv){
       $('#patInv').textContent = fmt(p.inv);
       $('#patDebt').textContent = fmt(p.debt);
@@ -1122,12 +1151,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       $('#patNeto').textContent = fmt(p.neto);
       $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
     }
-    // Línea única limpia (sin detalle repetido): toca para ir a Inversiones
     let r = null; try{ r = JSON.parse(localStorage.getItem((TEST?'test-':'')+'va-inv-resumen')||'null'); }catch(e){}
-    const link = $('#patInvLink');
-    if(link){
-      link.hidden = !(adv && r && typeof r.valorEUR==='number');
-      if(!link.hidden) $('#patInvHoy').textContent = fmt(r.valorEUR);
+    const invRow = $('#patInvRow');
+    if(invRow){
+      invRow.hidden = !(adv && r && typeof r.valorEUR==='number');
+      if(!invRow.hidden) $('#patInvHoy').textContent = fmt(r.valorEUR);
     }
   }
 
@@ -1378,9 +1406,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function compGuardar(g, msg){
     if(!compPar || !nubeUser){ toast('Entra con Google para guardar movimientos compartidos'); return; }
-    const i = comp.findIndex(x => x.id===g.id); if(i>=0) comp[i] = g; else comp.push(g);
+    const i = comp.findIndex(x => x.id===g.id); const esNuevo = i < 0;
+    if(i>=0) comp[i] = g; else comp.push(g);
     compCache(); render(); compPintar();
-    nube().compSet(compPar, g).then(() => toast(msg)).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
+    nube().compSet(compPar, g).then(() => {
+      toast(msg);
+      if(esNuevo && VC() && VC().avisarPareja) VC().avisarPareja('ahorros', 'Ahorros compartido', (g.concepto || 'Movimiento') + ' · ' + fmt(g.importe));
+    }).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
   }
   function compBorrar(id){
     if(!nubeUser){ toast('Entra con Google para borrar movimientos compartidos'); return; }
@@ -2193,29 +2225,39 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   // Test: copiar de producción (espejo completo de ddvv + custo: movs, compartidos y todos los ajustes) [K 08-12, F1; arreglado 13-12]
   async function copiarDeProd(){
     if(!nubeUser || !nube() || !nube().fetchProd) return 'sin cuenta: entra con Google en Ahorros';
-    const prod = await nube().fetchProd(nubeUser.uid);
-    const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado).map(m => { const {ts, ...clean} = m; return clean; });
-    copiaAuto('antes copiar desde producción');
-    // Espejo real: reemplaza movs locales por los de producción y fuerza subida de todo (incluyendo borrado de extras solo de Test)
-    const c = nubeCfg(); const S = c.sync || (c.sync = {});
-    const vivosIds = new Set(movsVivos.map(m => m.id));
-    data.movs.forEach(m => { if(!vivosIds.has(m.id)) S[m.id] = firmaMov(m); }); // para que subir() envíe borrado:true de los que sobran en Test
-    movsVivos.forEach(m => { delete S[m.id]; }); // fuerza subir la copia exacta de PRD aunque hubiera lápida 'X' de Vaciar
-    delete c.aj; nubeGuardarCfg(c);
-    data.movs = movsVivos;
-    if(prod.ajustes){
-      aplicarAjustesCopia(prod.ajustes);
-      data.emojis = Object.assign({}, prod.ajustes.emojis || {});
+    // Pausar el listener mientras copiamos y subimos para evitar carreras mid-batch con lápidas de Vaciar
+    const hadListen = !!nubeUnsub;
+    if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; }
+    try{
+      const prod = await nube().fetchProd(nubeUser.uid);
+      const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado).map(m => { const {ts, borrado, ...clean} = m; return clean; });
+      copiaAuto('antes copiar desde producción');
+      // Espejo real: reemplaza movs locales por los de producción y fuerza subida de todo (con borrado:false para pisar lápidas de Vaciar)
+      const c = nubeCfg(); const S = c.sync || (c.sync = {});
+      const vivosIds = new Set(movsVivos.map(m => m.id));
+      data.movs.forEach(m => { if(!vivosIds.has(m.id)) S[m.id] = firmaMov(m); });
+      movsVivos.forEach(m => { delete S[m.id]; });
+      delete c.aj; nubeGuardarCfg(c);
+      data.movs = movsVivos;
+      if(prod.ajustes){
+        aplicarAjustesCopia(prod.ajustes);
+        data.emojis = Object.assign({}, prod.ajustes.emojis || {});
+      }
+      save(); render(); compPintar(); updateFormEmoji();
+      // Espejo de compartidos: borra extras de Test y copia todos los de producción
+      const prodComp = Array.isArray(prod.comp) ? prod.comp.filter(g => g && g.id && !g.borrado) : [];
+      const prodCompIds = new Set(prodComp.map(g => g.id));
+      if(nube().compDel){ for(const g of comp.slice()){ if(!prodCompIds.has(g.id)){ try{ await nube().compDel(COMP_PAR, g.id); }catch(e){} } } }
+      if(nube().compSet){ for(const g of prodComp){ try{ await nube().compSet(COMP_PAR, Object.assign({}, g, {ts: Date.now()})); }catch(e){} } }
+      comp = prodComp; compPar = COMP_PAR; compCache(); render(); compPintar();
+      clearTimeout(pushT);
+      await enCola(subir);
+      return `${movsVivos.length} movimientos` + (prodComp.length ? `, ${prodComp.length} compartidos` : '') + (prod.ajustes ? ' y ajustes' : '');
+    } finally {
+      if(hadListen && nubeUser && nube() && nube().listen){
+        nubeUnsub = nube().listen(nubeUser.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
+      }
     }
-    save(); render(); compPintar(); updateFormEmoji();
-    // Espejo de compartidos: borra extras de Test y copia todos los de producción
-    const prodComp = Array.isArray(prod.comp) ? prod.comp.filter(g => g && g.id && !g.borrado) : [];
-    const prodCompIds = new Set(prodComp.map(g => g.id));
-    if(nube().compDel){ for(const g of comp.slice()){ if(!prodCompIds.has(g.id)){ try{ await nube().compDel(COMP_PAR, g.id); }catch(e){} } } }
-    if(nube().compSet){ for(const g of prodComp){ try{ await nube().compSet(COMP_PAR, Object.assign({}, g, {ts: Date.now()})); }catch(e){} } }
-    comp = prodComp; compPar = COMP_PAR; compCache(); render(); compPintar();
-    await enCola(subir);
-    return `${movsVivos.length} movimientos` + (prodComp.length ? `, ${prodComp.length} compartidos` : '') + (prod.ajustes ? ' y ajustes' : '');
   }
   if(TEST && $('#copyProdAh')){
     $('#copyProdAh').onclick = async () => {
@@ -2518,7 +2560,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           else if(S[r.id]===firmaMov(l)){ if(!copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo'); copiaAuto.hecha = true; } local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo
           return;                                                                              // si aquí es nuevo/cambiado, se queda
         }
-        const {ts, ...mov} = r; const fr = firmaMov(mov);
+        const {ts, borrado, ...mov} = r; const fr = firmaMov(mov);
         if(!l){
           if(S[r.id]===undefined){ local.set(r.id, mov); S[r.id] = fr; cambia = true; }
           // S definido y sin local = borrado aquí (o ya borrado antes): no se resucita
@@ -2568,7 +2610,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!nubeUser) return;
     const c = nubeCfg(); const S = c.sync || (c.sync = {}); const ops = [], nuevoS = {}; const ts = Date.now();
     const ids = new Set();
-    data.movs.forEach(m => { ids.add(m.id); const f = firmaMov(m); if(S[m.id]!==f){ ops.push({mov:{...m, ts}}); nuevoS[m.id] = f; } });
+    data.movs.forEach(m => { ids.add(m.id); const f = firmaMov(m); if(S[m.id]!==f){ ops.push({mov:{...m, borrado:false, ts}}); nuevoS[m.id] = f; } });
     Object.keys(S).forEach(id => { if(S[id]!=='X' && !ids.has(id)){ ops.push({mov:{id, borrado:true, ts}}); nuevoS[id] = 'X'; } });
     const la = ajustesDe(data), fl = firmaAj(la);
     if(fl!==c.aj) ops.push({ajustes: {...la, ts}});
@@ -2629,33 +2671,39 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(!dPa2 || dPa2.borrado) c.upsertDeuda({id:'demo-deu-pareja', sentido:'me_deben', compartido:true, estado:'abierta', principal:400, interes:0, nota:'Adelanto vacaciones pareja (demo)', demo:true, borrado:false});
     }
     [2,1,0].forEach(m => {
-      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona'); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona');
-      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina'); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante');
-      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix'); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz');
+      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona', '', {bolsaId:'demo-cta-rev'}); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona', '', {bolsaId:'demo-cta-rev'});
+      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina', '', {bolsaId:'demo-cta-rev'}); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante', '', {bolsaId:'demo-cta-efe'});
+      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix', '', {bolsaId:'demo-cta-tr'}); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz', '', {bolsaId:'demo-cta-tr'});
     });
-    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop');
+    add('sinbolsa', f(0,2), 'gasto', 18.5, 'Café sin bolsa asignada');   // flujo «Sin bolsa»
+    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop', '', {bolsaId:'demo-cta-rev'});
+    add('trasp-1', f(0,4), 'traspaso', 250, 'Traspaso Trade Republic → Revolut', '', {bolsaId:'demo-cta-tr', bolsaDestinoId:'demo-cta-rev'});   // flujo Traspaso neutro
     add('cobee-'+0, f(0,6), 'gasto', 9.8, 'Menú del día (Cobee)', '', {pago:'cobee'});   // [F6] gasto con Cobee: el ingreso en especie lo calcula la app
     add('cobee-'+1, f(1,6), 'gasto', 11.5, 'Menú del día (Cobee)', '', {pago:'cobee'});
-    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4');
-    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade');
-    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic');
-    add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic');
-    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto');
-    add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic');
-    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
-    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
-    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
-    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
-    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
-    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
-    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
-    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
-    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
+    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4', {bolsaId:'demo-cta-rev'});
+    add('inv-r4-mes', f(0,5), 'inversion', 700, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-rev'});   // flujo bolsa → inversión
+    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
+    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});   // mismo interlocutor cuenta → plataforma
+    add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});
+    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
+    add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic', {bolsaId:'demo-cta-tr'});
+    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-tr'});
+    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'});
+    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'});
+    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
+    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
+    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('renta-24', f(1,25), 'gasto', 121.5, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
     copiaAuto('antes de cargar demo');
     const ids = new Set(data.movs.map(m => m.id)); let n = 0;
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
     enlazarInterlocutores();
-    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); data.saldoInicial = 2500; }
+    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); }
+    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, '': 300 };
+    data.saldoInicial = 4180;
     if(typeof data.presupuesto!=='number') data.presupuesto = 250;
     if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
     { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1200}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo: este mes 1.200
@@ -2749,43 +2797,23 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   $('#notifRarasCopiar').onclick = () => { const t = localStorage.getItem(NOTIF_RARAS) || '[]'; try{ navigator.clipboard.writeText(t).then(() => toast('Copiadas')).catch(() => toast('No se ha podido copiar')); }catch(e){ toast('No se ha podido copiar'); } };
   $('#notifRarasBorrar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Vaciar lista', texto:'¿Vaciar la lista de notificaciones por aprender?', ok:'Vaciar', peligro:true}))) return; localStorage.removeItem(NOTIF_RARAS); pintarRaras(); };
-  $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; $('#importe').value = ''; $('#concepto').value = ''; $('#cobeeChk').checked = false; };
-  function posibleDuplicado(o){
-    const f0 = parse(todayIso());
-    return data.movs.concat(compMovs()).find(m => m.tipo === o.tipo && Math.abs(m.importe - o.importe) <= 1
-      && Math.abs((parse(m.fecha) - f0) / 864e5) <= 2);
-  }
+  $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; };
+  if($('#notifVerBtn')) $('#notifVerBtn').onclick = () => { $('#notifBox').hidden = true; if(window.vaAbrirBandeja) window.vaAbrirBandeja(); };
   function recibirNotif(){
     const h = location.hash || ''; if(!/^#n=/.test(h)) return;
     let raw = h.slice(3); try{ raw = decodeURIComponent(raw.replace(/\+/g, '%20')); }catch(e){}
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-    const o = leerNotif(raw);
-    const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
-    $('#notifBox').hidden = false; $('#notifRaw').textContent = (o.app ? o.app + ': ' : '') + o.raw; $('#notifDup').hidden = true;
-    notifTs = null;
-    if(!(o.importe > 0)){ $('#notifEstado').textContent = 'No he sabido leer el importe: apúntalo a mano. La guardo en Ajustes › Notificaciones por aprender.'; notifTs = guardarRara(o); return; }
-    if(advOn() && esAdv(tipo)) setAdvMode(false);
-    setTipo(o.tipo);
-    $('#importe').value = String(o.importe).replace('.', ','); $('#concepto').value = o.concepto; $('#fecha').value = todayIso();
-    if(o.pago === 'cobee' && !$('#cobeeChkBox').hidden) $('#cobeeChk').checked = true;
-    updateFormEmoji();
-    $('#notifEstado').textContent = (o.regla ? 'Leída con la regla de ' + (o.app || 'este banco') : 'Leída con el lector genérico: revisa importe, tipo y concepto') + '. Pulsa «Añadir» para guardarla.';
-    if(!o.regla) notifTs = guardarRara(o);
-    const d = posibleDuplicado(o);
-    if(d){ $('#notifDup').hidden = false; $('#notifDup').textContent = '⚠ Posible duplicado: ' + d.concepto + ' · ' + fmt(d.importe) + ' · ' + d.fecha; }
+    const C = VC();
+    const it = C && C.recibirEnBandeja ? C.recibirEnBandeja(raw) : null;
+    const pend = C && C.bandeja ? C.bandeja(false).length : 1;
+    $('#notifBox').hidden = false;
+    $('#notifRaw').textContent = it ? ((it.app ? it.app + ': ' : '') + (it.raw || raw)) : raw;
+    $('#notifDup').hidden = true;
+    $('#notifEstado').textContent = (it && it.emparejado ? 'Emparejada como traspaso en la Bandeja.' : 'Guardada en la Bandeja sin tocar el formulario.') + ' Tienes ' + pend + ' pendiente(s) por revisar en 🔔.';
   }
-  // Lo que finalmente se apunta (corregido a mano) se guarda junto a la notificación: sirve para escribir la regla del banco.
-  let notifTs = null;
-  document.addEventListener('click', e => {
-    if(!notifTs || $('#notifBox').hidden || !e.target.closest || !e.target.closest('#add')) return;
-    const imp = num($('#importe').value); if(!(imp > 0)) return;
-    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'), x = l.find(r => r.ts===notifTs);
-      if(x){ x.apuntado = {tipo, importe: Math.round(imp*100)/100, concepto: ($('#concepto').value||'').trim(), pago: $('#cobeeChk').checked ? 'cobee' : ''}; localStorage.setItem(NOTIF_RARAS, JSON.stringify(l)); } }catch(err){}
-    notifTs = null;
-  }, true);
+  window.addEventListener('va-bandeja-aplicada', () => { data = load(); save(); render(); compPintar(); toast('Movimientos de la Bandeja guardados'); });
   window.addEventListener('hashchange', recibirNotif);
   setTimeout(recibirNotif, 300); pintarRaras();
-  $('#add').addEventListener('click', () => { setTimeout(() => { if(!$('#importe').value) $('#notifBox').hidden = true; }, 50); });
 
   if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
   $('#avisoNube').onclick = () => showTab('ajustes');

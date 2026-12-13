@@ -62,7 +62,32 @@
 #vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}
 #vaNegBanner{position:sticky;top:0;z-index:950;background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
-#vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}`;
+#vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
+[data-va-bell]{position:relative}
+[data-va-bell][hidden]{display:none!important}
+[data-va-bell] .va-bdg{position:absolute;top:1px;right:calc(50% - 18px);background:#d6404d;color:#fff;font:700 10px/15px system-ui,sans-serif;min-width:15px;height:15px;border-radius:99px;padding:0 4px;text-align:center}
+#vaBandeja{position:fixed;inset:0;background:rgba(12,24,42,.52);display:none;align-items:flex-end;justify-content:center;z-index:1050}
+#vaBandeja.on{display:flex}
+#vaBandeja .hoja{background:#fff;width:100%;max-width:580px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233}
+#vaBandeja .cab{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#0c3a6d;font-weight:700;font-size:17px}
+#vaBandeja .cab span{flex:1}
+#vaBandeja .cab button{border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:16px;color:#0c3a6d;cursor:pointer}
+#vaBandeja .bn-neg{background:#fdecee;color:#9b1c1c;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px}
+#vaBandeja .bn-neg a{color:#9b1c1c;font-weight:700}
+#vaBandeja .bn-it{border:1px solid #e3e8ef;border-radius:12px;padding:10px;margin-bottom:8px;background:#fafcff}
+#vaBandeja .bn-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#vaBandeja .bn-top input[type=checkbox]{width:18px;height:18px;accent-color:#0c3a6d;flex:none;margin:0}
+#vaBandeja .bn-tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#eef2f7;color:#0c3a6d}
+#vaBandeja .bn-tag.warn{background:#fff3cd;color:#8a5200}
+#vaBandeja .bn-tag.tr{background:#e6f4ea;color:#1e6b34}
+#vaBandeja .bn-del{margin-left:auto;border:0;background:none;color:#8a99ad;font-size:15px;cursor:pointer;padding:2px 6px}
+#vaBandeja .bn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#vaBandeja input[type=text],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;font-size:13.5px;background:#fff;color:#172233}
+#vaBandeja .bn-raw{font-size:11.5px;color:#68778d;margin-top:5px;word-break:break-word}
+#vaBandeja .bn-act{width:100%;border:0;border-radius:11px;padding:12px;font-size:14.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;margin-top:8px}
+#vaBandeja .bn-act:disabled{opacity:.45;cursor:default}
+#vaBandeja .bn-sec{border:0;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#eef2f7;color:#0c3a6d;cursor:pointer;margin-top:6px}
+#vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
   document.head.appendChild(st);
 
   // [K 12-12, Q24] Aviso permanente (no descartable) en todos los módulos mientras alguna bolsa o plataforma esté en negativo
@@ -70,8 +95,7 @@
   nb.id = 'vaNegBanner'; nb.hidden = true;
   const escM = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  function pintarNegBanner() {
-    if (document.documentElement.classList.contains('va-emb')) { nb.hidden = true; return; }
+  function getNegItems() {
     const items = [];
     try {
       const r = JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null');
@@ -79,7 +103,7 @@
       if (cj) Object.keys(cj).forEach(id => {
         if (typeof cj[id] === 'number' && cj[id] < -0.005) {
           const o = window.VAComun && window.VAComun.get ? window.VAComun.get(id) : null;
-          items.push({ nom: (o && o.nombre) || 'Plataforma', val: cj[id], url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(id) });
+          items.push({ ico: '📈', nom: (o && o.nombre) || 'Plataforma', val: cj[id], url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(id) });
         }
       });
     } catch (e) {}
@@ -87,14 +111,214 @@
       const bn = JSON.parse(localStorage.getItem(P + 'va-bolsas-neg') || '[]');
       if (Array.isArray(bn)) bn.forEach(x => {
         if (x && typeof x.saldo === 'number' && x.saldo < -0.005) {
-          items.push({ nom: x.nombre || 'Bolsa', val: x.saldo, url: '../Ahorros/#patrimonio' });
+          items.push({ ico: '💰', nom: x.nombre || 'Bolsa', val: x.saldo, url: '../Ahorros/#patrimonio' });
         }
       });
     } catch (e) {}
-    if (!items.length) { nb.hidden = true; nb.innerHTML = ''; return; }
-    nb.hidden = false;
-    nb.innerHTML = '<span>⚠ Saldo negativo:</span>' + items.map(it => `<a href="${it.url}">${escM(it.nom)} (${fmtM(it.val)})</a>`).join('<span>·</span>');
+    return items;
   }
+  function pintarNegBanner() {
+    if (document.documentElement.classList.contains('va-emb')) { nb.hidden = true; return; }
+    const items = getNegItems();
+    if (!items.length) { nb.hidden = true; nb.innerHTML = ''; pintarCampana(); return; }
+    nb.hidden = false;
+    nb.innerHTML = '<span>⚠ Saldo negativo:</span>' + items.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join('<span>·</span>');
+    pintarCampana();
+  }
+
+  // [K 13-12, Paso 4] Campana 🔔 + Hoja transparente de Bandeja (COM_BANDEJA)
+  let bellBtn = null;
+  function inyectarCampana() {
+    if (document.documentElement.classList.contains('va-emb') || bellBtn) return;
+    const appsBtn = document.querySelector('[data-apps]');
+    if (!appsBtn || !appsBtn.parentElement) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('data-va-bell', ''); b.hidden = true;
+    const usaB = !!appsBtn.querySelector('b');
+    b.innerHTML = (usaB ? '<b>🔔</b>' : '<span style="font-size:1.25rem;line-height:1.1">🔔</span>') + 'Bandeja<i class="va-bdg" hidden></i>';
+    b.onclick = () => abrirBandeja();
+    appsBtn.parentElement.insertBefore(b, appsBtn);
+    bellBtn = b;
+  }
+  function pintarCampana() {
+    if (!bellBtn) return;
+    const C = window.VAComun;
+    const pend = C && C.bandeja ? C.bandeja(false).length : 0;
+    const todo = C && C.bandeja ? C.bandeja(true).length : 0;
+    const negs = getNegItems().length;
+    const badge = pend + negs;
+    bellBtn.hidden = badge === 0 && todo === 0;
+    const bi = bellBtn.querySelector('.va-bdg');
+    if (bi) { bi.hidden = badge === 0; bi.textContent = badge > 99 ? '99+' : String(badge); }
+  }
+
+  const bnEl = document.createElement('div');
+  bnEl.id = 'vaBandeja';
+  const parseNumM = v => {
+    let s = String(v || '').trim().replace(/\s/g, '');
+    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+  };
+  function dupAhorros(it) {
+    if (it.modulo !== 'ahorros' || !(it.importe > 0) || it.tipo === 'traspaso') return null;
+    try {
+      const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
+      const cp = JSON.parse(localStorage.getItem(P + 'va-ahorros-compartidos') || 'null');
+      const movs = (ah && Array.isArray(ah.movs) ? ah.movs : []).concat(cp && Array.isArray(cp.list) ? cp.list : []);
+      const f0 = new Date((it.fecha || new Date().toISOString().slice(0, 10)) + 'T12:00:00').getTime();
+      return movs.find(m => m && m.tipo === it.tipo && Math.abs((Number(m.importe) || 0) - it.importe) <= 1 && Math.abs((new Date((m.fecha || '2000-01-01') + 'T12:00:00').getTime() - f0) / 864e5) <= 2) || null;
+    } catch (e) { return null; }
+  }
+  function pintarBandeja() {
+    const C = window.VAComun;
+    const negs = getNegItems();
+    const pend = C && C.bandeja ? C.bandeja(false) : [];
+    const hist = C && C.bandeja ? C.bandeja(true).filter(x => x.estado !== 'pendiente').slice(0, 25) : [];
+    const mv = C && C.modulos ? C.modulos() : { ahorros: true, inversiones: true, bolsas: false };
+    const bolsas = C && C.cuentas ? C.cuentas() : [];
+    const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
+    const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
+    const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
+
+    let html = `<div class="hoja" role="dialog" aria-modal="true"><div class="cab"><span>🔔 Bandeja${pend.length ? ' (' + pend.length + ')' : ''}</span><button type="button" data-bn-x aria-label="Cerrar">✕</button></div>`;
+    if (negs.length) {
+      html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negs.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
+    }
+    if (!pend.length) {
+      html += `<div style="text-align:center;color:#68778d;padding:18px 8px;font-size:14px">No tienes notificaciones pendientes por revisar.</div>`;
+    } else {
+      html += pend.map(it => {
+        const esInv = it.modulo === 'inversiones';
+        const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
+        const dup = !esInv ? dupAhorros(it) : null;
+        const chk = !modOculto && !dup && (Number(it.importe) > 0);
+        const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
+        const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
+        return `<div class="bn-it" data-bn-id="${escM(it.id)}">
+          <div class="bn-top">
+            <input type="checkbox" data-bn-chk${chk ? ' checked' : ''}${modOculto ? ' disabled' : ''}>
+            <span class="bn-tag">${modTag}</span>
+            ${it.emparejado ? '<span class="bn-tag tr">Traspaso emparejado</span>' : ''}
+            ${it.pago === 'cobee' ? '<span class="bn-tag">Cobee</span>' : ''}
+            ${dup ? `<span class="bn-tag warn">⚠ Posible duplicado (${escM(dup.concepto)})</span>` : ''}
+            ${modOculto ? '<span class="bn-tag warn">Módulo oculto</span>' : ''}
+            <button type="button" class="bn-del" data-bn-del="${escM(it.id)}" title="Descartar">✕</button>
+          </div>
+          <div class="bn-grid">
+            <input type="text" inputmode="decimal" data-bn-imp placeholder="Importe (€)" value="${escM(impVal)}">
+            <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
+          </div>
+          ${esInv ? `<div class="bn-grid" style="margin-top:6px">
+            <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
+            <input type="text" inputmode="decimal" data-bn-ret placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
+          </div>` : `<div class="bn-grid" style="margin-top:6px">
+            <select data-bn-tipo>
+              <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
+              <option value="ingreso"${it.tipo === 'ingreso' ? ' selected' : ''}>+ Ingreso</option>
+              ${mv.bolsas || it.tipo === 'traspaso' ? `<option value="traspaso"${it.tipo === 'traspaso' ? ' selected' : ''}>⇄ Traspaso</option>` : ''}
+            </select>
+            ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : `<input type="text" disabled value="${escM(it.fecha || '')}">`}
+          </div>
+          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}
+          ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
+        </div>`;
+      }).join('');
+      html += `<button type="button" class="bn-act" id="vaBnAceptar">Aceptar marcadas</button>`;
+    }
+    if (hist.length) {
+      html += `<details><summary>Historial / entrenamiento (${hist.length})</summary><div style="margin-top:6px">` +
+        hist.map(x => `<div style="padding:4px 0;border-bottom:1px solid #eef2f7">${x.estado === 'aceptada' ? '✔' : '✕'} <b>${escM(x.concepto || x.app || '')}</b> ${x.importe ? fmtM(x.importe) : ''} <span style="opacity:.7">(${escM(x.fecha || '')})</span></div>`).join('') +
+        `<button type="button" class="bn-sec" id="vaBnCopiar">Copiar JSON (para reglas)</button></div></details>`;
+    }
+    html += `</div>`;
+    bnEl.innerHTML = html;
+
+    bnEl.querySelector('[data-bn-x]').onclick = () => bnEl.classList.remove('on');
+    bnEl.querySelectorAll('[data-bn-tipo]').forEach(sel => {
+      sel.onchange = () => {
+        const el = sel.closest('.bn-it'), x = el && C.bandeja(true).find(r => r.id === el.dataset.bnId);
+        if (x) { C.upsertBandeja(Object.assign({}, x, { tipo: sel.value })); pintarBandeja(); }
+      };
+    });
+    bnEl.querySelectorAll('[data-bn-del]').forEach(b => {
+      b.onclick = () => {
+        const x = C.bandeja(true).find(r => r.id === b.dataset.bnDel);
+        if (x) C.upsertBandeja(Object.assign({}, x, { estado: 'descartada' }));
+        pintarBandeja(); pintarCampana();
+      };
+    });
+    const btnCop = bnEl.querySelector('#vaBnCopiar');
+    if (btnCop) btnCop.onclick = () => {
+      const txt = JSON.stringify(C.bandeja(true).slice(0, 50));
+      try { navigator.clipboard.writeText(txt); btnCop.textContent = '¡Copiado!'; } catch (e) {}
+    };
+    const btnAc = bnEl.querySelector('#vaBnAceptar');
+    if (btnAc) btnAc.onclick = () => {
+      const rows = [...bnEl.querySelectorAll('.bn-it')].filter(el => el.querySelector('[data-bn-chk]')?.checked);
+      if (!rows.length) return;
+      let nAh = 0, nInv = 0;
+      let ahData = null, invData = null;
+      const leerAh = () => {
+        if (ahData) return ahData;
+        try { ahData = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); } catch (e) {}
+        if (!ahData || !Array.isArray(ahData.movs)) ahData = { v: 1, movs: [], emojis: {}, periodo: 'mes', saldoInicial: 0 };
+        return ahData;
+      };
+      const leerInv = () => {
+        if (invData) return invData;
+        try { invData = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null'); } catch (e) {}
+        if (!invData || !Array.isArray(invData.ops)) invData = { v: 1, cuentas: [], activos: [], ops: [], caja: [], config: {} };
+        return invData;
+      };
+      rows.forEach(el => {
+        const id = el.dataset.bnId;
+        const orig = C.bandeja(true).find(r => r.id === id);
+        if (!orig) return;
+        const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
+        if (!(imp > 0)) return;
+        const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || 'Notificación';
+        const fecha = orig.fecha || new Date().toISOString().slice(0, 10);
+        if (orig.modulo === 'inversiones') {
+          const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
+          const ret = parseNumM(el.querySelector('[data-bn-ret]')?.value);
+          const inv = leerInv();
+          const op = {
+            id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            fecha, cuentaId, activoId: '', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: imp,
+            comision: 0, divisa: 'EUR', tipoCambioEUR: 1, mueveCaja: true, origenCaja: true, retencion: ret,
+            nota: concepto, ts: Date.now()
+          };
+          inv.ops.push(op); nInv++;
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', importe: imp, concepto, plataformaId: cuentaId, retencion: ret, apuntado: { modulo: 'inversiones', opId: op.id, importe: imp, cuentaId, retencion: ret } }));
+        } else {
+          const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
+          const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
+          const bolsaDestinoId = tipoM === 'traspaso' ? (el.querySelector('[data-bn-bdest]')?.value || orig.bolsaDestinoId || '') : '';
+          const ah = leerAh();
+          const mov = {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            fecha, tipo: tipoM, importe: imp, concepto
+          };
+          if (orig.pago === 'cobee' && tipoM === 'gasto') mov.pago = 'cobee';
+          if (bolsaId && !mov.pago) mov.bolsaId = bolsaId;
+          if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
+          ah.movs.push(mov); nAh++;
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId } }));
+        }
+      });
+      if (nAh && ahData) { try { localStorage.setItem(P + 'va-ahorros-v1', JSON.stringify(ahData)); } catch (e) {} }
+      if (nInv && invData) { try { localStorage.setItem(P + 'va-inv-v1', JSON.stringify(invData)); } catch (e) {} }
+      if (nAh || nInv) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
+      pintarBandeja(); pintarCampana();
+      if (!C.bandeja(false).length && !negs.length) bnEl.classList.remove('on');
+    };
+  }
+  function abrirBandeja() { pintarBandeja(); bnEl.classList.add('on'); }
+  bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
+  window.vaAbrirBandeja = abrirBandeja;
+  window.vaPintarBandeja = pintarBandeja;
+
   const m = document.createElement('div');
   m.id = 'vaMenu';
   function pintarMenu() {
@@ -103,10 +327,10 @@
       mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
   }
   pintarMenu();
-  const montar = () => { document.body.appendChild(m); document.body.insertBefore(nb, document.body.firstChild); pintarNegBanner(); };
+  const montar = () => { document.body.appendChild(m); document.body.appendChild(bnEl); document.body.insertBefore(nb, document.body.firstChild); inyectarCampana(); pintarNegBanner(); pintarCampana(); };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
-  window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); });
-  if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(pintarNegBanner);
+  window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
+  if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });
   window.vaPintarNegBanner = pintarNegBanner;
   const cerrar = () => m.classList.remove('on');
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('.cab button')) cerrar(); });

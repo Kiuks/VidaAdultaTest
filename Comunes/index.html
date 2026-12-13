@@ -74,6 +74,22 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <p class="small">Solo esconden pantallas: los datos se guardan igual. Un movimiento compartido (p. ej. un envío a inversión de los dos) sale en Ahorros aunque el otro tenga Inversiones oculto. Cada persona lo elige para sí.</p>
   </div>
 
+  <div class="card" id="cardNotif">
+    <h2><span>🔔 Notificaciones (ntfy)</span><button class="btn sm sec" id="btnGenCanal" type="button">Generar canal</button></h2>
+    <p class="small" style="margin-top:0">Recibe avisos cuando tu pareja añade o completa algo compartido. Cada uno configura su propio canal y elige de qué apps quiere recibir avisos.</p>
+    <label class="f" for="ntfCanal">Tu canal privado de ntfy</label>
+    <input type="text" id="ntfCanal" placeholder="p. ej. va-mi-canal-a1b2c3d4" autocomplete="off">
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+      <label class="chk"><input type="checkbox" id="ntfTareas">☑️ Tareas <span class="small">(crear o completar en listas compartidas)</span></label>
+      <label class="chk"><input type="checkbox" id="ntfAhorros">💰 Ahorros <span class="small">(nuevos movimientos compartidos)</span></label>
+    </div>
+    <div class="two" style="margin-top:4px">
+      <button class="btn" id="btnSaveNotif" type="button">Guardar</button>
+      <button class="btn sec" id="btnTestNotif" type="button">Probar aviso</button>
+    </div>
+    <p class="small">Instala <b>ntfy</b> desde Google Play (funciona en segundo plano sin notificación fija), suscríbete a tu canal y listo. En Test usa un canal distinto al real.</p>
+  </div>
+
   <div class="card" id="cardInt" hidden>
     <h2><span>Interlocutores</span><button class="btn sm" id="btnNuevoInt" type="button">+ Interlocutor</button></h2>
     <p class="small" style="margin-top:0">Plataformas (brókers, exchanges, bancos), acreedores y deudores. Privados salvo que los marques «compartido» (entonces Inés y Kike los ven). Se eligen en Ahorros e Inversiones.</p>
@@ -145,6 +161,33 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   // ---------- Módulos visibles ----------
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
+  // ---------- Notificaciones (ntfy, opción 1B) ----------
+  function pintarNotif() {
+    if (!C.notifCfg) return;
+    const cfg = C.notifCfg();
+    if (document.activeElement !== $('#ntfCanal')) $('#ntfCanal').value = cfg.canal || '';
+    $('#ntfTareas').checked = !!cfg.tareas;
+    $('#ntfAhorros').checked = !!cfg.ahorros;
+  }
+  $('#btnGenCanal').onclick = () => {
+    const r = (C.miRol && C.miRol()) || 'usr';
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+    $('#ntfCanal').value = (C.esTest ? 'vatest-' : 'va-') + r + '-' + rnd;
+    toast('Canal generado: pulsa Guardar y suscríbete en ntfy');
+  };
+  $('#btnSaveNotif').onclick = () => {
+    const res = C.setNotifCfg({ canal: $('#ntfCanal').value, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    $('#ntfCanal').value = res.canal;
+    toast('Notificaciones guardadas');
+  };
+  $('#btnTestNotif').onclick = async () => {
+    const c = ($('#ntfCanal').value || '').trim();
+    if (!c) { toast('Pon o genera primero un canal ntfy'); return; }
+    C.setNotifCfg({ canal: c, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    const r = await C.probarNotif();
+    toast(r && r.ok ? 'Aviso de prueba enviado a ntfy' : ('No se pudo enviar: ' + (r && r.error || 'red')));
+  };
+
   // ---------- Interlocutores ----------
   const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' };
   function verInterlocutores() { return C.verAvanzado() === true || !!(C.modulos && C.modulos().bolsas) || C.lista().some(x => !x.sistema); }
@@ -205,12 +248,13 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   ];
   function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
   $('#btnDemo').onclick = async () => {
+    C.setModulos({ ahorros: true, tareas: true, inversiones: true, deudas: true, impuestos: true, bolsas: true });
     DEMO_INT.forEach(x => C.upsert(Object.assign({ demo: true, borrado: false }, x)));
-    // [F4] Deudas demo: privada 0 % (debo / me deben), cerrada, hipoteca compartida con interés y préstamo formal pareja.
+    // [F4] Deudas demo: privada 0 % (debo / me deben), cerrada, hipoteca compartida con interés/plazo (cuota francesa) y préstamo formal pareja.
     C.upsertDeuda({ id: 'demo-deu-padre', interlocutorId: 'demo-int-padre', sentido: 'debo', estado: 'abierta', principal: 6000, interes: 0, nota: 'Préstamo del coche (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-carlos', interlocutorId: 'demo-int-carlos', sentido: 'me_deben', estado: 'abierta', principal: 800, interes: 0, nota: 'Préstamo a Carlos (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-cerrada', interlocutorId: 'demo-int-padre', sentido: 'debo', estado: 'cerrada', principal: 1000, interes: 0, nota: 'Préstamo antiguo pagado (demo)', demo: true, borrado: false });
-    C.upsertDeuda({ id: 'demo-deu-hipoteca', interlocutorId: 'demo-int-hipoteca', sentido: 'debo', compartido: true, estado: 'abierta', principal: 120000, interes: 2.9, tipoInteres: 'fijo', nota: 'Hipoteca piso (demo)', demo: true, borrado: false });
+    C.upsertDeuda({ id: 'demo-deu-hipoteca', interlocutorId: 'demo-int-hipoteca', sentido: 'debo', compartido: true, estado: 'abierta', principal: 120000, interes: 2.9, tipoInteres: 'fijo', plazoMeses: 300, nota: 'Hipoteca piso (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-pareja', sentido: 'me_deben', compartido: true, estado: 'abierta', principal: 400, interes: 0, nota: 'Adelanto vacaciones pareja (demo)', demo: true, borrado: false });
     // [F5] Impuestos demo: pérdidas patrimonial y capital mobiliario + Renta 2024 declarada
     C.upsertPerdida({ id: 'perd-demo-2024', ejercicio: 2024, importe: 1200, tipo: 'patrimonial', nota: 'Pérdida patrimonial Renta 2024 (demo)', demo: true, borrado: false });
@@ -250,6 +294,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   function pintar() {
     pintarCuenta();
     { const mv = C.modulos(); document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
+    pintarNotif();
     $('#cardInt').hidden = !verInterlocutores();
     if (!$('#cardInt').hidden) pintarLista();
   }
