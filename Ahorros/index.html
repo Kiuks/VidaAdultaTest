@@ -588,6 +588,22 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
+<div class="sheet-bg" id="bf26Bg" hidden>
+  <div class="sheet edit-sheet">
+    <b>Backfill bolsas histórico (&lt; 01/12/2026)</b>
+    <p class="small" style="margin:6px 0 8px">Asigna bolsa y Cobee a los movimientos ya cargados de <code>carga_2026</code> usando el prefijo de su <code>id</code>. <b>Nunca toca</b> movimientos desde el 01/12/2026 en adelante ni sobrescribe movimientos ya clasificados. Antes de aplicar descarga automáticamente copia de seguridad completa.</p>
+    <div id="bf26Resumen" class="small" style="background:#f6f9fc;border:1px solid #e3e8ef;border-radius:10px;padding:10px;line-height:1.5"></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="bf26CobeeChk" checked>Marcar también los <code>imp-cobee-*</code> como Pagado con Cobee</label>
+    <p class="small" style="margin:6px 0 0">Nota: marcar Cobee hará neutros esos 6 gastos en liquidez/presupuesto (+1.078,72 € si están en el periodo activo). Los <code>imp-tric-*</code> se quedan en <b>Sin bolsa</b>.</p>
+    <div class="two" style="margin-top:12px">
+      <button class="btn" id="bf26Run" type="button">Copia y aplicar</button>
+      <button class="btn sec" id="bf26Refresh" type="button">Actualizar conteo</button>
+    </div>
+    <button class="btn red" id="bf26Undo" type="button" hidden style="margin-top:8px">Deshacer último backfill</button>
+    <button class="btn sec" id="bf26Close" type="button" style="margin-top:8px">Cerrar</button>
+  </div>
+</div>
+
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet">
     <b id="sheetTitle">Elige emoticono</b>
@@ -2820,6 +2836,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
     if(msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: '+nubeUser.email+'. ' : '') + msg;
     else if(nubeUser) $('#nubeInfo').textContent = `Sincronizado con ${nubeUser.email||'tu cuenta'}. Lo que apuntes aquí aparece en tus otros dispositivos.`;
+    if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar();
   }
 
   async function nubeArrancar(user){
@@ -3009,7 +3026,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   window.addEventListener('hashchange', recibirNotif);
   setTimeout(recibirNotif, 300); pintarRaras();
 
-  if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
+  if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
   $('#avisoNube').onclick = () => showTab('ajustes');
   // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
   // copias antes de sincronizar + app antigua "Mis ahorros" (solo lectura). No toca movimientos.
@@ -3058,11 +3075,133 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
 
   let pendImpEjId = '';
-  // [K 12-12] Navegación directa desde Inversiones/Deudas/Impuestos (#fecha=AAAA-MM-DD&mov=<id> · #nuevo=deuda|renta)
+  // [K 14-12] Utilidad puntual y reversible (#backfill2026) para enriquecer carga_2026 (< 2026-12-01) sin tocar >= 2026-12-01
+  const BF_CORTE = '2026-12-01';
+  const BF_UNDO_KEY = P + 'va-backfill2026-undo';
+  function bf26LeerUndo(){ try{ const u = JSON.parse(localStorage.getItem(BF_UNDO_KEY) || 'null'); return u && Array.isArray(u.items) && u.items.length ? u : null; }catch(e){ return null; } }
+  function bf26Scan(){
+    const rv = [], tr = [], cb = [], tric = [], yaClas = [];
+    let desdeDic = 0;
+    data.movs.forEach(m => {
+      if(!m || m.borrado) return;
+      if(String(m.fecha || '') >= BF_CORTE){ desdeDic++; return; }
+      const id = String(m.id || '');
+      if(id.startsWith('imp-rv-')){ if(!m.bolsaId && !m.pago) rv.push(m); else yaClas.push(m); }
+      else if(id.startsWith('imp-tr-')){ if(!m.bolsaId && !m.pago) tr.push(m); else yaClas.push(m); }
+      else if(id.startsWith('imp-cobee-')){ if(!m.pago && !m.bolsaId) cb.push(m); else yaClas.push(m); }
+      else if(id.startsWith('imp-tric-')){ tric.push(m); }
+    });
+    const C = VC();
+    const oRv = C ? C.buscarPorNombre('Revolut') : null;
+    const oTr = C ? C.buscarPorNombre('Trade Republic') : null;
+    return { rv, tr, cb, tric, yaClas, desdeDic, oRv, oTr };
+  }
+  function bf26Pintar(){
+    const s = bf26Scan(), undo = bf26LeerUndo();
+    const estInt = (nom, o) => !o ? `<b>${nom}:</b> se creará como Bolsa/Cuenta`
+      : (o.roles || []).includes('cuenta') ? `<b>${nom}:</b> ya existe como Bolsa (se reutiliza)`
+      : `<b>${nom}:</b> ya existe (${(o.roles || []).join(', ')}) → se añade rol Bolsa/Cuenta sin duplicar`;
+    const totCb = s.cb.reduce((a, m) => a + (Number(m.importe) || 0), 0);
+    const conCb = $('#bf26CobeeChk').checked;
+    const nAplicar = s.rv.length + s.tr.length + (conCb ? s.cb.length : 0);
+    $('#bf26Resumen').innerHTML =
+      `<div><b>Entorno:</b> ${TEST ? 'TEST (aislado)' : 'PRODUCCIÓN'} · <b>Cuenta:</b> ${esc(nubeUser ? nubeUser.email : 'sin sesión Google')}</div>`
+      + `<div style="margin-top:6px">• <code>imp-rv-*</code> → Revolut: <b>${s.rv.length}</b> pendientes</div>`
+      + `<div>• <code>imp-tr-*</code> → Trade Republic: <b>${s.tr.length}</b> pendientes</div>`
+      + `<div>• <code>imp-cobee-*</code> → Pagado con Cobee: <b>${s.cb.length}</b> pendientes (${fmt(totCb)})</div>`
+      + `<div>• <code>imp-tric-*</code> → Sin bolsa (intactos): <b>${s.tric.length}</b></div>`
+      + (s.yaClas.length ? `<div>• Históricos <code>imp-*</code> ya clasificados (intactos): <b>${s.yaClas.length}</b></div>` : '')
+      + `<div>• Movimientos desde 01/12/2026 (<b>intactos</b>): <b>${s.desdeDic}</b></div>`
+      + `<div style="margin-top:6px">${estInt('Revolut', s.oRv)}<br>${estInt('Trade Republic', s.oTr)}</div>`;
+    $('#bf26Run').disabled = nAplicar === 0;
+    $('#bf26Run').textContent = nAplicar ? `Copia y aplicar (${nAplicar})` : 'Nada pendiente';
+    $('#bf26Undo').hidden = !undo;
+    if(undo) $('#bf26Undo').textContent = `Deshacer último backfill (${undo.items.length} movs)`;
+  }
+  function bf26Abrir(){
+    bf26Pintar();
+    $('#bf26Bg').hidden = false;
+  }
+  $('#bf26CobeeChk').onchange = bf26Pintar;
+  $('#bf26Refresh').onclick = bf26Pintar;
+  $('#bf26Close').onclick = () => {
+    $('#bf26Bg').hidden = true;
+    if((location.hash || '').replace(/^#/, '') === 'backfill2026'){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  };
+  $('#bf26Bg').onclick = e => { if(e.target.id === 'bf26Bg') $('#bf26Close').click(); };
+  $('#bf26Run').onclick = async () => {
+    const C = VC(); if(!C){ toast('Falta módulo Comunes'); return; }
+    const s = bf26Scan(), conCb = $('#bf26CobeeChk').checked;
+    const total = s.rv.length + s.tr.length + (conCb ? s.cb.length : 0);
+    if(!total){ toast('No hay movimientos pendientes de clasificar'); bf26Pintar(); return; }
+    // 1) Copia de seguridad obligatoria (local + descarga archivo JSON unificado)
+    copiaAuto('antes backfill bolsas 2026');
+    try{
+      const payload = window.VABackup ? window.VABackup.buildUnifiedPayload('ahorros', copiaOrdenada()) : copiaOrdenada();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
+      a.download = (TEST ? 'vidaadulta-test' : 'vidaadulta') + '-antes-backfill-2026-' + todayIso() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    }catch(e){}
+    // 2) Asegurar interlocutores Revolut y Trade Republic sin duplicar
+    const asegurarBolsa = nom => {
+      let o = C.buscarPorNombre(nom);
+      if(o && !o.borrado){
+        if(!(o.roles || []).includes('cuenta')) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), 'cuenta'] }));
+        return o.id;
+      }
+      o = C.upsert({ nombre: nom, roles: ['cuenta'], compartido: false });
+      return o ? o.id : '';
+    };
+    const rvId = s.rv.length ? asegurarBolsa('Revolut') : '';
+    const trId = s.tr.length ? asegurarBolsa('Trade Republic') : '';
+    // 3) Guardar mapa reversible y enriquecer solo < 2026-12-01
+    const undoItems = [];
+    if(rvId) s.rv.forEach(m => { undoItems.push({ id: m.id, prevBolsaId: m.bolsaId || '', prevPago: m.pago || '' }); m.bolsaId = rvId; });
+    if(trId) s.tr.forEach(m => { undoItems.push({ id: m.id, prevBolsaId: m.bolsaId || '', prevPago: m.pago || '' }); m.bolsaId = trId; });
+    if(conCb) s.cb.forEach(m => { undoItems.push({ id: m.id, prevBolsaId: m.bolsaId || '', prevPago: m.pago || '' }); m.pago = 'cobee'; });
+    try{ localStorage.setItem(BF_UNDO_KEY, JSON.stringify({ fecha: new Date().toISOString(), items: undoItems })); }catch(e){}
+    $('#bf26Run').disabled = true; $('#bf26Run').textContent = 'Sincronizando…';
+    if(C.subirYa){ try{ await C.subirYa(); }catch(e){} }
+    save(); render(); compPintar();
+    if(nubeUser){ clearTimeout(pushT); await enCola(subir); }
+    bf26Pintar();
+    toast(`Backfill aplicado: ${s.rv.length} Revolut · ${s.tr.length} TR` + (conCb ? ` · ${s.cb.length} Cobee` : ''));
+  };
+  $('#bf26Undo').onclick = async () => {
+    const undo = bf26LeerUndo(); if(!undo) return;
+    const byId = new Map(data.movs.map(m => [m.id, m]));
+    let n = 0;
+    undo.items.forEach(u => {
+      const m = byId.get(u.id); if(!m) return;
+      // Escribimos '' explícito para que Firestore { merge: true } sobrescriba el campo anterior en la nube
+      m.bolsaId = u.prevBolsaId || '';
+      m.pago = u.prevPago || '';
+      n++;
+    });
+    $('#bf26Undo').disabled = true; $('#bf26Undo').textContent = 'Revirtiendo…';
+    save(); render(); compPintar();
+    if(nubeUser){ clearTimeout(pushT); await enCola(subir); }
+    // Limpiar propiedades vacías en local tras subir (misma firmaMov)
+    undo.items.forEach(u => {
+      const m = byId.get(u.id); if(!m) return;
+      if(!m.bolsaId) delete m.bolsaId;
+      if(!m.pago) delete m.pago;
+    });
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); localStorage.removeItem(BF_UNDO_KEY); }catch(e){}
+    $('#bf26Undo').disabled = false;
+    render(); compPintar(); bf26Pintar();
+    toast(`Backfill revertido (${n} movimientos restaurados)`);
+  };
+
+  // [K 12-12] Navegación directa desde Inversiones/Deudas/Impuestos (#fecha=AAAA-MM-DD&mov=<id> · #nuevo=deuda|renta · #backfill2026)
   function aplicarHashNavAhorros(){
     if(EMB) return;
     const h = (location.hash || '').replace(/^#/, '');
     if(!h || h.startsWith('n=')) return;
+    if(h === 'backfill2026'){ bf26Abrir(); return; }
     if(h === 'patrimonio'){
       const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
       aplicarPatPliegue(false);
