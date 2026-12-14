@@ -74,6 +74,11 @@
     if (!obj.creadoPor && nube.user) obj.creadoPor = nube.user.email || nube.user.uid;
     st.items[obj.id] = obj; st.pend[obj.id] = prev && prev.compartido !== obj.compartido ? 'mover' : 1;
     guardar(); programar(); emitir();
+    if (obj.compartido && !obj.demo && !(opciones && opciones.silencioso)) {
+      const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
+      const acc = obj.borrado ? 'ha eliminado' : prev ? 'ha editado' : 'ha añadido';
+      avisarPareja('comunes', 'Interlocutor compartido', `${quien} ${acc} «${obj.nombre}»`);
+    }
     return obj;
   }
   function borrar(id) {
@@ -162,7 +167,7 @@
   function setMiRol(r) { if ((r === 'kike' || r === 'ines') && st.rol !== r) { st.rol = r; guardar(); } }
   function sentidoDe(d) { if (!d) return ''; if (d.compartido && d.sentidos) return d.sentidos[miRol()] || d.sentido || 'debo'; return d.sentido || 'debo'; }
   function interlocutorDe(d) { if (!d) return null; if (d.compartido && !d.interlocutorId) return get(miRol() === 'ines' ? 'int-kike' : 'int-ines'); return get(d.interlocutorId); }
-  function upsertDeuda(o) {
+  function upsertDeuda(o, opciones) {
     if (!o) return null;
     const prev = o.id ? st.deudas[o.id] : null;
     const d = Object.assign({}, prev || {}, o, { id: o.id || nidD(), ts: Date.now() });
@@ -174,6 +179,12 @@
     if (!d.creadoPor && nube.user) d.creadoPor = nube.user.email || nube.user.uid;
     st.deudas[d.id] = d; st.pend['deu:' + d.id] = 1;
     guardar(); programar(); emitir();
+    if (d.compartido && !d.demo && !(opciones && opciones.silencioso)) {
+      const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
+      const acc = d.borrado ? 'ha eliminado' : prev ? 'ha editado' : 'ha añadido';
+      const nomInt = (interlocutorDe(d) && interlocutorDe(d).nombre) || '';
+      avisarPareja('deudas', 'Deuda compartida', `${quien} ${acc} deuda${nomInt ? ' (' + nomInt + ')' : ''}${d.nota ? ': ' + d.nota : ''}`);
+    }
     return d;
   }
   // Cabecera abierta para ese interlocutor (o la pareja); si no hay, la crea mínima.

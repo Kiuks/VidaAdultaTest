@@ -288,8 +288,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 2 pérdidas y Renta 2024 demo`);
   };
   $('#btnVaciar').onclick = () => doble($('#btnVaciar'), '¿Seguro? Vaciar TODO Test', async () => {
-    const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true })));
-    C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true })));
+    const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true }), { silencioso: true }));
+    C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true }), { silencioso: true }));
     C.impPerdidas().forEach(x => C.upsertPerdida(Object.assign({}, x, { borrado: true })));
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
     await C.subirYa();

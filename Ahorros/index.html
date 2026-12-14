@@ -1579,13 +1579,28 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     compCache(); render(); compPintar();
     nube().compSet(compPar, g).then(() => {
       toast(msg);
-      if(esNuevo && VC() && VC().avisarPareja) VC().avisarPareja('ahorros', 'Ahorros compartido', (g.concepto || 'Movimiento') + ' · ' + fmt(g.importe));
+      if(VC() && VC().avisarPareja){
+        const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
+        const txt = esNuevo
+          ? (g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmt(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`)
+          : `${quien} ha editado «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`;
+        VC().avisarPareja('ahorros', 'Ahorros compartido', txt);
+      }
     }).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
   }
   function compBorrar(id){
     if(!nubeUser){ toast('Entra con Google para borrar movimientos compartidos'); return; }
+    const g = comp.find(x => x.id===id);
     comp = comp.filter(x => x.id!==id); compCache(); render(); compPintar();
-    nube().compDel(compPar, id).then(() => toast('Borrado (también para '+pNom()+')')).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
+    nube().compDel(compPar, id).then(() => {
+      toast('Borrado (también para '+pNom()+')');
+      if(VC() && VC().avisarPareja){
+        const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
+        const con = (g && g.concepto) || 'Movimiento';
+        const impTxt = g && g.importe ? ' · ' + fmt(g.importe) : '';
+        VC().avisarPareja('ahorros', 'Ahorros compartido', `${quien} ha eliminado «${con}»${impTxt}`);
+      }
+    }).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
   }
   compUI($('#fComp')); compUI($('#eComp'));
   $('#compChk').onchange = compFormVis;

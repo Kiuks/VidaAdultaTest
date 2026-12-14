@@ -290,6 +290,9 @@ function cambiarPrivacidad(l, priv) {
   ts.forEach(t => tocar('tareas', { ...t }));
   [['listas', l.id], ...ts.map(t => ['tareas', t.id])].forEach(([c, i]) => { S.pend[(priv ? 'fant:' : 'qp:') + c + '/' + i] = 1; });
   guardar(); programarSubida(); pintar();
+  if (window.VAComun && window.VAComun.avisarPareja) {
+    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), priv ? `Lista hecha privada: ${l.nombre}` : `Lista compartida: ${l.nombre}`);
+  }
 }
 function avisarLista(listaId, accion, concepto) {
   const l = S.listas[listaId];
@@ -324,7 +327,8 @@ function fijar(t, campo, nv, limite) {
   const c = { ...t, [campo]: nv };
   if (campo === 'urg') c.limite = nv === 'fecha' ? (limite || t.limite || limiteDefecto()) : null;
   tocar('tareas', c);
-  if (campo === 'est' && nv === 'hecho' && t.est !== 'hecho') avisarLista(t.lista, 'Hecha', t.concepto);
+  if (campo === 'est' && nv !== t.est) avisarLista(t.lista, nv === 'hecho' ? 'Hecha' : 'Pendiente', t.concepto);
+  else if (campo !== 'est' && nv !== t[campo]) avisarLista(t.lista, 'Editada', t.concepto);
   if (campo === 'est' && t.sublistaId) sincronizarSublista(t.sublistaId);
 }
 function vaciarPapelera() {
@@ -403,25 +407,26 @@ function pintarListas() {
   });
   $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.ren];
-    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); pintar(); } });
+    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); avisarLista(l.id, 'Lista renombrada', n); pintar(); } });
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.bor];
-    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Mover «${l.nombre}» a listas borradas?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); pintar(); } });
+    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Mover «${l.nombre}» a listas borradas?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); avisarLista(l.id, 'Lista borrada', l.nombre); pintar(); } });
   });
   $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.rl]; if (!l) return;
-    tocar('listas', { ...l, borrado: false }); pintar();
+    tocar('listas', { ...l, borrado: false }); avisarLista(l.id, 'Lista restaurada', l.nombre); pintar();
   });
   $('#main').querySelectorAll('[data-defl]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.defl]; if (!l) return;
     window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${l.nombre}» definitivamente?`, ok: 'Borrar', peligro: true })
-      .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); pintar(); } });
+      .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); avisarLista(l.id, 'Lista eliminada', l.nombre); pintar(); } });
   });
   $('#bNueva').onclick = () => {
     window.VAComun.dlg({ titulo: 'Nueva lista', campo: { placeholder: 'Nombre de la lista' }, check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false }, ok: 'Crear' }).then(r => {
       if (!r) return;
-      tocar('listas', { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}) }); pintar();
+      const nl = { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}) };
+      tocar('listas', nl); if (!nl.privada) avisarLista(nl.id, 'Nueva lista', nl.nombre); pintar();
     });
   };
 }
@@ -536,6 +541,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
         if (si) {
           tocar('tareas', { ...t, borrado: true });
           if (t.sublistaId) sincronizarSublista(t.sublistaId);
+          avisarLista(t.lista, 'A la papelera', t.concepto);
           repintar();
         }
       });
@@ -553,6 +559,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
     tocar('tareas', { ...t, borrado: false, archivada: false, est: 'pendiente' });
     if (t.sublistaId) { (ordenSub[t.sublistaId] ||= []).unshift(t.id); sincronizarSublista(t.sublistaId); }
     else if (!ordArr.includes(t.id)) ordArr.unshift(t.id);
+    avisarLista(t.lista, 'Restaurada', t.concepto);
     repintar();
   });
   cont.querySelectorAll('[data-def]').forEach(b => b.onclick = () => {
@@ -562,6 +569,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
         if (si) {
           tocar('tareas', { ...t, eliminado: true });
           if (t.sublistaId) sincronizarSublista(t.sublistaId);
+          avisarLista(t.lista, 'Eliminada', t.concepto);
           repintar();
         }
       });
@@ -865,8 +873,8 @@ function editar(id) {
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
   d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); });
-  $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.sublistaId) sincronizarSublista(c.sublistaId); d.close(); };
-  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.sublistaId) sincronizarSublista(c.sublistaId); d.close(); };
+  $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
+  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'A la papelera', c.concepto); d.close(); };
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();
