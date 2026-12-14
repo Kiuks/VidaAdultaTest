@@ -69,9 +69,13 @@
 #vaMenu a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border-radius:14px;background:#f3f6fa;color:#0c3a6d;text-decoration:none;font-size:15px}
 #vaMenu a b{font-size:30px;font-weight:normal}
 #vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}
-#vaNegBanner{position:sticky;top:0;z-index:950;background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#vaTopBars{position:sticky;top:0;left:0;right:0;z-index:960;flex:none;width:100%}
+#vaTopBars #testbar{display:block;width:100%;background:#ffcf4a!important;color:#3a2a00!important;text-align:center;font:700 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;padding:5px 8px!important;border-bottom:1px solid #e6b835}
+#vaTopBars #testbar[hidden]{display:none!important}
+#vaNegBanner{background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
+nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
 [data-va-bell-slot]{display:contents}
 [data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,box-shadow .18s}
 [data-va-bell].has-pend{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 2px rgba(245,158,11,.38),0 2px 8px rgba(0,0,0,.22)}
@@ -290,6 +294,7 @@
     }
     html += `</div>`;
     bnEl.innerHTML = html;
+    if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(bnEl);
 
     bnEl.querySelector('[data-bn-x]').onclick = () => bnEl.classList.remove('on');
     bnEl.querySelectorAll('.bn-neg a').forEach(a => a.addEventListener('click', () => bnEl.classList.remove('on')));
@@ -358,7 +363,7 @@
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             fecha, tipo: tipoM, importe: imp, concepto
           };
-          if (orig.pago === 'cobee' && tipoM === 'gasto') mov.pago = 'cobee';
+          if (orig.pago === 'cobee' && (tipoM === 'gasto' || tipoM === 'ingreso')) mov.pago = 'cobee';
           if (bolsaId && !mov.pago) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
           ah.movs.push(mov); nAh++;
@@ -393,7 +398,32 @@
       mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
   }
   pintarMenu();
-  const montar = () => { document.body.appendChild(m); document.body.appendChild(bnEl); document.body.insertBefore(nb, document.body.firstChild); unificarBotonApps(); inyectarCampana(); pintarNegBanner(); pintarCampana(); checkHashBandeja(); };
+  function fijarBarrasComunes() {
+    if (document.documentElement.classList.contains('va-emb')) return;
+    let wrap = document.getElementById('vaTopBars');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'vaTopBars';
+      document.body.insertBefore(wrap, document.body.firstChild);
+    }
+    const tb = document.getElementById('testbar');
+    if (tb) {
+      if (esTest) tb.textContent = 'ENTORNO DE PRUEBAS · VidaAdulta Test (datos aislados)';
+      if (tb.parentNode !== wrap) wrap.insertBefore(tb, wrap.firstChild);
+    }
+    if (nb.parentNode !== wrap) wrap.appendChild(nb);
+  }
+  const montar = () => {
+    document.body.appendChild(m);
+    document.body.appendChild(bnEl);
+    fijarBarrasComunes();
+    unificarBotonApps();
+    inyectarCampana();
+    pintarNegBanner();
+    pintarCampana();
+    if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(document.body);
+    checkHashBandeja();
+  };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
   window.addEventListener('hashchange', checkHashBandeja);
   window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });

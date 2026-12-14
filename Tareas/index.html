@@ -21,6 +21,7 @@ header button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding
 main{flex:1;min-height:0;overflow-y:auto;padding:12px;width:100%;max-width:720px;margin:0 auto}
 main.llenar{max-width:none;display:flex;flex-direction:column;gap:10px}
 main.llenar .lista{flex:1 1 0;margin:0;padding:8px 18px;min-height:0}
+main.llenar details{flex:none;margin:2px 0 0}
 main.llenar .lista .n{font-size:clamp(18px,3.2vh,28px);font-weight:600;color:var(--azul)}
 main.llenar .lista .c{font-size:clamp(15px,2.6vh,22px);background:#e6effa;color:var(--azul2);border-radius:20px;padding:2px 12px}
 main.llenar .lista.nueva{background:none;border:2px dashed #b9c6d6;box-shadow:none;justify-content:center;cursor:pointer}
@@ -85,7 +86,7 @@ nav button.on{color:var(--azul);font-weight:600}
 .f-body[hidden]{display:none}
 .f-chk{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14.5px;cursor:pointer}
 .f-chk input{width:19px;height:19px;accent-color:var(--azul);margin:0;flex:none}
-.f-acts{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #eef1f5}
+.f-acts{display:flex;gap:6px;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #eef1f5}
 .f-acts button{border:0;background:#eef2f7;color:var(--azul);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
 .f-acts .der{margin-left:auto;background:var(--azul);color:#fff}
 .mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
@@ -376,13 +377,20 @@ function pintar() {
 
 function pintarListas() {
   $('#titulo').textContent = 'Tareas';
+  const openLB = !!$('#main').querySelector('details[data-sec="listas-borradas"]')?.open;
   const ls = listasVivas();
+  const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
   let h = ls.map(l => {
     const n = vivas().filter(t => !t.sublistaId && t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
     return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}</span><span class="c">${n}</span>
       <button class="ib" data-priv="${l.id}" title="${l.privada ? 'Solo para mí (toca para compartirla)' : 'Compartida (toca para que sea solo tuya)'}">${l.privada ? '🔒' : '👥'}</button><button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
   }).join('');
   h += `<div class="card lista nueva" id="bNueva"><span class="n">+ Nueva lista</span></div>`;
+  h += `<details data-sec="listas-borradas"${openLB ? ' open' : ''}><summary>Listas borradas (${borradas.length})</summary>`;
+  h += borradas.length ? `<div class="card">${borradas.map(l =>
+    `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button><button class="btn peligro" data-defl="${l.id}">Borrar</button></div>`).join('')}</div>`
+    : '<div class="vacio" style="padding:10px">Ninguna lista borrada</div>';
+  h += `</details>`;
   $('#main').innerHTML = h;
   $('#main').querySelectorAll('.lista[data-id]').forEach(e => e.onclick = ev => {
     if (ev.target.dataset.ren || ev.target.dataset.bor || ev.target.dataset.priv) return;
@@ -399,7 +407,16 @@ function pintarListas() {
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.bor];
-    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Borrar «${l.nombre}»? Se puede recuperar desde Ajustes.`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); pintar(); } });
+    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Mover «${l.nombre}» a listas borradas?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); pintar(); } });
+  });
+  $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.rl]; if (!l) return;
+    tocar('listas', { ...l, borrado: false }); pintar();
+  });
+  $('#main').querySelectorAll('[data-defl]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.defl]; if (!l) return;
+    window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${l.nombre}» definitivamente?`, ok: 'Borrar', peligro: true })
+      .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); pintar(); } });
   });
   $('#bNueva').onclick = () => {
     window.VAComun.dlg({ titulo: 'Nueva lista', campo: { placeholder: 'Nombre de la lista' }, check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false }, ok: 'Crear' }).then(r => {
@@ -660,8 +677,8 @@ function pintarTareas() {
   const fBody = $('#tarFiltroBody');
   fBody.hidden = !tarDespAbierto;
   if (tarDespAbierto) {
-    fBody.innerHTML = ls.map(l => `<label class="f-chk"><input type="checkbox" data-fl-chk="${l.id}"${actIds.has(l.id) ? ' checked' : ''}><span>${esc(l.nombre)}</span></label>`).join('') +
-      `<div class="f-acts"><button type="button" id="tarFilTodas">Todas</button><button type="button" id="tarFilNinguna">Ninguna</button></div>`;
+    fBody.innerHTML = `<div class="f-acts"><button type="button" id="tarFilTodas">Todas</button><button type="button" id="tarFilNinguna">Ninguna</button></div>` +
+      ls.map(l => `<label class="f-chk"><input type="checkbox" data-fl-chk="${l.id}"${actIds.has(l.id) ? ' checked' : ''}><span>${esc(l.nombre)}</span></label>`).join('');
     fBody.querySelectorAll('[data-fl-chk]').forEach(chk => chk.onchange = () => {
       const next = new Set(actIds);
       if (chk.checked) next.add(chk.dataset.flChk); else next.delete(chk.dataset.flChk);
@@ -793,6 +810,7 @@ function editar(id) {
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();
+  if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(d);
   d.showModal();
 }
 
@@ -835,7 +853,6 @@ function pintarAjustes() {
   const a = A();
   const sel = (k, campo) => `<div class="campo"><label>${NOMBRE_CAMPO[campo]}</label><select data-k="${k}">${opciones(campo, a[k])}</select></div>`;
   const num = (k, l) => `<div class="campo"><label>${l}</label><input type="number" min="0" step="1" data-k="${k}" value="${a[k]}"></div>`;
-  const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado);
   $('#main').innerHTML = `<div class="sec-aj">
     <h3>Cuenta</h3><div id="ajCuenta"></div>
     <h3>Valores por defecto de una tarea nueva</h3>
@@ -850,74 +867,13 @@ function pintarAjustes() {
     <h3>Papelera</h3>
     <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
       ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-    ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
-    <h3>Copias</h3>
-    <div class="leyenda">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
-    <div class="dos" hidden>
-      <button type="button" class="btn sec" id="bBkSave">Guardar copia</button>
-      <button type="button" class="btn sec" id="bBkLoad">Recuperar copia</button>
-    </div>
-    <input type="file" id="iBkFile" accept="application/json,.json" hidden>
-    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px" hidden>Copiar tareas desde producción</button>` : ''}
     <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
   $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
     const k = e.dataset.k; let v = e.value;
     if (e.type === 'number' || k === 'vaciado') { v = Number(v); if (!isFinite(v) || v < 0) v = AJ_DEF[k]; }
     tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera(); if (k === 'defUrg') pintarAjustes();
   });
-  $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { tocar('listas', { ...S.listas[b.dataset.rl], borrado: false }); pintar(); });
-  const aplicarCopiaTareas = d => {
-    if (!d || typeof d !== 'object') return;
-    if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; } });
-    if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; } });
-    if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
-    guardar(); programarSubida(); pintar();
-  };
-  $('#bBkSave').onclick = () => {
-    const dlOne = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
-      a.download = 'tareas-copia-' + fechaStr(new Date()) + '.json';
-      document.body.appendChild(a); a.click(); a.remove();
-    };
-    if (window.VABackup) window.VABackup.openExportDialog({ moduloActual: 'tareas', datosActuales: S, onSingleExport: dlOne });
-    else dlOne();
-  };
-  $('#bBkLoad').onclick = () => $('#iBkFile').click();
-  $('#iBkFile').onchange = ev => {
-    const f = ev.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const parsed = JSON.parse(r.result);
-        if (window.VABackup && window.VABackup.isUnifiedBackup(parsed)) {
-          window.VABackup.openRestoreUnifiedDialog(parsed, { moduloActual: 'tareas', onApplyCurrent: aplicarCopiaTareas });
-        } else aplicarCopiaTareas(parsed);
-      } catch (e) { avisoDlg('Archivo de copia no válido'); }
-      ev.target.value = '';
-    };
-    r.readAsText(f);
-  };
-  if ($('#bCopyProdTar')) {
-    $('#bCopyProdTar').onclick = async () => {
-      if (!usuario || !fb) { avisoDlg('Entra con Google primero para leer producción'); return; }
-      try {
-        const [ls, ts, aj] = await Promise.all([
-          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
-          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'tareas')),
-          fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))
-        ]);
-        const listas = {}, tareas = {};
-        ls.forEach(d => { listas[d.id] = d.data(); });
-        ts.forEach(d => { tareas[d.id] = d.data(); });
-        await leerPrivProd(listas, tareas);
-        aplicarCopiaTareas({ listas, tareas, ajustes: aj.exists() ? aj.data() : null });
-        avisoDlg(`Copiadas de producción: ${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas.`);
-      } catch (e) {
-        avisoDlg(e?.code === 'permission-denied' ? 'Esta cuenta de test no tiene permiso para leer producción' : 'Error leyendo producción');
-      }
-    };
-  }
+  if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects($('#main'));
   pintarCuentaAjustes();
 }
 
@@ -1030,7 +986,7 @@ async function iniciarFirebase() {
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const a = app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); colaTareas(); });
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email && window.VAComun && window.VAComun.setMiRol) window.VAComun.setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines'); if (u) conectar(); pintarNube(); colaTareas(); });
   } catch (e) { estadoNube = 'error'; console.error(e); }
   pintarNube();
 }

@@ -89,6 +89,11 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <button class="btn" id="btnSaveNotif" type="button">Guardar</button>
       <button class="btn sec" id="btnTestNotif" type="button">Probar aviso</button>
     </div>
+    <div class="two" style="margin-top:2px">
+      <button class="btn sec" id="btnTestNotifPar" type="button">Probar aviso a pareja</button>
+      <button class="btn sec" id="btnSimBandeja" type="button" hidden>Simular en Bandeja</button>
+    </div>
+    <p class="small" id="ntfParInfo" style="margin-bottom:4px"></p>
     <p class="small">Instala <b>ntfy</b> desde Google Play (funciona en segundo plano sin notificación fija), suscríbete a tu canal y listo. En Test usa un canal distinto al real.</p>
   </div>
 
@@ -135,7 +140,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
   const doble = (b, txt, fn) => { if (!b.classList.contains('sure')) { b.classList.add('sure'); const o = b.textContent; b.textContent = txt; setTimeout(() => { b.classList.remove('sure'); b.textContent = o; }, 3000); return; } b.classList.remove('sure'); fn(); };
-  if (C.esTest) { $('#testbar').hidden = false; $('#cardTest').hidden = false; document.title += ' (prueba)'; }
+  if (C.esTest) { $('#testbar').hidden = false; $('#cardTest').hidden = false; if ($('#btnSimBandeja')) $('#btnSimBandeja').hidden = false; document.title += ' (prueba)'; }
 
   // Resultado de una orden que acaba de dar la vuelta por las apps
   const q = C.cola.leer();
@@ -170,6 +175,15 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     if (document.activeElement !== $('#ntfCanal')) $('#ntfCanal').value = cfg.canal || '';
     $('#ntfTareas').checked = !!cfg.tareas;
     $('#ntfAhorros').checked = !!cfg.ahorros;
+    const pi = $('#ntfParInfo');
+    if (pi) {
+      const yo = (C.miRol && C.miRol()) || 'kike', otro = yo === 'kike' ? 'ines' : 'kike', nomOtro = otro === 'kike' ? 'Kike' : 'Inés';
+      const co = C.notifCfg(otro);
+      const apps = [co.tareas ? 'Tareas' : '', co.ahorros ? 'Ahorros' : ''].filter(Boolean);
+      pi.textContent = !co.canal
+        ? `${nomOtro}: sin canal ntfy guardado aún.`
+        : apps.length ? `${nomOtro}: avisos activos en ${apps.join(' y ')}.` : `${nomOtro}: canal guardado, pero sin apps marcadas.`;
+    }
   }
   $('#btnGenCanal').onclick = () => {
     const r = (C.miRol && C.miRol()) || 'usr';
@@ -188,6 +202,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.setNotifCfg({ canal: c, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
     const r = await C.probarNotif();
     toast(r && r.ok ? 'Aviso de prueba enviado a ntfy' : ('No se pudo enviar: ' + (r && r.error || 'red')));
+  };
+  if ($('#btnTestNotifPar')) $('#btnTestNotifPar').onclick = async () => {
+    const r = await C.probarNotifPareja();
+    toast(r && r.ok ? 'Aviso de prueba enviado a tu pareja' : (r && r.error || 'No se pudo enviar'));
+  };
+  if ($('#btnSimBandeja')) $('#btnSimBandeja').onclick = () => {
+    C.recibirEnBandeja('Revolut|Pago con tarjeta|Has pagado 12,50 € en Cafetería Prueba');
+    toast('Notificación de prueba añadida a la Bandeja 🔔');
   };
 
   // ---------- Interlocutores ----------

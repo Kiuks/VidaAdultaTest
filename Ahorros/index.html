@@ -262,7 +262,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <label for="concepto">Concepto</label>
       <div class="row">
         <button class="emobtn" id="formEmoji" aria-label="Elegir emoticono">🧾</button>
-        <input id="concepto" list="conceptos" placeholder="Súper, gasolina, ..." autocomplete="off">
+        <input id="concepto" name="va_concepto" placeholder="Súper, gasolina, ..." autocomplete="off">
       </div>
       <datalist id="conceptos"></datalist>
       <div id="entBox" hidden>
@@ -276,7 +276,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <input id="fecha" type="date">
       <div class="chkrow" id="chkRow" hidden>
         <label class="chk" id="compChkBox" hidden><input type="checkbox" id="compChk">Compartido con <span class="pnom">pareja</span></label>
-        <label class="chk" id="cobeeChkBox" hidden><input type="checkbox" id="cobeeChk">Pagado con Cobee</label>
+        <label class="chk" id="cobeeChkBox" hidden><input type="checkbox" id="cobeeChk"><span id="cobeeLbl">Pagado con Cobee</span></label>
         <button type="button" class="advbtn" id="advToggle" style="margin-left:auto" title="Inversión y deudas" aria-label="Cambiar entre Gasto/Ingreso e Inversión/Deudas" hidden>⇄</button>
       </div>
       <div class="comp" id="fComp" hidden>
@@ -446,7 +446,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <h2>Tricount</h2>
       <div id="tcSetup">
         <label for="tcPass">Contraseña de sincronización</label>
-        <input id="tcPass" type="password" autocomplete="off">
+        <input id="tcPass" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
       </div>
       <div id="tcWho" hidden>
         <label for="tcName">¿Quién eres en el Tricount?</label>
@@ -520,7 +520,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <input id="eBolsaDestSel" type="text" autocomplete="off" placeholder="Sin bolsa">
     </div>
     <label for="eConcepto">Concepto</label>
-    <input id="eConcepto" list="conceptos" autocomplete="off">
+    <input id="eConcepto" name="va_econcepto" autocomplete="off">
     <div id="eEntBox" hidden>
       <label for="eEntidad" id="eEntLbl">Dónde / Con quién</label>
       <input id="eEntidad" list="eEntidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
@@ -528,7 +528,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     </div>
     <label for="eFecha">Fecha</label>
     <input id="eFecha" type="date">
-    <label class="chk" id="eCobeeBox" hidden><input type="checkbox" id="eCobeeChk">Pagado con Cobee</label>
+    <label class="chk" id="eCobeeBox" hidden><input type="checkbox" id="eCobeeChk"><span id="eCobeeLbl">Pagado con Cobee</span></label>
     <div class="comp" id="eComp" hidden>
         <label class="pagaLbl">Pagó</label>
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
@@ -924,11 +924,20 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const tramoEn = (lista, k, base) => { let v = base; (lista||[]).forEach(t => { if(t && typeof t.importe==='number' && String(t.desde)<=k) v = t.importe; }); return v; };
   function budgetFor(a){ const b = typeof data.presupuesto==='number' ? data.presupuesto : 0; return a ? tramoEn(data.tramosSem, a, b) : b; }
   function presMesFor(k){ return tramoEn(data.tramosMes, k, typeof data.presupuestoMes==='number' ? data.presupuestoMes : 0); }
-  // [K 08-12, F6] Cobee: gasto con pago 'cobee' → ingreso «nómina en especie» calculado por el importe ENTERO pagado (no se guarda: no puede quedar huérfano)
+  // [K 08-12, F6; K 14-12 devoluciones Cobee] Cobee: gasto → ingreso «Nómina en especie» (+importe); ingreso/devolución a Cobee → ajuste (−importe) para mantener ahorro/liquidez/bolsas neutros
   function cobeeMovs(){
     const yo = miRol(), out = [];
-    data.movs.forEach(m => { if(m.tipo==='gasto' && m.pago==='cobee') out.push({id:'cb-'+m.id, refId:m.id, fecha:m.fecha, tipo:'ingreso', importe:m.importe, concepto:'Nómina en especie (Cobee)', origen:'cobee'}); });
-    if(compPar && yo) comp.forEach(g => { if(g.tipo==='gasto' && g.pago==='cobee' && low(g.paga)===yo) out.push({id:'cb-cp-'+g.id, refComp:g.id, fecha:g.fecha, tipo:'ingreso', importe:g.importe, concepto:'Nómina en especie (Cobee)', origen:'cobee'}); });
+    const addCb = (id, refK, refV, m) => {
+      const esIng = m.tipo === 'ingreso';
+      out.push({
+        id, [refK]: refV, fecha: m.fecha, tipo: 'ingreso',
+        importe: esIng ? -m.importe : m.importe,
+        concepto: esIng ? 'Ajuste nómina en especie (Cobee)' : 'Nómina en especie (Cobee)',
+        origen: 'cobee'
+      });
+    };
+    data.movs.forEach(m => { if((m.tipo==='gasto' || m.tipo==='ingreso') && m.pago==='cobee') addCb('cb-'+m.id, 'refId', m.id, m); });
+    if(compPar && yo) comp.forEach(g => { if((g.tipo==='gasto' || g.tipo==='ingreso') && g.pago==='cobee' && low(g.paga)===yo) addCb('cb-cp-'+g.id, 'refComp', g.id, g); });
     return out;
   }
   const activoFecha = f => mensual() ? String(f||'').slice(0,7) >= data.inicio.slice(0,7) : String(f||'') >= data.inicio;
@@ -1483,12 +1492,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#compSaldar').hidden = Math.abs(s)<0.005;
     $('#compInitBtn').hidden = !advOn();
   }
+  const admiteCobee = t => t === 'gasto' || t === 'ingreso';
   function bolsaFormVis(){
     const bol = bolsasOn();
     const tr = esTraspaso(tipo);
     const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
     const pagaYo = !esComp || ($('#fComp [data-paga].on') && $('#fComp [data-paga].on').dataset.paga === 'yo');
-    const esCobee = tipo==='gasto' && $('#cobeeChk').checked;
+    const esCobee = admiteCobee(tipo) && $('#cobeeChk').checked;
     $('#bolsaBox').hidden = !bol || (!tr && (esCobee || !pagaYo));
     $('#bolsaDestBox').hidden = !(bol && tr);
     $('#bolsaLbl').textContent = tr ? 'Desde bolsa' : 'Bolsa / Cuenta';
@@ -1501,7 +1511,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const on = !!(compPar && nubeUser) && compUiOn(), adv = advOn(), bol = bolsasOn(), tr = esTraspaso(tipo);
     $('#compChkBox').hidden = !on || tr;
     if(tr) $('#compChk').checked = false;
-    $('#cobeeChkBox').hidden = !(adv && tipo==='gasto');
+    $('#cobeeChkBox').hidden = !(adv && admiteCobee(tipo));
+    if($('#cobeeLbl')) $('#cobeeLbl').textContent = tipo === 'ingreso' ? 'Devuelto a Cobee' : 'Pagado con Cobee';
     if($('#cobeeChkBox').hidden) $('#cobeeChk').checked = false;
     $('#advToggle').hidden = !(adv || bol);
     $('#chkRow').hidden = !on && !adv && !bol;
@@ -1678,7 +1689,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const bol = bolsasOn() || !!(editMovRef && (editMovRef.bolsaId || editMovRef.bolsaDestinoId || editMovRef.tipo === 'traspaso'));
     const tr = esTraspaso(eTipo);
     const pagaYo = !editComp || ($('#eComp [data-paga].on') && $('#eComp [data-paga].on').dataset.paga === 'yo');
-    const esCobee = eTipo === 'gasto' && $('#eCobeeChk').checked;
+    const esCobee = admiteCobee(eTipo) && $('#eCobeeChk').checked;
     $('#eBolsaBox').hidden = !bol || (!tr && (esCobee || !pagaYo));
     $('#eBolsaDestBox').hidden = !(bol && tr);
     $('#eBolsaLbl').textContent = tr ? 'Desde bolsa' : 'Bolsa / Cuenta';
@@ -1691,7 +1702,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(esAdv(t)){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; $('#eEntidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...'; }
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
-    $('#eCobeeBox').hidden = !(t==='gasto' && (advOn() || $('#eCobeeChk').checked));
+    $('#eCobeeBox').hidden = !(admiteCobee(t) && (advOn() || $('#eCobeeChk').checked));
+    if($('#eCobeeLbl')) $('#eCobeeLbl').textContent = t === 'ingreso' ? 'Devuelto a Cobee' : 'Pagado con Cobee';
     eBolsaVis();
     actualizarNavEdit();
   }
@@ -1816,7 +1828,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const bDestE = esTrE ? bolsaVal($('#eBolsaDestSel')) : '';
     if(esTrE && bIdE === bDestE){ toast('Elige dos bolsas distintas para el traspaso'); return; }
     const ri = esTrE ? {id:'', nombre:''} : resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
-    const pagoE = (eTipo==='gasto' && $('#eCobeeChk').checked) ? 'cobee' : '';
+    const pagoE = (admiteCobee(eTipo) && $('#eCobeeChk').checked) ? 'cobee' : '';
     const r0E = editComp ? compLeer($('#eComp'), imp) : null;
     if(!negOk){ const av = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: $('#eFecha').value || prevM.fecha || todayIso(), sen: senE, comp: !!editComp, paga: r0E ? low(r0E.paga) : null, bolsaId: bIdE, bolsaDestinoId: bDestE, pago: pagoE}); if(av){ avisarNeg(av, () => $('#eSave').onclick()); return; } }
     const ent = ri.nombre;
@@ -1834,7 +1846,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         fecha: $('#eFecha').value || editComp.fecha,
         modPor: miEmail(), ts: Date.now()});
       if(ent) g.entidad = ent; else delete g.entidad;
-      if(eTipo==='gasto' && $('#eCobeeChk').checked && low(g.paga)===miRol()) g.pago = 'cobee'; else delete g.pago;
+      if(admiteCobee(eTipo) && $('#eCobeeChk').checked && low(g.paga)===miRol()) g.pago = 'cobee'; else delete g.pago;
       if(bolsasOn() && low(g.paga)===miRol() && !g.pago && bIdE) g.bolsaId = bIdE;
       else if(low(g.paga)===miRol()) delete g.bolsaId;
       ponInt(g);
@@ -1846,7 +1858,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       concepto: ($('#eConcepto').value||'').trim() || defConE,
       fecha: $('#eFecha').value || m.fecha});
     if(ent) m.entidad = ent; else delete m.entidad;
-    if(eTipo==='gasto' && $('#eCobeeChk').checked) m.pago = 'cobee'; else delete m.pago;
+    if(admiteCobee(eTipo) && $('#eCobeeChk').checked) m.pago = 'cobee'; else delete m.pago;
     if(!$('#eBolsaBox').hidden){ if(bIdE) m.bolsaId = bIdE; else delete m.bolsaId; } else if(m.pago==='cobee') delete m.bolsaId;
     if(esTrE && bDestE) m.bolsaDestinoId = bDestE; else delete m.bolsaDestinoId;
     ponInt(m);
@@ -1864,7 +1876,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const bDest = esTr ? bolsaVal($('#bolsaDestSel')) : '';
     if(esTr && bId === bDest){ toast('Elige dos bolsas distintas para el traspaso'); return; }
     const ri = esTr ? {id:'', nombre:''} : resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
-    const pagoA = (tipo==='gasto' && $('#cobeeChk').checked) ? 'cobee' : '';
+    const pagoA = (admiteCobee(tipo) && $('#cobeeChk').checked) ? 'cobee' : '';
     const r0 = esComp ? compLeer($('#fComp'), imp) : null;
     if(esComp && !r0) return;
     if(!negOk){ const av = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null, bolsaId: bId, bolsaDestinoId: bDest, pago: pagoA}); if(av){ avisarNeg(av, () => $('#add').onclick()); return; } }
@@ -1884,7 +1896,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(ent) g.entidad = ent;
       if(ri.id) g.interlocutorId = ri.id;
       if(deudaId) g.deudaId = deudaId;
-      if(tipo==='gasto' && $('#cobeeChk').checked){ if(r.paga===miRol()) g.pago = 'cobee'; else toast('Cobee solo cuenta si pagas tú: no se ha marcado'); }
+      if(admiteCobee(tipo) && $('#cobeeChk').checked){ if(r.paga===miRol()) g.pago = 'cobee'; else toast('Cobee solo cuenta si ' + (tipo==='ingreso' ? 'cobras' : 'pagas') + ' tú: no se ha marcado'); }
       if(bolsasOn() && r.paga===miRol() && !g.pago && bId) g.bolsaId = bId;
       $('#cobeeChk').checked = false;
       save();
@@ -1898,7 +1910,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(ri.id) mov.interlocutorId = ri.id;
     if(deudaId) mov.deudaId = deudaId;
     if(pendImpEjId){ mov.impEjercicioId = pendImpEjId; pendImpEjId = ''; }
-    if(tipo==='gasto' && $('#cobeeChk').checked) mov.pago = 'cobee';
+    if(admiteCobee(tipo) && $('#cobeeChk').checked) mov.pago = 'cobee';
     if(bolsasOn() && !mov.pago && bId) mov.bolsaId = bId;
     if(esTr && bDest) mov.bolsaDestinoId = bDest;
     $('#cobeeChk').checked = false;
@@ -2038,14 +2050,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function movItem(m, withDate){
     const li = document.createElement('li');
     li.dataset.movId = m.id;
-    const cls = m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
+    const cls = m.origen==='cobee' && m.importe < 0 ? 'out'
+      : m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
       : (m.tipo==='inversion' || m.tipo==='rescate') ? 'inv'
       : (m.tipo==='deuda' || m.tipo==='amortizacion') ? 'debt' : 'reem';
-    const signo = (m.tipo==='reembolso' || m.tipo==='traspaso') ? '' : (entradaMov(m) ? '+' : '−');
+    const signo = (m.tipo==='reembolso' || m.tipo==='traspaso') ? '' : (m.importe < 0 ? '−' : (entradaMov(m) ? '+' : '−'));
     const d = parse(m.fecha);
     const meta = [];
     if(withDate) meta.push(`${DIA[d.getDay()].slice(0,3)} ${d.getDate()} ${MES[d.getMonth()]}`);
-    if(m.origen==='cobee') meta.push('compensa el gasto con Cobee');
+    if(m.origen==='cobee') meta.push(m.importe < 0 ? 'compensa la devolución en Cobee' : 'compensa el gasto con Cobee');
     else if(m.tipo==='traspaso') meta.push('Traspaso · ' + esc(bolsaNombre(m.bolsaId)) + ' → ' + esc(bolsaNombre(m.bolsaDestinoId)));
     else if(m.tipo==='ingreso') meta.push('dinero extra');
     else if(esAdv(m.tipo)) meta.push(etiquetaMov(m));
@@ -2053,7 +2066,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(bolsasOn() && m.tipo!=='traspaso' && m.origen!=='cobee' && m.pago!=='cobee' && m.bolsaId) meta.push(esc(bolsaNombre(m.bolsaId)));
     li.innerHTML = `<button class="dot ${cls}" aria-label="Cambiar emoticono"></button>
       <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}${m.pago==='cobee'||m.origen==='cobee'?'<span class="tag">Cobee</span>':''}</div></div>
-      <div class="ma ${cls}">${signo}${fmt(m.importe)}</div>
+      <div class="ma ${cls}">${signo}${fmt(Math.abs(m.importe))}</div>
       <button class="del" aria-label="Borrar">✕</button>`;
     li.querySelector('.c').textContent = m.concepto;
     const dot = li.querySelector('.dot');
@@ -2802,7 +2815,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return;
     }
     if(!c.uid){ copiaPrevia(false); Object.assign(c, {uid:user.uid, email:user.email, desde:Date.now(), sync:{}}); delete c.aj; nubeGuardarCfg(c); }
-    nubeUser = user; nubeEstado('Sincronizando…'); compArrancar();
+    nubeUser = user; if(VC() && VC().setMiRol && miRol()) VC().setMiRol(miRol()); nubeEstado('Sincronizando…'); compArrancar();
     await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir();
       // copia diaria en la nube (usuarios/{uid}/copias/AAAA-MM-DD): movimientos + ajustes [K 04-12]
       if(c2.copiaDia!==todayIso() && nube().copiaGuardar){ await nube().copiaGuardar(user.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs});
@@ -2945,7 +2958,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
     if(mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if(!concepto) concepto = titulo && !/€|\d/.test(titulo) ? titulo : (app || 'Notificación');
-    const pago = /cobee/i.test(app + ' ' + todo) && !entra ? 'cobee' : '';
+    const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
     return {app, raw: todo, importe, tipo: entra ? 'ingreso' : 'gasto', concepto, pago, regla: false};
   }
   function guardarRara(o){

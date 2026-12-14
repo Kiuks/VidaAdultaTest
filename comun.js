@@ -300,7 +300,7 @@
     const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
     if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
-    const pago = /cobee/i.test(app + ' ' + todo) && !entra ? 'cobee' : '';
+    const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
     return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: pago === 'cobee' ? '' : bolsaId, pago, fecha: hoyIso(), regla: false };
   }
   function recibirEnBandeja(raw) {
@@ -390,11 +390,23 @@
     }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
   }
   function avisarPareja(appKey, titulo, mensaje) {
-    const yo = miRol() || 'kike', otro = yo === 'kike' ? 'ines' : 'kike';
+    let yo = miRol();
+    if (!yo && nube.user && nube.user.email) { yo = /^lound/i.test(nube.user.email) ? 'kike' : 'ines'; setMiRol(yo); }
+    if (!yo) yo = 'kike';
+    const otro = yo === 'kike' ? 'ines' : 'kike';
     const cfg = notifCfg(otro);
     if (!cfg.canal || !cfg[appKey]) return false;
     enviarNtfy(cfg.canal, appKey, titulo, mensaje);
     return true;
+  }
+  function probarNotifPareja() {
+    let yo = miRol();
+    if (!yo && nube.user && nube.user.email) { yo = /^lound/i.test(nube.user.email) ? 'kike' : 'ines'; setMiRol(yo); }
+    if (!yo) yo = 'kike';
+    const otro = yo === 'kike' ? 'ines' : 'kike';
+    const cfg = notifCfg(otro);
+    if (!cfg.canal) return Promise.resolve({ ok: false, error: 'Tu pareja aún no tiene canal ntfy configurado' });
+    return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba de pareja', (yo === 'kike' ? 'Kike' : 'Inés') + ' ha enviado un aviso de prueba.');
   }
   function probarNotif() {
     const cfg = notifCfg();
@@ -404,7 +416,7 @@
 
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
-  let M = null, auth = null, db = null, tSubir = null, subiendo = false;
+  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null;
   const hayMock = () => !!(window.VA_NUBE || window.VA_INV_NUBE || window.VA_TAR_NUBE);
   async function cargarSdk() {
     if (M) return true;
@@ -559,6 +571,7 @@
   async function arrancar() {
     if (!(await cargarSdk())) return;
     const alEntrar = async u => {
+      if (unsubNotif) { try { unsubNotif(); } catch (e) {} unsubNotif = null; }
       nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
       if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
       if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
@@ -566,6 +579,23 @@
       st.uid = u.uid; guardar();
       try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); }
       catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
+      // Escucha en tiempo real de los canales ntfy de la pareja (así no hace falta F5 entre 2 ventanas)
+      if (!M.mock && M.fs && M.fs.onSnapshot) {
+        try {
+          unsubNotif = M.fs.onSnapshot(docNotifComp(), snap => {
+            if (!snap.exists()) return;
+            const ntf = snap.data().items || {};
+            let cambio = false;
+            st.notifComp ||= {};
+            Object.entries(ntf).forEach(([rol, c]) => {
+              if (!c || (rol !== 'kike' && rol !== 'ines')) return;
+              const l = st.notifComp[rol];
+              if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
+            });
+            if (cambio) { guardar(); emitir(); }
+          }, () => {});
+        } catch (e) {}
+      }
       emitir();
     };
     if (M.mock) { M.mock.init(alEntrar); return; }
@@ -683,7 +713,8 @@
         ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
         <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
       document.body.appendChild(bg);
-      const inp = bg.querySelector('input[type=text]');
+      unificarSelects(bg);
+      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp)');
       const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
       const chk = bg.querySelector('[data-chk]');
       const sel = bg.querySelector('[data-sel]');
@@ -750,6 +781,7 @@
       bg.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => { const u = navBtns[+b.dataset.nav].url; bg.remove(); location.href = u; }; });
       const q = s => bg.querySelector(s);
       q('[data-k="fisc"]').value = (x && x.fiscalidad) || 'blanco'; q('[data-k="div"]').value = (x && x.divisa) || 'EUR';
+      unificarSelects(bg);
       const platVis = () => { q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked; };
       bg.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
       const fin = v => { bg.remove(); res(v); };
@@ -770,17 +802,20 @@
     });
   }
 
-  // ---------- Matchcode común (regla transversal [K 13-12 / 14-12]): lista filtrada de existentes + "+ Crear nuevo…" ----------
-  // Soporta modo texto libre (por defecto) y modo selector de objeto por id (cfg.objeto = true, guarda id en inp.dataset.val).
+  // ---------- Matchcode común ÚNICO (regla transversal [K 13-12 / 14-12]): todos los desplegables de VidaAdulta pasan por aquí ----------
+  // Modos: texto libre (defecto), selector de objeto filtrable (cfg.objeto = true), o lista cerrada sin teclado (cfg.soloElegir = true).
   function matchcode(inp, cfg) {
     if (!inp || inp._vaMc) return inp && inp._vaMcApi || null;
+    cfg = cfg || {};
     inp._vaMc = true;
     inp.removeAttribute('list');
     inp.classList.add('va-mc-inp');
+    if (cfg.soloElegir) { inp.readOnly = true; inp.style.cursor = 'pointer'; }
     if (!document.getElementById('vaMcSt')) {
       const s = document.createElement('style'); s.id = 'vaMcSt';
       s.textContent = `.va-mc-inp{padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368778d' d='M2.2 4.1 6 7.9l3.8-3.8.9.9L6 9.7 1.3 5z'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:12px 12px!important}
-.va-mc{position:fixed;z-index:1120;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 8px 28px rgba(12,24,42,.18);max-height:240px;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.va-mc-inp:disabled{opacity:.65;cursor:default}
+.va-mc{position:fixed;z-index:1400;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 8px 28px rgba(12,24,42,.22);max-height:240px;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .va-mc[hidden]{display:none}
 .va-mc button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;font-size:14.5px;color:#172233;cursor:pointer;border-bottom:1px solid #eef2f7}
 .va-mc button:last-child{border-bottom:0}
@@ -793,12 +828,13 @@
       document.head.appendChild(s);
     }
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const host = inp.closest('dialog') || document.body;
     if (inp.id) { const old = document.querySelector('.va-mc[data-mc-for="' + inp.id + '"]'); if (old) old.remove(); }
     const box = document.createElement('div');
     box.className = 'va-mc'; box.hidden = true;
     if (inp.id) box.dataset.mcFor = inp.id;
-    document.body.appendChild(box);
-    let escribiendo = false;
+    host.appendChild(box);
+    let escribiendo = false, interno = false, abiertoTs = 0, pickLock = 0;
     const getItems = () => (cfg.getItems ? cfg.getItems() : []) || [];
     const getVal = () => cfg.objeto ? String(inp.dataset.val ?? '') : String(inp.value ?? '');
     const setVal = id => {
@@ -821,8 +857,9 @@
     };
     const posicionar = () => {
       const r = inp.getBoundingClientRect();
-      box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(180, r.width) - 8)) + 'px';
-      box.style.width = Math.min(window.innerWidth - 16, Math.max(180, r.width)) + 'px';
+      const w = Math.min(window.innerWidth - 16, Math.max(180, r.width));
+      box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+      box.style.width = w + 'px';
       const abajo = window.innerHeight - r.bottom - 10;
       if (abajo >= 120 || abajo >= r.top) {
         box.style.top = (r.bottom + 4) + 'px';
@@ -836,17 +873,18 @@
     };
     const cerrar = () => { box.hidden = true; };
     const pintar = (mostrarTodos) => {
+      if (inp.disabled) { cerrar(); return; }
       const q = (inp.value || '').trim();
       const qn = norm(q);
       const todosIt = getItems();
-      const filtrar = !mostrarTodos && escribiendo && qn;
+      const filtrar = !cfg.soloElegir && !mostrarTodos && escribiendo && qn;
       const vis = filtrar ? todosIt.filter(x => norm(x.busqueda || x.nombre).includes(qn)) : todosIt;
       const exacto = qn && todosIt.some(x => norm(x.nombre) === qn);
       const lblBase = typeof cfg.labelNuevo === 'function' ? cfg.labelNuevo() : (cfg.labelNuevo || '+ Crear nuevo…');
-      const lblNew = (escribiendo && q && !exacto) ? `+ Crear «${q}»…` : lblBase;
+      const lblNew = (!cfg.soloElegir && escribiendo && q && !exacto) ? `+ Crear «${q}»…` : lblBase;
       const curVal = cfg.objeto ? String(inp.dataset.val ?? '') : null;
       const mostrarCrear = cfg.onCreate && (typeof cfg.mostrarCrear === 'function' ? cfg.mostrarCrear() : cfg.mostrarCrear !== false);
-      box.innerHTML = vis.slice(0, 60).map((x, i) => {
+      box.innerHTML = vis.slice(0, 80).map((x, i) => {
         const isSel = cfg.objeto ? (String(x.id ?? '') === curVal) : (qn && norm(x.nombre) === qn);
         const cls = [isSel ? 'on' : '', x.indent ? 'va-mc-ind' : ''].filter(Boolean).join(' ');
         const sub = x.sub ? `<span class="va-mc-sub">${esc(x.sub)}</span>` : '';
@@ -855,15 +893,26 @@
       box.querySelectorAll('[data-mc-i]').forEach(b => {
         const elegir = ev => {
           ev.preventDefault();
+          ev.stopPropagation();
+          const ahora = Date.now();
+          if (ahora - pickLock < 120) return;
+          pickLock = ahora;
           const it = vis[+b.dataset.mcI];
           if (it) {
+            const cambio = cfg.objeto ? (String(inp.dataset.val ?? '') !== String(it.id ?? '')) : (inp.value !== it.nombre);
             if (cfg.objeto) inp.dataset.val = String(it.id ?? '');
             inp.value = it.nombre;
             escribiendo = false;
             cerrar();
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-            inp.dispatchEvent(new Event('change', { bubbles: true }));
-            if (cfg.onSelect) cfg.onSelect(it);
+            interno = true;
+            try {
+              if (cambio) {
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                inp.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              if (cfg.onSelect) cfg.onSelect(it);
+            } finally { interno = false; }
+            try { inp.blur(); } catch (e) {}
           }
         };
         b.onmousedown = elegir;
@@ -873,9 +922,14 @@
       if (bNew) {
         const crear = ev => {
           ev.preventDefault();
+          ev.stopPropagation();
+          const ahora = Date.now();
+          if (ahora - pickLock < 120) return;
+          pickLock = ahora;
           const txt = escribiendo ? (inp.value || '').trim() : '';
           escribiendo = false;
           cerrar();
+          try { inp.blur(); } catch (e) {}
           if (cfg.onCreate) cfg.onCreate(txt);
         };
         bNew.onmousedown = crear;
@@ -884,11 +938,32 @@
       posicionar();
       box.hidden = false;
     };
-    const abrir = () => { escribiendo = false; pintar(true); };
-    inp.addEventListener('focus', abrir);
-    inp.addEventListener('click', abrir);
-    inp.addEventListener('input', () => { escribiendo = true; pintar(false); });
+    const abrir = () => {
+      if (inp.disabled) return;
+      // Cerrar cualquier otro matchcode abierto antes de abrir este
+      document.querySelectorAll('.va-mc:not([hidden])').forEach(o => { if (o !== box) o.hidden = true; });
+      escribiendo = false;
+      abiertoTs = Date.now();
+      pintar(true);
+    };
+    inp.addEventListener('focus', () => { if (box.hidden) abrir(); });
+    inp.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (!box.hidden && Date.now() - abiertoTs > 220) {
+        cerrar();
+        try { inp.blur(); } catch (e) {}
+      } else if (box.hidden) {
+        abrir();
+      }
+    });
+    inp.addEventListener('input', () => {
+      if (interno || cfg.soloElegir) return;
+      escribiendo = true;
+      pintar(false);
+    });
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !box.hidden) { ev.stopPropagation(); cerrar(); } });
     inp.addEventListener('blur', () => setTimeout(() => {
+      if (box.contains(document.activeElement)) return;
       cerrar();
       if (cfg.objeto && escribiendo) {
         const qn = norm(inp.value || '');
@@ -904,11 +979,71 @@
         escribiendo = false;
       }
     }, 120));
+    const onDocDown = ev => {
+      if (!document.contains(inp)) { box.remove(); document.removeEventListener('mousedown', onDocDown, true); return; }
+      if (!box.hidden && ev.target !== inp && !box.contains(ev.target)) cerrar();
+    };
+    document.addEventListener('mousedown', onDocDown, true);
     window.addEventListener('resize', () => { if (!box.hidden) posicionar(); });
     window.addEventListener('scroll', () => { if (!box.hidden) posicionar(); }, true);
     const api = { pintar, cerrar, getVal, setVal, el: box };
     inp._vaMcApi = api;
     return api;
+  }
+
+  // Envuelve cualquier <select> con la MISMA función matchcode() (cero <select> nativos visibles, 100 % compatible con .value/.onchange)
+  function unificarSelect(sel) {
+    if (!sel || sel.tagName !== 'SELECT' || sel._vaMcSel || sel.dataset.noMc) return sel && sel._vaMcInp || null;
+    sel._vaMcSel = true;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.autocomplete = 'off';
+    inp.className = (sel.className ? sel.className + ' ' : '') + 'va-mc-sel-inp';
+    if (sel.id) inp.dataset.mcSrc = sel.id;
+    if (sel.getAttribute('aria-label')) inp.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    if (sel.title) inp.title = sel.title;
+    if (sel.style.cssText) inp.style.cssText = sel.style.cssText;
+    inp.disabled = sel.disabled;
+    inp.hidden = sel.hidden;
+    sel.style.display = 'none';
+    sel.insertAdjacentElement('afterend', inp);
+    const leerOps = () => [...sel.options].filter(o => !o.hidden).map(o => ({ id: o.value, nombre: o.textContent.trim() }));
+    const syncDesdeSel = () => {
+      inp.disabled = sel.disabled;
+      inp.hidden = sel.hidden;
+      const op = sel.options[sel.selectedIndex] || [...sel.options].find(o => o.value === sel.value);
+      inp.dataset.val = sel.value;
+      inp.value = op ? op.textContent.trim() : '';
+    };
+    const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (protoDesc && protoDesc.set) {
+      Object.defineProperty(sel, 'value', {
+        configurable: true,
+        get() { return protoDesc.get.call(this); },
+        set(v) { protoDesc.set.call(this, v); syncDesdeSel(); }
+      });
+    }
+    const api = matchcode(inp, {
+      objeto: true,
+      soloElegir: true,
+      getItems: leerOps,
+      onSelect: it => {
+        if (protoDesc && protoDesc.set) protoDesc.set.call(sel, it.id); else sel.value = it.id;
+        syncDesdeSel();
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    if (sel.id && api && api.el) api.el.dataset.mcFor = sel.id;
+    sel.addEventListener('change', syncDesdeSel);
+    new MutationObserver(syncDesdeSel).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'selected'] });
+    syncDesdeSel();
+    sel._vaMcInp = inp;
+    sel._vaMcApi = api;
+    return inp;
+  }
+  function unificarSelects(root) {
+    const r = root || document;
+    r.querySelectorAll('select').forEach(s => { if (!s._vaMcSel && !s.dataset.noMc) unificarSelect(s); });
   }
 
   // ---------- Pop-up de otro módulo (regla global 4): se carga esa app oculta en un marco con #editar=… y solo se ve su hoja ----------
@@ -986,7 +1121,7 @@
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja,
-    notifCfg, setNotifCfg, avisarPareja, probarNotif,
+    notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,
@@ -994,7 +1129,7 @@
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
-    dlg, editarInterlocutor, matchcode, abrirEnModulo, embebido, esEmbebido
+    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, abrirEnModulo, embebido, esEmbebido
   };
   try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
