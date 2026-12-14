@@ -154,9 +154,9 @@
   body.chart-fs #chartCard{height:100%;display:flex;flex-direction:column;border-radius:10px;padding:8px}
   body.chart-fs .tv-box{flex:1;height:auto!important;min-height:180px}
   @media (orientation: landscape) and (max-height: 520px){
-    body.tab-grafica header, body.tab-grafica #globalFilterCard, body.tab-grafica #distCard{display:none!important}
-    body.tab-grafica main{max-width:100%;margin:0;padding:6px 10px 64px}
-    body.tab-grafica .tv-box{height:calc(100dvh - 185px);min-height:190px}
+    body.tab-grafica header, body.tab-grafica #globalFilterCard, body.tab-grafica #distCard, body.tab-grafica nav.tabs, body.tab-grafica #vaTopBars, body.tab-grafica #testbar, body.tab-grafica #avisoNube{display:none!important}
+    body.tab-grafica main{max-width:100%;margin:0;padding:4px 8px}
+    body.tab-grafica .tv-box{height:calc(100dvh - 148px);min-height:150px}
   }
   /* barras distribución interactivas */
   .bar-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -194,7 +194,7 @@
   .del.sure{color:#fff;background:var(--red);border-radius:8px;font-size:.76rem;font-weight:700;padding:5px 8px}
   .empty{color:var(--muted);text-align:center;font-size:.86rem;padding:14px 6px}
   /* modales */
-  .modal-bg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .modal-bg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:800;display:flex;align-items:flex-end;justify-content:center}
   .modal{background:#fff;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;border-radius:20px 20px 0 0;
     padding:16px 16px calc(22px + env(safe-area-inset-bottom))}
   .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -209,7 +209,7 @@
   nav.tabs button.on{color:var(--brand);font-weight:700}
   nav.tabs button.on span{filter:none;opacity:1}
   #toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);
-    background:#172233;color:#fff;padding:10px 15px;border-radius:12px;font-size:.84rem;z-index:90;
+    background:#172233;color:#fff;padding:10px 15px;border-radius:12px;font-size:.84rem;z-index:1240;
     max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .2s}
   #toast.on{opacity:1}
 </style>
@@ -420,7 +420,7 @@
 
       <label for="ajClavePrecios" style="margin-top:12px">Clave de precios cifrados (precios.json)</label>
       <div class="row">
-        <input id="ajClavePrecios" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="Clave compartida con el workflow">
+        <input id="ajClavePrecios" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="Clave de precios">
         <button id="ajSaveClave" class="btn sm" type="button">Guardar y cargar</button>
       </div>
       <div id="ajPreciosInfo" class="small">Aún no se han cargado precios automáticos.</div>
@@ -632,7 +632,7 @@
   <div class="modal">
     <div class="modal-head"><h3 id="actModalTitle">Activo</h3><button type="button" data-close="actBg">✕</button></div>
     <div class="grid2">
-      <div><label for="actSimbolo">Ticker o ISIN *</label><input id="actSimbolo" type="text" placeholder="AAPL, IE0032620787, BTC"></div>
+      <div><label for="actSimbolo">Ticker o ISIN *</label><input id="actSimbolo" type="text" placeholder="AAPL, BTC, ISIN…"></div>
       <div><label for="actNombre">Nombre *</label><input id="actNombre" type="text" placeholder="Vanguard S&P 500"></div>
     </div>
     <div class="grid2">
@@ -1054,7 +1054,7 @@
     if (filtros.incluirBlanco) {
       html += `<div style="margin-bottom:10px"><b>Bloque Blanco (IRPF ahorro 19 / 21 / 23 / 27 / 30 %)</b>
         <div class="small">Plusvalía latente FIFO: <b>${fmtS(b.plusvaliaLatente)}</b><br>
-        Pérdidas arrastradas compensadas: <b>−${fmt(b.perdidasCompensadas)}</b><br>
+        Pérdidas arrastradas compensadas: <b>${b.perdidasCompensadas > 0 ? '−' + fmt(b.perdidasCompensadas) : fmt(0)}</b><br>
         Base liquidable ahorro: <b>${fmt(b.baseImponible)}</b> → Impuesto IRPF: <b class="neg">${fmt(b.cuotaIRPF)}</b></div></div>`;
     }
     if (filtros.incluirNegro) {
@@ -1244,7 +1244,7 @@
     const cuentasMapC = new Map(state.cuentas.filter(c => c && !c.borrado).map(c => [c.id, c]));
     const cerr = [];
     state.activos.filter(a => a && !a.borrado && !abiertos.has(a.id)).forEach(a => {
-      const ops = state.ops.filter(o => o && !o.borrado && o.activoId === a.id && (!fil.cuentaIds.length || fil.cuentaIds.includes(o.cuentaId)));
+      const ops = state.ops.filter(o => o && !o.borrado && (o.activoId === a.id || o.activoOrigenId === a.id) && (!fil.cuentaIds.length || fil.cuentaIds.includes(o.cuentaId)));
       const fiscs = new Set(ops.map(o => E.getOpFiscalidad(o, cuentasMapC)));
       if (!fiscs.size) fiscs.add('blanco');
       if (![...fiscs].some(f => E.matchAssetFilter(a, f, fil))) return;
@@ -2581,12 +2581,13 @@
       if (it.kind === 'op') {
         const o = it.obj, a = activosMap.get(o.activoId), c = cuentasMap.get(o.cuentaId);
         const fisc = E.getOpFiscalidad(o, cuentasMap);
+        const esDivCash = o.origenCaja || (o.tipo === 'dividendo_staking' && !(Number(o.cantidad) > 0));
         const tot = ((Number(o.cantidad) || 0) * (Number(o.precioUnitario) || 0) + (o.tipo === 'compra' ? (Number(o.comision) || 0) : -(Number(o.comision) || 0))) * (Number(o.tipoCambioEUR) || 1);
-        const totCj = o.origenCaja ? (o.tipo === 'comision' ? -1 : 1) * ((Number(o.precioUnitario) || 0) - (Number(o.retencion) || 0)) * (Number(o.tipoCambioEUR) || 1) : null;
+        const totCj = esDivCash ? (o.tipo === 'comision' ? -1 : 1) * ((Number(o.precioUnitario) || 0) - (Number(o.retencion) || 0) - (o.origenCaja ? 0 : (Number(o.comision) || 0))) * (Number(o.tipoCambioEUR) || 1) : null;
         const tLbl = o.origenCaja ? (o.tipo === 'comision' ? 'Comisión' : 'Dividendo') : ({ compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking', comision: 'Comisión' }[o.tipo] || o.tipo);
         li.innerHTML = `<div class="li-main">
           <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${fisc}">${fisc === 'negro' ? 'Negro' : 'Blanco'}</span></div>
-          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${o.origenCaja ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
+          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${esDivCash ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
         </div>
         <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmt(totCj !== null ? totCj : tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
@@ -2656,7 +2657,13 @@
   }
   function syncOpFisc() {
     const c = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
-    if (c) { $('#opFisc').value = c.fiscalidad === 'negro' ? 'negro' : 'blanco'; if (c.divisa) $('#opDiv').value = c.divisa; }
+    if (c) {
+      $('#opFisc').value = c.fiscalidad === 'negro' ? 'negro' : 'blanco';
+      if (c.divisa) {
+        $('#opDiv').value = c.divisa;
+        if ($('#opDiv').onchange) $('#opDiv').onchange();
+      }
+    }
   }
   let onActCreated = null;
   function abrirCrearCuentaPara(el, onDone, nombreIni) {
@@ -2701,8 +2708,9 @@
     });
   }
   $('#opDiv').onchange = () => {
-    if ($('#opDiv').value === 'EUR') $('#opFx').value = '1';
-    else $('#opFx').value = E.getFxToEur('USD', prices, $('#opFecha').value || todayIso()).toFixed(4).replace('.', ',');
+    const d = $('#opDiv').value || 'EUR';
+    if (d === 'EUR') $('#opFx').value = '1';
+    else $('#opFx').value = E.getFxToEur(d, prices, $('#opFecha').value || todayIso()).toFixed(4).replace('.', ',');
   };
 
   function openOpModal(op = null) {
@@ -2711,13 +2719,13 @@
     $('#opModalTitle').textContent = op ? 'Editar operación' : 'Nueva operación';
     setOpFormTipo(op ? op.tipo : 'compra');
     $('#opFecha').value = op ? op.fecha : todayIso();
-    if (!(op && op.cuentaId)) syncOpFisc();
     $('#opSrcQty').value = op && op.cantidadOrigen ? String(op.cantidadOrigen).replace('.', ',') : '';
     $('#opQty').value = op ? String(op.cantidad).replace('.', ',') : '';
     $('#opPrecio').value = op ? String(op.precioUnitario).replace('.', ',') : '';
     $('#opCom').value = op && op.comision ? String(op.comision).replace('.', ',') : '0';
     $('#opDiv').value = (op && op.divisa) || 'EUR';
     $('#opFx').value = String((op && op.tipoCambioEUR) || 1).replace('.', ',');
+    if (!(op && op.cuentaId)) syncOpFisc();
     const cSel = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
     $('#opFisc').value = (cSel && cSel.fiscalidad === 'negro') ? 'negro' : (cSel ? 'blanco' : ((op && op.fiscalidad === 'negro') ? 'negro' : 'blanco'));
     $('#opNota').value = (op && op.nota) || '';
@@ -2732,21 +2740,24 @@
     const qty = E.parseNum($('#opQty').value), px = E.parseNum($('#opPrecio').value), com = E.parseNum($('#opCom').value);
     const divisa = $('#opDiv').value || 'EUR', fx = E.parseNum($('#opFx').value) || 1;
     const nota = ($('#opNota').value || '').trim(), mueveCaja = $('#opMueveCaja').checked;
-    if (!cuentaId) { toast('Crea primero una cuenta en Ajustes'); return; }
-    if (!activoId) { toast('Crea primero un activo en Ajustes'); return; }
+    if (!cuentaId) { toast('Crea primero una cuenta'); return; }
+    if (!activoId) { toast('Crea primero un activo'); return; }
     if (!(qty > 0) && opFormTipo !== 'dividendo_staking') { toast('Pon una cantidad válida'); return; }
+    if (px < 0 || com < 0 || !(fx > 0) || (opFormTipo === 'dividendo_staking' && !(qty > 0) && !(px > 0))) { toast('Revisa precio, comisión y tipo de cambio'); return; }
 
     if (opFormTipo === 'permuta') {
       const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0) || !(px > 0)) { toast('Indica activo/cantidad saliente, entrante y valor total'); return; }
       const grp = uid('perm'), ts = Date.now();
-      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, ts });
-      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId, tipo: 'compra', cantidad: qty, precioUnitario: px / qty, comision: 0, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (entrada)', mueveCaja: false, ts });
+      if (editOpId) { const prevI = state.ops.findIndex(x => x.id === editOpId); if (prevI >= 0) { state.ops[prevI].borrado = true; state.ops[prevI].ts = ts; } }
+      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, borrado: false, ts });
+      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId, tipo: 'compra', cantidad: qty, precioUnitario: px / qty, comision: 0, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (entrada)', mueveCaja: false, borrado: false, ts });
       if (!(await okNegativo(sn))) return;
       $('#opBg').hidden = true; save(); render(); toast('Permuta guardada (venta + compra FIFO)'); return;
     }
 
-    const base = { id: editOpId || uid('op'), fecha, cuentaId, activoId, tipo: opFormTipo, cantidad: qty, precioUnitario: px, comision: com, divisa, tipoCambioEUR: fx, nota, mueveCaja: opFormTipo === 'traspaso' ? false : mueveCaja, ts: Date.now() };
+    const prevOp = editOpId ? state.ops.find(x => x.id === editOpId) : null;
+    const base = Object.assign({}, prevOp || {}, { id: editOpId || uid('op'), fecha, cuentaId, activoId, tipo: opFormTipo, cantidad: qty, precioUnitario: px, comision: com, divisa, tipoCambioEUR: fx, nota, mueveCaja: opFormTipo === 'traspaso' ? false : mueveCaja, borrado: false, ts: Date.now() });
     if (opFormTipo === 'traspaso') {
       const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0)) { toast('Indica fondo origen y participaciones salientes'); return; }
@@ -2889,7 +2900,7 @@
   let editActId = null;
   // [K 08-12] Ficha mínima: Ticker/ISIN, Nombre, Clase (obligatorios) + Divisa, Sector, Mercado. Subclase, fuente e IDs alternativos
   // ya no se piden: se conservan si existían (los IDs los usa el emparejado de precios) y el precio es automático.
-  function opsDeActivo(id) { return state.ops.filter(o => o && !o.borrado && (o.activoId === id)).length; }
+  function opsDeActivo(id) { return state.ops.filter(o => o && !o.borrado && (o.activoId === id || o.activoOrigenId === id)).length; }
   function pintarPrecioActivo() {
     const a = editActId ? state.activos.find(x => x.id === editActId) : null;
     const tmp = Object.assign({}, a || {}, { simbolo: ($('#actSimbolo').value || '').trim() });
@@ -2911,11 +2922,11 @@
     $('#actClase').value = (a && a.clase) || 'accion';
     $('#actSector').value = (a && a.sector) || ''; $('#actMercado').value = (a && a.mercado) || '';
     $('#actDiv').value = (a && a.divisa) || 'EUR';
-    { const u = a ? E.precioManualEn(a, null) : null; $('#actPrecioMan').value = u ? String(E.r2(u.precio)).replace('.', ',') : ''; }
+    { const u = a ? E.precioManualEn(a, null) : null; $('#actPrecioMan').value = u ? String(u.precio).replace('.', ',') : ''; }
     $('#actTrasp').checked = !!(a && a.traspasable);
     $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
     $('#actSaveBtn').textContent = volver ? 'Guardar y volver' : 'Guardar';
-    $('#actBg').style.zIndex = volver ? '65' : '';
+    $('#actBg').style.zIndex = volver ? '850' : '';
     pintarPrecioActivo();
     $('#actBg').hidden = false;
   }
@@ -2930,7 +2941,7 @@
     const obj = Object.assign({}, prev || {}, {
       id: editActId || uid('act'), simbolo, nombre, clase,
       sector: ($('#actSector').value || '').trim(), mercado: ($('#actMercado').value || '').trim(),
-      divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, ts: Date.now()
+      divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, borrado: false, ts: Date.now()
     });
     const pm = E.parseNum($('#actPrecioMan').value);
     const ultPm = prev ? E.precioManualEn(prev, null) : null;
@@ -3396,8 +3407,12 @@
       async write(uidStr, payload) {
         const { fs } = M; const b = fs.writeBatch(db);
         if (payload.config) b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'config'), payload.config);
-        if (payload.maestros) b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'maestros'), payload.maestros);
         const normW = x => Object.assign({ borrado: false }, x);
+        if (payload.maestros) {
+          const mW = Object.assign({}, payload.maestros);
+          if (Array.isArray(mW.activos)) mW.activos = mW.activos.map(normW);
+          b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'maestros'), mW);
+        }
         if (payload.caja && payload.caja.length) { const por = {}; payload.caja.forEach(x => { (por[hashCubo(x.id, CUBOS_CAJA)] ||= {})[x.id] = normW(x); }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_caja', k), { items: por[k] }, { merge: true })); }
         if (payload.precios && payload.precios.length) { const por = {}; payload.precios.forEach(x => { (por[hashCubo(x.id, CUBOS_CAJA)] ||= {})[x.id] = normW(x); }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_precios', k), { items: por[k] }, { merge: true })); }
         if (payload.perdidas && payload.perdidas.length) { const m = {}; payload.perdidas.forEach(x => { m[x.id] = normW(x); }); b.set(fs.doc(db, ROOT, uidStr, 'imp', 'perdidas'), { items: m }, { merge: true }); }

@@ -143,7 +143,7 @@
     border-radius:14px;overflow:hidden;background:rgba(255,255,255,.18);cursor:zoom-in}
   .animal[hidden]{display:none}
   .animal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .zoom{position:fixed;inset:0;background:rgba(10,8,25,.92);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
+  .zoom{position:fixed;inset:0;background:rgba(10,8,25,.92);z-index:850;display:flex;align-items:center;justify-content:center;padding:14px}
   .zoom[hidden]{display:none}
   .zoom img{max-width:100%;max-height:calc(100% - 50px);border-radius:14px;display:block}
   .zoom .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border:0;border-radius:50%;
@@ -159,7 +159,7 @@
   nav.tabs button.on{color:var(--brand);font-weight:700}
   nav.tabs button.on span{filter:none;opacity:1}
   /* selector de emoticonos */
-  .sheet-bg{position:fixed;inset:0;background:rgba(20,15,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet-bg{position:fixed;inset:0;background:rgba(20,15,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:800}
   .sheet-bg[hidden]{display:none}
   .sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
   .sheet b{display:block;margin-bottom:12px;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -167,14 +167,14 @@
   .grid button{border:0;background:var(--bg);border-radius:10px;font-size:1.45rem;aspect-ratio:1;padding:0}
   .grid button.on{outline:2px solid var(--brand)}
   .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
-    padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+    padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:1240}
   .toast.show{opacity:1}
   /* [K 08-12, F3] Sin la flecha de Chrome en los campos con sugerencias (Concepto, Dónde / Con quién) */
   input[list]::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
   input[list]{-webkit-appearance:none;appearance:none}
 /* [F9] Modo embebido (Inversiones/Deudas abre aquí el editor): fondo 100 % transparente sobre el módulo origen */
 html.va-emb, html.va-emb body{background:transparent!important}
-html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg):not(#vaInt){display:none!important}
+html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg):not(#vaInt):not(.va-mc){display:none!important}
 html.va-emb #editBg{background:rgba(20,15,50,.45)}
 li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1.2s}
 .pat-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin:0}
@@ -1145,13 +1145,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(!g || g.borrado || g.pago === 'cobee' || !activoFecha(g.fecha)) return;
       if(omitId && (g.id === omitId || ('cp-' + g.id) === omitId)) return;
       const imp = Number(g.importe) || 0;
+      const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
+      if(esSaldoIni) return;
       if(low(g.paga) === yo){
         if(g.tipo === 'gasto' || g.tipo === 'inversion' || g.tipo === 'reembolso') addB(g.bolsaId, -imp);
         else if(g.tipo === 'ingreso' || g.tipo === 'rescate') addB(g.bolsaId, imp);
         else if(g.tipo === 'deuda') addB(g.bolsaId, meDeben(g) ? -imp : imp);
         else if(g.tipo === 'amortizacion') addB(g.bolsaId, meDeben(g) ? imp : -imp);
-      } else if(g.tipo === 'reembolso' && g.bolsaRecibeId !== undefined){
-        addB(g.bolsaRecibeId, imp);
+      } else if(g.tipo === 'reembolso'){
+        addB(g.bolsaRecibeId || '', imp);
       }
     });
     if(extraMov) aplicarMov(extraMov);
@@ -1486,8 +1488,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(nI) partesTxt.push(pl(nI,'ingreso','ingresos'));
     if(nA) partesTxt.push(pl(nA,'mov. patrimonio','movs. patrimonio'));
     $('#compSub').textContent = !partesTxt.length ? 'Sin movimientos compartidos'
-      : (partesTxt.length===1 && !nA)
-        ? (nG ? pl(nG,'gasto compartido','gastos compartidos') : pl(nI,'ingreso compartido','ingresos compartidos'))
+      : partesTxt.length === 1
+        ? (nG ? pl(nG,'gasto compartido','gastos compartidos') : nI ? pl(nI,'ingreso compartido','ingresos compartidos') : pl(nA,'mov. patrimonio compartido','movs. patrimonio compartidos'))
         : partesTxt.join(' · ')+' compartidos';
     $('#compSaldar').hidden = Math.abs(s)<0.005;
     $('#compInitBtn').hidden = !advOn();
@@ -1581,8 +1583,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       toast(msg);
       if(VC() && VC().avisarPareja){
         const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
+        const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
         const txt = esNuevo
-          ? (g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmt(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`)
+          ? (esSaldoIni ? `${quien} ha guardado saldo inicial · ${fmt(g.importe)}` : g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmt(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`)
           : `${quien} ha editado «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`;
         VC().avisarPareja('ahorros', 'Ahorros compartido', txt);
       }
@@ -2439,7 +2442,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const prodComp = Array.isArray(prod.comp) ? prod.comp.filter(g => g && g.id && !g.borrado) : [];
       const prodCompIds = new Set(prodComp.map(g => g.id));
       if(nube().compDel){ for(const g of comp.slice()){ if(!prodCompIds.has(g.id)){ try{ await nube().compDel(COMP_PAR, g.id); }catch(e){} } } }
-      if(nube().compSet){ for(const g of prodComp){ try{ await nube().compSet(COMP_PAR, Object.assign({}, g, {ts: Date.now()})); }catch(e){} } }
+      if(nube().compSet){ for(const g of prodComp){ try{ await nube().compSet(COMP_PAR, Object.assign({}, g, {creadoPor: miEmail(), ts: Date.now()})); }catch(e){} } }
       comp = prodComp; compPar = COMP_PAR; compCache(); render(); compPintar();
       clearTimeout(pushT);
       await enCola(subir);

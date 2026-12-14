@@ -476,15 +476,13 @@
         if (ev.fiscalidad !== 'negro') return;
         byYear.set(ev.anio, (byYear.get(ev.anio) || 0) + ev.gainEUR);
       });
-      // Pérdidas arrastradas en negro
-      let perdNegroPool = perdidas
-        .filter(p => p.fiscalidad === 'negro' && (anioActual - (Number(p.anio) || 0)) <= CONST.ANIOS_PRESCRIPCION && Number(p.importe) > 0)
-        .reduce((s, p) => s + Number(p.importe), 0);
-
-      // Recorrer años en orden cronológico aplicando compensación de pérdidas negativas entre años (4 años)
+      // Recorrer años en orden cronológico aplicando compensación de pérdidas negativas entre años (4 años, nunca hacia atrás)
       const anios = [...byYear.keys()].sort((a, b) => a - b);
       const negCarry = []; // [{anio, rem}]
-      if (perdNegroPool > 0) negCarry.push({ anio: anioActual - 1, rem: perdNegroPool });
+      perdidas
+        .filter(p => p.fiscalidad === 'negro' && (anioActual - (Number(p.anio) || 0)) <= CONST.ANIOS_PRESCRIPCION && Number(p.importe) > 0)
+        .sort((a, b) => (Number(a.anio) || 0) - (Number(b.anio) || 0))
+        .forEach(p => negCarry.push({ anio: Number(p.anio) || (anioActual - 1), rem: Number(p.importe) }));
 
       let hayVentasNoPrescritas = false;
       anios.forEach(y => {
@@ -493,10 +491,10 @@
           negCarry.push({ anio: y, rem: -g });
           return;
         }
-        // Compensar pérdidas previas no caducadas (<= 4 años)
+        // Compensar pérdidas previas no caducadas (0 <= y - loss.anio <= 4 años)
         for (const loss of negCarry) {
           if (g <= 0) break;
-          if (y - loss.anio <= CONST.ANIOS_PRESCRIPCION && loss.rem > 0) {
+          if (y >= loss.anio && (y - loss.anio) <= CONST.ANIOS_PRESCRIPCION && loss.rem > 0) {
             const use = Math.min(g, loss.rem);
             g -= use;
             loss.rem -= use;

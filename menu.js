@@ -69,13 +69,13 @@
 #vaMenu a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border-radius:14px;background:#f3f6fa;color:#0c3a6d;text-decoration:none;font-size:15px}
 #vaMenu a b{font-size:30px;font-weight:normal}
 #vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}
-#vaTopBars{position:sticky;top:0;left:0;right:0;z-index:960;flex:none;width:100%}
+#vaTopBars{position:sticky;top:0;left:0;right:0;z-index:30;flex:none;width:100%}
 #vaTopBars #testbar{display:block;width:100%;background:#ffcf4a!important;color:#3a2a00!important;text-align:center;font:700 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;padding:5px 8px!important;border-bottom:1px solid #e6b835}
 #vaTopBars #testbar[hidden]{display:none!important}
 #vaNegBanner{background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
-nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
+nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 [data-va-bell-slot]{display:contents}
 [data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,box-shadow .18s}
 [data-va-bell].has-pend{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 2px rgba(245,158,11,.38),0 2px 8px rgba(0,0,0,.22)}
@@ -314,6 +314,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
         `<button type="button" class="bn-sec" id="vaBnCopiar">Copiar JSON (para reglas)</button></div></details>`;
     }
     html += `</div>`;
+    bnEl.querySelectorAll('input.va-mc-sel-inp').forEach(inp => { if (inp._vaMcApi && inp._vaMcApi.destroy) inp._vaMcApi.destroy(); });
     bnEl.innerHTML = html;
     if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(bnEl);
 
@@ -408,7 +409,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
       if (nInv && invData) { try { localStorage.setItem(P + 'va-inv-v1', JSON.stringify(invData)); } catch (e) {} }
       if (nAh || nInv) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
       pintarBandeja(); pintarCampana();
-      if (!C.bandeja(false).length && !getNegItems().length) bnEl.classList.remove('on');
+      if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
     };
   }
   function abrirBandeja() { pintarBandeja(); bnEl.classList.add('on'); }

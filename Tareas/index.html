@@ -110,7 +110,8 @@ dialog::backdrop{background:#0006}
 .campo{margin-bottom:10px}
 .campo label{display:block;font-size:13px;color:var(--gris);margin-bottom:3px}
 .campo input,.campo select{width:100%;font-size:16px;padding:8px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
-.dos{display:flex;gap:8px}.dos>*{flex:1}
+.dos{display:flex;gap:8px}.dos>*{flex:1;min-width:0}
+.dos .campo input,.dos .campo select{font-size:14px;padding:8px 6px}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .acciones .der{margin-left:auto}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
@@ -123,7 +124,7 @@ dialog::backdrop{background:#0006}
 .pt.pendiente{background:var(--azul2)}.pt.retrasada{background:var(--rojo)}.pt.hecha{background:var(--verde)}
 .pt.limite{border-radius:1px}
 .calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.calnav .t{flex:1;text-align:center;font-weight:600;text-transform:capitalize}
+.calnav .t{flex:1;text-align:center;font-weight:600}
 .sec-aj h3{font-size:15px;margin:18px 0 8px;color:var(--azul)}
 .vacio{color:var(--gris);text-align:center;padding:24px 8px}
 </style>
@@ -327,6 +328,10 @@ function fijar(t, campo, nv, limite) {
   const c = { ...t, [campo]: nv };
   if (campo === 'urg') c.limite = nv === 'fecha' ? (limite || t.limite || limiteDefecto()) : null;
   tocar('tareas', c);
+  if (campo === 'est' && t.esSublista) {
+    vivas().filter(h => h.sublistaId === t.id && !h.borrado && !h.archivada && h.est !== nv)
+      .forEach(h => tocar('tareas', { ...h, est: nv }));
+  }
   if (campo === 'est' && nv !== t.est) avisarLista(t.lista, nv === 'hecho' ? 'Hecha' : 'Pendiente', t.concepto);
   else if (campo !== 'est' && nv !== t[campo]) avisarLista(t.lista, 'Editada', t.concepto);
   if (campo === 'est' && t.sublistaId) sincronizarSublista(t.sublistaId);
@@ -349,7 +354,13 @@ function idsFiltro(ls) {
 }
 function pasarTachadasAHechas(setIds) {
   vivas().filter(t => !t.sublistaId && setIds.has(t.lista) && t.est === 'hecho' && !t.archivada && !t.borrado)
-    .forEach(t => tocar('tareas', { ...t, archivada: true }));
+    .forEach(t => {
+      tocar('tareas', { ...t, archivada: true });
+      if (t.esSublista) {
+        vivas().filter(h => h.sublistaId === t.id && !h.borrado && !h.archivada)
+          .forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' }));
+      }
+    });
 }
 function pasarTachadasSublistaAHechas(subId) {
   vivas().filter(t => t.sublistaId === subId && t.est === 'hecho' && !t.archivada && !t.borrado)
@@ -540,6 +551,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
       .then(si => {
         if (si) {
           tocar('tareas', { ...t, borrado: true });
+          if (t.esSublista) vivas().filter(h => h.sublistaId === t.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true }));
           if (t.sublistaId) sincronizarSublista(t.sublistaId);
           avisarLista(t.lista, 'A la papelera', t.concepto);
           repintar();
@@ -568,6 +580,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
       .then(si => {
         if (si) {
           tocar('tareas', { ...t, eliminado: true });
+          if (t.esSublista) vivas().filter(h => h.sublistaId === t.id).forEach(h => tocar('tareas', { ...h, eliminado: true }));
           if (t.sublistaId) sincronizarSublista(t.sublistaId);
           avisarLista(t.lista, 'Eliminada', t.concepto);
           repintar();
@@ -787,7 +800,7 @@ function filaHtml(t, mostrarLista) {
   const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '') + (esSub ? ' sub-row' : '');
   const subParts = [];
   if (mostrarLista && S.listas[t.lista]) subParts.push(esc(S.listas[t.lista].nombre));
-  if (t.urg === 'fecha') subParts.push('límite ' + corta(t.limite));
+  if (t.urg === 'fecha' && t.limite) subParts.push('límite ' + corta(t.limite));
   const sub = subParts.length ? `<small>${subParts.join(' · ')}</small>` : '';
   let badge = '';
   if (esSub) {
@@ -796,7 +809,10 @@ function filaHtml(t, mostrarLista) {
     badge = `<span class="sub-badge">${nh}/${hs.length}</span>`;
   }
   const tog = esSub ? `<button type="button" class="sub-tog" data-sub-tog="${t.id}" aria-expanded="${abierta ? 'true' : 'false'}" title="${abierta ? 'Contraer sublista' : 'Desplegar sublista'}">${abierta ? '▾' : '▸'}</button>` : '';
-  const chip = c => `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${DESC[c][t[c]][0]}">${icono(c, t)}</button>`;
+  const chip = c => {
+    const meta = DESC[c][t[c]] || DESC[c][VALORES[c][0]];
+    return `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${meta[0]}">${icono(c, t)}</button>`;
+  };
   const e = t.est === 'hecho' ? 'hecho' : 'pendiente';
   const est = `<button class="chip est" data-rot="${t.id}|est" title="Estado: ${DESC.est[e][0]} (toca para cambiar)">${ICONO.est[e]}</button>`;
   const del = `<button class="ib del-row" data-pap="${t.id}" title="A la papelera" aria-label="A la papelera">🗑️</button>`;
@@ -848,12 +864,26 @@ function editar(id) {
   const t0 = S.tareas[id]; if (!t0) return; const d = $('#dlg');
   const cur = () => S.tareas[id];
   const cambia = (k, v) => {
-    const c = { ...cur(), [k]: v };
-    if (k === 'urg') c.limite = v === 'fecha' ? (cur().limite || limiteDefecto()) : null;
+    const prev = cur();
+    const c = { ...prev, [k]: v };
+    if (k === 'urg') c.limite = v === 'fecha' ? (prev.limite || limiteDefecto()) : null;
+    if (k === 'limite' && c.urg === 'fecha' && !c.limite) c.limite = limiteDefecto();
     if (k === 'lista' && c.sublistaId && S.tareas[c.sublistaId]?.lista !== v) delete c.sublistaId;
+    const privAntes = !!(S.listas[prev.lista] && S.listas[prev.lista].privada);
+    const privDesp = !!(S.listas[c.lista] && S.listas[c.lista].privada);
+    const moverPriv = tid => {
+      if (k !== 'lista' || privAntes === privDesp) return;
+      if (privDesp) { S.pend['fant:tareas/' + tid] = 1; delete S.pend['qp:tareas/' + tid]; }
+      else { S.pend['qp:tareas/' + tid] = 1; delete S.pend['fant:tareas/' + tid]; }
+    };
+    moverPriv(c.id);
     tocar('tareas', c);
     if (k === 'lista' && c.esSublista) {
-      vivas().filter(x => x.sublistaId === c.id).forEach(h => tocar('tareas', { ...h, lista: v }));
+      vivas().filter(x => x.sublistaId === c.id).forEach(h => { moverPriv(h.id); tocar('tareas', { ...h, lista: v }); });
+    }
+    if (v !== prev[k]) {
+      avisarLista(c.lista, 'Editada', c.concepto);
+      if (k === 'lista' && prev.lista !== c.lista) avisarLista(prev.lista, 'Movida', c.concepto);
     }
   };
   const sel = (k, campo) => `<select data-k="${k}">${opciones(campo, t0[k])}</select>`;
@@ -873,8 +903,8 @@ function editar(id) {
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
   d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); });
-  $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
-  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'A la papelera', c.concepto); d.close(); };
+  $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado && !h.archivada).forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
+  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'A la papelera', c.concepto); d.close(); };
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();
@@ -895,7 +925,8 @@ function pintarCal() {
   });
   const ini = new Date(y, m - 1, 1); const desf = (ini.getDay() + 6) % 7;
   let h = `<div class="filtro">${[{ id: '', nombre: 'Todas' }, ...listasVivas()].map(l => `<button data-fl="${l.id}"${l.id === calFiltro ? ' class="on"' : ''}>${esc(l.nombre)}</button>`).join('')}</div>`;
-  h += `<div class="calnav"><button class="btn sec" id="cAnt">‹</button><span class="t">${ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</span><button class="btn sec" id="cSig">›</button></div><div class="cal">`;
+  const mesTit = ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  h += `<div class="calnav"><button class="btn sec" id="cAnt">‹</button><span class="t">${mesTit.charAt(0).toUpperCase() + mesTit.slice(1)}</span><button class="btn sec" id="cSig">›</button></div><div class="cal">`;
   h += ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cab">${d}</div>`).join('');
   for (let i = 0; i < 42; i++) {
     const f = fechaStr(new Date(y, m - 1, 1 - desf + i));
@@ -930,8 +961,8 @@ function pintarAjustes() {
     <h3>Prioridad</h3>
     <div class="dos">${num('pi', 'Peso importancia')}${num('pu', 'Peso urgencia')}${num('pr', 'Peso rapidez')}</div>
     <div class="dos">${num('diasRapida', 'Días rápida')}${num('diasMedia', 'Días media')}${num('diasLarga', 'Días larga')}</div>
-    ${num('margenMedio', 'Urgencia fecha: margen (días) hasta el que cuenta como medio')}
-    <div class="leyenda">Margen = días hasta el límite − días de la duración. ≤ 0 → urgencia mucho (arriba del todo).</div>
+    ${num('margenMedio', 'Urgencia fecha: margen (días) hasta el que cuenta como media')}
+    <div class="leyenda">Margen = días hasta el límite − días de la duración. ≤ 0 → Muy urgente (arriba del todo).</div>
     <h3>Papelera</h3>
     <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
       ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>

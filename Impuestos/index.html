@@ -10,6 +10,7 @@
 <style>
 :root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
 header{background:var(--blue);color:#fff;padding:16px 16px 14px}
@@ -55,10 +56,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .num{font-variant-numeric:tabular-nums}
 .v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
 input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 /* [F9] Modo embebido: otra app abre aquí el editor de pérdidas (#editar=perd:<id>|perd:nueva), transparente sobre el módulo origen */
 html.va-emb, html.va-emb body{background:transparent!important}
-html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
+html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg):not(.va-mc){display:none!important}
 </style>
 <script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
@@ -117,7 +118,14 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmt = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  const num = v => { const x = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : x; };
+  const num = v => {
+    let s = String(v == null ? '' : v).trim().replace(/\u2212/g, '-').replace(/\s+/g, '');
+    if (!s) return 0;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const x = parseFloat(s);
+    return isNaN(x) ? 0 : x;
+  };
   const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
   let tT; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2200); };
   if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
@@ -138,9 +146,11 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
     if (!E || !inv || (!Array.isArray(inv.ops) || !inv.ops.length)) return null;
     try {
       const cuentas = C.plataformas().length ? C.plataformas() : (inv.cuentas || []);
-      const pf = E.computePortfolio({ cuentas, activos: inv.activos || [], ops: inv.ops || [], caja: [], config: inv.config || {} }, {}, E.defaultFiltros(), String(anioSel) + '-12-31');
+      const corteMax = String(Math.max(anioHoy, anioSel)) + '-12-31';
+      const pfAll = E.computePortfolio({ cuentas, activos: inv.activos || [], ops: inv.ops || [], caja: [], config: inv.config || {} }, {}, E.defaultFiltros(), corteMax);
+      const pf = anioSel >= anioHoy ? pfAll : E.computePortfolio({ cuentas, activos: inv.activos || [], ops: inv.ops || [], caja: [], config: inv.config || {} }, {}, E.defaultFiltros(), String(anioSel) + '-12-31');
       const aniosSet = new Set([anioHoy, anioHoy - 1]);
-      (pf.realized || []).forEach(ev => { if (ev && ev.fiscalidad !== 'negro' && ev.anio) aniosSet.add(Number(ev.anio)); });
+      (pfAll.realized || []).forEach(ev => { if (ev && ev.fiscalidad !== 'negro' && ev.anio) aniosSet.add(Number(ev.anio)); });
       const anios = [...aniosSet].sort((a, b) => b - a);
       const res = E.resumenEjercicio(pf.realized, C.impPerdidas(), anioSel);
       return { vivo: true, anios, res };
@@ -168,10 +178,10 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
       : '';
     $('#estBody').innerHTML = `Ventas (ganancia/pérdida patrimonial): <b>${fmt(e.ventas)}</b><br>Dividendos (capital mobiliario): <b>${fmt(e.dividendos)}</b>
       ${e.cruceEjercicio > 0 ? `<br>Cruce mismo ejercicio (máx. 25 %): <b>${fmt(e.cruceEjercicio)}</b>` : ''}<br>
-      Pérdidas de años anteriores compensadas: <b>−${fmt(e.compensadas)}</b> (disponibles ${fmt(e.perdidasDisponibles)}${detPerd})${nota25}<br>
+      Pérdidas de años anteriores compensadas: <b>${e.compensadas > 0 ? '−' + fmt(e.compensadas) : fmt(0)}</b> (disponibles ${fmt(e.perdidasDisponibles)}${detPerd})${nota25}<br>
       Base del ahorro estimada: <b>${fmt(e.base)}</b> · Cuota estimada: <b>${fmt(e.cuota)}</b><br>
-      Retenciones (dividendos con impuesto pagado): <b>−${fmt(e.retenciones)}</b><br>
-      Resultado estimado: <b>${e.resultado >= 0 ? 'a pagar ' + fmt(e.resultado) : 'a devolver ' + fmt(-e.resultado)}</b>
+      Retenciones (dividendos con impuesto pagado): <b>${e.retenciones > 0 ? '−' + fmt(e.retenciones) : fmt(0)}</b><br>
+      Resultado estimado: <b>${e.resultado > 0 ? 'a pagar ' + fmt(e.resultado) : e.resultado < 0 ? 'a devolver ' + fmt(-e.resultado) : fmt(0)}</b>
       ${nuevaTxt}
       ${dec ? `<br><br>Declarado ${esc(dec.anio)}: base ${fmt(dec.base)} · resultado ${fmt(dec.resultado)}` : ''}
       <br><span style="opacity:.75">${vivo ? 'Calculado al vuelo con tus operaciones y pérdidas (regla IRPF límite 25 % entre bolsas).' : 'Último cálculo de Inversiones el ' + fdmy(String(r && r.fecha || '').slice(0, 10)) + '.'}</span>`;
@@ -241,7 +251,9 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg){display:none!important}
       const anio = parseInt($('#eAnio').value, 10); if (!(anio >= 2015)) { toast('Pon el año'); return; }
       const dup = C.impEjercicios().find(x => x.anio === anio && (!edit || x.id !== edit.id));
       if (dup) { toast('Ese año ya está: ábrelo para cambiarlo'); return; }
-      C.upsertEjercicio(Object.assign({}, edit || { id: 'ejer-' + anio }, { anio, base: r2(num($('#eBase').value)), cuota: r2(num($('#eCuota').value)), retenciones: r2(num($('#eRet').value)),
+      const baseId = 'ejer-' + anio;
+      const freeId = C.impEjercicios(true).some(x => x.id === baseId && !x.borrado) ? baseId + '-' + Date.now().toString(36) : baseId;
+      C.upsertEjercicio(Object.assign({}, edit || { id: freeId }, { anio, base: r2(num($('#eBase').value)), cuota: r2(num($('#eCuota').value)), retenciones: r2(num($('#eRet').value)),
         resultado: r2(num($('#eRes').value)), nota: ($('#eNota').value || '').trim().slice(0, 120) }));
     }
     $('#dlg').hidden = true; toast('Guardado'); pintar();

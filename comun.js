@@ -99,7 +99,7 @@
       const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
       if (ah && Array.isArray(ah.movs)) {
         const nombres = [o.nombre].concat(o.alias || []).map(norm);
-        const n = ah.movs.filter(m => m && (m.interlocutorId === id || m.bolsaId === id || m.bolsaDestinoId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
+        const n = ah.movs.filter(m => m && (m.interlocutorId === id || m.bolsaId === id || m.bolsaDestinoId === id || m.bolsaRecibeId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
         if (n) usos.push(`${n} en Ahorros`);
       }
     } catch (e) {}
@@ -129,9 +129,9 @@
       // forzar (Copiar de producción / Recuperar copia): revive la plataforma que «Vaciar» dejó borrada con ts más nuevo
       const revive = !!(forzar && l && l.borrado && !c.borrado);
       if (l && (Number(l.ts) || 0) >= cts && !revive) return;
-      const roles = new Set([...(l && l.roles || []), 'plataforma']);
       const otrosRoles = (l && l.roles || []).filter(r => r !== 'plataforma');
       const borradoReal = !!c.borrado && !otrosRoles.length;
+      const roles = c.borrado ? new Set(otrosRoles) : new Set([...(l && l.roles || []), 'plataforma']);
       st.items[c.id] = limpiar(Object.assign({}, l || {}, { id: c.id, nombre: c.nombre, fiscalidad: c.fiscalidad, divisa: c.divisa, roles: [...roles],
         compartido: l ? l.compartido : false, borrado: borradoReal, demo: !!(c.demo || /^demo-/.test(c.id)), ts: revive ? Math.max(Date.now(), (Number(l.ts) || 0) + 1) : (cts || Date.now()) }));
       st.pend[c.id] = 1; n++;
@@ -442,16 +442,23 @@
     return pendAv.length;
   }
   function avisarPareja(appKey, titulo, mensaje) {
+    if (appKey && typeof appKey === 'object') {
+      const o = appKey;
+      appKey = o.modulo || o.app || 'ahorros';
+      titulo = o.titulo || 'VidaAdulta';
+      mensaje = o.mensaje || '';
+    }
+    const mod = String(appKey || 'ahorros').toLowerCase();
     const yo = rolActual(), otro = yo === 'kike' ? 'ines' : 'kike';
     // 1) Aviso en tiempo real para la campana 🔔 / Bandeja de la otra ventana/dispositivo (vía Firestore compartido)
     guardarAvisoPareja({
-      id: nidAv(), para: otro, de: yo, modulo: String(appKey || 'ahorros').toLowerCase(),
+      id: nidAv(), para: otro, de: yo, modulo: mod,
       titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
       fecha: hoyIso(), leido: false, ts: Date.now()
     });
     // 2) Push externo vía ntfy (si la pareja tiene canal y app activados)
     const cfg = notifCfg(otro);
-    if (cfg.canal && cfg[appKey]) enviarNtfy(cfg.canal, appKey, titulo, mensaje);
+    if (cfg.canal && cfg[mod]) enviarNtfy(cfg.canal, mod, titulo, mensaje);
     return true;
   }
   function probarNotifPareja() {
@@ -464,7 +471,7 @@
     });
     const cfg = notifCfg(otro);
     if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
-    return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba de pareja', msg);
+    return enviarNtfy(cfg.canal, 'ahorros', 'VidaAdulta · prueba de pareja', msg);
   }
   function probarNotif() {
     const cfg = notifCfg();
@@ -521,7 +528,7 @@
     const mezcla = items => Object.values(items || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
       const l = st.items[x0.id], x = rev(x0, l), revivido = x !== x0;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; if (revivido) st.pend[x.id] = 1; else delete st.pend[x.id]; cambio = true; }
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; if (revivido || r.revivir) st.pend[x.id] = 1; else delete st.pend[x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
     });
     mezcla(r.priv); if (r.comp) mezcla(r.comp);
@@ -529,7 +536,7 @@
     [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
       const l = st.deudas[x0.id], x = rev(x0, l), revivido = x !== x0;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; if (revivido) st.pend['deu:' + x.id] = 1; else delete st.pend['deu:' + x.id]; cambio = true; }
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; if (revivido || r.revivir) st.pend['deu:' + x.id] = 1; else delete st.pend['deu:' + x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
     }));
     st.imp ||= {};
@@ -538,7 +545,7 @@
       Object.values((r.imp || {})[col] || {}).forEach(x0 => {
         if (!x0 || !x0.id) return;
         const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l), revivido = x !== x0;
-        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; if (revivido) st.pend[k] = 1; else delete st.pend[k]; cambio = true; }
+        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; if (revivido || r.revivir) st.pend[k] = 1; else delete st.pend[k]; cambio = true; }
         else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
       });
     });
@@ -546,7 +553,7 @@
     Object.values(r.bandeja || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
       const l = st.bandeja[x0.id], x = rev(x0, l), revivido = x !== x0;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.bandeja[x.id] = x; if (revivido) st.pend['bn:' + x.id] = 1; else delete st.pend['bn:' + x.id]; cambio = true; }
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.bandeja[x.id] = x; if (revivido || r.revivir) st.pend['bn:' + x.id] = 1; else delete st.pend['bn:' + x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['bn:' + x.id] = 1;
     });
     st.notifComp ||= {};
@@ -569,9 +576,12 @@
     else if (typeof st.ajustes.verAvanzado === 'boolean' && (!r.aj || (Number(st.ajustes.ts) || 0) > (Number(r.aj.ts) || 0))) st.pend._aj = 1;
     guardar(); if (cambio) emitir();
   }
+  let subirProm = null;
   async function subir() {
-    if (!nube.user || !M || subiendo) return;
+    if (!nube.user || !M) return;
+    if (subiendo && subirProm) { await subirProm; if (!Object.keys(st.pend).length) return; }
     subiendo = true;
+    subirProm = (async () => {
     try {
       const uid = nube.user.uid, ids = Object.keys(st.pend);
       for (const id of ids) {
@@ -635,13 +645,15 @@
           }
           if (st.items[id] && st.items[id].ts === o.ts) delete st.pend[id];
         } catch (e) {
-          if (o.compartido) nube.compartidoOk = false; else throw e;
+          if (o.compartido && /permission/i.test(e && (e.code || e.message) || '')) nube.compartidoOk = false; else throw e;
         }
       }
       nube.error = ''; guardar();
     } catch (e) {
       nube.error = /permission/i.test(e && (e.code || e.message) || '') ? 'Sin permiso en la nube para el maestro común.' : 'Sin conexión con la nube; se reintentará.';
-    } finally { subiendo = false; emitir(); }
+    } finally { subiendo = false; subirProm = null; emitir(); }
+    })();
+    return subirProm;
   }
   function programar() { if (!nube.user) return; clearTimeout(tSubir); tSubir = setTimeout(subir, 800); }
   async function arrancar() {
@@ -827,7 +839,13 @@
           fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
         } else fin(true);
       };
-      const kd = e => { if (e.key === 'Escape') { e.preventDefault(); fin(o.soloOk ? true : null); } else if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+      const kd = e => {
+        if (e.key === 'Escape') {
+          const mcOpen = document.querySelector('.va-mc:not([hidden])');
+          if (mcOpen) { e.preventDefault(); e.stopPropagation(); mcOpen.hidden = true; return; }
+          e.preventDefault(); fin(o.soloOk ? true : null);
+        } else if (e.key === 'Enter') { e.preventDefault(); ok(); }
+      };
       document.addEventListener('keydown', kd, true);
       bg.querySelector('.si').onclick = ok;
       const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
@@ -913,7 +931,7 @@
     if (cfg.soloElegir) { inp.readOnly = true; inp.style.cursor = 'pointer'; }
     if (!document.getElementById('vaMcSt')) {
       const s = document.createElement('style'); s.id = 'vaMcSt';
-      s.textContent = `.va-mc-inp{padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368778d' d='M2.2 4.1 6 7.9l3.8-3.8.9.9L6 9.7 1.3 5z'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:12px 12px!important}
+      s.textContent = `.va-mc-inp{padding-right:26px!important;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368778d' d='M2.2 4.1 6 7.9l3.8-3.8.9.9L6 9.7 1.3 5z'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:11px 11px!important}
 .va-mc-inp:disabled{opacity:.65;cursor:default}
 .va-mc{position:fixed;z-index:1400;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 8px 28px rgba(12,24,42,.22);max-height:240px;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .va-mc[hidden]{display:none}
@@ -1079,14 +1097,24 @@
         escribiendo = false;
       }
     }, 120));
+    const destroy = () => {
+      box.remove();
+      document.removeEventListener('mousedown', onDocDown, true);
+      window.removeEventListener('resize', onWinMove);
+      window.removeEventListener('scroll', onWinMove, true);
+    };
+    const onWinMove = () => {
+      if (!document.contains(inp)) { destroy(); return; }
+      if (!box.hidden) posicionar();
+    };
     const onDocDown = ev => {
-      if (!document.contains(inp)) { box.remove(); document.removeEventListener('mousedown', onDocDown, true); return; }
+      if (!document.contains(inp)) { destroy(); return; }
       if (!box.hidden && ev.target !== inp && !box.contains(ev.target)) cerrar();
     };
     document.addEventListener('mousedown', onDocDown, true);
-    window.addEventListener('resize', () => { if (!box.hidden) posicionar(); });
-    window.addEventListener('scroll', () => { if (!box.hidden) posicionar(); }, true);
-    const api = { pintar, cerrar, getVal, setVal, el: box };
+    window.addEventListener('resize', onWinMove);
+    window.addEventListener('scroll', onWinMove, true);
+    const api = { pintar, cerrar, getVal, setVal, destroy, el: box };
     inp._vaMcApi = api;
     return api;
   }

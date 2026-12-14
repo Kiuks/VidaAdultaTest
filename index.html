@@ -9,23 +9,32 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-body{margin:0;background:#fff8eb;color:#1b2533;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:0 16px 40px}
-.bar{width:100vw;background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px;margin-bottom:28px}
+*{box-sizing:border-box}
+body{margin:0;background:#fff8eb;color:#1b2533;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:0 16px 40px;overflow-x:hidden}
+.bar{width:calc(100% + 32px);margin:0 -16px 28px;background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px 8px}
 img{width:96px;height:96px;border-radius:22px;box-shadow:0 4px 14px rgba(180,110,0,.2)}
 h1{color:#8a5200;margin:14px 0 22px;font-size:1.5rem}
 a{display:block;width:min(90vw,360px);background:#fff;border-radius:14px;box-shadow:0 2px 6px #0001;padding:16px;margin-bottom:10px;text-decoration:none;color:#0c3a6d;font-size:18px;font-weight:600}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="bar">ENTORNO DE PRUEBAS · VidaAdultaTest (datos aislados)</div>
+<div class="bar">ENTORNO DE PRUEBAS · VidaAdulta Test (datos aislados)</div>
 <img src="icon-192.png" alt="">
 <h1>VidaAdulta TEST</h1>
 <a href="Ahorros/">💰 Ahorros</a>
 <a href="Tareas/">☑️ Tareas</a>
 <a id="lnkInv" href="Inversiones/" hidden>📈 Inversiones</a>
+<a id="lnkDeu" href="Deudas/" hidden>🤝 Deudas</a>
+<a id="lnkImp" href="Impuestos/" hidden>🧾 Impuestos</a>
 <a href="Comunes/">⚙️ Comunes</a>
 <script src="comun.js"></script>
 <script src="menu.js"></script>
-<script>try { if (window.vaVerInversiones && window.vaVerInversiones()) document.getElementById('lnkInv').hidden = false; } catch (e) {}</script>
+<script>try {
+  const mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null;
+  if ((mv && mv.inversiones) || (!mv && window.vaVerInversiones && window.vaVerInversiones())) document.getElementById('lnkInv').hidden = false;
+  if (mv && mv.deudas) document.getElementById('lnkDeu').hidden = false;
+  if (mv && mv.impuestos) document.getElementById('lnkImp').hidden = false;
+} catch (e) {}</script>
 </body>
 </html>

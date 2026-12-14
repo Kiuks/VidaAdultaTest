@@ -10,6 +10,7 @@
 <style>
 :root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
 header{background:var(--blue);color:#fff;padding:16px 16px 14px}
@@ -67,12 +68,12 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   <div class="card">
     <h2><span>Módulos visibles</span></h2>
-    <label class="chk"><input type="checkbox" data-mod="ahorros">💰 Ahorros</label>
-    <label class="chk"><input type="checkbox" data-mod="tareas">☑️ Tareas</label>
-    <label class="chk"><input type="checkbox" data-mod="inversiones">📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></label>
-    <label class="chk"><input type="checkbox" data-mod="deudas">🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></label>
-    <label class="chk"><input type="checkbox" data-mod="impuestos">🧾 Impuestos</label>
-    <label class="chk"><input type="checkbox" data-mod="bolsas">👛 Bolsas <span class="small">(cuentas en Ahorros: Revolut, TR, Efectivo…)</span></label>
+    <label class="chk"><input type="checkbox" data-mod="ahorros"><span>💰 Ahorros</span></label>
+    <label class="chk"><input type="checkbox" data-mod="tareas"><span>☑️ Tareas</span></label>
+    <label class="chk"><input type="checkbox" data-mod="inversiones"><span>📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></span></label>
+    <label class="chk"><input type="checkbox" data-mod="deudas"><span>🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></span></label>
+    <label class="chk"><input type="checkbox" data-mod="impuestos"><span>🧾 Impuestos</span></label>
+    <label class="chk"><input type="checkbox" data-mod="bolsas"><span>👛 Bolsas <span class="small">(cuentas en Ahorros: Revolut, TR, Efectivo…)</span></span></label>
     <p class="small">Solo esconden pantallas: los datos se guardan igual. Un movimiento compartido (p. ej. un envío a inversión de los dos) sale en Ahorros aunque el otro tenga Inversiones oculto. Cada persona lo elige para sí.</p>
   </div>
 
@@ -292,6 +293,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true }), { silencioso: true }));
     C.impPerdidas().forEach(x => C.upsertPerdida(Object.assign({}, x, { borrado: true })));
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
+    if (C.bandeja) C.bandeja(true).filter(x => !x.borrado).forEach(x => C.upsertBandeja(Object.assign({}, x, { borrado: true })));
+    if (C.avisosPareja && C.marcarAvisoLeido) C.avisosPareja(false).forEach(a => C.marcarAvisoLeido(a.id));
     await C.subirYa();
     C.cola.pedir('vaciar'); guardarResComunes(`${xs.length} interlocutores borrados`);
   });
