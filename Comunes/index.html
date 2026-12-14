@@ -205,7 +205,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   };
   if ($('#btnTestNotifPar')) $('#btnTestNotifPar').onclick = async () => {
     const r = await C.probarNotifPareja();
-    toast(r && r.ok ? 'Aviso de prueba enviado a tu pareja' : (r && r.error || 'No se pudo enviar'));
+    toast(r && r.ok ? (r.soloApp ? 'Aviso enviado a la campana 🔔 de tu pareja' : 'Aviso enviado a tu pareja (app + ntfy)') : (r && r.error || 'No se pudo enviar'));
   };
   if ($('#btnSimBandeja')) $('#btnSimBandeja').onclick = () => {
     C.recibirEnBandeja('Revolut|Pago con tarjeta|Has pagado 12,50 € en Cafetería Prueba');

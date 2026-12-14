@@ -2606,7 +2606,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     async function cargar(){
       if(M) return;
       const [a, au, fs] = await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f => import(FB_SDK+f)));
-      M = {au, fs}; const app = a.initializeApp(FIREBASE_CONFIG);
+      M = {au, fs}; const app = a.getApps().length ? a.getApp() : a.initializeApp(FIREBASE_CONFIG);
       auth = au.getAuth(app); db = fs.getFirestore(app);
     }
     const quien = u => u ? {uid:u.uid, email:u.email||'', name:u.displayName||''} : null;

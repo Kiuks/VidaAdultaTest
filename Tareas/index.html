@@ -73,7 +73,7 @@ nav button.on{color:var(--azul);font-weight:600}
 .alta .btn.sec{padding:8px 10px;display:inline-flex;align-items:center}
 .cabfila{display:flex;align-items:flex-end;padding:8px 4px 6px 10px;border-bottom:1px solid #dde3ea;font-size:10px;color:var(--gris);letter-spacing:-.3px}
 .cabfila .con{flex:1}
-.cabfila span.col-c{width:38px;margin-left:3px;font-size:8.8px;text-align:center;flex:none;overflow:hidden}
+.cabfila span.col-c{width:38px;margin-left:3px;font-size:9.5px;text-align:center;flex:none;overflow:hidden}
 .cabfila span.col-del{width:30px;margin-left:2px;flex:none}
 .del-row{width:30px;height:32px;margin-left:2px;padding:0;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;opacity:.68}
 .del-row:hover,.del-row:active{opacity:1;color:var(--rojo)}
@@ -301,7 +301,7 @@ function avisarLista(listaId, accion, concepto) {
 function nuevaTarea(lista, concepto, extra) {
   const a = A();
   const t = Object.assign({ id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false }, extra || {});
-  if (t.urg === 'fecha') t.limite = limiteDefecto();
+  if (t.urg === 'fecha' && !t.limite) t.limite = limiteDefecto();
   tocar('tareas', t);
   if (t.sublistaId) sincronizarSublista(t.sublistaId);
   avisarLista(lista, 'Nueva', concepto);
@@ -334,7 +334,7 @@ function vaciarPapelera() {
 }
 // Refrescar [K 26-11; unificado K 13-12]: el orden NO cambia al tocar iconos; solo al acceder a la pantalla o al pulsar ↻.
 // Al pulsar ↻ (pasarHechas=true), todas las tareas hechas tachadas pasan al apartado Hechas (archivada:true).
-let pantalla = 'listas', ordenTodas = [], ordenSub = {}, tarSel = null, tarDespAbierto = false, tarUltFiltroClave = '', calMes = null, calSel = null, calFiltro = '';
+let pantalla = 'listas', ordenTodas = [], ordenSub = {}, tarSel = null, tarDespAbierto = false, tarOpcAbierto = false, altaOpc = null, tarUltFiltroClave = '', calMes = null, calSel = null, calFiltro = '';
 const subAbiertas = new Set(), subSecAbiertas = new Set();
 function idsFiltro(ls) {
   const vivasIds = ls.map(l => l.id);
@@ -475,7 +475,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
   const filas = ordArr.map(id => S.tareas[id]).filter(t => t && setAct.has(t.id));
   const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
   const pap = todas.filter(t => t.borrado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
-  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span class="col-c">Urgencia</span><span class="col-c">Importancia</span><span class="col-c">Duración</span><span class="col-del"></span></div>`;
+  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span class="col-c">Urgen.</span><span class="col-c">Import.</span><span class="col-c">Durac.</span><span class="col-del"></span></div>`;
   const nomL = t => mostrarLista && S.listas[t.lista] ? `<small style="color:var(--gris);display:block">${esc(S.listas[t.lista].nombre)}</small>` : '';
   let h = `<div class="sec-tit">Activas (${filas.length})</div>`;
   h += filas.length ? `<div class="card">${cab}${filas.map(t => {
@@ -609,6 +609,19 @@ function abrirCrearSublista(nombreIni) {
   });
 }
 
+function altaOpcDef() {
+  const a = A();
+  return { urg: a.defUrg, limite: limiteDefecto(), imp: a.defImp, dur: a.defDur, prevista: hoy() };
+}
+function altaOpcActual() {
+  if (!altaOpc) altaOpc = altaOpcDef();
+  return altaOpc;
+}
+function altaOpcEsDef(o) {
+  const d = altaOpcDef();
+  return o.urg === d.urg && o.imp === d.imp && o.dur === d.dur && o.prevista === d.prevista && (o.urg !== 'fecha' || o.limite === d.limite);
+}
+
 function pintarTareas() {
   const ls = listasVivas();
   const actIds = idsFiltro(ls);
@@ -631,6 +644,14 @@ function pintarTareas() {
         <button class="btn">+</button>
         <button type="button" class="btn sec" id="bRefr" title="Pasar tachadas a Hechas y reordenar">${ICONO_REFR}</button>
       </form>
+      <div class="f-drop" id="tarOpcBox">
+        <button type="button" class="f-head" id="tarOpcHead" aria-expanded="false">
+          <span>Opciones de nueva tarea</span>
+          <span class="f-res" id="tarOpcRes">Por defecto</span>
+          <span class="f-car" id="tarOpcCar">▸</span>
+        </button>
+        <div class="f-body" id="tarOpcBody" hidden></div>
+      </div>
       <div id="filas"></div>
     </div>`;
     if (window.VAComun && window.VAComun.matchcode) {
@@ -642,32 +663,71 @@ function pintarTareas() {
       });
     }
     $('#tarFiltroHead').onclick = () => { tarDespAbierto = !tarDespAbierto; pintarTareas(); };
+    $('#tarOpcHead').onclick = () => { tarOpcAbierto = !tarOpcAbierto; pintarTareas(); };
     $('#bRefr').onclick = () => { reordenarTodas(true); pintarTareas(); };
     $('#fAlta').onsubmit = ev => {
       ev.preventDefault();
       const txt = $('#iAlta').value.trim(); if (!txt) return;
       const destId = ($('#sListaT')?._vaMcApi ? $('#sListaT')._vaMcApi.getVal() : '') || (listasVivas()[0]?.id);
       if (!destId) { avisoDlg('Crea primero una lista en la pestaña Listas.'); return; }
+      const opc = altaOpcActual();
+      const extraOpc = {
+        urg: opc.urg, imp: opc.imp, dur: opc.dur,
+        prevista: opc.prevista || hoy(),
+        limite: opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : null
+      };
       const subDest = S.tareas[destId] && S.tareas[destId].esSublista && !S.tareas[destId].eliminado && !S.tareas[destId].borrado && !S.tareas[destId].archivada ? S.tareas[destId] : null;
       if (subDest) {
         const archH = vivas().find(t => t.sublistaId === subDest.id && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
         if (archH) {
-          tocar('tareas', { ...archH, archivada: false, est: 'pendiente', prevista: hoy() });
+          tocar('tareas', { ...archH, ...extraOpc, archivada: false, est: 'pendiente' });
           (ordenSub[subDest.id] ||= []).unshift(archH.id);
           sincronizarSublista(subDest.id);
           avisarLista(subDest.lista, 'Añadida', archH.concepto);
         } else {
-          const nt = nuevaTarea(subDest.lista, txt, { sublistaId: subDest.id });
+          const nt = nuevaTarea(subDest.lista, txt, Object.assign({ sublistaId: subDest.id }, extraOpc));
           (ordenSub[subDest.id] ||= []).unshift(nt.id);
         }
         subAbiertas.add(subDest.id);
       } else {
         const arch = vivas().find(t => !t.sublistaId && t.lista === destId && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
-        if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); ordenTodas.unshift(arch.id); avisarLista(destId, 'Añadida', arch.concepto); }
-        else ordenTodas.unshift(nuevaTarea(destId, txt).id);
+        if (arch) { tocar('tareas', { ...arch, ...extraOpc, archivada: false, est: 'pendiente' }); ordenTodas.unshift(arch.id); avisarLista(destId, 'Añadida', arch.concepto); }
+        else ordenTodas.unshift(nuevaTarea(destId, txt, extraOpc).id);
       }
-      $('#iAlta').value = ''; pintarTareas();
+      $('#iAlta').value = '';
+      altaOpc = null;
+      pintarTareas();
     };
+  }
+  // Desplegable "Opciones de nueva tarea" (contraído por defecto): Urgencia / Fecha límite / Importancia / Duración / Fecha prevista / Nueva sublista
+  const opc = altaOpcActual();
+  $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado';
+  $('#tarOpcCar').textContent = tarOpcAbierto ? '▾' : '▸';
+  $('#tarOpcHead').setAttribute('aria-expanded', tarOpcAbierto ? 'true' : 'false');
+  const oBody = $('#tarOpcBody');
+  oBody.hidden = !tarOpcAbierto;
+  if (tarOpcAbierto) {
+    oBody.innerHTML = `<div class="dos">
+        <div class="campo"><label for="altaUrg">Urgencia</label><select id="altaUrg">${opciones('urg', opc.urg)}</select></div>
+        <div class="campo"><label for="altaLim">Fecha límite</label><input type="date" id="altaLim" value="${esc(opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : '')}"${opc.urg !== 'fecha' ? ' disabled' : ''}></div>
+      </div>
+      <div class="dos">
+        <div class="campo"><label for="altaImp">Importancia</label><select id="altaImp">${opciones('imp', opc.imp)}</select></div>
+        <div class="campo"><label for="altaDur">Duración</label><select id="altaDur">${opciones('dur', opc.dur)}</select></div>
+      </div>
+      <div class="campo"><label for="altaPrev">Fecha prevista</label><input type="date" id="altaPrev" value="${esc(opc.prevista || hoy())}"></div>
+      <button type="button" class="btn sec" id="btnAltaSub" style="width:100%">+ Nueva sublista</button>`;
+    $('#altaUrg').onchange = e => {
+      opc.urg = e.target.value;
+      if (opc.urg === 'fecha' && !opc.limite) opc.limite = limiteDefecto();
+      pintarTareas();
+    };
+    $('#altaLim').onchange = e => { opc.limite = e.target.value || limiteDefecto(); $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#altaImp').onchange = e => { opc.imp = e.target.value; $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#altaDur').onchange = e => { opc.dur = e.target.value; $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#altaPrev').onchange = e => { opc.prevista = e.target.value || hoy(); $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#btnAltaSub').onclick = () => abrirCrearSublista(($('#iAlta')?.value || '').trim());
+    if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(oBody);
   }
   // Resumen y desplegable de filtro Listas (marcar/desmarcar; se contrae tocando la cabecera)
   const resTxt = nTot === 0 ? 'Sin listas' : nSel === nTot ? 'Todas' : nSel === 0 ? 'Ninguna' : unicaLista ? unicaLista.nombre : `${nSel} listas`;
@@ -984,7 +1044,7 @@ async function iniciarFirebase() {
   try {
     const base = `https://www.gstatic.com/firebasejs/${SDK}/`;
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-    const a = app.initializeApp(FIREBASE_CONFIG);
+    const a = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
     au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email && window.VAComun && window.VAComun.setMiRol) window.VAComun.setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines'); if (u) conectar(); pintarNube(); colaTareas(); });
   } catch (e) { estadoNube = 'error'; console.error(e); }

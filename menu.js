@@ -107,6 +107,12 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
 #vaBandeja .bn-other span{flex:1;line-height:1.35}
 #vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:#0c3a6d;color:#fff;text-decoration:none;white-space:nowrap;flex:none}
 #vaBandeja .bn-ir:active{filter:brightness(1.1)}
+#vaBandeja .bn-av{display:flex;align-items:center;gap:10px;border:1px solid #d2e4f8;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f0f6ff;font-size:13.5px;color:#172233}
+#vaBandeja .bn-av .bn-av-txt{flex:1;min-width:0;line-height:1.35}
+#vaBandeja .bn-av .bn-av-txt b{display:block;color:#0c3a6d;font-size:13px}
+#vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;white-space:nowrap;flex:none}
+#vaToastAv{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);background:#0c3a6d;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(12,24,42,.32);font:600 13.5px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:1350;cursor:pointer;display:none}
+#vaToastAv.on{display:block}
 #vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
   document.head.appendChild(st);
 
@@ -179,8 +185,9 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
     if (!bellBtn) return;
     const C = window.VAComun;
     const pend = C && C.bandeja ? C.bandeja(false).length : 0;
+    const avs = C && C.avisosPareja ? C.avisosPareja(false).length : 0;
     const negs = getNegItems().length;
-    const badge = pend + negs;
+    const badge = pend + avs + negs;
     bellBtn.hidden = false;
     bellBtn.classList.toggle('has-pend', badge > 0);
     const bi = bellBtn.querySelector('.va-bdg');
@@ -209,15 +216,19 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
     const C = window.VAComun;
     const negs = getNegItems();
     const pend = C && C.bandeja ? C.bandeja(false) : [];
+    const avs = C && C.avisosPareja ? C.avisosPareja(false) : [];
     const modDe = x => String((x && x.modulo) || 'ahorros').toLowerCase();
     const negsProp = negs.filter(x => modDe(x) === actualKey);
     const negsOtros = negs.filter(x => modDe(x) !== actualKey);
     const pendProp = pend.filter(x => modDe(x) === actualKey);
     const pendOtros = pend.filter(x => modDe(x) !== actualKey);
+    const avsProp = avs.filter(x => modDe(x) === actualKey);
+    const avsOtros = avs.filter(x => modDe(x) !== actualKey);
     const otrosMap = new Map();
     const sumarOtro = mod => { otrosMap.set(mod, (otrosMap.get(mod) || 0) + 1); };
     negsOtros.forEach(x => sumarOtro(modDe(x)));
     pendOtros.forEach(x => sumarOtro(modDe(x)));
+    avsOtros.forEach(x => sumarOtro(modDe(x)));
     const histTodos = C && C.bandeja ? C.bandeja(true).filter(x => x.estado !== 'pendiente') : [];
     const hist = (actualKey && actualKey !== 'comunes' ? histTodos.filter(x => modDe(x) === actualKey) : histTodos).slice(0, 25);
     const mv = C && C.modulos ? C.modulos() : { ahorros: true, inversiones: true, bolsas: false };
@@ -225,12 +236,22 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
     const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
     const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
     const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
-    const total = pend.length + negs.length;
+    const total = pend.length + avs.length + negs.length;
     const pref = actual ? '../' : './';
 
     let html = `<div class="hoja" role="dialog" aria-modal="true"><div class="cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" data-bn-x aria-label="Cerrar">✕</button></div>`;
     if (negsProp.length) {
       html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negsProp.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
+    }
+    if (avsProp.length) {
+      html += avsProp.map(av => {
+        const meta = APP_META[modDe(av)] || { icono: '🔔' };
+        return `<div class="bn-av" data-av-id="${escM(av.id)}">
+          <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Aviso')}</b>${escM(av.mensaje || '')}</div>
+          <button type="button" class="bn-av-ok" data-av-ok="${escM(av.id)}">✓ Visto</button>
+        </div>`;
+      }).join('');
+      if (avsProp.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
     }
     if (pendProp.length) {
       html += pendProp.map(it => {
@@ -298,6 +319,19 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
 
     bnEl.querySelector('[data-bn-x]').onclick = () => bnEl.classList.remove('on');
     bnEl.querySelectorAll('.bn-neg a').forEach(a => a.addEventListener('click', () => bnEl.classList.remove('on')));
+    bnEl.querySelectorAll('[data-av-ok]').forEach(b => {
+      b.onclick = () => {
+        if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(b.dataset.avOk);
+        pintarBandeja(); pintarCampana();
+        if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+      };
+    });
+    const btnAvT = bnEl.querySelector('#vaAvTodos');
+    if (btnAvT) btnAvT.onclick = () => {
+      if (C && C.marcarAvisosModuloLeidos) C.marcarAvisosModuloLeidos(actualKey);
+      pintarBandeja(); pintarCampana();
+      if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+    };
     bnEl.querySelectorAll('[data-bn-tipo]').forEach(sel => {
       sel.onchange = () => {
         const el = sel.closest('.bn-it'), x = el && C.bandeja(true).find(r => r.id === el.dataset.bnId);
@@ -413,9 +447,24 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:500!important}
     }
     if (nb.parentNode !== wrap) wrap.appendChild(nb);
   }
+  const toastAv = document.createElement('div');
+  toastAv.id = 'vaToastAv';
+  let tAvTimer = null;
+  toastAv.onclick = () => { toastAv.classList.remove('on'); abrirBandeja(); };
+  window.addEventListener('va-aviso-pareja', ev => {
+    const av = ev && ev.detail; if (!av || document.documentElement.classList.contains('va-emb')) return;
+    toastAv.textContent = '🔔 ' + (av.titulo || 'Aviso') + (av.mensaje ? ': ' + av.mensaje : '');
+    toastAv.classList.add('on');
+    clearTimeout(tAvTimer);
+    tAvTimer = setTimeout(() => toastAv.classList.remove('on'), 5000);
+    pintarCampana();
+    if (bnEl.classList.contains('on')) pintarBandeja();
+  });
+
   const montar = () => {
     document.body.appendChild(m);
     document.body.appendChild(bnEl);
+    document.body.appendChild(toastAv);
     fijarBarrasComunes();
     unificarBotonApps();
     inyectarCampana();

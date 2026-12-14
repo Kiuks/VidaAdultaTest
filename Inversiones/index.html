@@ -3370,7 +3370,7 @@
     async function cargar() {
       if (M) return;
       const [a, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(FB_SDK + f)));
-      M = { au, fs }; const app = a.initializeApp(FIREBASE_CONFIG); auth = au.getAuth(app); db = fs.getFirestore(app);
+      M = { au, fs }; const app = a.getApps().length ? a.getApp() : a.initializeApp(FIREBASE_CONFIG); auth = au.getAuth(app); db = fs.getFirestore(app);
     }
     const quien = u => u ? { uid: u.uid, email: u.email || '', name: u.displayName || '' } : null;
     const planoItems = snap => { const out = []; snap.forEach(d => { const m = d.data().items || {}; Object.keys(m).forEach(k => out.push(m[k])); }); return out; };

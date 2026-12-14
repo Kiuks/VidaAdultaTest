@@ -32,8 +32,8 @@
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function cargar() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; return s; } } catch (e) {}
-    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {} };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; s.avisos ||= {}; return s; } } catch (e) {}
+    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {}, avisos: {} };
   }
   let st = cargar();
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -389,24 +389,71 @@
       body
     }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
   }
-  function avisarPareja(appKey, titulo, mensaje) {
+  const rolActual = () => {
     let yo = miRol();
     if (!yo && nube.user && nube.user.email) { yo = /^lound/i.test(nube.user.email) ? 'kike' : 'ines'; setMiRol(yo); }
-    if (!yo) yo = 'kike';
-    const otro = yo === 'kike' ? 'ines' : 'kike';
+    return yo || 'kike';
+  };
+  const nidAv = () => 'av-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function avisosPareja(incluirLeidos) {
+    const yo = rolActual();
+    return Object.values(st.avisos || {})
+      .filter(a => a && a.id && !a.borrado && a.para === yo && (incluirLeidos || !a.leido))
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  }
+  function guardarAvisoPareja(av) {
+    if (!av || !av.id) return null;
+    st.avisos ||= {};
+    st.avisos[av.id] = av;
+    st.pend['av:' + av.id] = 1;
+    guardar();
+    if (nube.user) subir(); else programar();
+    emitir();
+    return av;
+  }
+  function marcarAvisoLeido(id) {
+    const a = (st.avisos || {})[id]; if (!a) return false;
+    guardarAvisoPareja(Object.assign({}, a, { leido: true, ts: Date.now() }));
+    return true;
+  }
+  function marcarAvisosModuloLeidos(modulo) {
+    const m = String(modulo || '').toLowerCase();
+    const pendAv = avisosPareja(false).filter(a => !m || String(a.modulo || '').toLowerCase() === m);
+    if (!pendAv.length) return 0;
+    const now = Date.now();
+    pendAv.forEach((a, i) => {
+      st.avisos[a.id] = Object.assign({}, a, { leido: true, ts: now + i });
+      st.pend['av:' + a.id] = 1;
+    });
+    guardar();
+    if (nube.user) subir(); else programar();
+    emitir();
+    return pendAv.length;
+  }
+  function avisarPareja(appKey, titulo, mensaje) {
+    const yo = rolActual(), otro = yo === 'kike' ? 'ines' : 'kike';
+    // 1) Aviso en tiempo real para la campana 🔔 / Bandeja de la otra ventana/dispositivo (vía Firestore compartido)
+    guardarAvisoPareja({
+      id: nidAv(), para: otro, de: yo, modulo: String(appKey || 'ahorros').toLowerCase(),
+      titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
+      fecha: hoyIso(), leido: false, ts: Date.now()
+    });
+    // 2) Push externo vía ntfy (si la pareja tiene canal y app activados)
     const cfg = notifCfg(otro);
-    if (!cfg.canal || !cfg[appKey]) return false;
-    enviarNtfy(cfg.canal, appKey, titulo, mensaje);
+    if (cfg.canal && cfg[appKey]) enviarNtfy(cfg.canal, appKey, titulo, mensaje);
     return true;
   }
   function probarNotifPareja() {
-    let yo = miRol();
-    if (!yo && nube.user && nube.user.email) { yo = /^lound/i.test(nube.user.email) ? 'kike' : 'ines'; setMiRol(yo); }
-    if (!yo) yo = 'kike';
-    const otro = yo === 'kike' ? 'ines' : 'kike';
+    const yo = rolActual(), otro = yo === 'kike' ? 'ines' : 'kike';
+    const msg = (yo === 'kike' ? 'Kike' : 'Inés') + ' ha enviado un aviso de prueba.';
+    guardarAvisoPareja({
+      id: nidAv(), para: otro, de: yo, modulo: 'ahorros',
+      titulo: 'VidaAdulta · prueba de pareja', mensaje: msg,
+      fecha: hoyIso(), leido: false, ts: Date.now()
+    });
     const cfg = notifCfg(otro);
-    if (!cfg.canal) return Promise.resolve({ ok: false, error: 'Tu pareja aún no tiene canal ntfy configurado' });
-    return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba de pareja', (yo === 'kike' ? 'Kike' : 'Inés') + ' ha enviado un aviso de prueba.');
+    if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
+    return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba de pareja', msg);
   }
   function probarNotif() {
     const cfg = notifCfg();
@@ -416,7 +463,7 @@
 
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
-  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null;
+  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null, unsubAvisos = null;
   const hayMock = () => !!(window.VA_NUBE || window.VA_INV_NUBE || window.VA_TAR_NUBE);
   async function cargarSdk() {
     if (M) return true;
@@ -437,6 +484,7 @@
   const docImp = (uid, col) => M.fs.doc(db, ROOT, uid, 'imp', col);
   const docBandeja = uid => M.fs.doc(db, ROOT, uid, 'bandeja', 'items');
   const docNotifComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'notif');
+  const docAvisosComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'avisos');
   async function leerNube(uid) {
     if (M.mock) return M.mock.leer(uid);
     const { fs } = M;
@@ -449,10 +497,11 @@
     try { const s = await fs.getDoc(docDeuComp()); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     const imp = {};
     for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(docImp(uid, col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
-    let bn = {}, ntf = null;
+    let bn = {}, ntf = null, avs = null;
     try { const s = await fs.getDoc(docBandeja(uid)); bn = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     try { const s = await fs.getDoc(docNotifComp()); ntf = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp, bandeja: bn, notifComp: ntf };
+    try { const s = await fs.getDoc(docAvisosComp()); avs = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp, bandeja: bn, notifComp: ntf, avisos: avs };
   }
   function fusionarRemoto(r) {
     let cambio = false;
@@ -496,6 +545,13 @@
       if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(c.ts) || 0)) st.pend['ntf:' + rol] = 1;
     });
+    st.avisos ||= {};
+    Object.values(r.avisos || {}).forEach(x0 => {
+      if (!x0 || !x0.id) return;
+      const l = st.avisos[x0.id];
+      if (!l || (Number(x0.ts) || 0) > (Number(l.ts) || 0)) { st.avisos[x0.id] = x0; delete st.pend['av:' + x0.id]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(x0.ts) || 0)) st.pend['av:' + x0.id] = 1;
+    });
     const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
     Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); delete st.pend._aj; cambio = true; }
@@ -527,6 +583,15 @@
           if (M.mock) { if (M.mock.escribirNotif) await M.mock.escribirNotif(rol, c); }
           else await M.fs.setDoc(docNotifComp(), { items: { [rol]: c } }, { merge: true });
           if (st.notifComp[rol] && st.notifComp[rol].ts === c.ts) delete st.pend[id];
+          continue;
+        }
+        if (id.startsWith('av:')) {
+          const av = (st.avisos || {})[id.slice(3)]; if (!av) { delete st.pend[id]; continue; }
+          if (nube.compartidoOk === false) continue;
+          const avW = Object.assign({ borrado: false }, av);
+          if (M.mock) { if (M.mock.escribirAviso) await M.mock.escribirAviso(avW); }
+          else await M.fs.setDoc(docAvisosComp(), { items: { [av.id]: avW } }, { merge: true });
+          if (st.avisos[av.id] && st.avisos[av.id].ts === av.ts) delete st.pend[id];
           continue;
         }
         const colImp = Object.keys(IMP_COL).find(col => id.startsWith(IMP_COL[col] + ':'));
@@ -572,6 +637,7 @@
     if (!(await cargarSdk())) return;
     const alEntrar = async u => {
       if (unsubNotif) { try { unsubNotif(); } catch (e) {} unsubNotif = null; }
+      if (unsubAvisos) { try { unsubAvisos(); } catch (e) {} unsubAvisos = null; }
       nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
       if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
       if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
@@ -579,7 +645,7 @@
       st.uid = u.uid; guardar();
       try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); }
       catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
-      // Escucha en tiempo real de los canales ntfy de la pareja (así no hace falta F5 entre 2 ventanas)
+      // Escucha en tiempo real de canales ntfy y avisos in-app de la pareja (instantáneo entre 2 ventanas)
       if (!M.mock && M.fs && M.fs.onSnapshot) {
         try {
           unsubNotif = M.fs.onSnapshot(docNotifComp(), snap => {
@@ -593,6 +659,29 @@
               if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
             });
             if (cambio) { guardar(); emitir(); }
+          }, () => {});
+        } catch (e) {}
+        try {
+          let priAv = true;
+          unsubAvisos = M.fs.onSnapshot(docAvisosComp(), snap => {
+            if (!snap.exists()) { priAv = false; return; }
+            const avs = snap.data().items || {};
+            let cambio = false; const nuevos = [];
+            st.avisos ||= {};
+            const yo = rolActual();
+            Object.values(avs).forEach(x0 => {
+              if (!x0 || !x0.id) return;
+              const l = st.avisos[x0.id];
+              if (!l || (Number(x0.ts) || 0) > (Number(l.ts) || 0)) {
+                if (!priAv && !l && x0.para === yo && !x0.leido && !x0.borrado) nuevos.push(x0);
+                st.avisos[x0.id] = x0; delete st.pend['av:' + x0.id]; cambio = true;
+              }
+            });
+            priAv = false;
+            if (cambio) {
+              guardar(); emitir();
+              nuevos.forEach(av => { try { window.dispatchEvent(new CustomEvent('va-aviso-pareja', { detail: av })); } catch (e) {} });
+            }
           }, () => {});
         } catch (e) {}
       }
@@ -1121,11 +1210,11 @@
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja,
-    notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja,
+    notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,
-    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, bandeja: {}, notifComp: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; st.bandeja ||= {}; st.notifComp ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
+    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, bandeja: {}, notifComp: {}, avisos: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; st.bandeja ||= {}; st.notifComp ||= {}; st.avisos ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
