@@ -564,16 +564,16 @@
     </div>
     <div class="grid2">
       <div><label for="opFecha">Fecha</label><input id="opFecha" type="date"></div>
-      <div><label for="opCuenta">Cuenta / Bróker</label><select id="opCuenta"></select></div>
+      <div><label for="opCuenta">Cuenta / Bróker</label><input id="opCuenta" type="text" autocomplete="off" placeholder="Cuenta / Bróker"></div>
     </div>
     <div id="opSrcBox" hidden>
       <div class="grid2">
-        <div><label for="opSrcActivo" id="opSrcActivoLbl">Activo origen (sale)</label><select id="opSrcActivo"></select></div>
+        <div><label for="opSrcActivo" id="opSrcActivoLbl">Activo origen (sale)</label><input id="opSrcActivo" type="text" autocomplete="off" placeholder="Activo origen"></div>
         <div><label for="opSrcQty" id="opSrcQtyLbl">Cantidad saliente</label><input id="opSrcQty" type="text" inputmode="decimal" placeholder="0"></div>
       </div>
     </div>
     <div class="grid2">
-      <div><label for="opActivo" id="opActivoLbl">Activo</label><select id="opActivo"></select></div>
+      <div><label for="opActivo" id="opActivoLbl">Activo</label><input id="opActivo" type="text" autocomplete="off" placeholder="Activo"></div>
       <div><label for="opQty" id="opQtyLbl">Cantidad / Participaciones</label><input id="opQty" type="text" inputmode="decimal" placeholder="0"></div>
     </div>
     <div class="grid3">
@@ -606,7 +606,7 @@
       </select></div>
     </div>
     <div class="grid2">
-      <div><label for="cjCuenta">Cuenta / Bróker</label><select id="cjCuenta"></select></div>
+      <div><label for="cjCuenta">Cuenta / Bróker</label><input id="cjCuenta" type="text" autocomplete="off" placeholder="Sin asignar"></div>
       <div><label for="cjImporte">Importe</label><input id="cjImporte" type="text" inputmode="decimal" placeholder="0,00"></div>
     </div>
     <div class="grid2">
@@ -2638,89 +2638,87 @@
   }
   $$('#opTipoSeg button').forEach(b => { b.onclick = () => setOpFormTipo(b.dataset.opt); });
 
+  const mcVal = el => el ? (el._vaMcApi ? el._vaMcApi.getVal() : String(el.dataset.val || '')) : '';
+  const mcSet = (el, id) => { if (!el) return; if (el._vaMcApi) el._vaMcApi.setVal(id); else { el.dataset.val = String(id || ''); } };
+  const itemsCuentasOp = () => state.cuentas.filter(c => c && !c.borrado).map(c => ({ id: c.id, nombre: c.nombre, sub: c.fiscalidad || 'blanco', busqueda: `${c.nombre} ${c.fiscalidad || ''}` }));
+  const itemsCuentasCaja = () => [{ id: '', nombre: 'Sin asignar' }].concat(itemsCuentasOp());
+  const itemsActivosOp = () => state.activos.filter(a => a && !a.borrado).map(a => ({ id: a.id, nombre: `${a.simbolo} · ${a.nombre || a.simbolo}`, busqueda: `${a.simbolo} ${a.nombre || ''}` }));
+
   function fillOpSelects(keepCta, keepAct, keepSrc) {
     const cuentas = state.cuentas.filter(c => c && !c.borrado);
     const activos = state.activos.filter(a => a && !a.borrado);
-    $('#opCuenta').innerHTML = (cuentas.length
-      ? cuentas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${c.fiscalidad})</option>`).join('')
-      : '<option value="">— Sin cuentas —</option>') + '<option value="__nueva__">+ Crear cuenta / bróker…</option>';
-    const aOpts = (activos.length
-      ? activos.map(a => `<option value="${esc(a.id)}">${esc(a.simbolo)} · ${esc(a.nombre || a.simbolo)}</option>`).join('')
-      : '<option value="">— Sin activos —</option>') + '<option value="__nuevo__">+ Crear activo…</option>';
-    $('#opActivo').innerHTML = aOpts;
-    $('#opSrcActivo').innerHTML = aOpts;
-    if (keepCta && cuentas.some(c => c.id === keepCta)) $('#opCuenta').value = keepCta;
-    if (keepAct && activos.some(a => a.id === keepAct)) $('#opActivo').value = keepAct;
-    if (keepSrc && activos.some(a => a.id === keepSrc)) $('#opSrcActivo').value = keepSrc;
-    $('#opCuenta').dataset.prev = $('#opCuenta').value;
-    $('#opActivo').dataset.prev = $('#opActivo').value;
-    $('#opSrcActivo').dataset.prev = $('#opSrcActivo').value;
+    const ctaDef = keepCta && cuentas.some(c => c.id === keepCta) ? keepCta : (cuentas[0] ? cuentas[0].id : '');
+    const actDef = keepAct && activos.some(a => a.id === keepAct) ? keepAct : (activos[0] ? activos[0].id : '');
+    const srcDef = keepSrc && activos.some(a => a.id === keepSrc) ? keepSrc : (activos[0] ? activos[0].id : '');
+    mcSet($('#opCuenta'), ctaDef);
+    mcSet($('#opActivo'), actDef);
+    mcSet($('#opSrcActivo'), srcDef);
   }
   function syncOpFisc() {
-    const c = state.cuentas.find(x => x.id === $('#opCuenta').value);
+    const c = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
     if (c) { $('#opFisc').value = c.fiscalidad === 'negro' ? 'negro' : 'blanco'; if (c.divisa) $('#opDiv').value = c.divisa; }
   }
   let onActCreated = null;
-  function abrirCrearCuentaPara(sel, onDone) {
-    const prev = sel.dataset.prev || '';
-    sel.value = prev;
+  function abrirCrearCuentaPara(el, onDone, nombreIni) {
     if (!window.VAComun || !window.VAComun.editarInterlocutor) return;
-    window.VAComun.editarInterlocutor(null, { roles: ['plataforma'], volver: true }).then(id => {
+    window.VAComun.editarInterlocutor(null, { nombre: nombreIni || '', roles: ['plataforma'], volver: true }).then(id => {
       if (!id) return;
       state.cuentas = window.VAComun.plataformas();
       if (onDone) onDone(id);
     });
   }
-  function abrirCrearActivoPara(sel) {
-    const prev = sel.dataset.prev || '';
-    sel.value = prev;
+  function abrirCrearActivoPara(el, nombreIni) {
     onActCreated = id => {
-      const cVal = $('#opCuenta').value, aVal = sel === $('#opActivo') ? id : $('#opActivo').value, sVal = sel === $('#opSrcActivo') ? id : $('#opSrcActivo').value;
+      const cVal = mcVal($('#opCuenta')), aVal = el === $('#opActivo') ? id : mcVal($('#opActivo')), sVal = el === $('#opSrcActivo') ? id : mcVal($('#opSrcActivo'));
       fillOpSelects(cVal, aVal, sVal);
     };
-    openActivoModal(null, true);
+    openActivoModal(null, true, nombreIni || '');
   }
-  $('#opCuenta').onchange = () => {
-    if ($('#opCuenta').value === '__nueva__') {
-      abrirCrearCuentaPara($('#opCuenta'), id => {
-        fillOpSelects(id, $('#opActivo').value, $('#opSrcActivo').value);
+  if (window.VAComun && window.VAComun.matchcode) {
+    window.VAComun.matchcode($('#opCuenta'), {
+      objeto: true,
+      getItems: itemsCuentasOp,
+      labelNuevo: '+ Crear cuenta / bróker…',
+      onSelect: () => syncOpFisc(),
+      onCreate: txt => abrirCrearCuentaPara($('#opCuenta'), id => {
+        fillOpSelects(id, mcVal($('#opActivo')), mcVal($('#opSrcActivo')));
         syncOpFisc();
+      }, txt)
+    });
+    ['#opActivo', '#opSrcActivo'].forEach(s => {
+      window.VAComun.matchcode($(s), {
+        objeto: true,
+        getItems: itemsActivosOp,
+        labelNuevo: '+ Crear activo…',
+        onCreate: txt => abrirCrearActivoPara($(s), txt)
       });
-      return;
-    }
-    $('#opCuenta').dataset.prev = $('#opCuenta').value;
-    syncOpFisc();
-  };
-  ['#opActivo', '#opSrcActivo'].forEach(s => {
-    $(s).onchange = () => {
-      if ($(s).value === '__nuevo__') { abrirCrearActivoPara($(s)); return; }
-      $(s).dataset.prev = $(s).value;
-    };
-  });
+    });
+    window.VAComun.matchcode($('#cjCuenta'), {
+      objeto: true,
+      getItems: itemsCuentasCaja,
+      labelNuevo: '+ Crear cuenta / bróker…',
+      onCreate: txt => abrirCrearCuentaPara($('#cjCuenta'), id => { mcSet($('#cjCuenta'), id); }, txt)
+    });
+  }
   $('#opDiv').onchange = () => {
     if ($('#opDiv').value === 'EUR') $('#opFx').value = '1';
     else $('#opFx').value = E.getFxToEur('USD', prices, $('#opFecha').value || todayIso()).toFixed(4).replace('.', ',');
   };
 
   function openOpModal(op = null) {
-    fillOpSelects();
+    fillOpSelects(op && op.cuentaId, op && op.activoId, op && op.activoOrigenId);
     editOpId = op ? op.id : null;
     $('#opModalTitle').textContent = op ? 'Editar operación' : 'Nueva operación';
     setOpFormTipo(op ? op.tipo : 'compra');
     $('#opFecha').value = op ? op.fecha : todayIso();
-    if (op && op.cuentaId) $('#opCuenta').value = op.cuentaId; else syncOpFisc();
-    if (op && op.activoId) $('#opActivo').value = op.activoId;
-    if (op && op.activoOrigenId) $('#opSrcActivo').value = op.activoOrigenId;
-    $('#opCuenta').dataset.prev = $('#opCuenta').value;
-    $('#opActivo').dataset.prev = $('#opActivo').value;
-    $('#opSrcActivo').dataset.prev = $('#opSrcActivo').value;
+    if (!(op && op.cuentaId)) syncOpFisc();
     $('#opSrcQty').value = op && op.cantidadOrigen ? String(op.cantidadOrigen).replace('.', ',') : '';
     $('#opQty').value = op ? String(op.cantidad).replace('.', ',') : '';
     $('#opPrecio').value = op ? String(op.precioUnitario).replace('.', ',') : '';
     $('#opCom').value = op && op.comision ? String(op.comision).replace('.', ',') : '0';
     $('#opDiv').value = (op && op.divisa) || 'EUR';
     $('#opFx').value = String((op && op.tipoCambioEUR) || 1).replace('.', ',');
-    const cSel = state.cuentas.find(x => x.id === $('#opCuenta').value);
+    const cSel = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
     $('#opFisc').value = (cSel && cSel.fiscalidad === 'negro') ? 'negro' : (cSel ? 'blanco' : ((op && op.fiscalidad === 'negro') ? 'negro' : 'blanco'));
     $('#opNota').value = (op && op.nota) || '';
     $('#opMueveCaja').checked = op ? !!op.mueveCaja : true;
@@ -2730,7 +2728,7 @@
   $('#cartAddOpBtn').onclick = () => openOpModal(null);
   $('#opSaveBtn').onclick = async () => {
     const sn = snapInv();
-    const fecha = $('#opFecha').value || todayIso(), cuentaId = $('#opCuenta').value, activoId = $('#opActivo').value;
+    const fecha = $('#opFecha').value || todayIso(), cuentaId = mcVal($('#opCuenta')), activoId = mcVal($('#opActivo'));
     const qty = E.parseNum($('#opQty').value), px = E.parseNum($('#opPrecio').value), com = E.parseNum($('#opCom').value);
     const divisa = $('#opDiv').value || 'EUR', fx = E.parseNum($('#opFx').value) || 1;
     const nota = ($('#opNota').value || '').trim(), mueveCaja = $('#opMueveCaja').checked;
@@ -2739,7 +2737,7 @@
     if (!(qty > 0) && opFormTipo !== 'dividendo_staking') { toast('Pon una cantidad válida'); return; }
 
     if (opFormTipo === 'permuta') {
-      const srcId = $('#opSrcActivo').value, srcQty = E.parseNum($('#opSrcQty').value);
+      const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0) || !(px > 0)) { toast('Indica activo/cantidad saliente, entrante y valor total'); return; }
       const grp = uid('perm'), ts = Date.now();
       state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, ts });
@@ -2750,7 +2748,7 @@
 
     const base = { id: editOpId || uid('op'), fecha, cuentaId, activoId, tipo: opFormTipo, cantidad: qty, precioUnitario: px, comision: com, divisa, tipoCambioEUR: fx, nota, mueveCaja: opFormTipo === 'traspaso' ? false : mueveCaja, ts: Date.now() };
     if (opFormTipo === 'traspaso') {
-      const srcId = $('#opSrcActivo').value, srcQty = E.parseNum($('#opSrcQty').value);
+      const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0)) { toast('Indica fondo origen y participaciones salientes'); return; }
       base.activoOrigenId = srcId; base.cantidadOrigen = srcQty;
     }
@@ -2793,13 +2791,11 @@
     if (c && c.origenCaja) c = { id: c.id, fecha: c.fecha, tipo: c.tipo === 'comision' ? 'comision' : 'dividendo', cuentaId: c.cuentaId, importe: c.precioUnitario, divisa: c.divisa, tipoCambioEUR: c.tipoCambioEUR, concepto: c.nota, retencion: c.retencion, esOp: true };
     setTimeout(() => { $('#cjRet').value = c && c.retencion ? String(c.retencion).replace('.', ',') : ''; $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; }, 0);
     const cuentas = state.cuentas.filter(x => x && !x.borrado);
-    $('#cjCuenta').innerHTML = '<option value="">Sin asignar</option>' + cuentas.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('') + '<option value="__nueva__">+ Crear cuenta / bróker…</option>';
     editCajaId = c ? c.id : null;
     $('#cajaModalTitle').textContent = c ? 'Editar movimiento de caja' : 'Nuevo movimiento de caja';
     $('#cjFecha').value = c ? c.fecha : todayIso();
     $('#cjTipo').value = (c && c.tipo) || 'dividendo';
-    $('#cjCuenta').value = (c && c.cuentaId) || (cuentas[0] ? cuentas[0].id : '');
-    $('#cjCuenta').dataset.prev = $('#cjCuenta').value;
+    mcSet($('#cjCuenta'), (c && c.cuentaId) || (cuentas[0] ? cuentas[0].id : ''));
     $('#cjImporte').value = c ? String(c.importe).replace('.', ',') : '';
     $('#cjDiv').value = (c && c.divisa) || 'EUR';
     $('#cjFx').value = String((c && c.tipoCambioEUR) || 1).replace('.', ',');
@@ -2808,18 +2804,6 @@
   }
   $('#newCajaBtn').onclick = () => openCajaModal(null);
   $('#cjTipo').addEventListener('change', () => { $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; });
-  $('#cjCuenta').addEventListener('change', () => {
-    if ($('#cjCuenta').value === '__nueva__') {
-      abrirCrearCuentaPara($('#cjCuenta'), id => {
-        const cuentas = state.cuentas.filter(x => x && !x.borrado);
-        $('#cjCuenta').innerHTML = '<option value="">Sin asignar</option>' + cuentas.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('') + '<option value="__nueva__">+ Crear cuenta / bróker…</option>';
-        $('#cjCuenta').value = id;
-        $('#cjCuenta').dataset.prev = id;
-      });
-      return;
-    }
-    $('#cjCuenta').dataset.prev = $('#cjCuenta').value;
-  });
   $('#cartAddCajaBtn').onclick = () => openCajaModal(null);
   $('#cjSaveBtn').onclick = async () => {
     const sn = snapInv();
@@ -2829,7 +2813,7 @@
       const prevOp = editCajaId ? state.ops.find(x => x.id === editCajaId) : null;
       const prevCj = !prevOp && editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
       if (prevCj) { prevCj.borrado = true; prevCj.ts = Date.now(); }
-      const op = Object.assign({}, prevOp || {}, { id: prevOp ? prevOp.id : uid('op'), fecha: $('#cjFecha').value || todayIso(), cuentaId: $('#cjCuenta').value,
+      const op = Object.assign({}, prevOp || {}, { id: prevOp ? prevOp.id : uid('op'), fecha: $('#cjFecha').value || todayIso(), cuentaId: mcVal($('#cjCuenta')),
         activoId: (prevOp && prevOp.activoId) || '', tipo: tipoCj === 'dividendo' ? 'dividendo_staking' : 'comision', cantidad: 0, precioUnitario: E.r2(imp), comision: 0,
         divisa: $('#cjDiv').value || 'EUR', tipoCambioEUR: E.parseNum($('#cjFx').value) || 1, mueveCaja: true, origenCaja: true, retencion: tipoCj === 'dividendo' ? E.r2(E.parseNum($('#cjRet').value) || 0) : 0,
         nota: ($('#cjConcepto').value || '').trim() || (tipoCj === 'dividendo' ? 'Dividendo' : 'Comisión de custodia'), ts: Date.now() });
@@ -2840,7 +2824,7 @@
     const existing = editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
     const obj = Object.assign({}, existing || {}, {
       id: editCajaId || uid('cj'), fecha: $('#cjFecha').value || todayIso(), tipo: $('#cjTipo').value,
-      cuentaId: $('#cjCuenta').value, importe: E.r2(imp), divisa: $('#cjDiv').value || 'EUR',
+      cuentaId: mcVal($('#cjCuenta')), importe: E.r2(imp), divisa: $('#cjDiv').value || 'EUR',
       tipoCambioEUR: E.parseNum($('#cjFx').value) || 1, concepto: ($('#cjConcepto').value || '').trim() || 'Movimiento de caja',
       ahorrosMovId: existing ? (existing.ahorrosMovId || null) : null, estadoOrigen: existing ? (existing.estadoOrigen || 'ok') : 'ok', ts: Date.now()
     });
@@ -2917,10 +2901,13 @@
     $('#actManBox').hidden = !!auto;
     $('#actTraspBox').hidden = $('#actClase').value !== 'fondo';
   }
-  function openActivoModal(a = null, volver = false) {
+  function openActivoModal(a = null, volver = false, nombreIni = '') {
     editActId = a ? a.id : null;
     $('#actModalTitle').textContent = a ? (a.nombre || a.simbolo) : 'Nuevo activo';
-    $('#actSimbolo').value = a ? a.simbolo : ''; $('#actNombre').value = a ? (a.nombre || '') : '';
+    const ini = (!a && nombreIni) ? String(nombreIni).trim() : '';
+    const esTicker = ini && /^[A-Z0-9._-]{1,12}$/.test(ini);
+    $('#actSimbolo').value = a ? a.simbolo : (esTicker ? ini : '');
+    $('#actNombre').value = a ? (a.nombre || '') : (esTicker ? '' : ini);
     $('#actClase').value = (a && a.clase) || 'accion';
     $('#actSector').value = (a && a.sector) || ''; $('#actMercado').value = (a && a.mercado) || '';
     $('#actDiv').value = (a && a.divisa) || 'EUR';

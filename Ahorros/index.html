@@ -253,11 +253,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <input class="amount" id="importe" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
       <div id="bolsaBox" hidden>
         <label for="bolsaSel" id="bolsaLbl">Bolsa / Cuenta</label>
-        <select id="bolsaSel"></select>
+        <input id="bolsaSel" type="text" autocomplete="off" placeholder="Sin bolsa">
       </div>
       <div id="bolsaDestBox" hidden>
         <label for="bolsaDestSel">Hacia bolsa</label>
-        <select id="bolsaDestSel"></select>
+        <input id="bolsaDestSel" type="text" autocomplete="off" placeholder="Sin bolsa">
       </div>
       <label for="concepto">Concepto</label>
       <div class="row">
@@ -513,11 +513,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <input class="amount" id="eImporte" inputmode="decimal" autocomplete="off">
     <div id="eBolsaBox" hidden>
       <label for="eBolsaSel" id="eBolsaLbl">Bolsa / Cuenta</label>
-      <select id="eBolsaSel"></select>
+      <input id="eBolsaSel" type="text" autocomplete="off" placeholder="Sin bolsa">
     </div>
     <div id="eBolsaDestBox" hidden>
       <label for="eBolsaDestSel">Hacia bolsa</label>
-      <select id="eBolsaDestSel"></select>
+      <input id="eBolsaDestSel" type="text" autocomplete="off" placeholder="Sin bolsa">
     </div>
     <label for="eConcepto">Concepto</label>
     <input id="eConcepto" list="conceptos" autocomplete="off">
@@ -1036,32 +1036,36 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const ef = cs.find(c => norm(c.nombre) === 'efectivo');
     return ef ? ef.id : '';
   }
+  const bolsaVal = sel => sel ? (sel._vaMcApi ? sel._vaMcApi.getVal() : String(sel.dataset.val || '')) : '';
   function llenarBolsas(sel, val, conDef){
     if(!sel) return;
     const bs = listaBolsas();
-    const cur = val !== undefined ? String(val || '') : (conDef ? bolsaDefecto() : String(sel.value || ''));
-    sel.innerHTML = bs.map(b => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join('') + '<option value="__nueva__">+ Crear bolsa…</option>';
+    const cur = val !== undefined ? String(val || '') : (conDef || !sel.dataset.init ? bolsaDefecto() : bolsaVal(sel));
     const elegido = bs.some(b => b.id === cur) ? cur : '';
-    sel.value = elegido;
-    sel.dataset.prev = elegido;
+    sel.dataset.init = '1';
+    if(sel._vaMcApi) sel._vaMcApi.setVal(elegido);
+    else { sel.dataset.val = elegido; sel.value = bolsaNombre(elegido); }
   }
   function conectarCrearBolsa(sel){
     if(!sel || sel._vaCB) return;
     sel._vaCB = true;
-    sel.addEventListener('change', () => {
-      if(sel.value !== '__nueva__'){ sel.dataset.prev = sel.value; return; }
-      const prev = sel.dataset.prev || '';
-      sel.value = prev;
-      const c = VC();
-      if(!c || !c.editarInterlocutor) return;
-      c.editarInterlocutor(null, { roles: ['cuenta'], volver: true }).then(id => {
-        if(!id) return;
-        ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => {
-          const el = $(s);
-          if(el && el.options.length) llenarBolsas(el, el === sel ? id : el.dataset.prev, false);
+    const c = VC();
+    if(!c || !c.matchcode) return;
+    c.matchcode(sel, {
+      objeto: true,
+      getItems: listaBolsas,
+      labelNuevo: '+ Crear bolsa…',
+      onCreate: txt => {
+        if(!c.editarInterlocutor) return;
+        c.editarInterlocutor(null, { nombre: txt, roles: ['cuenta'], volver: true }).then(id => {
+          if(!id) return;
+          ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => {
+            const el = $(s);
+            if(el && el.dataset.init) llenarBolsas(el, el === sel ? id : bolsaVal(el), false);
+          });
+          llenarBolsas(sel, id, false);
         });
-        sel.value = id; sel.dataset.prev = id;
-      });
+      }
     });
   }
   ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => conectarCrearBolsa($(s)));
@@ -1460,7 +1464,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         ajList.appendChild(movItem(m, true));
       });
     }
-    const on = !!(compPar && nubeUser) && (compUiOn() || comp.length > 0);
+    const on = !!(compPar && nubeUser) && compUiOn();
     $('#compCard').hidden = !on; if(!on) return;
     const s = compSaldo();
     $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estás en paz con '+pNom()
@@ -1489,8 +1493,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#bolsaDestBox').hidden = !(bol && tr);
     $('#bolsaLbl').textContent = tr ? 'Desde bolsa' : 'Bolsa / Cuenta';
     if(bol){
-      if(!$('#bolsaSel').options.length) llenarBolsas($('#bolsaSel'), undefined, true);
-      if(tr && !$('#bolsaDestSel').options.length) llenarBolsas($('#bolsaDestSel'), '', false);
+      if(!$('#bolsaSel').dataset.init) llenarBolsas($('#bolsaSel'), undefined, true);
+      if(tr && !$('#bolsaDestSel').dataset.init) llenarBolsas($('#bolsaDestSel'), '', false);
     }
   }
   function compFormVis(){
@@ -1808,8 +1812,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const esDeuE = eTipo==='deuda' || eTipo==='amortizacion';
     const esTrE = esTraspaso(eTipo);
     const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
-    const bIdE = !$('#eBolsaBox').hidden ? ($('#eBolsaSel').value || '') : '';
-    const bDestE = esTrE ? ($('#eBolsaDestSel').value || '') : '';
+    const bIdE = !$('#eBolsaBox').hidden ? bolsaVal($('#eBolsaSel')) : '';
+    const bDestE = esTrE ? bolsaVal($('#eBolsaDestSel')) : '';
     if(esTrE && bIdE === bDestE){ toast('Elige dos bolsas distintas para el traspaso'); return; }
     const ri = esTrE ? {id:'', nombre:''} : resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
     const pagoE = (eTipo==='gasto' && $('#eCobeeChk').checked) ? 'cobee' : '';
@@ -1856,8 +1860,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const esTr = esTraspaso(tipo);
     const esComp = !esTr && !$('#compChkBox').hidden && $('#compChk').checked;
     const esDeu = tipo==='deuda' || tipo==='amortizacion', sen = $('#deuSen').value;
-    const bId = !$('#bolsaBox').hidden ? ($('#bolsaSel').value || '') : '';
-    const bDest = esTr ? ($('#bolsaDestSel').value || '') : '';
+    const bId = !$('#bolsaBox').hidden ? bolsaVal($('#bolsaSel')) : '';
+    const bDest = esTr ? bolsaVal($('#bolsaDestSel')) : '';
     if(esTr && bId === bDest){ toast('Elige dos bolsas distintas para el traspaso'); return; }
     const ri = esTr ? {id:'', nombre:''} : resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
     const pagoA = (tipo==='gasto' && $('#cobeeChk').checked) ? 'cobee' : '';
@@ -2204,7 +2208,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         }).join('');
       }
     }
-    if(bolsasOn()){ llenarBolsas($('#bolsaSel'), $('#bolsaSel').options.length ? $('#bolsaSel').value : undefined, !$('#bolsaSel').options.length); llenarBolsas($('#bolsaDestSel'), $('#bolsaDestSel').value || '', false); }
+    if(bolsasOn()){ llenarBolsas($('#bolsaSel'), $('#bolsaSel').dataset.init ? bolsaVal($('#bolsaSel')) : undefined, !$('#bolsaSel').dataset.init); llenarBolsas($('#bolsaDestSel'), bolsaVal($('#bolsaDestSel')), false); }
     $('#verAdvChk').checked = advOn(); $('#advEstado').textContent = advOn() ? 'activado' : 'oculto';
     $('#inicioAdvBox').hidden = !advOn();
     $('#invIniLegacy').hidden = !(data.invertidoInicial); $('#invIniVal').textContent = fmt(data.invertidoInicial||0);

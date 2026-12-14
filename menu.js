@@ -6,6 +6,15 @@
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
   const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i) || [])[1] || '';
+  const actualKey = actual.toLowerCase();
+  const APP_META = {
+    ahorros: { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
+    inversiones: { nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' },
+    tareas: { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' },
+    deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
+    impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
+    comunes: { nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' }
+  };
 
   function verInv() {
     if (/^Inversiones$/i.test(actual)) return true;
@@ -90,6 +99,10 @@
 #vaBandeja .bn-act{width:100%;border:0;border-radius:11px;padding:12px;font-size:14.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;margin-top:8px}
 #vaBandeja .bn-act:disabled{opacity:.45;cursor:default}
 #vaBandeja .bn-sec{border:0;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#eef2f7;color:#0c3a6d;cursor:pointer;margin-top:6px}
+#vaBandeja .bn-other{display:flex;align-items:center;gap:10px;border:1px solid #d9e4f2;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f4f8fd;font-size:13.5px;color:#172233}
+#vaBandeja .bn-other span{flex:1;line-height:1.35}
+#vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:#0c3a6d;color:#fff;text-decoration:none;white-space:nowrap;flex:none}
+#vaBandeja .bn-ir:active{filter:brightness(1.1)}
 #vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
   document.head.appendChild(st);
 
@@ -100,13 +113,14 @@
   const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   function getNegItems() {
     const items = [];
+    const pref = actual ? '../' : './';
     try {
       const r = JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null');
       const cj = r && r.cajas;
       if (cj) Object.keys(cj).forEach(id => {
         if (typeof cj[id] === 'number' && cj[id] < -0.005) {
           const o = window.VAComun && window.VAComun.get ? window.VAComun.get(id) : null;
-          items.push({ ico: '📈', nom: (o && o.nombre) || 'Plataforma', val: cj[id], url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(id) });
+          items.push({ modulo: 'inversiones', ico: '📈', nom: (o && o.nombre) || 'Plataforma', val: cj[id], url: pref + 'Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(id) });
         }
       });
     } catch (e) {}
@@ -114,7 +128,7 @@
       const bn = JSON.parse(localStorage.getItem(P + 'va-bolsas-neg') || '[]');
       if (Array.isArray(bn)) bn.forEach(x => {
         if (x && typeof x.saldo === 'number' && x.saldo < -0.005) {
-          items.push({ ico: '💰', nom: x.nombre || 'Bolsa', val: x.saldo, url: '../Ahorros/#patrimonio' });
+          items.push({ modulo: 'ahorros', ico: '💰', nom: x.nombre || 'Bolsa', val: x.saldo, url: pref + 'Ahorros/#patrimonio' });
         }
       });
     } catch (e) {}
@@ -123,10 +137,11 @@
   function pintarNegBanner() {
     if (document.documentElement.classList.contains('va-emb')) { nb.hidden = true; return; }
     const items = getNegItems();
-    if (!items.length) { nb.hidden = true; nb.innerHTML = ''; pintarCampana(); return; }
+    if (!items.length) { nb.hidden = true; nb.innerHTML = ''; pintarCampana(); if (bnEl && bnEl.classList.contains('on')) pintarBandeja(); return; }
     nb.hidden = false;
     nb.innerHTML = '<span>⚠ Saldo negativo:</span>' + items.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join('<span>·</span>');
     pintarCampana();
+    if (bnEl && bnEl.classList.contains('on')) pintarBandeja();
   }
 
   // [K 13-12, Paso 4] Campana 🔔 arriba a la derecha en cabecera común + Hoja transparente de Bandeja (COM_BANDEJA)
@@ -190,20 +205,32 @@
     const C = window.VAComun;
     const negs = getNegItems();
     const pend = C && C.bandeja ? C.bandeja(false) : [];
-    const hist = C && C.bandeja ? C.bandeja(true).filter(x => x.estado !== 'pendiente').slice(0, 25) : [];
+    const modDe = x => String((x && x.modulo) || 'ahorros').toLowerCase();
+    const negsProp = negs.filter(x => modDe(x) === actualKey);
+    const negsOtros = negs.filter(x => modDe(x) !== actualKey);
+    const pendProp = pend.filter(x => modDe(x) === actualKey);
+    const pendOtros = pend.filter(x => modDe(x) !== actualKey);
+    const otrosMap = new Map();
+    const sumarOtro = mod => { otrosMap.set(mod, (otrosMap.get(mod) || 0) + 1); };
+    negsOtros.forEach(x => sumarOtro(modDe(x)));
+    pendOtros.forEach(x => sumarOtro(modDe(x)));
+    const histTodos = C && C.bandeja ? C.bandeja(true).filter(x => x.estado !== 'pendiente') : [];
+    const hist = (actualKey && actualKey !== 'comunes' ? histTodos.filter(x => modDe(x) === actualKey) : histTodos).slice(0, 25);
     const mv = C && C.modulos ? C.modulos() : { ahorros: true, inversiones: true, bolsas: false };
     const bolsas = C && C.cuentas ? C.cuentas() : [];
     const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
     const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
     const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
+    const total = pend.length + negs.length;
+    const pref = actual ? '../' : './';
 
-    let html = `<div class="hoja" role="dialog" aria-modal="true"><div class="cab"><span>🔔 Bandeja${pend.length ? ' (' + pend.length + ')' : ''}</span><button type="button" data-bn-x aria-label="Cerrar">✕</button></div>`;
-    if (negs.length) {
-      html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negs.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
+    let html = `<div class="hoja" role="dialog" aria-modal="true"><div class="cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" data-bn-x aria-label="Cerrar">✕</button></div>`;
+    if (negsProp.length) {
+      html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negsProp.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
     }
-    if (pend.length) {
-      html += pend.map(it => {
-        const esInv = it.modulo === 'inversiones';
+    if (pendProp.length) {
+      html += pendProp.map(it => {
+        const esInv = modDe(it) === 'inversiones';
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
         const dup = !esInv ? dupAhorros(it) : null;
         const chk = !modOculto && !dup && (Number(it.importe) > 0);
@@ -240,6 +267,22 @@
       }).join('');
       html += `<button type="button" class="bn-act" id="vaBnAceptar">Aceptar marcadas</button>`;
     }
+    if (otrosMap.size) {
+      const ordenApps = ['ahorros', 'inversiones', 'tareas', 'deudas', 'impuestos', 'comunes'];
+      const modsOtros = [...otrosMap.keys()].sort((a, b) => {
+        const ia = ordenApps.indexOf(a), ib = ordenApps.indexOf(b);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+      });
+      html += `<div style="margin-top:${(pendProp.length || negsProp.length) ? '10px' : '0'}">` + modsOtros.map(mod => {
+        const n = otrosMap.get(mod) || 0;
+        const meta = APP_META[mod] || { nombre: mod.charAt(0).toUpperCase() + mod.slice(1), icono: '🔔', ruta: mod };
+        const txtN = n === 1 ? '1 notificación' : n + ' notificaciones';
+        return `<div class="bn-other" data-bn-other="${escM(mod)}">
+          <span>Tienes ${txtN} en <b>${escM(meta.nombre)}</b></span>
+          <a class="bn-ir" href="${pref}${meta.ruta}/#bandeja=1">${meta.icono} Ir</a>
+        </div>`;
+      }).join('') + `</div>`;
+    }
     if (hist.length) {
       html += `<details><summary>Historial / entrenamiento (${hist.length})</summary><div style="margin-top:6px">` +
         hist.map(x => `<div style="padding:4px 0;border-bottom:1px solid #eef2f7">${x.estado === 'aceptada' ? '✔' : '✕'} <b>${escM(x.concepto || x.app || '')}</b> ${x.importe ? fmtM(x.importe) : ''} <span style="opacity:.7">(${escM(x.fecha || '')})</span></div>`).join('') +
@@ -249,6 +292,7 @@
     bnEl.innerHTML = html;
 
     bnEl.querySelector('[data-bn-x]').onclick = () => bnEl.classList.remove('on');
+    bnEl.querySelectorAll('.bn-neg a').forEach(a => a.addEventListener('click', () => bnEl.classList.remove('on')));
     bnEl.querySelectorAll('[data-bn-tipo]').forEach(sel => {
       sel.onchange = () => {
         const el = sel.closest('.bn-it'), x = el && C.bandeja(true).find(r => r.id === el.dataset.bnId);
@@ -325,10 +369,18 @@
       if (nInv && invData) { try { localStorage.setItem(P + 'va-inv-v1', JSON.stringify(invData)); } catch (e) {} }
       if (nAh || nInv) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
       pintarBandeja(); pintarCampana();
-      if (!C.bandeja(false).length && !negs.length) bnEl.classList.remove('on');
+      if (!C.bandeja(false).length && !getNegItems().length) bnEl.classList.remove('on');
     };
   }
   function abrirBandeja() { pintarBandeja(); bnEl.classList.add('on'); }
+  function checkHashBandeja() {
+    if (document.documentElement.classList.contains('va-emb')) return;
+    const h = location.hash || '';
+    if (!/(?:^#|&)bandeja=1(?:&|$)/i.test(h)) return;
+    const limpio = h.replace(/^#/, '').split('&').filter(p => p && !/^bandeja=1$/i.test(p)).join('&');
+    try { history.replaceState(null, '', location.pathname + location.search + (limpio ? '#' + limpio : '')); } catch (e) {}
+    setTimeout(() => abrirBandeja(), 60);
+  }
   bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
   window.vaAbrirBandeja = abrirBandeja;
   window.vaPintarBandeja = pintarBandeja;
@@ -341,8 +393,9 @@
       mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
   }
   pintarMenu();
-  const montar = () => { document.body.appendChild(m); document.body.appendChild(bnEl); document.body.insertBefore(nb, document.body.firstChild); unificarBotonApps(); inyectarCampana(); pintarNegBanner(); pintarCampana(); };
+  const montar = () => { document.body.appendChild(m); document.body.appendChild(bnEl); document.body.insertBefore(nb, document.body.firstChild); unificarBotonApps(); inyectarCampana(); pintarNegBanner(); pintarCampana(); checkHashBandeja(); };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
+  window.addEventListener('hashchange', checkHashBandeja);
   window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
   if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });
   window.vaPintarNegBanner = pintarNegBanner;
