@@ -426,6 +426,23 @@
       if (op.mueveCaja && op.cuentaId) {
         fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) + proceedsEUR);
       }
+      // Si la comisión de permuta se pagó en una cripto en cartera (comisionActivoId + comisionCantidad), descontar sus lotes FIFO
+      const comActId = op.comisionActivoId;
+      const comCant = Math.max(0, Number(op.comisionCantidad) || 0);
+      if (comActId && comCant > 0) {
+        const comPool = `${comActId}|${fisc}`;
+        const comLots = fifo.lotsByPool.get(comPool) || [];
+        let remC = comCant;
+        while (remC > 1e-10 && comLots.length) {
+          const lot = comLots[0];
+          const take = Math.min(lot.qty, remC);
+          const frac = take / lot.qty;
+          lot.qty = r8(lot.qty - take);
+          lot.costEUR -= lot.costEUR * frac;
+          if (lot.qty <= 1e-9) comLots.shift();
+          remC = r8(remC - take);
+        }
+      }
     }
   }
 

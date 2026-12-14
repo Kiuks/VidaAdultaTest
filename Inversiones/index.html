@@ -581,6 +581,10 @@
       <div><label for="opCom">Comisión</label><input id="opCom" type="text" inputmode="decimal" placeholder="0"></div>
       <div><label for="opDiv">Divisa</label><select id="opDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
     </div>
+    <div id="opComDivBox" hidden style="margin-top:6px">
+      <label for="opComDiv">Moneda de la comisión (EUR/USD, tus criptos o Layer 1)</label>
+      <input id="opComDiv" type="text" autocomplete="off" placeholder="EUR, USD, ETH, SOL, BTC…">
+    </div>
     <div class="grid2">
       <div><label for="opFx">Tipo cambio a EUR (1 div = X €)</label><input id="opFx" type="text" inputmode="decimal" value="1"></div>
       <div><label for="opFisc">Fiscalidad (de la cuenta)</label><select id="opFisc" disabled title="Se hereda del maestro de cuenta (Comunes / Ajustes)"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
@@ -2587,7 +2591,7 @@
         const tLbl = o.origenCaja ? (o.tipo === 'comision' ? 'Comisión' : 'Dividendo') : ({ compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking', comision: 'Comisión' }[o.tipo] || o.tipo);
         li.innerHTML = `<div class="li-main">
           <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${fisc}">${fisc === 'negro' ? 'Negro' : 'Blanco'}</span></div>
-          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${esDivCash ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
+          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${esDivCash ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.comisionMoneda && Number(o.comisionCantidad) > 0 ? ` · com. ${fmtQty(o.comisionCantidad)} ${esc(o.comisionMoneda)}` : ''}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
         </div>
         <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmt(totCj !== null ? totCj : tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
@@ -2626,31 +2630,132 @@
   $('#opFilTipo').onchange = renderOperaciones;
 
   // ---------- Modales Operación / Caja / Cuenta / Activo / Pérdida ----------
+  const L1_TOKENS = [
+    ['ETH', 'Ethereum (L1)'], ['SOL', 'Solana (L1)'], ['BNB', 'BNB Chain (L1)'], ['BTC', 'Bitcoin (L1)'],
+    ['POL', 'Polygon (L1)'], ['AVAX', 'Avalanche (L1)'], ['TON', 'Toncoin (L1)'], ['ADA', 'Cardano (L1)'],
+    ['SUI', 'Sui (L1)'], ['TRX', 'TRON (L1)'], ['ATOM', 'Cosmos (L1)'], ['NEAR', 'Near (L1)'],
+    ['ARB', 'Arbitrum (L2)'], ['OP', 'Optimism (L2)']
+  ];
   let editOpId = null, opFormTipo = 'compra';
-  function setOpFormTipo(t) {
+  function setOpFormTipo(t, keepVals = true) {
+    if (t === 'permuta' && !filtros.incluirNegro) t = 'compra';
     opFormTipo = t;
+    const permBtn = $('#opTipoSeg [data-opt="permuta"]');
+    if (permBtn) permBtn.hidden = !filtros.incluirNegro;
     $$('#opTipoSeg button').forEach(b => b.classList.toggle('on', b.dataset.opt === t));
     const esDual = t === 'traspaso' || t === 'permuta';
     $('#opSrcBox').hidden = !esDual;
+    if ($('#opComDivBox')) $('#opComDivBox').hidden = t !== 'permuta';
     $('#opSrcActivoLbl').textContent = t === 'traspaso' ? 'Fondo origen (sale)' : 'Cripto saliente (vende)';
     $('#opActivoLbl').textContent = t === 'traspaso' ? 'Fondo destino (entra)' : t === 'permuta' ? 'Cripto entrante (compra)' : 'Activo';
     $('#opPrecioLbl').textContent = t === 'permuta' ? 'Valor total permuta' : 'Precio unitario';
     $('#opMueveCajaRow').hidden = esDual;
+    if (keepVals) {
+      fillOpSelects(mcVal($('#opCuenta')), mcVal($('#opActivo')), mcVal($('#opSrcActivo')));
+      syncOpFisc();
+      if (t === 'permuta' && $('#opComDiv') && !mcVal($('#opComDiv'))) mcSet($('#opComDiv'), $('#opDiv').value || 'EUR');
+    }
   }
-  $$('#opTipoSeg button').forEach(b => { b.onclick = () => setOpFormTipo(b.dataset.opt); });
+  $$('#opTipoSeg button').forEach(b => { b.onclick = () => setOpFormTipo(b.dataset.opt, true); });
 
   const mcVal = el => el ? (el._vaMcApi ? el._vaMcApi.getVal() : String(el.dataset.val || '')) : '';
   const mcSet = (el, id) => { if (!el) return; if (el._vaMcApi) el._vaMcApi.setVal(id); else { el.dataset.val = String(id || ''); } };
-  const itemsCuentasOp = () => state.cuentas.filter(c => c && !c.borrado).map(c => ({ id: c.id, nombre: c.nombre, sub: c.fiscalidad || 'blanco', busqueda: `${c.nombre} ${c.fiscalidad || ''}` }));
-  const itemsCuentasCaja = () => [{ id: '', nombre: 'Sin asignar' }].concat(itemsCuentasOp());
-  const itemsActivosOp = () => state.activos.filter(a => a && !a.borrado).map(a => ({ id: a.id, nombre: `${a.simbolo} · ${a.nombre || a.simbolo}`, busqueda: `${a.simbolo} ${a.nombre || ''}` }));
+  const itemsCuentasTodas = () => state.cuentas.filter(c => c && !c.borrado).map(c => ({ id: c.id, nombre: c.nombre, sub: c.fiscalidad || 'blanco', busqueda: `${c.nombre} ${c.fiscalidad || ''}` }));
+  const itemsCuentasOp = () => {
+    const all = itemsCuentasTodas();
+    if (opFormTipo === 'permuta') return all.filter(c => c.sub === 'negro');
+    return all;
+  };
+  const itemsCuentasCaja = () => [{ id: '', nombre: 'Sin asignar' }].concat(itemsCuentasTodas());
+  function itemsActivosPorTipo(rol) {
+    const vivos = state.activos.filter(a => a && !a.borrado);
+    if (opFormTipo === 'traspaso') {
+      const fondos = vivos.filter(a => a.clase === 'fondo');
+      const trasp = fondos.filter(a => a.traspasable !== false);
+      const list = trasp.length ? trasp : fondos;
+      return list.map(a => ({ id: a.id, nombre: `${a.simbolo} · ${a.nombre || a.simbolo}`, sub: 'fondo', busqueda: `${a.simbolo} ${a.nombre || ''}` }));
+    }
+    if (opFormTipo === 'permuta') {
+      const negroCtas = new Set(state.cuentas.filter(c => c && !c.borrado && c.fiscalidad === 'negro').map(c => c.id));
+      const ctaSel = mcVal($('#opCuenta'));
+      const opsAct = state.ops.filter(o => o && !o.borrado);
+      const enNegro = new Set();
+      const enCtaSel = new Set();
+      const soloBlanco = new Set();
+      opsAct.forEach(o => {
+        const esN = negroCtas.has(o.cuentaId);
+        [o.activoId, o.activoOrigenId].forEach(aid => {
+          if (!aid) return;
+          if (esN) enNegro.add(aid);
+          if (ctaSel && o.cuentaId === ctaSel) enCtaSel.add(aid);
+        });
+      });
+      opsAct.forEach(o => {
+        if (!negroCtas.has(o.cuentaId)) {
+          [o.activoId, o.activoOrigenId].forEach(aid => { if (aid && !enNegro.has(aid)) soloBlanco.add(aid); });
+        }
+      });
+      const posNegQty = new Map();
+      if (lastPortfolio && Array.isArray(lastPortfolio.posiciones)) {
+        lastPortfolio.posiciones.forEach(p => {
+          if (p.fiscalidad === 'negro' && p.qty > 1e-9) posNegQty.set(p.activo.id, (posNegQty.get(p.activo.id) || 0) + p.qty);
+        });
+      }
+      const criptos = vivos.filter(a => a.clase === 'cripto');
+      let list = enNegro.size
+        ? criptos.filter(a => enNegro.has(a.id) || (rol === 'dst' && !soloBlanco.has(a.id)))
+        : criptos;
+      if (!list.length) list = criptos;
+      list.sort((a, b) => (enCtaSel.has(b.id) - enCtaSel.has(a.id)) || ((posNegQty.get(b.id) || 0) - (posNegQty.get(a.id) || 0)) || (a.simbolo || '').localeCompare(b.simbolo || '', 'es'));
+      return list.map(a => {
+        const q = posNegQty.get(a.id) || 0;
+        return { id: a.id, nombre: `${a.simbolo} · ${a.nombre || a.simbolo}`, sub: q > 1e-9 ? `${fmtQty(q)} u.` : 'cripto', busqueda: `${a.simbolo} ${a.nombre || ''}` };
+      });
+    }
+    return vivos.map(a => ({ id: a.id, nombre: `${a.simbolo} · ${a.nombre || a.simbolo}`, busqueda: `${a.simbolo} ${a.nombre || ''}` }));
+  }
+  const itemsActivosOp = () => itemsActivosPorTipo('dst');
+  const itemsActivosSrc = () => itemsActivosPorTipo('src');
+  function itemsMonedaComision() {
+    const out = [
+      { id: 'EUR', nombre: 'EUR', sub: 'Euro', busqueda: 'eur euro' },
+      { id: 'USD', nombre: 'USD', sub: 'Dólar USD', busqueda: 'usd dolar' }
+    ];
+    const vistos = new Set(['EUR', 'USD']);
+    const add = (sym, sub, extra = '') => {
+      const s = String(sym || '').trim().toUpperCase();
+      if (!s || vistos.has(s)) return;
+      vistos.add(s);
+      out.push({ id: s, nombre: s, sub, busqueda: `${s} ${sub} ${extra}` });
+    };
+    // 1) Criptos en posesión del usuario
+    if (lastPortfolio && Array.isArray(lastPortfolio.posiciones)) {
+      lastPortfolio.posiciones.filter(p => p.qty > 1e-9 && p.activo && p.activo.clase === 'cripto').forEach(p => {
+        add(p.activo.simbolo, `en posesión · ${fmtQty(p.qty)} u.`, p.activo.nombre || '');
+      });
+    }
+    // 2) Criptos saliente/entrante seleccionadas y otras criptos del maestro
+    [mcVal($('#opSrcActivo')), mcVal($('#opActivo'))].forEach(aid => {
+      const a = state.activos.find(x => x && !x.borrado && x.id === aid);
+      if (a && a.clase === 'cripto') add(a.simbolo, a.nombre || 'cripto');
+    });
+    state.activos.filter(a => a && !a.borrado && a.clase === 'cripto').forEach(a => add(a.simbolo, a.nombre || 'cripto'));
+    // 3) Tokens nativos de blockchains Layer 1
+    L1_TOKENS.forEach(([s, nom]) => add(s, nom));
+    return out;
+  }
 
   function fillOpSelects(keepCta, keepAct, keepSrc) {
-    const cuentas = state.cuentas.filter(c => c && !c.borrado);
-    const activos = state.activos.filter(a => a && !a.borrado);
+    const cuentas = itemsCuentasOp();
+    const actsSrc = itemsActivosSrc();
+    const actsDst = itemsActivosOp();
     const ctaDef = keepCta && cuentas.some(c => c.id === keepCta) ? keepCta : (cuentas[0] ? cuentas[0].id : '');
-    const actDef = keepAct && activos.some(a => a.id === keepAct) ? keepAct : (activos[0] ? activos[0].id : '');
-    const srcDef = keepSrc && activos.some(a => a.id === keepSrc) ? keepSrc : (activos[0] ? activos[0].id : '');
+    const srcDef = keepSrc && actsSrc.some(a => a.id === keepSrc) ? keepSrc : (actsSrc[0] ? actsSrc[0].id : '');
+    let actDef = keepAct && actsDst.some(a => a.id === keepAct) ? keepAct : (actsDst[0] ? actsDst[0].id : '');
+    if ((opFormTipo === 'traspaso' || opFormTipo === 'permuta') && actDef && actDef === srcDef && actsDst.length > 1) {
+      const alt = actsDst.find(a => a.id !== srcDef);
+      if (alt) actDef = alt.id;
+    }
     mcSet($('#opCuenta'), ctaDef);
     mcSet($('#opActivo'), actDef);
     mcSet($('#opSrcActivo'), srcDef);
@@ -2668,7 +2773,8 @@
   let onActCreated = null;
   function abrirCrearCuentaPara(el, onDone, nombreIni) {
     if (!window.VAComun || !window.VAComun.editarInterlocutor) return;
-    window.VAComun.editarInterlocutor(null, { nombre: nombreIni || '', roles: ['plataforma'], volver: true }).then(id => {
+    const defFisc = (el === $('#opCuenta') && opFormTipo === 'permuta') ? 'negro' : 'blanco';
+    window.VAComun.editarInterlocutor(null, { nombre: nombreIni || '', roles: ['plataforma'], fiscalidad: defFisc, volver: true }).then(id => {
       if (!id) return;
       state.cuentas = window.VAComun.plataformas();
       if (onDone) onDone(id);
@@ -2679,27 +2785,41 @@
       const cVal = mcVal($('#opCuenta')), aVal = el === $('#opActivo') ? id : mcVal($('#opActivo')), sVal = el === $('#opSrcActivo') ? id : mcVal($('#opSrcActivo'));
       fillOpSelects(cVal, aVal, sVal);
     };
-    openActivoModal(null, true, nombreIni || '');
+    const defClase = opFormTipo === 'permuta' ? 'cripto' : opFormTipo === 'traspaso' ? 'fondo' : '';
+    openActivoModal(null, true, nombreIni || '', defClase);
   }
   if (window.VAComun && window.VAComun.matchcode) {
     window.VAComun.matchcode($('#opCuenta'), {
       objeto: true,
       getItems: itemsCuentasOp,
       labelNuevo: '+ Crear cuenta / bróker…',
-      onSelect: () => syncOpFisc(),
+      onSelect: () => {
+        syncOpFisc();
+        if (opFormTipo === 'permuta') fillOpSelects(mcVal($('#opCuenta')), mcVal($('#opActivo')), mcVal($('#opSrcActivo')));
+      },
       onCreate: txt => abrirCrearCuentaPara($('#opCuenta'), id => {
         fillOpSelects(id, mcVal($('#opActivo')), mcVal($('#opSrcActivo')));
         syncOpFisc();
       }, txt)
     });
-    ['#opActivo', '#opSrcActivo'].forEach(s => {
-      window.VAComun.matchcode($(s), {
-        objeto: true,
-        getItems: itemsActivosOp,
-        labelNuevo: '+ Crear activo…',
-        onCreate: txt => abrirCrearActivoPara($(s), txt)
-      });
+    window.VAComun.matchcode($('#opActivo'), {
+      objeto: true,
+      getItems: itemsActivosOp,
+      labelNuevo: '+ Crear activo…',
+      onCreate: txt => abrirCrearActivoPara($('#opActivo'), txt)
     });
+    window.VAComun.matchcode($('#opSrcActivo'), {
+      objeto: true,
+      getItems: itemsActivosSrc,
+      labelNuevo: '+ Crear activo…',
+      onCreate: txt => abrirCrearActivoPara($('#opSrcActivo'), txt)
+    });
+    if ($('#opComDiv')) {
+      window.VAComun.matchcode($('#opComDiv'), {
+        objeto: false,
+        getItems: itemsMonedaComision
+      });
+    }
     window.VAComun.matchcode($('#cjCuenta'), {
       objeto: true,
       getItems: itemsCuentasCaja,
@@ -2714,10 +2834,10 @@
   };
 
   function openOpModal(op = null) {
-    fillOpSelects(op && op.cuentaId, op && op.activoId, op && op.activoOrigenId);
     editOpId = op ? op.id : null;
     $('#opModalTitle').textContent = op ? 'Editar operación' : 'Nueva operación';
-    setOpFormTipo(op ? op.tipo : 'compra');
+    setOpFormTipo(op ? op.tipo : 'compra', false);
+    fillOpSelects(op && op.cuentaId, op && op.activoId, op && op.activoOrigenId);
     $('#opFecha').value = op ? op.fecha : todayIso();
     $('#opSrcQty').value = op && op.cantidadOrigen ? String(op.cantidadOrigen).replace('.', ',') : '';
     $('#opQty').value = op ? String(op.cantidad).replace('.', ',') : '';
@@ -2725,6 +2845,7 @@
     $('#opCom').value = op && op.comision ? String(op.comision).replace('.', ',') : '0';
     $('#opDiv').value = (op && op.divisa) || 'EUR';
     $('#opFx').value = String((op && op.tipoCambioEUR) || 1).replace('.', ',');
+    if ($('#opComDiv')) $('#opComDiv').value = (op && op.comisionMoneda) || $('#opDiv').value || 'EUR';
     if (!(op && op.cuentaId)) syncOpFisc();
     const cSel = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
     $('#opFisc').value = (cSel && cSel.fiscalidad === 'negro') ? 'negro' : (cSel ? 'blanco' : ((op && op.fiscalidad === 'negro') ? 'negro' : 'blanco'));
@@ -2748,9 +2869,37 @@
     if (opFormTipo === 'permuta') {
       const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
       if (!srcId || srcId === activoId || !(srcQty > 0) || !(px > 0)) { toast('Indica activo/cantidad saliente, entrante y valor total'); return; }
+      const comMon = String(($('#opComDiv') && $('#opComDiv').value) || divisa || 'EUR').trim().toUpperCase();
+      let comEnDiv = com;
+      let comExtra = {};
+      if (com > 0 && comMon && comMon !== divisa) {
+        let comEUR = 0;
+        let comAct = null;
+        if (comMon === 'EUR' || comMon === 'USD') {
+          const fxCom = comMon === 'EUR' ? 1 : E.getFxToEur('USD', prices, fecha);
+          comEUR = com * fxCom;
+        } else {
+          const srcAct = state.activos.find(x => x && !x.borrado && x.id === srcId);
+          const dstAct = state.activos.find(x => x && !x.borrado && x.id === activoId);
+          comAct = state.activos.find(x => x && !x.borrado && String(x.simbolo || '').toUpperCase() === comMon) || null;
+          let pxUnitEUR = 0;
+          if (srcAct && String(srcAct.simbolo || '').toUpperCase() === comMon) pxUnitEUR = (px / srcQty) * fx;
+          else if (dstAct && String(dstAct.simbolo || '').toUpperCase() === comMon) pxUnitEUR = (px / qty) * fx;
+          else if (comAct) pxUnitEUR = E.getAssetPriceEUR(comAct, prices, fecha, null) || 0;
+          else {
+            const tmpAct = { id: '', simbolo: comMon, clase: 'cripto', divisa: 'USD' };
+            pxUnitEUR = E.getAssetPriceEUR(tmpAct, prices, fecha, null) || 0;
+          }
+          comEUR = com * pxUnitEUR;
+        }
+        comEnDiv = fx > 0 ? comEUR / fx : comEUR;
+        comExtra = { comisionMoneda: comMon, comisionCantidad: com, ...(comAct ? { comisionActivoId: comAct.id } : {}) };
+      } else if (com > 0 && comMon) {
+        comExtra = { comisionMoneda: comMon, comisionCantidad: com };
+      }
       const grp = uid('perm'), ts = Date.now();
       if (editOpId) { const prevI = state.ops.findIndex(x => x.id === editOpId); if (prevI >= 0) { state.ops[prevI].borrado = true; state.ops[prevI].ts = ts; } }
-      state.ops.push({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: com, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, borrado: false, ts });
+      state.ops.push(Object.assign({ id: uid('op'), fecha, cuentaId, activoId: srcId, tipo: 'venta', cantidad: srcQty, precioUnitario: px / srcQty, comision: comEnDiv, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (salida)', mueveCaja: false, borrado: false, ts }, comExtra));
       state.ops.push({ id: uid('op'), fecha, cuentaId, activoId, tipo: 'compra', cantidad: qty, precioUnitario: px / qty, comision: 0, divisa, tipoCambioEUR: fx, grupoId: grp, nota: nota || 'Permuta (entrada)', mueveCaja: false, borrado: false, ts });
       if (!(await okNegativo(sn))) return;
       $('#opBg').hidden = true; save(); render(); toast('Permuta guardada (venta + compra FIFO)'); return;
@@ -2912,18 +3061,18 @@
     $('#actManBox').hidden = !!auto;
     $('#actTraspBox').hidden = $('#actClase').value !== 'fondo';
   }
-  function openActivoModal(a = null, volver = false, nombreIni = '') {
+  function openActivoModal(a = null, volver = false, nombreIni = '', defClase = '') {
     editActId = a ? a.id : null;
     $('#actModalTitle').textContent = a ? (a.nombre || a.simbolo) : 'Nuevo activo';
     const ini = (!a && nombreIni) ? String(nombreIni).trim() : '';
     const esTicker = ini && /^[A-Z0-9._-]{1,12}$/.test(ini);
     $('#actSimbolo').value = a ? a.simbolo : (esTicker ? ini : '');
     $('#actNombre').value = a ? (a.nombre || '') : (esTicker ? '' : ini);
-    $('#actClase').value = (a && a.clase) || 'accion';
+    $('#actClase').value = (a && a.clase) || defClase || 'accion';
     $('#actSector').value = (a && a.sector) || ''; $('#actMercado').value = (a && a.mercado) || '';
-    $('#actDiv').value = (a && a.divisa) || 'EUR';
+    $('#actDiv').value = (a && a.divisa) || (defClase === 'cripto' ? 'USD' : 'EUR');
     { const u = a ? E.precioManualEn(a, null) : null; $('#actPrecioMan').value = u ? String(u.precio).replace('.', ',') : ''; }
-    $('#actTrasp').checked = !!(a && a.traspasable);
+    $('#actTrasp').checked = a ? !!a.traspasable : (defClase === 'fondo');
     $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
     $('#actSaveBtn').textContent = volver ? 'Guardar y volver' : 'Guardar';
     $('#actBg').style.zIndex = volver ? '850' : '';
