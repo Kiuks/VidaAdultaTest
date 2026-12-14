@@ -1279,13 +1279,11 @@
     } else if (!pf.cajasPorCuenta.length) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Da de alta tus plataformas en Comunes y apunta las aportaciones en Ahorros (Inversión)</li>';
     } else {
-      const divSym = d => ({ EUR: '€', USD: '$', GBP: '£', CHF: 'CHF' }[String(d || 'EUR').toUpperCase()] || String(d || '€'));
       cl.innerHTML = pf.cajasPorCuenta.map(c => {
         const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;
-        const sym = divSym(c.divisa);
         return `<li data-caja-cta="${esc(c.cuentaId)}" style="cursor:pointer" title="Ver operaciones de esta cuenta">
           <div class="li-main">
-            <div class="li-title">${esc(c.nombre)} <span class="muted">(${esc(sym)})</span>${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
+            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
             ${revisar[c.cuentaId] ? `<div class="li-sub">Negativo desde ${fmtDMY(revisar[c.cuentaId].fecha)} (${fmt(revisar[c.cuentaId].saldoEUR)})</div>` : ''}
           </div>
           <div class="li-val num"><div class="v ${c.saldoEUR < 0 ? 'neg' : ''}">${fmt(c.saldoEUR)}</div><div class="s muted">Disponible</div></div>
