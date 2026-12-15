@@ -401,6 +401,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <input id="budgetSig" inputmode="decimal" autocomplete="off">
         <button class="btn inline" id="budgetSigSave">Guardar</button>
       </div>
+      <div id="budgetBolsaBox" hidden style="margin-top:8px">
+        <label for="budgetBolsaSel">Bolsa donde entra el presupuesto</label>
+        <input id="budgetBolsaSel" type="text" readonly class="va-mc-inp" autocomplete="off">
+      </div>
       <p class="small" id="budgetHint">Vale para todas las semanas, también las pasadas: si lo cambias, se recalcula el ahorro desde la semana de inicio.</p>
     </section>
     <section class="card" id="notifRarasCard" hidden>
@@ -418,6 +422,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <div id="saldosBolsaBox" hidden style="margin-top:8px">
         <label style="margin-top:4px">Saldo inicial por bolsa (el total se suma solo)</label>
         <div id="saldosBolsaList"></div>
+        <p class="small" id="saldosBolsaHint" hidden style="margin:4px 0 0"></p>
       </div>
       <div id="inicioAdvBox" hidden>
         <div id="invIniLegacy" hidden class="small" style="margin:6px 0">Tenías «Invertido ese día» = <b id="invIniVal"></b>. Desde el modelo v4 lo enviado a plataformas sale de los movimientos de Inversión/Rescate (también los anteriores al inicio). Apúntalos con su fecha real y pulsa <button type="button" class="btn sec" id="invIniQuitar" style="width:auto;padding:4px 10px;margin:0">Quitar este importe</button></div>
@@ -665,6 +670,19 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(x.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g,'');   // 1.234,56 o 2.000
     return parseFloat(x.replace(',','.')); };
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  // Firestore prohíbe claves de mapa vacías (""): «Sin bolsa» se guarda siempre como '__sin__' [K 15-12]
+  const SIN_BOLSA_KEY = '__sin__';
+  const sbKey = id => (id ? String(id) : SIN_BOLSA_KEY);
+  function normSaldosBolsa(obj){
+    if(!obj || typeof obj !== 'object') return null;
+    const out = {};
+    Object.keys(obj).forEach(k => {
+      const nk = (k === '' || k === SIN_BOLSA_KEY) ? SIN_BOLSA_KEY : String(k);
+      const v = Number(obj[k]);
+      if(!isNaN(v)) out[nk] = Math.round(v * 100) / 100;
+    });
+    return Object.keys(out).length ? out : null;
+  }
 
   // ---------- almacenamiento ----------
   function leer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -707,6 +725,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!Array.isArray(d.tramosMes)) d.tramosMes = [];
     if(typeof d.pareja!=='string') d.pareja = '';
     if(typeof d.parejaNombre!=='string') d.parejaNombre = '';
+    if(d.saldosBolsa && typeof d.saldosBolsa==='object'){
+      const nb = normSaldosBolsa(d.saldosBolsa);
+      if(nb) d.saldosBolsa = nb; else delete d.saldosBolsa;
+    }
+    if(typeof d.bolsaPresupuesto!=='string') d.bolsaPresupuesto = '';
     d.v = 7;
     return d;
   }
@@ -1094,6 +1117,44 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     });
   }
   ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => conectarCrearBolsa($(s)));
+  const listaBolsasPres = () => {
+    const cs = (VC() && VC().cuentas) ? VC().cuentas() : [];
+    return [{ id: '', nombre: 'No asignar (solo cabecera)' }]
+      .concat(cs.map(c => ({ id: c.id, nombre: c.nombre })))
+      .concat([{ id: SIN_BOLSA_KEY, nombre: 'Sin bolsa' }]);
+  };
+  function llenarBolsaPres(){
+    const el = $('#budgetBolsaSel'); if(!el) return;
+    const bs = listaBolsasPres();
+    const cur = String(data.bolsaPresupuesto || '');
+    const elegido = bs.some(b => b.id === cur) ? cur : '';
+    if(el._vaMcApi) el._vaMcApi.setVal(elegido);
+    else { el.dataset.val = elegido; const it = bs.find(b => b.id === elegido); el.value = it ? it.nombre : 'No asignar (solo cabecera)'; }
+  }
+  if($('#budgetBolsaSel') && VC() && VC().matchcode){
+    const selBP = $('#budgetBolsaSel');
+    VC().matchcode(selBP, {
+      objeto: true,
+      getItems: listaBolsasPres,
+      labelNuevo: '+ Crear bolsa…',
+      onSelect: it => {
+        const id = it && typeof it === 'object' ? String(it.id || '') : String(it || '');
+        data.bolsaPresupuesto = id;
+        save(); render();
+        const nom = !id ? 'sin asignar' : (id === SIN_BOLSA_KEY ? 'Sin bolsa' : bolsaNombre(id));
+        toast('Presupuesto asignado a: ' + nom);
+      },
+      onCreate: txt => {
+        const c = VC(); if(!c || !c.editarInterlocutor) return;
+        c.editarInterlocutor(null, { nombre: txt, roles: ['cuenta'], volver: true }).then(id => {
+          if(!id) return;
+          data.bolsaPresupuesto = String(id);
+          save(); render();
+          toast('Presupuesto asignado a: ' + bolsaNombre(id));
+        });
+      }
+    });
+  }
   if(VC() && VC().matchcode){
     VC().matchcode($('#entidad'), {
       getItems: () => itemsEntidades(tipo),
@@ -1139,13 +1200,30 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const hayIniBolsa = data.saldosBolsa && typeof data.saldosBolsa === 'object' && Object.keys(data.saldosBolsa).length > 0;
     if(hayIniBolsa){
       Object.keys(data.saldosBolsa).forEach(k => {
-        const key = map.has(k) ? k : '';
+        const key = (k === '' || k === SIN_BOLSA_KEY) ? '' : (map.has(k) ? k : '');
         map.get(key).saldo += Number(data.saldosBolsa[k]) || 0;
       });
     } else {
       map.get('').saldo += Number(data.saldoInicial) || 0;
     }
     const addB = (id, delta) => { const key = map.has(id || '') ? (id || '') : ''; map.get(key).saldo += delta; };
+    // [K 15-12] Si el presupuesto tiene bolsa asignada, sumar el presupuesto de cada periodo activo (igual que cabecera acc + left)
+    if(data.bolsaPresupuesto){
+      const bpKey = data.bolsaPresupuesto === SIN_BOLSA_KEY ? '' : data.bolsaPresupuesto;
+      let presAcum = 0;
+      if(mensual()){
+        const end = ym(thisMes());
+        for(let d = firstOfMonth(parse(data.inicio)); ym(d) <= end; d = addMonths(d, 1)){
+          presAcum += presMesFor(ym(d));
+        }
+      } else {
+        const end = iso(thisMon());
+        for(let d = parse(data.inicio); iso(d) <= end; d = addDays(d, 7)){
+          presAcum += budgetFor(iso(d));
+        }
+      }
+      if(presAcum) addB(bpKey, presAcum);
+    }
     const aplicarMov = m => {
       if(!m || m.borrado || m.pago === 'cobee' || !activoFecha(m.fecha)) return;
       const imp = Number(m.importe) || 0;
@@ -2056,7 +2134,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         const vB = String(inp.value||'').trim() === '' ? 0 : num(inp.value);
         if(isNaN(vB)){ toast('Saldo de bolsa no válido'); inp.focus(); return; }
         const rB = Math.round(vB*100)/100;
-        sb[inp.dataset.sbolsa] = rB; totB += rB;
+        sb[sbKey(inp.dataset.sbolsa)] = rB; totB += rB;
       }
       data.saldosBolsa = sb;
       data.saldoInicial = Math.round(totB*100)/100;
@@ -2241,8 +2319,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     document.querySelectorAll('#histMode button').forEach(x => x.classList.toggle('on', x.dataset.mode===histMode));
     if(document.activeElement!==$('#inicio')) $('#inicio').value = data.inicio;
     if(document.activeElement!==$('#saldo')) $('#saldo').value = String(data.saldoInicial).replace('.',',');
-    // [K 12-12, Bolsas Q4] Saldos iniciales por bolsa en Ajustes › Punto de partida (si Bolsas está activo)
-    const sbBox = $('#saldosBolsaBox'), sbList = $('#saldosBolsaList');
+    // [K 12-12, Bolsas Q4; K 15-12 bolsaPresupuesto] Saldos iniciales por bolsa y bolsa del presupuesto (si Bolsas está activo)
+    const bpBox = $('#budgetBolsaBox');
+    if(bpBox){
+      const bolP = bolsasOn();
+      bpBox.hidden = !bolP;
+      if(bolP) llenarBolsaPres();
+    }
+    const sbBox = $('#saldosBolsaBox'), sbList = $('#saldosBolsaList'), sbHint = $('#saldosBolsaHint');
     if(sbBox && sbList){
       const bol = bolsasOn();
       sbBox.hidden = !bol;
@@ -2250,9 +2334,17 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(bol && (!document.activeElement || !sbList.contains(document.activeElement))){
         const bs = listaBolsas(), haySB = data.saldosBolsa && Object.keys(data.saldosBolsa).length > 0;
         sbList.innerHTML = bs.map(b => {
-          const valB = haySB ? (Number(data.saldosBolsa[b.id]) || 0) : (b.id === '' ? (Number(data.saldoInicial) || 0) : 0);
+          const rawV = haySB ? (data.saldosBolsa[sbKey(b.id)] !== undefined ? data.saldosBolsa[sbKey(b.id)] : data.saldosBolsa[b.id]) : undefined;
+          const valB = haySB ? (Number(rawV) || 0) : (b.id === '' ? (Number(data.saldoInicial) || 0) : 0);
           return `<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;font-size:.88rem">${esc(b.nombre)}</span><input data-sbolsa="${esc(b.id)}" inputmode="decimal" autocomplete="off" style="width:120px" value="${String(valB).replace('.',',')}"></div>`;
         }).join('');
+      }
+      if(sbHint){
+        if(bol && data.bolsaPresupuesto){
+          const nomBP = data.bolsaPresupuesto === SIN_BOLSA_KEY ? 'Sin bolsa' : bolsaNombre(data.bolsaPresupuesto);
+          sbHint.textContent = 'En «' + nomBP + '», pon el saldo del inicio sin contar el presupuesto de ese periodo (se suma solo).';
+          sbHint.hidden = false;
+        } else sbHint.hidden = true;
       }
     }
     if(bolsasOn()){ llenarBolsas($('#bolsaSel'), $('#bolsaSel').dataset.init ? bolsaVal($('#bolsaSel')) : undefined, !$('#bolsaSel').dataset.init); llenarBolsas($('#bolsaDestSel'), bolsaVal($('#bolsaDestSel')), false); }
@@ -2502,7 +2594,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(d.periodo==='mes' || d.periodo==='semana') data.periodo = d.periodo;
     if(Array.isArray(d.tramosSem)) data.tramosSem = d.tramosSem;
     if(Array.isArray(d.tramosMes)) data.tramosMes = d.tramosMes;
-    if(d.saldosBolsa && typeof d.saldosBolsa==='object') data.saldosBolsa = Object.assign({}, d.saldosBolsa);
+    if(d.saldosBolsa && typeof d.saldosBolsa==='object'){ const nb = normSaldosBolsa(d.saldosBolsa); if(nb) data.saldosBolsa = nb; }
+    if(typeof d.bolsaPresupuesto==='string') data.bolsaPresupuesto = d.bolsaPresupuesto;
   }
   $('#recupFileBtn').onclick = () => $('#importFile').click();
   $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
@@ -2672,7 +2765,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         ops.forEach(o => { if(o.ajustes) ajustes = o.ajustes; else (porCubo[cubo(o.mov.id)] ||= {})[o.mov.id] = o.mov; });
         const b = fs.writeBatch(db);
         Object.keys(porCubo).forEach(c => b.set(fs.doc(db,ROOT,uid,'movs',c), {m: porCubo[c]}, {merge:true}));
-        if(ajustes) b.set(fs.doc(db,ROOT,uid,'meta','ajustes'), ajustes);
+        if(ajustes){
+          const ajW = Object.assign({}, ajustes);
+          if(ajW.saldosBolsa && typeof ajW.saldosBolsa==='object'){
+            const nb = normSaldosBolsa(ajW.saldosBolsa);
+            if(nb) ajW.saldosBolsa = nb; else delete ajW.saldosBolsa;
+          }
+          b.set(fs.doc(db,ROOT,uid,'meta','ajustes'), ajW);
+        }
         await b.commit();
       },
       compListen(par, cb, err){
@@ -2705,14 +2805,18 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
       verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
       pareja: d.pareja||'', parejaNombre: d.parejaNombre||'', tramosSem: d.tramosSem||[], tramosMes: d.tramosMes||[]};
-    if(d.saldosBolsa && typeof d.saldosBolsa==='object' && Object.keys(d.saldosBolsa).length) o.saldosBolsa = d.saldosBolsa;
+    const sb = normSaldosBolsa(d.saldosBolsa);
+    if(sb) o.saldosBolsa = sb;
+    if(d.bolsaPresupuesto) o.bolsaPresupuesto = String(d.bolsaPresupuesto);
     return o;
   };
   const firmaAj = a => {
     const base = [a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||''];
     if(a.verAvanzado || a.invertidoInicial || a.deudaInicial) base.push(!!a.verAvanzado, a.invertidoInicial||0, a.deudaInicial||0);
     if((a.tramosSem||[]).length || (a.tramosMes||[]).length) base.push('t', a.tramosSem||[], a.tramosMes||[]);   // [F6] solo si hay tramos (firma anterior intacta)
-    if(a.saldosBolsa && typeof a.saldosBolsa==='object' && Object.keys(a.saldosBolsa).length) base.push('sb', Object.keys(a.saldosBolsa).sort().map(k => k+'='+a.saldosBolsa[k]));
+    const sb = normSaldosBolsa(a.saldosBolsa);
+    if(sb) base.push('sb', Object.keys(sb).sort().map(k => k+'='+sb[k]));
+    if(a.bolsaPresupuesto) base.push('bp', String(a.bolsaPresupuesto));
     return JSON.stringify(base);
   };
 
@@ -2797,7 +2901,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         if(ra.periodo==='mes' || ra.periodo==='semana') data.periodo = ra.periodo;
         if(Array.isArray(ra.tramosSem)) data.tramosSem = ra.tramosSem;
         if(Array.isArray(ra.tramosMes)) data.tramosMes = ra.tramosMes;
-        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object') data.saldosBolsa = Object.assign({}, ra.saldosBolsa);
+        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; }
+        if(typeof ra.bolsaPresupuesto==='string') data.bolsaPresupuesto = ra.bolsaPresupuesto;
         if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
         data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
       } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
@@ -2807,7 +2912,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           presupuestoMes: typeof ra.presupuestoMes==='number' ? ra.presupuestoMes : null,
           pareja: ra.pareja||'', parejaNombre: ra.parejaNombre||'',
           tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [], tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []});
-        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object') data.saldosBolsa = Object.assign({}, ra.saldosBolsa); else delete data.saldosBolsa;
+        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa; } else delete data.saldosBolsa;
+        data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? ra.bolsaPresupuesto : '';
         c.aj = firmaAj(ra); cambia = cambia || fl!==c.aj;
       } else { data.emojis = emojisUnion; }
     }
@@ -2913,7 +3019,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
     enlazarInterlocutores();
     if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); }
-    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, '': 300 };
+    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, '__sin__': 300 };
     data.saldoInicial = 4180;
     if(typeof data.presupuesto!=='number') data.presupuesto = 250;
     if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;

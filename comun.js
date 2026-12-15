@@ -285,8 +285,17 @@
     }
     return '';
   }
-  function parseNotif(raw) {
-    const partes = String(raw || '').split('|');
+  function decodificarNotif(raw) {
+    let s = String(raw || '');
+    if (/%[0-9A-Fa-f]{2}/.test(s)) {
+      try { s = decodeURIComponent(s.replace(/\+/g, '%20')); } catch (e) {}
+    }
+    return s;
+  }
+  function parseNotif(raw, fechaForzada) {
+    const s = decodificarNotif(raw);
+    const fecha = (fechaForzada && /^\d{4}-\d{2}-\d{2}$/.test(fechaForzada)) ? fechaForzada : hoyIso();
+    const partes = s.split('|');
     const app = (partes.length >= 3 ? partes[0] : '').trim();
     const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
     const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length - 1]).trim();
@@ -303,19 +312,28 @@
       const mRet = todo.match(/retenci[oó]n[^0-9]{0,12}(\d+(?:[.,]\d{1,2})?)/i);
       if (mRet) retencion = numNotif(mRet[1]) || 0;
       const concepto = (titulo && !/€|\$|\d/.test(titulo)) ? titulo : (esDiv ? ('Dividendo ' + (app || '')).trim() : (app || 'Dividendo'));
-      return { app, raw: todo, importe, modulo: 'inversiones', tipo: 'dividendo_staking', concepto, plataformaId: platId, retencion, fecha: hoyIso(), regla: false };
+      return { app, raw: todo, importe, modulo: 'inversiones', tipo: 'dividendo_staking', concepto, plataformaId: platId, retencion, fecha, regla: false };
     }
-    if (!(importe > 0)) return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: app || 'Notificación', bolsaId, pago: '', fecha: hoyIso(), regla: false };
+    if (!(importe > 0)) {
+      const esSeg = /inicio de sesi[oó]n|iniciar sesi[oó]n|sign[\s-]?in|log[\s-]?in|c[oó]digo de verificaci[oó]n|pulsa y dinos si has sido t[uú]|pulsa para revisarlo|autorizar (el )?acceso|confirmar (el )?acceso|verificaci[oó]n en dos pasos/i.test(todo);
+      return Object.assign({ app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: app || 'Notificación', bolsaId, pago: '', fecha, regla: false }, esSeg ? { estado: 'descartada', motivo: 'seguridad' } : {});
+    }
     const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || (mImp && mImp[1] === '+');
     let concepto = '';
     const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
     if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
     const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
-    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: pago === 'cobee' ? '' : bolsaId, pago, fecha: hoyIso(), regla: false };
+    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: pago === 'cobee' ? '' : bolsaId, pago, fecha, regla: false };
   }
-  function recibirEnBandeja(raw) {
-    const o = parseNotif(raw);
+  function recibirEnBandeja(raw, extra) {
+    let fechaF = '';
+    if (extra && Number(extra.tsIngesta) > 0) {
+      const d = new Date(Number(extra.tsIngesta));
+      if (!isNaN(d.getTime())) fechaF = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    const o = parseNotif(raw, fechaF);
+    if (o.estado === 'descartada') return upsertBandeja(o);
     // [Q8] Emparejar traspaso entre bolsas: 2 notificaciones opuestas del mismo importe (±0,01 €), ±2 días y bolsas distintas → 1 fila Traspaso
     if (o.modulo === 'ahorros' && o.importe > 0 && o.bolsaId && (o.tipo === 'gasto' || o.tipo === 'ingreso')) {
       const f0 = new Date(o.fecha + 'T12:00:00').getTime();
@@ -481,7 +499,7 @@
 
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
-  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null, unsubAvisos = null;
+  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null, unsubAvisos = null, unsubIngesta = null, drenandoIngesta = false;
   const hayMock = () => !!(window.VA_NUBE || window.VA_INV_NUBE || window.VA_TAR_NUBE);
   async function cargarSdk() {
     if (M) return true;
@@ -503,6 +521,43 @@
   const docBandeja = uid => M.fs.doc(db, ROOT, uid, 'bandeja', 'items');
   const docNotifComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'notif');
   const docAvisosComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'avisos');
+  const colIngesta = uid => M.fs.collection(db, ROOT, uid, 'ingesta');
+  // [K 15-12] Drenado silencioso de notificaciones recibidas en segundo plano (MacroDroid HTTP POST → usuarios/{uid}/ingesta)
+  // Solo corre si el módulo Bolsas está activo (Inés: 0 lecturas, 0 impacto). Borra de ingesta SOLO tras subir a bandeja/items.
+  async function drenarIngesta(uid) {
+    const u = uid || (nube.user && nube.user.uid);
+    if (!u || !M || drenandoIngesta || !modulos().bolsas) return 0;
+    drenandoIngesta = true;
+    try {
+      let docs = [];
+      if (M.mock) {
+        docs = M.mock.leerIngesta ? (await M.mock.leerIngesta(u)) || [] : [];
+      } else if (M.fs && M.fs.getDocs) {
+        const snap = await M.fs.getDocs(colIngesta(u));
+        snap.forEach(d => { const v = d.data() || {}; docs.push({ id: d.id, raw: v.raw, ts: v.ts }); });
+      }
+      if (!docs.length) return 0;
+      docs.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+      const ids = [];
+      docs.forEach(d => {
+        if (d.raw) recibirEnBandeja(d.raw, { tsIngesta: d.ts });
+        if (d.id) ids.push(d.id);
+      });
+      await subir();
+      const falloSubida = !!nube.error || Object.keys(st.pend).some(k => k.startsWith('bn:'));
+      if (ids.length && !falloSubida) {
+        if (M.mock) {
+          if (M.mock.borrarIngesta) await M.mock.borrarIngesta(u, ids);
+        } else if (M.fs && M.fs.writeBatch) {
+          const b = M.fs.writeBatch(db);
+          ids.forEach(id => b.delete(M.fs.doc(db, ROOT, u, 'ingesta', id)));
+          await b.commit();
+        }
+      }
+      return ids.length;
+    } catch (e) { return 0; }
+    finally { drenandoIngesta = false; }
+  }
   async function leerNube(uid) {
     if (M.mock) return M.mock.leer(uid);
     const { fs } = M;
@@ -661,12 +716,13 @@
     const alEntrar = async u => {
       if (unsubNotif) { try { unsubNotif(); } catch (e) {} unsubNotif = null; }
       if (unsubAvisos) { try { unsubAvisos(); } catch (e) {} unsubAvisos = null; }
+      if (unsubIngesta) { try { unsubIngesta(); } catch (e) {} unsubIngesta = null; }
       nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
       if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
       if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
       if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
       st.uid = u.uid; guardar();
-      try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); }
+      try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); await drenarIngesta(u.uid); }
       catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
       // Escucha en tiempo real de canales ntfy y avisos in-app de la pareja (instantáneo entre 2 ventanas)
       if (!M.mock && M.fs && M.fs.onSnapshot) {
@@ -707,6 +763,13 @@
             }
           }, () => {});
         } catch (e) {}
+        if (modulos().bolsas) {
+          try {
+            unsubIngesta = M.fs.onSnapshot(colIngesta(u.uid), snap => {
+              if (!snap.empty) drenarIngesta(u.uid);
+            }, () => {});
+          } catch (e) {}
+        }
       }
       emitir();
     };
@@ -1248,7 +1311,7 @@
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
-    bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja,
+    bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
