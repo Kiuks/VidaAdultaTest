@@ -672,14 +672,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(x.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g,'');   // 1.234,56 o 2.000
     return parseFloat(x.replace(',','.')); };
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-  // Firestore prohíbe claves de mapa vacías (""): «Sin bolsa» se guarda siempre como '__sin__' [K 15-12]
-  const SIN_BOLSA_KEY = '__sin__';
-  const sbKey = id => (id ? String(id) : SIN_BOLSA_KEY);
+  // Firestore prohíbe claves vacías ("") y claves reservadas __.*__ («__sin__»): «Sin bolsa» se guarda siempre como 'sin_bolsa' [K 15-12]
+  const SIN_BOLSA_KEY = 'sin_bolsa';
+  const esSinBolsaKey = k => k === '' || k === '__sin__' || k === SIN_BOLSA_KEY;
+  const sbKey = id => (esSinBolsaKey(String(id || '')) ? SIN_BOLSA_KEY : String(id));
   function normSaldosBolsa(obj){
     if(!obj || typeof obj !== 'object') return null;
     const out = {};
     Object.keys(obj).forEach(k => {
-      const nk = (k === '' || k === SIN_BOLSA_KEY) ? SIN_BOLSA_KEY : String(k);
+      const nk = esSinBolsaKey(k) ? SIN_BOLSA_KEY : String(k);
       const v = Number(obj[k]);
       if(!isNaN(v)) out[nk] = Math.round(v * 100) / 100;
     });
@@ -732,6 +733,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(nb) d.saldosBolsa = nb; else delete d.saldosBolsa;
     }
     if(typeof d.bolsaPresupuesto!=='string') d.bolsaPresupuesto = '';
+    else if(d.bolsaPresupuesto==='__sin__') d.bolsaPresupuesto = SIN_BOLSA_KEY;
     d.v = 7;
     return d;
   }
@@ -1201,7 +1203,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const hayIniBolsa = data.saldosBolsa && typeof data.saldosBolsa === 'object' && Object.keys(data.saldosBolsa).length > 0;
     if(hayIniBolsa){
       Object.keys(data.saldosBolsa).forEach(k => {
-        const key = (k === '' || k === SIN_BOLSA_KEY) ? '' : (map.has(k) ? k : '');
+        const key = esSinBolsaKey(k) ? '' : (map.has(k) ? k : '');
         map.get(key).saldo += Number(data.saldosBolsa[k]) || 0;
       });
     } else {
@@ -1211,7 +1213,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     // [K 15-12] Sumar el presupuesto de cada periodo activo (igual que cabecera acc + left) a la bolsa elegida (defecto: Sin bolsa)
     {
       const bp = data.bolsaPresupuesto || SIN_BOLSA_KEY;
-      const bpKey = bp === SIN_BOLSA_KEY ? '' : bp;
+      const bpKey = esSinBolsaKey(bp) ? '' : bp;
       let presAcum = 0;
       if(mensual()){
         const end = ym(thisMes());
@@ -2836,7 +2838,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       pareja: d.pareja||'', parejaNombre: d.parejaNombre||'', tramosSem: d.tramosSem||[], tramosMes: d.tramosMes||[]};
     const sb = normSaldosBolsa(d.saldosBolsa);
     if(sb) o.saldosBolsa = sb;
-    if(d.bolsaPresupuesto) o.bolsaPresupuesto = String(d.bolsaPresupuesto);
+    if(d.bolsaPresupuesto) o.bolsaPresupuesto = d.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(d.bolsaPresupuesto);
     return o;
   };
   const firmaAj = a => {
@@ -2845,7 +2847,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if((a.tramosSem||[]).length || (a.tramosMes||[]).length) base.push('t', a.tramosSem||[], a.tramosMes||[]);   // [F6] solo si hay tramos (firma anterior intacta)
     const sb = normSaldosBolsa(a.saldosBolsa);
     if(sb) base.push('sb', Object.keys(sb).sort().map(k => k+'='+sb[k]));
-    if(a.bolsaPresupuesto) base.push('bp', String(a.bolsaPresupuesto));
+    if(a.bolsaPresupuesto) base.push('bp', a.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(a.bolsaPresupuesto));
     return JSON.stringify(base);
   };
 
@@ -2859,9 +2861,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function nubeFallo(e){
     console.warn('nube', e);
-    const sinPermiso = /permission/i.test(e && (e.code||e.message) || '');
+    const det = String((e && (e.code || e.message)) || '').trim();
+    const sinPermiso = /permission/i.test(det);
     const quien = nubeUser && nubeUser.email ? 'la cuenta '+nubeUser.email : 'esta cuenta';
-    nubeError = sinPermiso ? SIN_ACCESO.replace('esta cuenta', quien) : 'Sin conexión con la nube; se reintentará.';
+    nubeError = sinPermiso ? SIN_ACCESO.replace('esta cuenta', quien) : ('Sin conexión con la nube; se reintentará.' + (det ? ' (' + det.slice(0, 60) + ')' : ''));
     if(sinPermiso){ const c = nubeCfg(); if(c.uid && !nubeOk(c)){ nubeGuardarCfg({}); } }   // cuenta que nunca llegó a sincronizar: no se queda ligada
     nubeEstado(nubeError);
   }
@@ -2988,8 +2991,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     nubeUser = user; if(VC() && VC().setMiRol && miRol()) VC().setMiRol(miRol()); nubeEstado('Sincronizando…'); compArrancar();
     await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir();
       // copia diaria en la nube (usuarios/{uid}/copias/AAAA-MM-DD): movimientos + ajustes [K 04-12]
-      if(c2.copiaDia!==todayIso() && nube().copiaGuardar){ await nube().copiaGuardar(user.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs});
-        const c3 = nubeCfg(); c3.copiaDia = todayIso(); nubeGuardarCfg(c3); } });
+      if(c2.copiaDia!==todayIso() && nube().copiaGuardar){ try{ await nube().copiaGuardar(user.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs});
+        const c3 = nubeCfg(); c3.copiaDia = todayIso(); nubeGuardarCfg(c3); }catch(e){ console.warn('copia-diaria', e); } } });
     if(nubeError) return;
     if(nubeUnsub) nubeUnsub();
     nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
@@ -3048,7 +3051,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
     enlazarInterlocutores();
     if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); }
-    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, '__sin__': 300 };
+    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, 'sin_bolsa': 300 };
     data.saldoInicial = 4180;
     if(typeof data.presupuesto!=='number') data.presupuesto = 250;
     if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
