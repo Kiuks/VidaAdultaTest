@@ -413,25 +413,27 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <div class="two"><button class="btn sec" id="notifRarasBorrar">Vaciar</button><button class="btn" id="notifRarasCopiar">Copiar</button></div>
     </section>
 
-    <section class="card">
-      <h2>Punto de partida</h2>
-      <label for="inicio" id="inicioLbl">Contar el ahorro desde la semana del</label>
-      <input id="inicio" type="date">
-      <label for="saldo" id="saldoLbl">Dinero que tenías ahorrado ese lunes</label>
-      <input id="saldo" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
-      <div id="saldosBolsaBox" hidden style="margin-top:8px">
-        <label style="margin-top:4px">Saldo inicial por bolsa (el total se suma solo)</label>
-        <div id="saldosBolsaList"></div>
-        <p class="small" id="saldosBolsaHint" hidden style="margin:4px 0 0"></p>
+    <section class="card" id="inicioCard">
+      <h2 class="pat-head" id="inicioHead" role="button" tabindex="0"><span class="caret" id="inicioCaret">▸</span><span>Punto de partida</span><span class="res" id="inicioResumen"></span></h2>
+      <div id="inicioBody" hidden>
+        <label for="inicio" id="inicioLbl">Contar el ahorro desde la semana del</label>
+        <input id="inicio" type="date">
+        <label for="saldo" id="saldoLbl">Dinero que tenías ahorrado ese lunes</label>
+        <input id="saldo" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
+        <div id="saldosBolsaBox" hidden style="margin-top:8px">
+          <label style="margin-top:4px">Saldo inicial por bolsa (el total se suma solo)</label>
+          <div id="saldosBolsaList"></div>
+          <p class="small" id="saldosBolsaHint" hidden style="margin:4px 0 0"></p>
+        </div>
+        <div id="inicioAdvBox" hidden>
+          <div id="invIniLegacy" hidden class="small" style="margin:6px 0">Tenías «Invertido ese día» = <b id="invIniVal"></b>. Desde el modelo v4 lo enviado a plataformas sale de los movimientos de Inversión/Rescate (también los anteriores al inicio). Apúntalos con su fecha real y pulsa <button type="button" class="btn sec" id="invIniQuitar" style="width:auto;padding:4px 10px;margin:0">Quitar este importe</button></div>
+          <div id="invMigBox" hidden class="small" style="margin:6px 0"></div>
+          <label for="deudaIni" id="deudaIniLbl">Deuda que tenías ese día</label>
+          <input id="deudaIni" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
+        </div>
+        <button class="btn" id="inicioSave">Guardar</button>
+        <p class="small" id="inicioHint">Para cuadrar con el banco: pon lo que tienes hoy en el banco y elige esta semana.</p>
       </div>
-      <div id="inicioAdvBox" hidden>
-        <div id="invIniLegacy" hidden class="small" style="margin:6px 0">Tenías «Invertido ese día» = <b id="invIniVal"></b>. Desde el modelo v4 lo enviado a plataformas sale de los movimientos de Inversión/Rescate (también los anteriores al inicio). Apúntalos con su fecha real y pulsa <button type="button" class="btn sec" id="invIniQuitar" style="width:auto;padding:4px 10px;margin:0">Quitar este importe</button></div>
-        <div id="invMigBox" hidden class="small" style="margin:6px 0"></div>
-        <label for="deudaIni" id="deudaIniLbl">Deuda que tenías ese día</label>
-        <input id="deudaIni" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
-      </div>
-      <button class="btn" id="inicioSave">Guardar</button>
-      <p class="small" id="inicioHint">Para cuadrar con el banco: pon lo que tienes hoy en el banco y elige esta semana.</p>
     </section>
 
     <section class="card">
@@ -1322,6 +1324,17 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const on = !$('#patBolsas').hidden;
     aplicarBolsasPliegue(on);
     try{ localStorage.setItem(BOLSAS_PLEG_KEY, on ? '1' : '0'); }catch(e){}
+  };
+  const INI_PLEG_KEY = P + 'va-ini-plegado';
+  function aplicarIniPliegue(on){
+    if($('#inicioBody')) $('#inicioBody').hidden = on;
+    if($('#inicioCaret')) $('#inicioCaret').textContent = on ? '▸' : '▾';
+  }
+  try{ aplicarIniPliegue(localStorage.getItem(INI_PLEG_KEY) !== '0'); }catch(e){}
+  if($('#inicioHead')) $('#inicioHead').onclick = () => {
+    const on = !$('#inicioBody').hidden;
+    aplicarIniPliegue(on);
+    try{ localStorage.setItem(INI_PLEG_KEY, on ? '1' : '0'); }catch(e){}
   };
 
   function pintarPatrimonio(liquidez){
@@ -2319,6 +2332,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     document.querySelectorAll('#histMode button').forEach(x => x.classList.toggle('on', x.dataset.mode===histMode));
     if(document.activeElement!==$('#inicio')) $('#inicio').value = data.inicio;
     if(document.activeElement!==$('#saldo')) $('#saldo').value = String(data.saldoInicial).replace('.',',');
+    if($('#inicioResumen')){
+      const dI = data.inicio ? parse(data.inicio) : null;
+      const fTxt = dI ? (pad(dI.getDate())+'/'+pad(dI.getMonth()+1)+'/'+dI.getFullYear()) : '';
+      $('#inicioResumen').textContent = (fTxt ? fTxt + ' · ' : '') + fmt(Number(data.saldoInicial)||0);
+    }
     // [K 12-12, Bolsas Q4; K 15-12 bolsaPresupuesto] Saldos iniciales por bolsa y bolsa del presupuesto (si Bolsas está activo)
     const bpBox = $('#budgetBolsaBox');
     if(bpBox){
