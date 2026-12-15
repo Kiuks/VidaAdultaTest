@@ -3567,7 +3567,17 @@
         await b.commit();
       },
       async fetchAhorrosMovs(uidStr) { const { fs } = M; return planoMovs(await fs.getDocs(fs.collection(db, ROOT, uidStr, 'movs'))); },
-      async copiaGuardar(uidStr, dia, obj) { const { fs } = M; await fs.setDoc(fs.doc(db, ROOT, uidStr, 'inv_copias', dia), obj); },
+      async copiaGuardar(uidStr, dia, obj) {
+        const { fs } = M;
+        await fs.setDoc(fs.doc(db, ROOT, uidStr, 'inv_copias', dia), obj);
+        // [K 15-12] Rotación automática: conservar solo las 3 copias diarias más recientes
+        try {
+          const q = await fs.getDocs(fs.collection(db, ROOT, uidStr, 'inv_copias'));
+          const ids = []; q.forEach(d => ids.push(d.id));
+          ids.sort((a, b) => b.localeCompare(a));
+          for (const viejo of ids.slice(3)) await fs.deleteDoc(fs.doc(db, ROOT, uidStr, 'inv_copias', viejo));
+        } catch (e) {}
+      },
       async copiasListar(uidStr) { const { fs } = M; const out = []; (await fs.getDocs(fs.collection(db, ROOT, uidStr, 'inv_copias'))).forEach(d => out.push(d.data())); return out; }
     };
   }

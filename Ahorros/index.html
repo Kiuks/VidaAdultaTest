@@ -1121,17 +1121,16 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => conectarCrearBolsa($(s)));
   const listaBolsasPres = () => {
     const cs = (VC() && VC().cuentas) ? VC().cuentas() : [];
-    return [{ id: '', nombre: 'No asignar (solo cabecera)' }]
-      .concat(cs.map(c => ({ id: c.id, nombre: c.nombre })))
+    return cs.map(c => ({ id: c.id, nombre: c.nombre }))
       .concat([{ id: SIN_BOLSA_KEY, nombre: 'Sin bolsa' }]);
   };
   function llenarBolsaPres(){
     const el = $('#budgetBolsaSel'); if(!el) return;
     const bs = listaBolsasPres();
-    const cur = String(data.bolsaPresupuesto || '');
-    const elegido = bs.some(b => b.id === cur) ? cur : '';
+    const cur = String(data.bolsaPresupuesto || '') || SIN_BOLSA_KEY;
+    const elegido = bs.some(b => b.id === cur) ? cur : SIN_BOLSA_KEY;
     if(el._vaMcApi) el._vaMcApi.setVal(elegido);
-    else { el.dataset.val = elegido; const it = bs.find(b => b.id === elegido); el.value = it ? it.nombre : 'No asignar (solo cabecera)'; }
+    else { el.dataset.val = elegido; const it = bs.find(b => b.id === elegido); el.value = it ? it.nombre : 'Sin bolsa'; }
   }
   if($('#budgetBolsaSel') && VC() && VC().matchcode){
     const selBP = $('#budgetBolsaSel');
@@ -1140,10 +1139,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       getItems: listaBolsasPres,
       labelNuevo: '+ Crear bolsa…',
       onSelect: it => {
-        const id = it && typeof it === 'object' ? String(it.id || '') : String(it || '');
+        const id = it && typeof it === 'object' ? String(it.id || SIN_BOLSA_KEY) : String(it || SIN_BOLSA_KEY);
         data.bolsaPresupuesto = id;
         save(); render();
-        const nom = !id ? 'sin asignar' : (id === SIN_BOLSA_KEY ? 'Sin bolsa' : bolsaNombre(id));
+        const nom = id === SIN_BOLSA_KEY ? 'Sin bolsa' : bolsaNombre(id);
         toast('Presupuesto asignado a: ' + nom);
       },
       onCreate: txt => {
@@ -1209,9 +1208,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       map.get('').saldo += Number(data.saldoInicial) || 0;
     }
     const addB = (id, delta) => { const key = map.has(id || '') ? (id || '') : ''; map.get(key).saldo += delta; };
-    // [K 15-12] Si el presupuesto tiene bolsa asignada, sumar el presupuesto de cada periodo activo (igual que cabecera acc + left)
-    if(data.bolsaPresupuesto){
-      const bpKey = data.bolsaPresupuesto === SIN_BOLSA_KEY ? '' : data.bolsaPresupuesto;
+    // [K 15-12] Sumar el presupuesto de cada periodo activo (igual que cabecera acc + left) a la bolsa elegida (defecto: Sin bolsa)
+    {
+      const bp = data.bolsaPresupuesto || SIN_BOLSA_KEY;
+      const bpKey = bp === SIN_BOLSA_KEY ? '' : bp;
       let presAcum = 0;
       if(mensual()){
         const end = ym(thisMes());
@@ -2358,8 +2358,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         }).join('');
       }
       if(sbHint){
-        if(bol && data.bolsaPresupuesto){
-          const nomBP = data.bolsaPresupuesto === SIN_BOLSA_KEY ? 'Sin bolsa' : bolsaNombre(data.bolsaPresupuesto);
+        if(bol){
+          const bp = data.bolsaPresupuesto || SIN_BOLSA_KEY;
+          const nomBP = bp === SIN_BOLSA_KEY ? 'Sin bolsa' : bolsaNombre(bp);
           sbHint.textContent = 'En «' + nomBP + '», pon el saldo del inicio sin contar el presupuesto de ese periodo (se suma solo).';
           sbHint.hidden = false;
         } else sbHint.hidden = true;
@@ -2799,7 +2800,17 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       },
       async compSet(par, g){ const {fs} = M; await fs.setDoc(fs.doc(db,ROOT_COMP,par,'gastos',g.id), g); },
       async compDel(par, id){ const {fs} = M; await fs.deleteDoc(fs.doc(db,ROOT_COMP,par,'gastos',id)); },
-      async copiaGuardar(uid, dia, obj){ const {fs} = M; await fs.setDoc(fs.doc(db,ROOT,uid,'copias',dia), obj); },
+      async copiaGuardar(uid, dia, obj){
+        const {fs} = M;
+        await fs.setDoc(fs.doc(db,ROOT,uid,'copias',dia), obj);
+        // [K 15-12] Rotación automática: conservar solo las 3 copias diarias más recientes
+        try{
+          const q = await fs.getDocs(fs.collection(db,ROOT,uid,'copias'));
+          const ids = []; q.forEach(d => ids.push(d.id));
+          ids.sort((a,b) => b.localeCompare(a));
+          for(const viejo of ids.slice(3)) await fs.deleteDoc(fs.doc(db,ROOT,uid,'copias',viejo));
+        }catch(e){}
+      },
       async copiasListar(uid){ const {fs} = M; const q = await fs.getDocs(fs.collection(db,ROOT,uid,'copias')); const out=[]; q.forEach(d => out.push(d.data())); return out; },
       listen(uid, cb, err){
         const {fs} = M;

@@ -522,6 +522,84 @@
   const docNotifComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'notif');
   const docAvisosComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'avisos');
   const colIngesta = uid => M.fs.collection(db, ROOT, uid, 'ingesta');
+  const colCopiasFull = uid => M.fs.collection(db, ROOT, uid, 'copias_full');
+  const COPIA_SEM_KEY = P + 'va-copia-sem';
+  const MAX_COPIAS_AUTO = 3;
+  function lunesIso(d) {
+    const x = d ? new Date(d) : new Date();
+    const day = (x.getDay() + 6) % 7;
+    x.setDate(x.getDate() - day);
+    const p = n => String(n).padStart(2, '0');
+    return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
+  }
+  function construirCopiaFull() {
+    const leerLS = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
+    const ahorros = leerLS(P + 'va-ahorros-v1');
+    const tareas = leerLS(P + 'tareas-v1');
+    const inversiones = leerLS(P + 'va-inv-v1');
+    const comun = Object.assign({}, st, { pend: {} });
+    const modulos = {};
+    if (ahorros) modulos.ahorros = ahorros;
+    if (tareas) modulos.tareas = tareas;
+    if (inversiones) modulos.inversiones = inversiones;
+    modulos.comun = comun;
+    const resumen = {};
+    if (ahorros && Array.isArray(ahorros.movs)) resumen.ahorros = ahorros.movs.length;
+    if (tareas && Array.isArray(tareas.tareas)) resumen.tareas = tareas.tareas.filter(x => x && !x.eliminado).length;
+    if (inversiones && Array.isArray(inversiones.ops)) resumen.inversiones = inversiones.ops.filter(x => x && !x.borrado).length;
+    resumen.comun = Object.values(st.items || {}).filter(x => x && !x.borrado).length;
+    const payload = { v: 1, tipo: 'vidaadulta-completa', auto: true, entorno: esTest ? 'test' : 'prod', fecha: new Date().toISOString(), modulos };
+    return { payload, resumen };
+  }
+  // [K 15-12] Copia automática unificada semanal en la nube (usuarios/{uid}/copias_full/AAAA-MM-DD), rotando a las 3 más recientes
+  async function copiaSemanalAuto(forzar, semOverride) {
+    const u = nube.user && nube.user.uid;
+    if (!u || !M) return { ok: false, motivo: 'sin-nube' };
+    const sem = semOverride || lunesIso();
+    try { if (!forzar && localStorage.getItem(COPIA_SEM_KEY) === sem) return { ok: true, omitida: true, semana: sem }; } catch (e) {}
+    const { payload, resumen } = construirCopiaFull();
+    const json = JSON.stringify(payload);
+    if (json.length > 900000) return { ok: false, motivo: 'tamano' };
+    const docObj = { semana: sem, fecha: payload.fecha, resumen, json };
+    try {
+      let ids = [];
+      if (M.mock) {
+        if (M.mock.guardarCopiaFull) await M.mock.guardarCopiaFull(u, sem, docObj);
+        if (M.mock.listarCopiasFull) ids = (await M.mock.listarCopiasFull(u)).map(x => x.id || x.semana).filter(Boolean);
+        ids.sort((a, b) => b.localeCompare(a));
+        if (M.mock.borrarCopiaFull) {
+          for (const viejo of ids.slice(MAX_COPIAS_AUTO)) await M.mock.borrarCopiaFull(u, viejo);
+        }
+      } else if (M.fs && M.fs.setDoc) {
+        await M.fs.setDoc(M.fs.doc(db, ROOT, u, 'copias_full', sem), docObj);
+        const snap = await M.fs.getDocs(colCopiasFull(u));
+        snap.forEach(d => ids.push(d.id));
+        ids.sort((a, b) => b.localeCompare(a));
+        for (const viejo of ids.slice(MAX_COPIAS_AUTO)) {
+          await M.fs.deleteDoc(M.fs.doc(db, ROOT, u, 'copias_full', viejo));
+        }
+      }
+      if (!semOverride) try { localStorage.setItem(COPIA_SEM_KEY, sem); } catch (e) {}
+      return { ok: true, semana: sem, total: Math.min(ids.length, MAX_COPIAS_AUTO), borradas: Math.max(0, ids.length - MAX_COPIAS_AUTO) };
+    } catch (e) { return { ok: false, motivo: String(e && e.message || e) }; }
+  }
+  async function copiasFullListar() {
+    const u = nube.user && nube.user.uid;
+    if (!u || !M) return [];
+    try {
+      const out = [];
+      if (M.mock) {
+        if (M.mock.listarCopiasFull) return (await M.mock.listarCopiasFull(u)).slice().sort((a, b) => String(b.semana || b.id || '').localeCompare(String(a.semana || a.id || '')));
+        return [];
+      }
+      if (M.fs && M.fs.getDocs) {
+        const snap = await M.fs.getDocs(colCopiasFull(u));
+        snap.forEach(d => { const v = d.data() || {}; out.push(Object.assign({ id: d.id }, v)); });
+        out.sort((a, b) => String(b.semana || b.id || '').localeCompare(String(a.semana || a.id || '')));
+      }
+      return out;
+    } catch (e) { return []; }
+  }
   // [K 15-12] Drenado silencioso de notificaciones recibidas en segundo plano (MacroDroid HTTP POST → usuarios/{uid}/ingesta)
   // Solo corre si el módulo Bolsas está activo (Inés: 0 lecturas, 0 impacto). Borra de ingesta SOLO tras subir a bandeja/items.
   async function drenarIngesta(uid) {
@@ -722,7 +800,7 @@
       if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
       if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
       st.uid = u.uid; guardar();
-      try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); await drenarIngesta(u.uid); }
+      try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); await drenarIngesta(u.uid); setTimeout(() => { copiaSemanalAuto(false); }, 3500); }
       catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
       // Escucha en tiempo real de canales ntfy y avisos in-app de la pareja (instantáneo entre 2 ventanas)
       if (!M.mock && M.fs && M.fs.onSnapshot) {
@@ -1312,6 +1390,7 @@
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
+    copiaSemanalAuto, copiasFullListar, lunesIso,
     notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,

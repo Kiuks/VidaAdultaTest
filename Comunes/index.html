@@ -114,6 +114,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     </div>
     <input type="file" id="fileRecup" accept="application/json,.json" hidden>
     <p class="small">Una sola copia con todas las apps (Ahorros, Tareas, Inversiones y Comunes). Recuperar fusiona sin borrar ni duplicar: pasa un momento por cada app y vuelve aquí.</p>
+    <details id="copiasAutoBox" style="margin-top:10px">
+      <summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink)">Copias automáticas semanales en la nube (<span id="copiasAutoCnt">0</span>/3)</summary>
+      <div id="copiasAutoLista" class="small" style="margin-top:8px">Entra con Google para ver tus copias automáticas.</div>
+    </details>
   </div>
 
   <div class="card" id="cardTest" hidden>
@@ -258,6 +262,43 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     };
     r.readAsText(f);
   };
+  async function pintarCopiasAuto() {
+    const box = $('#copiasAutoLista'), cnt = $('#copiasAutoCnt');
+    if (!box || !cnt) return;
+    if (!C.nube.user || !C.copiasFullListar) { cnt.textContent = '0'; box.textContent = 'Entra con Google para ver tus copias automáticas.'; return; }
+    const list = await C.copiasFullListar();
+    cnt.textContent = String(list.length);
+    if (!list.length) { box.textContent = 'Todavía no hay copias semanales guardadas (se crea una automáticamente cada semana al abrir la app).'; return; }
+    box.innerHTML = list.map((c, i) => {
+      const f = String(c.fecha || c.semana || c.id || '').slice(0, 10);
+      const r = c.resumen || {};
+      const det = [r.ahorros != null ? r.ahorros + ' movs' : '', r.tareas != null ? r.tareas + ' tareas' : '', r.inversiones != null ? r.inversiones + ' ops' : ''].filter(Boolean).join(' · ');
+      return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)">
+        <div style="flex:1;min-width:0"><b style="color:var(--ink)">Semana ${esc(c.semana || f)}</b><div class="small" style="margin:2px 0 0">${esc(f)}${det ? ' · ' + esc(det) : ''}</div></div>
+        <button type="button" class="btn inline sec" data-ca-dl="${i}" style="margin:0;padding:6px 9px;font-size:.78rem">Descargar</button>
+        <button type="button" class="btn inline" data-ca-res="${i}" style="margin:0;padding:6px 9px;font-size:.78rem">Restaurar</button>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-ca-dl]').forEach(b => b.onclick = () => {
+      const c = list[+b.dataset.caDl]; if (!c || !c.json) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([c.json], { type: 'application/json' }));
+      a.download = (C.esTest ? 'vidaadulta-test' : 'vidaadulta') + '-auto-' + (c.semana || 'copia') + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); toast('Copia semanal descargada');
+    });
+    box.querySelectorAll('[data-ca-res]').forEach(b => b.onclick = async () => {
+      const c = list[+b.dataset.caRes]; if (!c || !c.json) return;
+      const si = await C.dlg({ titulo: 'Restaurar copia semanal', texto: 'Se fusionarán los datos de la semana ' + (c.semana || '') + ' en todas las apps sin borrar lo actual.', ok: 'Restaurar' });
+      if (!si) return;
+      try {
+        const d = JSON.parse(c.json);
+        if (!window.VABackup.isUnifiedBackup(d)) { toast('Copia no válida'); return; }
+        if (d.modulos.comun && d.modulos.comun.items) C.fusionarRemoto({ priv: d.modulos.comun.items, comp: null, aj: d.modulos.comun.ajustes || null, deuPriv: d.modulos.comun.deudas || null, imp: d.modulos.comun.imp || null, revivir: true });
+        C.cola.pedir('restaurar', d.modulos);
+      } catch (e) { toast('No se pudo leer la copia'); }
+    });
+  }
+  if ($('#copiasAutoBox')) $('#copiasAutoBox').addEventListener('toggle', () => { if ($('#copiasAutoBox').open) pintarCopiasAuto(); });
 
   // ---------- Test ----------
   const DEMO_INT = [
@@ -318,12 +359,15 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.cola.pedir('copiar'); guardarResComunes(txt);
   };
 
+  let copiasAutoUid = '';
   function pintar() {
     pintarCuenta();
     { const mv = C.modulos(); document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
     pintarNotif();
     $('#cardInt').hidden = !verInterlocutores();
     if (!$('#cardInt').hidden) pintarLista();
+    const uidA = (C.nube.user && C.nube.user.uid) || '';
+    if (uidA !== copiasAutoUid) { copiasAutoUid = uidA; pintarCopiasAuto(); }
   }
   C.onCambio(pintar);
   pintar();
