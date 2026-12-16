@@ -475,6 +475,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <h2>Sincronizar entre dispositivos</h2>
       <p class="small" id="nubeInfo">Entra con tu cuenta de Google y tus datos se guardan en tu cuenta: los verás igual en el móvil y en el ordenador, y no se pierden si cambias de móvil.</p>
       <button class="btn" id="nubeLogin">Entrar con Google</button>
+      <button class="btn sec" id="nubeForzarBtn" hidden style="margin-bottom:8px">Traer todo de la nube</button>
       <button class="btn sec" id="nubeLogout" hidden>Cerrar sesión</button>
     </section>
 
@@ -858,14 +859,32 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(n){ save(); render(); }
     return n;
   }
+  let _lastLocalRaw = null;
+  function guardarLocal(){
+    const s = JSON.stringify(data);
+    localStorage.setItem(KEY, s);
+    _lastLocalRaw = s;
+  }
+  function refrescarDesdeLocal(){
+    try{
+      const cur = localStorage.getItem(KEY);
+      if(cur && cur !== _lastLocalRaw){
+        data = load();
+        _lastLocalRaw = cur;
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function save(){
-    try{ localStorage.setItem(KEY, JSON.stringify(data)); }
+    try{ guardarLocal(); }
     catch(e){ toast('No se ha podido guardar en este navegador'); }
     if(typeof nubePush==='function') nubePush();
   }
   function getSent(){ try{ return localStorage.getItem(SENT_KEY)||''; }catch(e){ return ''; } }
   function setSent(v){ try{ localStorage.setItem(SENT_KEY, v); }catch(e){} }
   let data = load();
+  try{ _lastLocalRaw = localStorage.getItem(KEY); }catch(e){}
 
   // ---------- periodo mensual ----------
   const mensual = () => data.periodo==='mes';
@@ -1065,7 +1084,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     return {inv, debt, cred, neto, ents};
   }
   // Si Inversiones recalcula (otra pestaña o el marco embebido), se repinta para que el ⚠ salga al momento
-  window.addEventListener('storage', e => { if(e.key===P+'va-inv-resumen'){ try{ render(); }catch(x){} } });
+  window.addEventListener('storage', e => {
+    if(e.key===P+'va-inv-resumen'){ try{ render(); }catch(x){} }
+    else if(e.key===KEY && refrescarDesdeLocal()){ try{ render(); }catch(x){} }
+  });
   // Plataformas con dinero negativo hoy (lo último calculado en Inversiones) → Map(nombre normalizado → saldo)
   function platNegativas(){
     const out = new Map(); let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
@@ -2895,6 +2917,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     }catch(e){}
   }
   function aplicarNube(remoto){
+    const rel = refrescarDesdeLocal();
     const c = nubeCfg(); const S = c.sync || (c.sync = {}); let cambia = false;
     if(remoto.movs){
       const local = new Map(data.movs.map(m => [m.id, m]));
@@ -2903,7 +2926,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         const l = local.get(r.id);
         if(r.borrado){
           if(!l) S[r.id] = 'X';
-          else if(S[r.id]===firmaMov(l)){ if(!copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo'); copiaAuto.hecha = true; } local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo
+          else if(S[r.id]===firmaMov(l) || S[r.id]==='X'){ if(!copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo'); copiaAuto.hecha = true; } local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo o ya marcado 'X'
           return;                                                                              // si aquí es nuevo/cambiado, se queda
         }
         const {ts, borrado, ...mov} = r; const fr = firmaMov(mov);
@@ -2950,12 +2973,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       } else { data.emojis = emojisUnion; }
     }
     nubeGuardarCfg(c);
-    if(cambia){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} render(); compArrancar(); }
+    if(cambia){ try{ guardarLocal(); }catch(e){} render(); compArrancar(); }
+    else if(rel){ render(); }
   }
 
   // Sube lo nuevo, lo cambiado y los borrados desde la última sincronización.
   async function subir(){
     if(!nubeUser) return;
+    if(refrescarDesdeLocal()) render();
     const c = nubeCfg(); const S = c.sync || (c.sync = {}); const ops = [], nuevoS = {}; const ts = Date.now();
     const ids = new Set();
     data.movs.forEach(m => { ids.add(m.id); const f = firmaMov(m); if(S[m.id]!==f){ ops.push({mov:{...m, borrado:false, ts}}); nuevoS[m.id] = f; } });
@@ -2972,9 +2997,59 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function nubeEstado(msg){
     const c = nubeCfg(); avisoNube();
     $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
+    if($('#nubeForzarBtn')) $('#nubeForzarBtn').hidden = !nubeUser;
     if(msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: '+nubeUser.email+'. ' : '') + msg;
     else if(nubeUser) $('#nubeInfo').textContent = `Sincronizado con ${nubeUser.email||'tu cuenta'}. Lo que apuntes aquí aparece en tus otros dispositivos.`;
     if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar();
+  }
+
+  async function nubeForzarDescarga(){
+    if(!nubeUser || !nube()) return;
+    await enCola(async () => {
+      copiaAuto('antes de traer todo de la nube');
+      const rem = await nube().fetchAll(nubeUser.uid);
+      const c = nubeCfg();
+      const nuevoS = {};
+      const movs = [];
+      (rem.movs || []).forEach(r => {
+        if(!r || !r.id) return;
+        if(r.borrado){ nuevoS[r.id] = 'X'; return; }
+        const {ts, borrado, ...mov} = r;
+        movs.push(mov);
+        nuevoS[r.id] = firmaMov(mov);
+      });
+      data.movs = movs;
+      if(rem.ajustes){
+        const ra = rem.ajustes;
+        Object.assign(data, {
+          presupuesto: typeof ra.presupuesto==='number' ? ra.presupuesto : null,
+          inicio: ra.inicio || data.inicio,
+          saldoInicial: ra.saldoInicial || 0,
+          invertidoInicial: ra.invertidoInicial || 0,
+          deudaInicial: ra.deudaInicial || 0,
+          verAvanzado: !!ra.verAvanzado,
+          emojis: Object.assign({}, ra.emojis || {}),
+          periodo: ra.periodo === 'mes' ? 'mes' : 'semana',
+          presupuestoMes: typeof ra.presupuestoMes==='number' ? ra.presupuestoMes : null,
+          pareja: ra.pareja || '',
+          parejaNombre: ra.parejaNombre || '',
+          tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [],
+          tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []
+        });
+        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){
+          const nb = normSaldosBolsa(ra.saldosBolsa);
+          if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa;
+        } else delete data.saldosBolsa;
+        data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? (ra.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : ra.bolsaPresupuesto) : '';
+        c.aj = firmaAj(ajustesDe(data));
+      }
+      c.sync = nuevoS; c.ok = true;
+      nubeGuardarCfg(c);
+      try{ guardarLocal(); }catch(e){}
+      render(); compArrancar();
+      nubeError = ''; nubeEstado();
+      toast('Datos actualizados desde la nube');
+    });
   }
 
   async function nubeArrancar(user){
@@ -2985,7 +3060,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(c.uid && c.uid!==user.uid){
       nubeError = `Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`;
       nubeEstado(`Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`);
-      $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return;
+      $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true;
+      if($('#nubeForzarBtn')) $('#nubeForzarBtn').hidden = true;
+      return;
     }
     if(!c.uid){ copiaPrevia(false); Object.assign(c, {uid:user.uid, email:user.email, desde:Date.now(), sync:{}}); delete c.aj; nubeGuardarCfg(c); }
     nubeUser = user; if(VC() && VC().setMiRol && miRol()) VC().setMiRol(miRol()); nubeEstado('Sincronizando…'); compArrancar();
@@ -3203,6 +3280,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!nubeCfg().uid) copiaPrevia(true);   // copia descargada antes de la primera subida
     try{ const u = await n.login(); if(u && (!nubeUser || nubeUser.uid!==u.uid)) await nubeArrancar(u); }
     catch(e){ toast('No se ha podido entrar'); console.warn(e); }
+  };
+  if($('#nubeForzarBtn')) $('#nubeForzarBtn').onclick = async () => {
+    if(!nubeUser) return;
+    const msg = 'Se guardará una copia local automática y se sustituirán los datos de este dispositivo por los de la nube (Firestore). ¿Continuar?';
+    const C = VC();
+    const ok = (C && C.dlg) ? await C.dlg({ titulo: 'Traer todo de la nube', texto: msg, ok: 'Traer de la nube' }) : confirm(msg);
+    if(ok) await nubeForzarDescarga();
   };
   $('#nubeLogout').onclick = async () => {
     try{ await nube().logout(); }catch(e){}
