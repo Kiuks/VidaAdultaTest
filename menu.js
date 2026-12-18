@@ -429,8 +429,15 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   m.id = 'vaMenu';
   function pintarMenu() {
     const mods = construirLista();
+    const nav = window.VANavidad;
+    const navOn = !!(nav && nav.activo());
+    const navHtml = (nav && (nav.enTemporada() || navOn))
+      ? `<div class="va-nav-bar"><span class="va-nav-sal">${navOn ? '✨ ¡Felices Fiestas! 🎄🎅👑👑👑' : '🎄 Modo Navidad'}</span><button type="button" class="va-nav-tog${navOn ? '' : ' off'}" data-nav-tog>${navOn ? '❄️ Desactivar' : '🎄 Activar'}</button></div>`
+      : '';
     m.innerHTML = `<div class="hoja"><div class="cab"><span>${esTest ? 'VidaAdulta TEST' : 'VidaAdulta'}</span><button type="button" aria-label="Cerrar">✕</button></div><div class="rej">${
-      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
+      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div>${navHtml}</div>`;
+    const nt = m.querySelector('[data-nav-tog]');
+    if (nt) nt.onclick = () => { if (window.VANavidad) { window.VANavidad.toggle(); pintarMenu(); } };
   }
   pintarMenu();
   function fijarBarrasComunes() {
@@ -484,4 +491,10 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); cerrar(); } });
   // Re-evalúa al abrir Apps (así desmarcar verAvanzado en Ahorros oculta Inversiones al instante sin F5)
   document.addEventListener('click', e => { if (e.target.closest('[data-apps]')) { pintarMenu(); m.classList.add('on'); } });
+  // [K 18-12] Skin navideña opcional (100 % frontend, auto 15 dic – 7 ene, reversible en menú Apps)
+  if (!document.documentElement.classList.contains('va-emb') && !window.VANavidad) {
+    const sNav = document.createElement('script');
+    sNav.src = (actual ? '../' : '') + 'navidad.js';
+    document.head.appendChild(sNav);
+  }
 })();
