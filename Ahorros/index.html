@@ -103,6 +103,9 @@
   .mc .d{font-size:.75rem;color:var(--muted)}
   .ma{font-weight:700}
   .ma.in{color:var(--green)} .ma.out{color:var(--red)}
+  .tag.excl{background:#fef3c7;color:#92400e}
+  ul.movs li.mov-excl{opacity:.72}
+  .btn-inc{padding:5px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--brand);font-size:.76rem;font-weight:700;cursor:pointer;flex:none}
   .ma.inv{color:var(--inv)} .ma.debt{color:var(--debt)} .ma.reem{color:var(--muted)}
   .del{border:0;background:none;color:#c9c5dc;font-size:1.1rem;padding:6px}
   .del.sure{color:#fff;background:var(--red);border-radius:8px;font-size:.8rem;font-weight:700;padding:6px 8px}
@@ -285,6 +288,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
         <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off"></div>
+        <label class="chk" id="eCompExclBox" style="margin-top:10px"><input type="checkbox" id="eCompExcl"><span>No contar en mis Ahorros (mantiene saldo con <span class="pnom">pareja</span>)</span></label>
       </div>
       <button class="btn" id="add">Añadir</button>
     </section>
@@ -543,6 +547,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
         <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off"></div>
+        <label class="chk" id="eCompExclBox" style="margin-top:10px"><input type="checkbox" id="eCompExcl"><span>No contar en mis Ahorros (mantiene saldo con <span class="pnom">pareja</span>)</span></label>
       </div>
     <div class="two" style="margin-top:14px">
       <button class="btn sec" id="eCancel">Cancelar</button>
@@ -687,6 +692,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     });
     return Object.keys(out).length ? out : null;
   }
+  function normCompExcl(v){
+    return Array.isArray(v) ? [...new Set(v.map(x => String(x || '').trim()).filter(Boolean))].sort() : [];
+  }
 
   // ---------- almacenamiento ----------
   function leer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -735,6 +743,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     }
     if(typeof d.bolsaPresupuesto!=='string') d.bolsaPresupuesto = '';
     else if(d.bolsaPresupuesto==='__sin__') d.bolsaPresupuesto = SIN_BOLSA_KEY;
+    d.compExcluidos = normCompExcl(d.compExcluidos);
     d.v = 7;
     return d;
   }
@@ -999,7 +1008,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       });
     };
     data.movs.forEach(m => { if((m.tipo==='gasto' || m.tipo==='ingreso') && m.pago==='cobee') addCb('cb-'+m.id, 'refId', m.id, m); });
-    if(compPar && yo) comp.forEach(g => { if((g.tipo==='gasto' || g.tipo==='ingreso') && g.pago==='cobee' && low(g.paga)===yo) addCb('cb-cp-'+g.id, 'refComp', g.id, g); });
+    if(compPar && yo) comp.forEach(g => { if((g.tipo==='gasto' || g.tipo==='ingreso') && g.pago==='cobee' && low(g.paga)===yo && !esCompExcluido(g.id)) addCb('cb-cp-'+g.id, 'refComp', g.id, g); });
     return out;
   }
   const activoFecha = f => mensual() ? String(f||'').slice(0,7) >= data.inicio.slice(0,7) : String(f||'') >= data.inicio;
@@ -1551,6 +1560,18 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     try{ const v = localStorage.getItem(COMP_UI_KEY); if(v !== null) return v === '1'; }catch(e){}
     return TEST;
   }
+  const esCompExcluido = id => !!(id && Array.isArray(data.compExcluidos) && data.compExcluidos.includes(id));
+  function setCompExcluido(compId, excluir){
+    if(!compId) return false;
+    const set = new Set(normCompExcl(data.compExcluidos));
+    const antes = set.has(compId);
+    if(excluir) set.add(compId); else set.delete(compId);
+    const despues = set.has(compId);
+    if(antes === despues) return false;
+    data.compExcluidos = [...set].sort();
+    save(); render(); compPintar();
+    return true;
+  }
   function compMovs(){
     const yo = miRol(); if(!yo) return [];
     return comp.map(g => {
@@ -1558,6 +1579,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe,
           concepto:g.concepto||'Saldar cuentas', origen:'compartido'};
       }
+      if(esCompExcluido(g.id)) return null;
       const imp = parteDe(g, yo);
       if(!(imp>0) && low(g.paga)!==yo) return null;
       return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:imp,
@@ -1595,7 +1617,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const ajSum = $('#compAjSum'), ajList = $('#compAjList');
     if(ajSum && ajList){
       const ordenC = comp.slice().sort((a,b) => String(b.fecha||'').localeCompare(String(a.fecha||'')) || (b.ts||0) - (a.ts||0));
-      ajSum.textContent = `Ver movimientos compartidos (${ordenC.length})`;
+      const nExcl = ordenC.filter(g => g.tipo!=='reembolso' && esCompExcluido(g.id)).length;
+      ajSum.textContent = nExcl
+        ? `Ver movimientos compartidos (${ordenC.length} · ${nExcl} fuera de tus Ahorros)`
+        : `Ver movimientos compartidos (${ordenC.length})`;
       ajList.innerHTML = '';
       if(!ordenC.length) ajList.innerHTML = '<li class="empty" style="border:0;justify-content:center">Ningún movimiento compartido</li>';
       else ordenC.forEach(g => {
@@ -1725,6 +1750,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function compBorrar(id){
     if(!nubeUser){ toast('Entra con Google para borrar movimientos compartidos'); return; }
     const g = comp.find(x => x.id===id);
+    if(esCompExcluido(id)){ data.compExcluidos = data.compExcluidos.filter(x => x !== id); save(); }
     comp = comp.filter(x => x.id!==id); compCache(); render(); compPintar();
     nube().compDel(compPar, id).then(() => {
       toast('Borrado (también para '+pNom()+')');
@@ -1879,6 +1905,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       llenarBolsas($('#eBolsaSel'), g.bolsaId || '', false);
       setETipo(g.tipo||'gasto');
       $('#eComp').hidden = false; compPoner($('#eComp'), g);
+      if($('#eCompExcl')) $('#eCompExcl').checked = esCompExcluido(g.id);
       eBolsaVis();
       $('#eImporte').value = String(g.importe).replace('.', ',');
       $('#eConcepto').value = g.concepto; $('#eEntidad').value = nombreInt(g); $('#eFecha').value = g.fecha;
@@ -1999,7 +2026,28 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(bolsasOn() && low(g.paga)===miRol() && !g.pago && bIdE) g.bolsaId = bIdE;
       else if(low(g.paga)===miRol()) delete g.bolsaId;
       ponInt(g);
-      closeEdit(); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
+      const exclNuevo = !!($('#eCompExcl') && $('#eCompExcl').checked);
+      const exclAntes = esCompExcluido(g.id);
+      const soloCambioExcl = exclNuevo !== exclAntes
+        && g.tipo === (editComp.tipo || 'gasto')
+        && g.importe === editComp.importe
+        && g.concepto === editComp.concepto
+        && g.fecha === editComp.fecha
+        && g.paga === editComp.paga
+        && JSON.stringify(g.partes) === JSON.stringify(editComp.partes)
+        && (g.entidad || '') === (editComp.entidad || '')
+        && (g.interlocutorId || '') === (editComp.interlocutorId || '')
+        && (g.deudaId || '') === (editComp.deudaId || '')
+        && (g.pago || '') === (editComp.pago || '')
+        && (g.bolsaId || '') === (editComp.bolsaId || '');
+      closeEdit();
+      if(soloCambioExcl){
+        setCompExcluido(g.id, exclNuevo);
+        toast(exclNuevo ? 'Quitado de tus Ahorros (saldo con '+pNom()+' intacto)' : 'Vuelve a contar en tus Ahorros');
+        return;
+      }
+      if(exclNuevo !== exclAntes) setCompExcluido(g.id, exclNuevo);
+      compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
     const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
     const defConE = esTrE ? ('Traspaso ' + bolsaNombre(bIdE) + ' → ' + bolsaNombre(bDestE)) : (tipoLabel[eTipo]||'Movimiento');
@@ -2213,10 +2261,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     else if(esAdv(m.tipo)) meta.push(etiquetaMov(m));
     { const en = nombreInt(m); if(en) meta.push(esc(en)); }
     if(bolsasOn() && m.tipo!=='traspaso' && m.origen!=='cobee' && m.pago!=='cobee' && m.bolsaId) meta.push(esc(bolsaNombre(m.bolsaId)));
+    const esExcl = m.origen==='compartido' && m.tipo!=='reembolso' && esCompExcluido(m.compId);
+    if(esExcl) li.classList.add('mov-excl');
     li.innerHTML = `<button class="dot ${cls}" aria-label="Cambiar emoticono"></button>
-      <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}${m.pago==='cobee'||m.origen==='cobee'?'<span class="tag">Cobee</span>':''}</div></div>
+      <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}${esExcl?'<span class="tag excl">Fuera de mis Ahorros</span>':''}${m.pago==='cobee'||m.origen==='cobee'?'<span class="tag">Cobee</span>':''}</div></div>
       <div class="ma ${cls}">${signo}${fmt(Math.abs(m.importe))}</div>
+      ${esExcl ? `<button type="button" class="btn-inc" data-comp-inc="${esc(m.compId)}" title="Volver a incluir en mis Ahorros">Incluir</button>` : ''}
       <button class="del" aria-label="Borrar">✕</button>`;
+    const btnInc = li.querySelector('[data-comp-inc]');
+    if(btnInc) btnInc.onclick = ev => { ev.stopPropagation(); setCompExcluido(m.compId, false); toast('Vuelve a contar en tus Ahorros'); };
     li.querySelector('.c').textContent = m.concepto;
     const dot = li.querySelector('.dot');
     dot.textContent = emojiOf(m.concepto, m.tipo);
@@ -2230,8 +2283,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     li.querySelector('.mc').onclick = () => openEdit(m);
     const del = li.querySelector('.del');
     del.onclick = () => {
-      if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
-        setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
       if(m.origen==='cobee'){ toast('Es la compensación de un gasto con Cobee: quita «Pagado con Cobee» en el gasto o borra el gasto'); return; }
       const ejecutarBorrado = () => {
         if(m.id===editId) closeEdit();
@@ -2239,13 +2290,47 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
         toast('Borrado');
       };
-      const pn = platNeg('', '', 0, m);
-      if(pn && VC() && VC().dlg){
-        VC().dlg({titulo:'⚠ Saldo negativo', texto:'En '+pn.nom+' hay '+fmt(pn.disp)+' disponibles. Al borrar este movimiento quedaría en '+fmt(pn.queda)+'.', ok:'Borrar igualmente', cancelar:'Cancelar', peligro:true})
-          .then(si => { if(si) ejecutarBorrado(); });
+      const confirmarConPlat = () => {
+        const pn = platNeg('', '', 0, m);
+        if(pn && VC() && VC().dlg){
+          VC().dlg({titulo:'⚠ Saldo negativo', texto:'En '+pn.nom+' hay '+fmt(pn.disp)+' disponibles. Al borrar este movimiento quedaría en '+fmt(pn.queda)+'.', ok:'Borrar igualmente', cancelar:'Cancelar', peligro:true})
+            .then(si => { if(si) ejecutarBorrado(); });
+          return;
+        }
+        ejecutarBorrado();
+      };
+      if(m.origen==='compartido' && m.tipo!=='reembolso' && VC() && VC().dlg){
+        const yaExcl = esCompExcluido(m.compId);
+        if(yaExcl){
+          VC().dlg({
+            titulo: 'Borrar para los dos',
+            texto: `«${m.concepto}» ya está fuera de tus Ahorros. ¿Quieres borrarlo definitivamente para ti y para ${pNom()}? También cambiará el saldo entre los dos.`,
+            ok: 'Borrar para los dos', cancelar: 'Cancelar', peligro: true
+          }).then(si => { if(si) confirmarConPlat(); });
+        } else {
+          VC().dlg({
+            titulo: 'Quitar movimiento compartido',
+            texto: `«${m.concepto}» (${fmt(m.importe)} tu parte).\n\n• Quitar solo de mis Ahorros: no cuenta en tu presupuesto ni ahorro, pero mantiene intacto el saldo con ${pNom()} (reversible en Ajustes › Movimientos compartidos).\n• Borrar para los dos: desaparece también para ${pNom()} y cambia el saldo común.`,
+            botones: [
+              { id: 'cancel', texto: 'Cancelar', clase: 'no' },
+              { id: 'excluir', texto: 'Quitar solo de mis Ahorros', clase: 'si' },
+              { id: 'borrar', texto: 'Borrar para los dos', clase: 'si red' }
+            ]
+          }).then(op => {
+            if(op === 'excluir'){
+              if(m.id===editId) closeEdit();
+              setCompExcluido(m.compId, true);
+              toast('Quitado de tus Ahorros (saldo con '+pNom()+' intacto)');
+            } else if(op === 'borrar'){
+              confirmarConPlat();
+            }
+          });
+        }
         return;
       }
-      ejecutarBorrado();
+      if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
+        setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
+      confirmarConPlat();
     };
     return li;
   }
@@ -2639,6 +2724,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(Array.isArray(d.tramosMes)) data.tramosMes = d.tramosMes;
     if(d.saldosBolsa && typeof d.saldosBolsa==='object'){ const nb = normSaldosBolsa(d.saldosBolsa); if(nb) data.saldosBolsa = nb; }
     if(typeof d.bolsaPresupuesto==='string') data.bolsaPresupuesto = d.bolsaPresupuesto;
+    if(Array.isArray(d.compExcluidos)) data.compExcluidos = normCompExcl(d.compExcluidos);
   }
   $('#recupFileBtn').onclick = () => $('#importFile').click();
   $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
@@ -2861,6 +2947,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const sb = normSaldosBolsa(d.saldosBolsa);
     if(sb) o.saldosBolsa = sb;
     if(d.bolsaPresupuesto) o.bolsaPresupuesto = d.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(d.bolsaPresupuesto);
+    o.compExcluidos = normCompExcl(d.compExcluidos);
     return o;
   };
   const firmaAj = a => {
@@ -2870,6 +2957,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const sb = normSaldosBolsa(a.saldosBolsa);
     if(sb) base.push('sb', Object.keys(sb).sort().map(k => k+'='+sb[k]));
     if(a.bolsaPresupuesto) base.push('bp', a.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(a.bolsaPresupuesto));
+    const ce = normCompExcl(a.compExcluidos);
+    if(ce.length) base.push('ce', ce);
     return JSON.stringify(base);
   };
 
@@ -2958,6 +3047,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         if(Array.isArray(ra.tramosMes)) data.tramosMes = ra.tramosMes;
         if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; }
         if(typeof ra.bolsaPresupuesto==='string') data.bolsaPresupuesto = ra.bolsaPresupuesto;
+        if(Array.isArray(ra.compExcluidos)) data.compExcluidos = normCompExcl(ra.compExcluidos);
         if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
         data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
       } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
@@ -2969,6 +3059,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [], tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []});
         if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa; } else delete data.saldosBolsa;
         data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? ra.bolsaPresupuesto : '';
+        data.compExcluidos = normCompExcl(ra.compExcluidos);
         c.aj = firmaAj(ra); cambia = cambia || fl!==c.aj;
       } else { data.emojis = emojisUnion; }
     }
@@ -3041,6 +3132,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa;
         } else delete data.saldosBolsa;
         data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? (ra.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : ra.bolsaPresupuesto) : '';
+        data.compExcluidos = normCompExcl(ra.compExcluidos);
         c.aj = firmaAj(ajustesDe(data));
       }
       c.sync = nuevoS; c.ok = true;

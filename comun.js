@@ -950,34 +950,73 @@
       if (!document.getElementById('vaDlgSt')) {
         const s = document.createElement('style'); s.id = 'vaDlgSt';
         s.textContent = `#vaDlg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
-#vaDlg .h{background:#fff;width:100%;max-width:420px;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#vaDlg .h{background:#fff;width:100%;max-width:420px;max-height:88vh;overflow:auto;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #vaDlg .t{font-weight:700;font-size:16px;color:#0c3a6d;margin-bottom:6px}#vaDlg .x{font-size:14px;line-height:1.45;color:#3b4a5e;white-space:pre-line}
 #vaDlg input,#vaDlg select{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff;color:#172233}
 #vaDlg .slbl{display:block;font-size:12.5px;color:#68778d;margin-top:10px;margin-bottom:-6px}
-#vaDlg .bs{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
-#vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}`;
+#vaDlg .bs{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer}
+#vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}
+#vaDlg .cbox{margin-top:12px}#vaDlg .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#vaDlg .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#e6effa;color:#0c3a6d;font-size:13px;font-weight:600}
+#vaDlg .cchip.her{background:#eef2f7;color:#5a6a80;font-weight:500}
+#vaDlg .cchip button{padding:0 2px;background:none;color:#0c3a6d;font-size:13px;line-height:1;border-radius:4px}
+#vaDlg .crow{display:flex;gap:6px;margin-top:8px}#vaDlg .crow input{margin-top:0;flex:1;padding:9px 10px;font-size:14px}#vaDlg .crow button{padding:8px 13px;flex:none;background:#e4eaf2;color:#0c3a6d}`;
         document.head.appendChild(s);
       }
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const bg = document.createElement('div'); bg.id = 'vaDlg';
+      const hasCaracs = !!(o.caracs && typeof o.caracs === 'object');
+      const hasBtns = Array.isArray(o.botones) && o.botones.length > 0;
+      const btnsHtml = hasBtns
+        ? o.botones.map(b => `<button type="button" class="${esc(b.clase || 'no')}" data-btn-id="${esc(b.id)}">${esc(b.texto || '')}</button>`).join('')
+        : `${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button>`;
       bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
         ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
         ${o.select ? `${o.select.label ? `<label class="slbl">${esc(o.select.label)}</label>` : ''}<select data-sel>${(o.select.opciones || []).map(op => `<option value="${esc(op.value)}"${op.value === o.select.valor ? ' selected' : ''}>${esc(op.label)}</option>`).join('')}</select>` : ''}
         ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
-        <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
+        ${hasCaracs ? `<div class="cbox"><label class="slbl" style="margin-top:0;margin-bottom:0">${esc(o.caracs.label || 'Características opcionales')}</label><div class="cchips" data-carac-chips></div><div class="crow"><input type="text" data-carac-inp placeholder="${esc(o.caracs.placeholder || 'Ej. Ubicación…')}" autocomplete="off"><button type="button" data-carac-add title="Añadir característica">+</button></div></div>` : ''}
+        <div class="bs">${btnsHtml}</div></div>`;
       document.body.appendChild(bg);
       unificarSelects(bg);
-      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp)');
+      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp):not([data-carac-inp])');
       const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
       const chk = bg.querySelector('[data-chk]');
       const sel = bg.querySelector('[data-sel]');
+      const cList = [];
+      const cHer = hasCaracs && Array.isArray(o.caracs.heredadas) ? o.caracs.heredadas.map(x => String(x || '').trim()).filter(Boolean) : [];
+      const addCarac = raw => {
+        String(raw || '').split(/[,;]/).forEach(part => {
+          const s = part.trim().slice(0, 40);
+          if (!s) return;
+          if (cList.some(x => x.toLowerCase() === s.toLowerCase())) return;
+          if (cHer.some(x => x.toLowerCase() === s.toLowerCase())) return;
+          if (cList.length < 12) cList.push(s);
+        });
+      };
+      if (hasCaracs) {
+        (o.caracs.valores || []).forEach(addCarac);
+        const chipsBox = bg.querySelector('[data-carac-chips]');
+        const cInp = bg.querySelector('[data-carac-inp]');
+        const cAdd = bg.querySelector('[data-carac-add]');
+        const renderChips = () => {
+          chipsBox.innerHTML =
+            cHer.map(x => `<span class="cchip her" title="Heredada de la lista">${esc(x)}</span>`).join('') +
+            cList.map((x, i) => `<span class="cchip">${esc(x)}<button type="button" data-carac-del="${i}" aria-label="Quitar ${esc(x)}">✕</button></span>`).join('');
+          chipsBox.querySelectorAll('[data-carac-del]').forEach(b => b.onclick = () => { cList.splice(Number(b.dataset.caracDel), 1); renderChips(); });
+        };
+        const commitCarac = () => { if (!cInp.value.trim()) return; addCarac(cInp.value); cInp.value = ''; renderChips(); cInp.focus(); };
+        cAdd.onclick = commitCarac;
+        cInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commitCarac(); } });
+        renderChips();
+      }
       const ok = () => {
+        if (hasCaracs) { const cInp = bg.querySelector('[data-carac-inp]'); if (cInp && cInp.value.trim()) addCarac(cInp.value); }
         if (inp) {
           const v = inp.value.trim(); if (!v) { inp.focus(); return; }
-          if (chk || sel) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+          if (chk || sel || hasCaracs) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}, hasCaracs ? { caracs: cList.slice() } : {}));
           else fin(v);
-        } else if (chk || sel) {
-          fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+        } else if (chk || sel || hasCaracs) {
+          fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}, hasCaracs ? { caracs: cList.slice() } : {}));
         } else fin(true);
       };
       const kd = e => {
@@ -985,13 +1024,20 @@
           const mcOpen = document.querySelector('.va-mc:not([hidden])');
           if (mcOpen) { e.preventDefault(); e.stopPropagation(); mcOpen.hidden = true; return; }
           e.preventDefault(); fin(o.soloOk ? true : null);
-        } else if (e.key === 'Enter') { e.preventDefault(); ok(); }
+        } else if (e.key === 'Enter' && !hasBtns) {
+          if (document.activeElement && document.activeElement.hasAttribute('data-carac-inp')) return;
+          e.preventDefault(); ok();
+        }
       };
       document.addEventListener('keydown', kd, true);
-      bg.querySelector('.si').onclick = ok;
-      const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
+      if (hasBtns) {
+        bg.querySelectorAll('[data-btn-id]').forEach(b => b.onclick = () => fin(b.dataset.btnId));
+      } else {
+        bg.querySelector('.si').onclick = ok;
+        const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
+      }
       bg.addEventListener('click', e => { if (e.target === bg && !o.soloOk) fin(null); });
-      setTimeout(() => (inp || bg.querySelector('.si')).focus(), 30);
+      setTimeout(() => (inp || bg.querySelector('.si') || bg.querySelector('[data-btn-id]'))?.focus(), 30);
     });
   }
 

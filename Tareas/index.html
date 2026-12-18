@@ -46,6 +46,18 @@ nav button.on{color:var(--azul);font-weight:600}
 .fila:last-child{border-bottom:0}
 .fila .con{flex:1;min-width:0;padding:4px 4px 4px 0;word-break:break-word;cursor:pointer}
 .fila .con small{display:block;color:var(--gris);font-size:12px}
+.fila .con .carac-tag{color:var(--azul2);font-weight:500}
+.lista .n small.l-caracs{display:block;font-size:12px;font-weight:400;color:var(--gris);margin-top:2px}
+.carac-box{margin:8px 0 10px;padding-top:8px;border-top:1px solid #eef1f5}
+.carac-box .carac-tit{font-size:12px;font-weight:700;color:var(--azul);margin-bottom:6px}
+#edCaracs{margin-top:10px}
+#edCaracs .cchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#edCaracs .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#e6effa;color:var(--azul);font-size:13px;font-weight:600}
+#edCaracs .cchip.her{background:#eef2f7;color:var(--gris);font-weight:500}
+#edCaracs .cchip button{border:0;padding:0 2px;background:none;color:var(--azul);font-size:13px;line-height:1;cursor:pointer}
+#edCaracs .crow{display:flex;gap:6px;margin-top:6px}
+#edCaracs .crow input{flex:1;font-size:14px;padding:8px 10px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
+#edCaracs .crow button{flex:none;border:0;border-radius:8px;padding:8px 13px;background:#e4eaf2;color:var(--azul);font-weight:700;cursor:pointer}
 .fila.hecho .con{text-decoration:line-through;color:var(--verde)}
 .fila.top .con{font-weight:600}
 .fila.sub-row{background:#fafcff}
@@ -390,6 +402,58 @@ function pintar() {
   else pintarAjustes();
 }
 
+function normCaracs(arr) {
+  if (!Array.isArray(arr)) return [];
+  const out = [], seen = new Set();
+  arr.forEach(x => {
+    const s = String(x || '').trim().slice(0, 40);
+    if (!s) return;
+    const k = s.toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    if (out.length < 12) out.push(s);
+  });
+  return out;
+}
+function normValores(obj) {
+  if (!obj || typeof obj !== 'object') return {};
+  const out = {};
+  Object.keys(obj).forEach(k => {
+    const nk = String(k || '').trim().slice(0, 40);
+    const nv = String(obj[k] ?? '').trim().slice(0, 120);
+    if (nk && nv) out[nk] = nv;
+  });
+  return out;
+}
+function caracsDeLista(listaId) {
+  const l = listaId && S.listas[listaId];
+  return l ? normCaracs(l.caracs) : [];
+}
+function caracsDeDestino(destId) {
+  if (!destId) return [];
+  const sub = S.tareas[destId] && S.tareas[destId].esSublista ? S.tareas[destId] : null;
+  if (sub) return normCaracs(caracsDeLista(sub.lista).concat(normCaracs(sub.caracs)));
+  return caracsDeLista(destId);
+}
+function caracsDeTarea(t) {
+  if (!t || t.esSublista) return [];
+  if (t.sublistaId && S.tareas[t.sublistaId]) return caracsDeDestino(t.sublistaId);
+  return caracsDeLista(t.lista);
+}
+function ordenClavesValores(t) {
+  const vals = normValores(t && t.valores);
+  const defs = caracsDeTarea(t);
+  const out = [], seen = new Set();
+  defs.forEach(c => {
+    const k = Object.keys(vals).find(x => x.toLowerCase() === c.toLowerCase());
+    if (k && !seen.has(k.toLowerCase())) { seen.add(k.toLowerCase()); out.push([c, vals[k]]); }
+  });
+  Object.keys(vals).forEach(k => {
+    if (!seen.has(k.toLowerCase())) { seen.add(k.toLowerCase()); out.push([k, vals[k]]); }
+  });
+  return out;
+}
+
 function pintarListas() {
   $('#titulo').textContent = 'Tareas';
   const openLB = !!$('#main').querySelector('details[data-sec="listas-borradas"]')?.open;
@@ -397,8 +461,10 @@ function pintarListas() {
   const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
   let h = ls.map(l => {
     const n = vivas().filter(t => !t.sublistaId && t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
-    return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}</span><span class="c">${n}</span>
-      <button class="ib" data-priv="${l.id}" title="${l.privada ? 'Solo para mí (toca para compartirla)' : 'Compartida (toca para que sea solo tuya)'}">${l.privada ? '🔒' : '👥'}</button><button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
+    const cs = normCaracs(l.caracs);
+    const cSub = cs.length ? `<small class="l-caracs">${esc(cs.join(' · '))}</small>` : '';
+    return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}${cSub}</span><span class="c">${n}</span>
+      <button class="ib" data-priv="${l.id}" title="${l.privada ? 'Solo para mí (toca para compartirla)' : 'Compartida (toca para que sea solo tuya)'}">${l.privada ? '🔒' : '👥'}</button><button class="ib" data-ren="${l.id}" title="Editar lista">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
   }).join('');
   h += `<div class="card lista nueva" id="bNueva"><span class="n">+ Nueva lista</span></div>`;
   h += `<details data-sec="listas-borradas"${openLB ? ' open' : ''}><summary>Listas borradas (${borradas.length})</summary>`;
@@ -418,7 +484,19 @@ function pintarListas() {
   });
   $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.ren];
-    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); avisarLista(l.id, 'Lista renombrada', n); pintar(); } });
+    window.VAComun.dlg({
+      titulo: 'Editar lista',
+      campo: { valor: l.nombre, placeholder: 'Nombre de la lista' },
+      caracs: { label: 'Características opcionales (ej. Ubicación)', valores: normCaracs(l.caracs), placeholder: 'Ej. Ubicación, Supermercado…' },
+      ok: 'Guardar'
+    }).then(r => {
+      if (!r) return;
+      const nombre = typeof r === 'string' ? r : r.texto;
+      if (!nombre) return;
+      const caracs = normCaracs(typeof r === 'object' ? r.caracs : l.caracs);
+      const next = { ...l, nombre, caracs };
+      tocar('listas', next); avisarLista(l.id, 'Lista actualizada', nombre); pintar();
+    });
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.bor];
@@ -434,9 +512,16 @@ function pintarListas() {
       .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); avisarLista(l.id, 'Lista eliminada', l.nombre); pintar(); } });
   });
   $('#bNueva').onclick = () => {
-    window.VAComun.dlg({ titulo: 'Nueva lista', campo: { placeholder: 'Nombre de la lista' }, check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false }, ok: 'Crear' }).then(r => {
+    window.VAComun.dlg({
+      titulo: 'Nueva lista',
+      campo: { placeholder: 'Nombre de la lista' },
+      check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false },
+      caracs: { label: 'Características opcionales (ej. Ubicación)', valores: [], placeholder: 'Ej. Ubicación, Supermercado…' },
+      ok: 'Crear'
+    }).then(r => {
       if (!r) return;
-      const nl = { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}) };
+      const caracs = normCaracs(r.caracs);
+      const nl = { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}), ...(caracs.length ? { caracs } : {}) };
       tocar('listas', nl); if (!nl.privada) avisarLista(nl.id, 'Nueva lista', nl.nombre); pintar();
     });
   };
@@ -614,11 +699,13 @@ function abrirCrearSublista(nombreIni) {
     titulo: 'Nueva sublista',
     campo: { valor: nombreIni || '', placeholder: 'Nombre de la sublista' },
     select: { label: 'Dentro de la lista', valor: defPadre, opciones: ls.map(l => ({ value: l.id, label: l.nombre })) },
+    caracs: { label: 'Características opcionales de la sublista', valores: [], heredadas: caracsDeLista(defPadre), placeholder: 'Ej. Pasillo, Marca…' },
     ok: 'Guardar y volver'
   }).then(r => {
     if (!r || !r.texto) return;
     const padreId = (r.select && S.listas[r.select]) ? r.select : defPadre;
-    const sub = nuevaTarea(padreId, r.texto, { esSublista: true });
+    const caracs = normCaracs(r.caracs);
+    const sub = nuevaTarea(padreId, r.texto, Object.assign({ esSublista: true }, caracs.length ? { caracs } : {}));
     ordenTodas.unshift(sub.id);
     subAbiertas.add(sub.id);
     if (tarSel !== null && !tarSel.has(padreId)) {
@@ -627,12 +714,13 @@ function abrirCrearSublista(nombreIni) {
     }
     pintarTareas();
     if ($('#sListaT')?._vaMcApi) $('#sListaT')._vaMcApi.setVal(sub.id);
+    if (tarOpcAbierto) pintarTareas();
   });
 }
 
 function altaOpcDef() {
   const a = A();
-  return { urg: a.defUrg, limite: limiteDefecto(), imp: a.defImp, dur: a.defDur, prevista: hoy() };
+  return { urg: a.defUrg, limite: limiteDefecto(), imp: a.defImp, dur: a.defDur, prevista: hoy(), valores: {} };
 }
 function altaOpcActual() {
   if (!altaOpc) altaOpc = altaOpcDef();
@@ -640,7 +728,8 @@ function altaOpcActual() {
 }
 function altaOpcEsDef(o) {
   const d = altaOpcDef();
-  return o.urg === d.urg && o.imp === d.imp && o.dur === d.dur && o.prevista === d.prevista && (o.urg !== 'fecha' || o.limite === d.limite);
+  const sinVals = !Object.keys(normValores(o.valores)).length;
+  return sinVals && o.urg === d.urg && o.imp === d.imp && o.dur === d.dur && o.prevista === d.prevista && (o.urg !== 'fecha' || o.limite === d.limite);
 }
 
 function pintarTareas() {
@@ -680,7 +769,8 @@ function pintarTareas() {
         objeto: true,
         getItems: itemsDestinoTareas,
         labelNuevo: '+ Crear sublista…',
-        onCreate: txt => abrirCrearSublista(txt)
+        onCreate: txt => abrirCrearSublista(txt),
+        onSelect: () => { if (tarOpcAbierto) pintarTareas(); }
       });
     }
     $('#tarFiltroHead').onclick = () => { tarDespAbierto = !tarDespAbierto; pintarTareas(); };
@@ -692,10 +782,15 @@ function pintarTareas() {
       const destId = ($('#sListaT')?._vaMcApi ? $('#sListaT')._vaMcApi.getVal() : '') || (listasVivas()[0]?.id);
       if (!destId) { avisoDlg('Crea primero una lista en la pestaña Listas.'); return; }
       const opc = altaOpcActual();
+      const csDest = caracsDeDestino(destId);
+      const valsRaw = {};
+      csDest.forEach(c => { if (opc.valores && opc.valores[c]) valsRaw[c] = opc.valores[c]; });
+      const valsLimp = normValores(valsRaw);
       const extraOpc = {
         urg: opc.urg, imp: opc.imp, dur: opc.dur,
         prevista: opc.prevista || hoy(),
-        limite: opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : null
+        limite: opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : null,
+        ...(Object.keys(valsLimp).length ? { valores: valsLimp } : {})
       };
       const subDest = S.tareas[destId] && S.tareas[destId].esSublista && !S.tareas[destId].eliminado && !S.tareas[destId].borrado && !S.tareas[destId].archivada ? S.tareas[destId] : null;
       if (subDest) {
@@ -720,7 +815,27 @@ function pintarTareas() {
       pintarTareas();
     };
   }
-  // Desplegable "Opciones de nueva tarea" (contraído por defecto): Urgencia / Fecha límite / Importancia / Duración / Fecha prevista / Nueva sublista
+  // Selector matchcode de lista/sublista a la derecha de "Nueva tarea…": si hay filtro de 1 lista, la propone por defecto
+  const selL = $('#sListaT'), mcApi = selL && selL._vaMcApi;
+  const itemsDest = itemsDestinoTareas();
+  const prevSel = mcApi ? mcApi.getVal() : '';
+  const filtroClave = [...actIds].sort().join(',');
+  let elegido = '';
+  const prevValido = prevSel && itemsDest.some(x => x.id === prevSel);
+  if (unicaLista) {
+    const prevEnUnica = prevValido && (prevSel === unicaLista.id || (S.tareas[prevSel] && S.tareas[prevSel].lista === unicaLista.id));
+    if (tarUltFiltroClave !== filtroClave || !prevEnUnica) elegido = unicaLista.id;
+    else elegido = prevSel;
+  } else if (prevValido) {
+    elegido = prevSel;
+  } else if (ls.length) {
+    const primera = ls.find(l => actIds.has(l.id)) || ls[0];
+    elegido = primera.id;
+  }
+  if (mcApi) mcApi.setVal(elegido);
+  tarUltFiltroClave = filtroClave;
+  selL.hidden = ls.length === 0;
+  // Desplegable "Opciones de nueva tarea" (contraído por defecto): Urgencia / Fecha límite / Importancia / Duración / Fecha prevista / Características de la lista / Nueva sublista
   const opc = altaOpcActual();
   $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado';
   $('#tarOpcCar').textContent = tarOpcAbierto ? '▾' : '▸';
@@ -728,6 +843,12 @@ function pintarTareas() {
   const oBody = $('#tarOpcBody');
   oBody.hidden = !tarOpcAbierto;
   if (tarOpcAbierto) {
+    const csDest = caracsDeDestino(elegido);
+    const caracsHtml = csDest.length
+      ? `<div class="carac-box"><div class="carac-tit">Características opcionales</div>` +
+        csDest.map(c => `<div class="campo"><label>${esc(c)}</label><input type="text" data-alta-carac="${esc(c)}" value="${esc((opc.valores && opc.valores[c]) || '')}" placeholder="Opcional" autocomplete="off"></div>`).join('') +
+        `</div>`
+      : '';
     oBody.innerHTML = `<div class="dos">
         <div class="campo"><label for="altaUrg">Urgencia</label><select id="altaUrg">${opciones('urg', opc.urg)}</select></div>
         <div class="campo"><label for="altaLim">Fecha límite</label><input type="date" id="altaLim" value="${esc(opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : '')}"${opc.urg !== 'fecha' ? ' disabled' : ''}></div>
@@ -737,6 +858,7 @@ function pintarTareas() {
         <div class="campo"><label for="altaDur">Duración</label><select id="altaDur">${opciones('dur', opc.dur)}</select></div>
       </div>
       <div class="campo"><label for="altaPrev">Fecha prevista</label><input type="date" id="altaPrev" value="${esc(opc.prevista || hoy())}"></div>
+      ${caracsHtml}
       <button type="button" class="btn sec" id="btnAltaSub" style="width:100%">+ Nueva sublista</button>`;
     $('#altaUrg').onchange = e => {
       opc.urg = e.target.value;
@@ -747,6 +869,12 @@ function pintarTareas() {
     $('#altaImp').onchange = e => { opc.imp = e.target.value; $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
     $('#altaDur').onchange = e => { opc.dur = e.target.value; $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
     $('#altaPrev').onchange = e => { opc.prevista = e.target.value || hoy(); $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    oBody.querySelectorAll('[data-alta-carac]').forEach(inp => inp.oninput = () => {
+      opc.valores ||= {};
+      const v = inp.value.trim();
+      if (v) opc.valores[inp.dataset.altaCarac] = v; else delete opc.valores[inp.dataset.altaCarac];
+      $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado';
+    });
     $('#btnAltaSub').onclick = () => abrirCrearSublista(($('#iAlta')?.value || '').trim());
     if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(oBody);
   }
@@ -770,26 +898,6 @@ function pintarTareas() {
     $('#tarFilTodas').onclick = () => { tarSel = null; reordenarTodas(false); pintarTareas(); };
     $('#tarFilNinguna').onclick = () => { tarSel = new Set(); reordenarTodas(false); pintarTareas(); };
   }
-  // Selector matchcode de lista/sublista a la derecha de "Nueva tarea…": si hay filtro de 1 lista, la propone por defecto
-  const selL = $('#sListaT'), mcApi = selL && selL._vaMcApi;
-  const itemsDest = itemsDestinoTareas();
-  const prevSel = mcApi ? mcApi.getVal() : '';
-  const filtroClave = [...actIds].sort().join(',');
-  let elegido = '';
-  const prevValido = prevSel && itemsDest.some(x => x.id === prevSel);
-  if (unicaLista) {
-    const prevEnUnica = prevValido && (prevSel === unicaLista.id || (S.tareas[prevSel] && S.tareas[prevSel].lista === unicaLista.id));
-    if (tarUltFiltroClave !== filtroClave || !prevEnUnica) elegido = unicaLista.id;
-    else elegido = prevSel;
-  } else if (prevValido) {
-    elegido = prevSel;
-  } else if (ls.length) {
-    const primera = ls.find(l => actIds.has(l.id)) || ls[0];
-    elegido = primera.id;
-  }
-  if (mcApi) mcApi.setVal(elegido);
-  tarUltFiltroClave = filtroClave;
-  selL.hidden = ls.length === 0;
   const todas = vivas().filter(t => !t.sublistaId && actIds.has(t.lista));
   pintarSecciones($('#filas'), { todas, ordArr: ordenTodas, mostrarLista: !unicaLista, repintar: pintarTareas });
 }
@@ -799,6 +907,9 @@ function filaHtml(t, mostrarLista) {
   const abierta = esSub && subAbiertas.has(t.id);
   const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '') + (esSub ? ' sub-row' : '');
   const subParts = [];
+  if (!esSub) {
+    ordenClavesValores(t).forEach(([k, v]) => subParts.push(`<span class="carac-tag">${esc(k)}: ${esc(v)}</span>`));
+  }
   if (mostrarLista && S.listas[t.lista]) subParts.push(esc(S.listas[t.lista].nombre));
   if (t.urg === 'fecha' && t.limite) subParts.push('límite ' + corta(t.limite));
   const sub = subParts.length ? `<small>${subParts.join(' · ')}</small>` : '';
@@ -888,6 +999,7 @@ function editar(id) {
   };
   const sel = (k, campo) => `<select data-k="${k}">${opciones(campo, t0[k])}</select>`;
   d.innerHTML = `<div class="edcab"><input id="edC" value="${esc(t0.concepto)}" autocomplete="off"><button class="ib" id="edMas" title="Más opciones">⚙</button><button class="ib" id="edX" title="Cerrar" autofocus>✕</button></div>
+    <div id="edCaracs"></div>
     <div id="edOpc" hidden style="margin-top:14px">
       <div class="campo"><label>Lista</label><select data-k="lista">${listasVivas().map(l => `<option value="${l.id}"${l.id === t0.lista ? ' selected' : ''}>${esc(l.nombre)}</option>`).join('')}</select></div>
       <div class="dos"><div class="campo"><label>Urgencia</label>${sel('urg', 'urg')}</div><div class="campo"><label>Fecha límite</label><input type="date" data-k="limite"></div></div>
@@ -895,14 +1007,83 @@ function editar(id) {
       <div class="campo"><label>Fecha prevista</label><input type="date" data-k="prevista" value="${t0.prevista || ''}"></div>
       <div class="acciones"><button class="btn sec" id="edArch">Pasar a Hechas</button><button class="btn peligro der" id="edPap">A la papelera</button></div>
     </div>`;
-  const cerrar = () => { const v = $('#edC').value.trim(); if (v && v !== cur().concepto) cambia('concepto', v); d.close(); };
+  const leerValoresEd = () => {
+    const out = {};
+    d.querySelectorAll('[data-carac-val]').forEach(inp => {
+      const k = inp.dataset.caracVal, v = inp.value.trim();
+      if (k && v) out[k] = v;
+    });
+    return normValores(out);
+  };
+  const guardarValoresEd = () => {
+    const c = cur(); if (!c || c.esSublista) return;
+    if (!d.querySelector('[data-carac-val]')) return;
+    const prev = normValores(c.valores);
+    const next = leerValoresEd();
+    if (JSON.stringify(prev) !== JSON.stringify(next)) cambia('valores', next);
+  };
+  const pintarCaracsEd = () => {
+    const box = $('#edCaracs'), c = cur();
+    if (!box || !c) return;
+    if (c.esSublista) {
+      const her = caracsDeLista(c.lista);
+      const propias = normCaracs(c.caracs);
+      box.innerHTML = `<div class="campo" style="margin-bottom:0"><label>Características opcionales de esta sublista</label>
+        <div class="cchips">${her.map(x => `<span class="cchip her" title="Heredada de la lista">${esc(x)}</span>`).join('')}${propias.map((x, i) => `<span class="cchip">${esc(x)}<button type="button" data-sub-cdel="${i}" aria-label="Quitar ${esc(x)}">✕</button></span>`).join('')}</div>
+        <div class="crow"><input type="text" id="edSubCInp" placeholder="Ej. Pasillo, Marca…" autocomplete="off"><button type="button" id="edSubCAdd">+</button></div></div>`;
+      const addSubC = () => {
+        const inp = $('#edSubCInp'); if (!inp || !inp.value.trim()) return;
+        const next = normCaracs(normCaracs(cur().caracs).concat(inp.value.split(/[,;]/)));
+        inp.value = '';
+        cambia('caracs', next);
+        pintarCaracsEd();
+      };
+      $('#edSubCAdd').onclick = addSubC;
+      $('#edSubCInp').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addSubC(); } };
+      box.querySelectorAll('[data-sub-cdel]').forEach(b => b.onclick = () => {
+        const arr = normCaracs(cur().caracs);
+        arr.splice(Number(b.dataset.subCdel), 1);
+        cambia('caracs', arr);
+        pintarCaracsEd();
+      });
+      return;
+    }
+    const defs = caracsDeTarea(c);
+    const vals = normValores(c.valores);
+    const claves = defs.slice();
+    Object.keys(vals).forEach(k => { if (!claves.some(x => x.toLowerCase() === k.toLowerCase())) claves.push(k); });
+    if (!claves.length) { box.innerHTML = ''; return; }
+    box.innerHTML = claves.map(k => {
+      const existingKey = Object.keys(vals).find(x => x.toLowerCase() === k.toLowerCase());
+      const v = existingKey ? vals[existingKey] : '';
+      return `<div class="campo"><label>${esc(k)} <small style="color:var(--gris);font-weight:400">(opcional)</small></label><input type="text" data-carac-val="${esc(k)}" value="${esc(v)}" placeholder="Opcional" autocomplete="off"></div>`;
+    }).join('');
+    box.querySelectorAll('[data-carac-val]').forEach(inp => {
+      inp.onchange = guardarValoresEd;
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
+    });
+  };
+  const cerrar = () => {
+    const v = $('#edC').value.trim(); if (v && v !== cur().concepto) cambia('concepto', v);
+    if (cur().esSublista) {
+      const inp = $('#edSubCInp');
+      if (inp && inp.value.trim()) {
+        const next = normCaracs(normCaracs(cur().caracs).concat(inp.value.split(/[,;]/)));
+        cambia('caracs', next);
+      }
+    } else {
+      guardarValoresEd();
+    }
+    d.close();
+  };
   const lim = d.querySelector('[data-k="limite"]');
   const sync = () => { lim.disabled = cur().urg !== 'fecha'; lim.value = cur().limite || ''; };
   sync();
+  pintarCaracsEd();
   $('#edX').onclick = cerrar;
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
-  d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); });
+  d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); if (e.dataset.k === 'lista') pintarCaracsEd(); });
   $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado && !h.archivada).forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
   $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'A la papelera', c.concepto); d.close(); };
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
@@ -1133,7 +1314,7 @@ async function colaTareas() {
     demo: async () => {
       const L = [
         { id: 'demo-l-casa', nombre: 'Casa con Inés (demo)', modo: 'hechas', orden: 10, privada: false },
-        { id: 'demo-l-recados', nombre: 'Compra compartida (demo)', modo: 'archivar', orden: 11, privada: false },
+        { id: 'demo-l-recados', nombre: 'Compra compartida (demo)', modo: 'archivar', orden: 11, privada: false, caracs: ['Ubicación'] },
         { id: 'demo-l-privada', nombre: 'Personal solo mía (demo)', modo: 'hechas', orden: 12, privada: true }
       ];
       L.forEach(l => tocar('listas', { ...l, borrado: false, eliminado: false }));
@@ -1143,7 +1324,7 @@ async function colaTareas() {
         ['casa-3', 'demo-l-casa', 'Pagar seguro del coche', 'mucho', 'mucho', 'rapida', {}],
         ['casa-4', 'demo-l-casa', 'Renovar DNI', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 20) }],
         ['casa-5', 'demo-l-casa', 'Revisar contrato luz', 'medio', 'medio', 'rapida', { est: 'hecho' }],
-        ['rec-0', 'demo-l-recados', 'Aceite de oliva', 'medio', 'medio', 'rapida', {}],
+        ['rec-0', 'demo-l-recados', 'Aceite de oliva', 'medio', 'medio', 'rapida', { valores: { 'Ubicación': 'Mercadona' } }],
         ['rec-1', 'demo-l-recados', 'Leche', 'medio', 'medio', 'rapida', { est: 'hecho', archivada: true }],
         ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }],
         ['priv-1', 'demo-l-privada', 'Revisar cartera inversiones', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 10) }],
