@@ -43,16 +43,17 @@ html.va-navidad:not(.va-emb) header{
 }
 html.va-navidad:not(.va-emb) .card,
 html.va-navidad:not(.va-emb) .f-drop{
-  background:rgba(255,255,255,.64)!important;
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-  border:1px solid rgba(255,255,255,.68);
+  background:rgba(255,255,255,.46)!important;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  border:1px solid rgba(255,255,255,.62);
   box-shadow:0 4px 18px rgba(15,41,82,.14);
 }
 html.va-navidad:not(.va-emb) .card input:not([type=checkbox]):not([type=radio]),
 html.va-navidad:not(.va-emb) .card select,
 html.va-navidad:not(.va-emb) .alta input{
-  background:rgba(255,255,255,.58)!important;
-  border-color:rgba(15,41,82,.16);
+  background:rgba(255,255,255,.38)!important;
+  border-color:rgba(15,41,82,.18);
+  color:#132033;
 }
 html.va-navidad:not(.va-emb) .seg,
 html.va-navidad:not(.va-emb) .emobtn,
@@ -60,34 +61,34 @@ html.va-navidad:not(.va-emb) .stat:not(.s-out):not(.s-inv):not(.s-debt),
 html.va-navidad:not(.va-emb) .comp-fil,
 html.va-navidad:not(.va-emb) .weeknav button,
 html.va-navidad:not(.va-emb) .btn.sec{
-  background:rgba(255,255,255,.52);
+  background:rgba(255,255,255,.36);
 }
 html.va-navidad:not(.va-emb) .card label,
 html.va-navidad:not(.va-emb) .card .small,
 html.va-navidad:not(.va-emb) .card .stat .l,
 html.va-navidad:not(.va-emb) .card .mc .d,
 html.va-navidad:not(.va-emb) .card .weeknav .wk small{
-  color:#2b3a52;
+  color:#172740;
 }
 html.va-navidad:not(.va-emb) main.llenar .lista.nueva{
-  background:rgba(255,255,255,.56)!important;
+  background:rgba(255,255,255,.46)!important;
   border-color:rgba(255,255,255,.78);
 }
 html.va-navidad:not(.va-emb) details > summary{
-  background:rgba(255,255,255,.74);padding:5px 10px;border-radius:9px;display:inline-block;color:#1b2c44;
+  background:rgba(255,255,255,.68);padding:5px 10px;border-radius:9px;display:inline-block;color:#162438;
 }
 html.va-navidad:not(.va-emb) .leyenda{
-  background:rgba(255,255,255,.72);padding:4px 8px;border-radius:8px;color:#253750;
+  background:rgba(255,255,255,.66);padding:4px 8px;border-radius:8px;color:#1b2c44;
 }
 html.va-navidad:not(.va-emb) nav{
-  background:rgba(255,255,255,.82)!important;
+  background:rgba(255,255,255,.74)!important;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border-top:1px solid rgba(255,255,255,.75)!important;
+  border-top:1px solid rgba(255,255,255,.72)!important;
 }
 html.va-navidad:not(.va-emb) body > a{
-  background:rgba(255,255,255,.72)!important;
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-  border:1px solid rgba(255,255,255,.75);
+  background:rgba(255,255,255,.52)!important;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  border:1px solid rgba(255,255,255,.70);
   box-shadow:0 3px 14px rgba(15,41,82,.14);
 }
 html.va-navidad:not(.va-emb) body > h1{
