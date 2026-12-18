@@ -106,6 +106,8 @@
   .tag.excl{background:#fef3c7;color:#92400e}
   ul.movs li.mov-excl{opacity:.72}
   .btn-inc{padding:5px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--brand);font-size:.76rem;font-weight:700;cursor:pointer;flex:none}
+  .comp-fil{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:12px;background:var(--bg)}
+  .comp-fil[hidden]{display:none}
   .ma.inv{color:var(--inv)} .ma.debt{color:var(--debt)} .ma.reem{color:var(--muted)}
   .del{border:0;background:none;color:#c9c5dc;font-size:1.1rem;padding:6px}
   .del.sure{color:#fff;background:var(--red);border-radius:8px;font-size:.8rem;font-weight:700;padding:6px 8px}
@@ -330,10 +332,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <div class="wk" id="wklbl"></div>
         <button id="next" aria-label="Semana siguiente">›</button>
       </div>
-      <div class="stats">
+      <div class="stats" id="movStats">
         <div class="stat"><div class="v" id="wbud">0 €</div><div class="l">Presupuesto</div></div>
         <div class="stat s-out"><div class="v" id="wout">0 €</div><div class="l">Gastado</div></div>
         <div class="stat"><div class="v" id="wbal">0 €</div><div class="l" id="wbalLbl">Ahorro</div></div>
+      </div>
+      <div class="comp-fil" id="compFilBox" hidden>
+        <label class="chk" style="margin:0;flex:1"><input type="checkbox" id="soloCompChk"><span>Mostrar solo compartidos <small id="soloCompCnt" style="color:var(--muted)"></small></span></label>
       </div>
       <ul class="movs" id="movs"></ul>
       <p class="small" id="emohint" hidden>Toca un movimiento para editarlo. Toca un emoticono para cambiarlo: se cambia en todos los movimientos con ese concepto.</p>
@@ -450,7 +455,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <h2>Movimientos compartidos</h2>
       <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk">Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</label>
       <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google (abajo, «Sincronizar»). Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
-      <details id="compAjBox" style="margin-top:8px"><summary class="small" id="compAjSum" style="cursor:pointer;font-weight:600">Ver movimientos compartidos (0)</summary><ul class="movs" id="compAjList"></ul></details>
     </section>
 
     <section class="card">
@@ -695,6 +699,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function normCompExcl(v){
     return Array.isArray(v) ? [...new Set(v.map(x => String(x || '').trim()).filter(Boolean))].sort() : [];
   }
+  function normTcOcultos(v){
+    return Array.isArray(v) ? [...new Set(v.map(x => String(x || '').trim()).filter(Boolean))].sort() : [];
+  }
 
   // ---------- almacenamiento ----------
   function leer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -744,6 +751,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(typeof d.bolsaPresupuesto!=='string') d.bolsaPresupuesto = '';
     else if(d.bolsaPresupuesto==='__sin__') d.bolsaPresupuesto = SIN_BOLSA_KEY;
     d.compExcluidos = normCompExcl(d.compExcluidos);
+    d.tcOcultos = normTcOcultos(d.tcOcultos);
     d.v = 7;
     return d;
   }
@@ -1609,29 +1617,27 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     return Math.round(s*100)/100;
   }
   const pl = (n, s, p) => n+' '+(n===1 ? s : p);
+  let soloComp = false;
+  function compListaTodos(){
+    const yo = miRol();
+    return comp.slice()
+      .sort((a,b) => String(b.fecha||'').localeCompare(String(a.fecha||'')) || (b.ts||0) - (a.ts||0))
+      .map(g => g.tipo==='reembolso'
+        ? {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe, concepto:g.concepto||'Saldar cuentas', origen:'compartido'}
+        : {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:yo ? parteDe(g, yo) : g.importe, concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId?{interlocutorId:g.interlocutorId}:{}), ...(g.deudaId?{deudaId:g.deudaId}:{}), ...(g.pago?{pago:g.pago}:{}), ...(g.bolsaId && low(g.paga)===yo ? {bolsaId:g.bolsaId} : {})});
+  }
   function compPintar(){
     document.querySelectorAll('.pnom').forEach(e => e.textContent = pNom());
     if($('#verCompChk')) $('#verCompChk').checked = compUiOn();
     compFormVis();
-    // Lista completa en Ajustes › Movimientos compartidos
-    const ajSum = $('#compAjSum'), ajList = $('#compAjList');
-    if(ajSum && ajList){
-      const ordenC = comp.slice().sort((a,b) => String(b.fecha||'').localeCompare(String(a.fecha||'')) || (b.ts||0) - (a.ts||0));
-      const nExcl = ordenC.filter(g => g.tipo!=='reembolso' && esCompExcluido(g.id)).length;
-      ajSum.textContent = nExcl
-        ? `Ver movimientos compartidos (${ordenC.length} · ${nExcl} fuera de tus Ahorros)`
-        : `Ver movimientos compartidos (${ordenC.length})`;
-      ajList.innerHTML = '';
-      if(!ordenC.length) ajList.innerHTML = '<li class="empty" style="border:0;justify-content:center">Ningún movimiento compartido</li>';
-      else ordenC.forEach(g => {
-        const yo = miRol();
-        const m = g.tipo==='reembolso'
-          ? {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe, concepto:g.concepto||'Saldar cuentas', origen:'compartido'}
-          : {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:yo ? parteDe(g, yo) : g.importe, concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId?{interlocutorId:g.interlocutorId}:{}), ...(g.deudaId?{deudaId:g.deudaId}:{})};
-        ajList.appendChild(movItem(m, true));
-      });
-    }
     const on = !!(compPar && nubeUser) && compUiOn();
+    if(!on && soloComp){ soloComp = false; if($('#soloCompChk')) $('#soloCompChk').checked = false; }
+    if($('#compFilBox')){
+      $('#compFilBox').hidden = !on;
+      if($('#soloCompChk')) $('#soloCompChk').checked = soloComp;
+      const nExcl = comp.filter(g => g.tipo!=='reembolso' && esCompExcluido(g.id)).length;
+      if($('#soloCompCnt')) $('#soloCompCnt').textContent = nExcl ? `(${comp.length} · ${nExcl} fuera de tus Ahorros)` : `(${comp.length})`;
+    }
     $('#compCard').hidden = !on; if(!on) return;
     const s = compSaldo();
     $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estás en paz con '+pNom()
@@ -1766,7 +1772,12 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   $('#compChk').onchange = compFormVis;
   if($('#verCompChk')) $('#verCompChk').onchange = () => {
     try{ localStorage.setItem(COMP_UI_KEY, $('#verCompChk').checked ? '1' : '0'); }catch(e){}
-    compPintar();
+    if(!$('#verCompChk').checked) soloComp = false;
+    render(); compPintar();
+  };
+  if($('#soloCompChk')) $('#soloCompChk').onchange = () => {
+    soloComp = $('#soloCompChk').checked;
+    render(); compPintar();
   };
   $('#compSaldar').onclick = () => {
     const b = $('#compSaldar'), s = compSaldo();
@@ -2287,6 +2298,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const ejecutarBorrado = () => {
         if(m.id===editId) closeEdit();
         if(m.origen==='compartido'){ compBorrar(m.compId); return; }
+        if(m.origen==='tricount'){
+          const set = new Set(normTcOcultos(data.tcOcultos));
+          set.add(m.id);
+          data.tcOcultos = [...set].sort();
+        }
         data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
         toast('Borrado');
       };
@@ -2310,7 +2326,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         } else {
           VC().dlg({
             titulo: 'Quitar movimiento compartido',
-            texto: `«${m.concepto}» (${fmt(m.importe)} tu parte).\n\n• Quitar solo de mis Ahorros: no cuenta en tu presupuesto ni ahorro, pero mantiene intacto el saldo con ${pNom()} (reversible en Ajustes › Movimientos compartidos).\n• Borrar para los dos: desaparece también para ${pNom()} y cambia el saldo común.`,
+            texto: `«${m.concepto}» (${fmt(m.importe)} tu parte).\n\n• Quitar solo de mis Ahorros: no cuenta en tu presupuesto ni ahorro, pero mantiene intacto el saldo con ${pNom()} (reversible activando «Mostrar solo compartidos» en Inicio).\n• Borrar para los dos: desaparece también para ${pNom()} y cambia el saldo común.`,
             botones: [
               { id: 'cancel', texto: 'Cancelar', clase: 'no' },
               { id: 'excluir', texto: 'Quitar solo de mis Ahorros', clase: 'si' },
@@ -2372,10 +2388,17 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
 
   function pintarLista(list, vacio){
+    const solo = soloComp && !!(compPar && nubeUser) && compUiOn();
+    const nav = document.querySelector('[data-page="inicio"] .weeknav');
+    const st = $('#movStats');
+    if(nav) nav.hidden = solo;
+    if(st) st.hidden = solo;
+    const items = solo ? compListaTodos() : list;
+    const msgVacio = solo ? 'Ningún movimiento compartido' : vacio;
     const ul = $('#movs'); ul.innerHTML='';
-    if(!list.length) ul.innerHTML = `<li class="empty" style="border:0;justify-content:center">${vacio}</li>`;
-    $('#emohint').hidden = !list.length;
-    list.forEach(m => ul.appendChild(movItem(m, true)));
+    if(!items.length) ul.innerHTML = `<li class="empty" style="border:0;justify-content:center">${msgVacio}</li>`;
+    $('#emohint').hidden = !items.length;
+    items.forEach(m => ul.appendChild(movItem(m, true)));
   }
 
   function renderMes(){
@@ -2725,6 +2748,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(d.saldosBolsa && typeof d.saldosBolsa==='object'){ const nb = normSaldosBolsa(d.saldosBolsa); if(nb) data.saldosBolsa = nb; }
     if(typeof d.bolsaPresupuesto==='string') data.bolsaPresupuesto = d.bolsaPresupuesto;
     if(Array.isArray(d.compExcluidos)) data.compExcluidos = normCompExcl(d.compExcluidos);
+    if(Array.isArray(d.tcOcultos)) data.tcOcultos = normTcOcultos(d.tcOcultos);
   }
   $('#recupFileBtn').onclick = () => $('#importFile').click();
   $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
@@ -2817,24 +2841,31 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       c.pass = pass; tcSave(c); tcRender();
       toast('Elige tu nombre y vuelve a pulsar'); return;
     }
+    const actuales = new Set(data.movs.map(m => m.id));
+    const ocultos = new Set(normTcOcultos(data.tcOcultos));
+    const syncMap = (nubeCfg().sync) || {};
     const nuevos = [];
     filas.forEach(f => {
       if(String(f.participant||'').trim()!==elegido) return;
       const imp = Math.round(Math.abs(num(f.share))*100)/100;
       const fecha = String(f.date||'').slice(0,10);
       if(!(imp>0) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return;
-      nuevos.push({id:`tc-${f.registry}-${f.entry_id}`, fecha, tipo: truthy(f.is_income)?'ingreso':'gasto',
+      const id = `tc-${f.registry}-${f.entry_id}`;
+      if(actuales.has(id) || ocultos.has(id) || syncMap[id]==='X') return;
+      actuales.add(id);
+      nuevos.push({id, fecha, tipo: truthy(f.is_income)?'ingreso':'gasto',
         importe: imp, concepto: String(f.description||'Tricount').trim(), origen:'tricount'});
     });
-    // Se sustituye todo lo de Tricount: así se recogen también cambios y borrados hechos allí.
-    const antes = data.movs.filter(m => m.origen==='tricount').length;
-    data.movs = data.movs.filter(m => m.origen!=='tricount').concat(nuevos);
-    save();
+    // [K 18-12] Solo añade registros NUEVOS de Tricount: nunca resucita gastos que el usuario ya borró.
+    if(nuevos.length){
+      data.movs = data.movs.concat(nuevos);
+      save();
+    }
     Object.assign(c, {pass, nombre: elegido, sync: Date.now(), generado: datos.generado});
     tcSave(c);
     $('#tcWho').hidden = true;
     render(); tcRender();
-    const dif = nuevos.length - antes;
+    const dif = nuevos.length;
     toast(dif>0 ? (dif===1 ? '1 gasto nuevo de Tricount' : `${dif} gastos nuevos de Tricount`) : 'Tricount al día');
   };
 
@@ -2948,6 +2979,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(sb) o.saldosBolsa = sb;
     if(d.bolsaPresupuesto) o.bolsaPresupuesto = d.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(d.bolsaPresupuesto);
     o.compExcluidos = normCompExcl(d.compExcluidos);
+    o.tcOcultos = normTcOcultos(d.tcOcultos);
     return o;
   };
   const firmaAj = a => {
@@ -2959,6 +2991,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(a.bolsaPresupuesto) base.push('bp', a.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(a.bolsaPresupuesto));
     const ce = normCompExcl(a.compExcluidos);
     if(ce.length) base.push('ce', ce);
+    const to = normTcOcultos(a.tcOcultos);
+    if(to.length) base.push('to', to);
     return JSON.stringify(base);
   };
 
@@ -3048,6 +3082,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; }
         if(typeof ra.bolsaPresupuesto==='string') data.bolsaPresupuesto = ra.bolsaPresupuesto;
         if(Array.isArray(ra.compExcluidos)) data.compExcluidos = normCompExcl(ra.compExcluidos);
+        if(Array.isArray(ra.tcOcultos)) data.tcOcultos = normTcOcultos(ra.tcOcultos);
         if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
         data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
       } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
@@ -3060,6 +3095,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa; } else delete data.saldosBolsa;
         data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? ra.bolsaPresupuesto : '';
         data.compExcluidos = normCompExcl(ra.compExcluidos);
+        data.tcOcultos = normTcOcultos(ra.tcOcultos);
         c.aj = firmaAj(ra); cambia = cambia || fl!==c.aj;
       } else { data.emojis = emojisUnion; }
     }
@@ -3133,6 +3169,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         } else delete data.saldosBolsa;
         data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? (ra.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : ra.bolsaPresupuesto) : '';
         data.compExcluidos = normCompExcl(ra.compExcluidos);
+        data.tcOcultos = normTcOcultos(ra.tcOcultos);
         c.aj = firmaAj(ajustesDe(data));
       }
       c.sync = nuevoS; c.ok = true;

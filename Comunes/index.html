@@ -82,6 +82,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <p class="small" style="margin-top:0">Recibe avisos cuando tu pareja añade o completa algo compartido. Cada uno configura su propio canal y elige de qué apps quiere recibir avisos.</p>
     <label class="f" for="ntfCanal">Tu canal privado de ntfy</label>
     <input type="text" id="ntfCanal" placeholder="p. ej. va-mi-canal-a1b2c3d4" autocomplete="off">
+    <p class="small" id="ntfCanalAviso" hidden style="color:#92400e;margin:4px 0 0"></p>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
       <label class="chk"><input type="checkbox" id="ntfTareas">☑️ Tareas <span class="small">(crear o completar en listas compartidas)</span></label>
       <label class="chk"><input type="checkbox" id="ntfAhorros">💰 Ahorros <span class="small">(nuevos movimientos compartidos)</span></label>
@@ -197,16 +198,32 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     toast('Canal generado: pulsa Guardar y suscríbete en ntfy');
   };
   $('#btnSaveNotif').onclick = () => {
-    const res = C.setNotifCfg({ canal: $('#ntfCanal').value, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    const crudo = ($('#ntfCanal').value || '').trim();
+    const res = C.setNotifCfg({ canal: crudo, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
     $('#ntfCanal').value = res.canal;
-    toast('Notificaciones guardadas');
+    const av = $('#ntfCanalAviso');
+    if (crudo && crudo !== res.canal) {
+      const msg = `Canal ajustado: «${crudo}» → «${res.canal}» (ntfy no admite espacios ni caracteres especiales). Suscríbete a «${res.canal}» en la app ntfy.`;
+      if (av) { av.textContent = msg; av.hidden = false; }
+      toast(`Guardado como «${res.canal}» (sin espacios/símbolos)`);
+    } else {
+      if (av) { av.textContent = ''; av.hidden = true; }
+      toast('Notificaciones guardadas');
+    }
   };
   $('#btnTestNotif').onclick = async () => {
-    const c = ($('#ntfCanal').value || '').trim();
-    if (!c) { toast('Pon o genera primero un canal ntfy'); return; }
-    C.setNotifCfg({ canal: c, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    const crudo = ($('#ntfCanal').value || '').trim();
+    if (!crudo) { toast('Pon o genera primero un canal ntfy'); return; }
+    const res = C.setNotifCfg({ canal: crudo, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    $('#ntfCanal').value = res.canal;
+    const av = $('#ntfCanalAviso');
+    if (crudo !== res.canal && av) {
+      av.textContent = `Canal ajustado: «${crudo}» → «${res.canal}» (ntfy no admite espacios ni caracteres especiales). Suscríbete a «${res.canal}» en la app ntfy.`;
+      av.hidden = false;
+    } else if (av) { av.textContent = ''; av.hidden = true; }
+    if (!res.canal) { toast('El canal no tiene caracteres válidos (usa letras, números, - o _)'); return; }
     const r = await C.probarNotif();
-    toast(r && r.ok ? 'Aviso de prueba enviado a ntfy' : ('No se pudo enviar: ' + (r && r.error || 'red')));
+    toast(r && r.ok ? `Aviso de prueba enviado a «${res.canal}»` : ('No se pudo enviar: ' + (r && r.error || 'red')));
   };
   if ($('#btnTestNotifPar')) $('#btnTestNotifPar').onclick = async () => {
     const r = await C.probarNotifPareja();

@@ -300,12 +300,71 @@
     const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
     const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length - 1]).trim();
     const todo = (titulo + ' ' + texto).trim();
+    const platId = buscarPlatPorTexto(app, todo);
+    const bolsaId = buscarBolsaPorTexto(app, todo);
+
+    // [K 18-12, Paso 5] Reglas reales por banco extraídas de notificaciones.txt
+    // 1) Google Wallet duplicando Revolut («1,60 € con Revolut Mastercard ••1336») → auto-descartar
+    if (/google\s*wallet/i.test(app) && /\bcon\s+revolut\b/i.test(todo)) {
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId: '', pago: '', fecha, estado: 'descartada', motivo: 'duplicado_wallet', regla: true };
+    }
+    // 2) Revolut gasolinera: retención temporal («temporary hold») o actualización posterior («Pago actualizado de X a Y») → auto-descartar
+    if (/revolut/i.test(app) && (/temporary\s+hold/i.test(todo) || /pago\s+actualizado\s+de\s+/i.test(todo))) {
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || 'Revolut', bolsaId, pago: '', fecha, estado: 'descartada', motivo: 'retencion', regla: true };
+    }
+    // 3) Revolut / Trade Republic promos y ruido comercial sin operación real → auto-descartar
+    if (/revolut|trade\s*republic/i.test(app)
+      && !/has\s+gastado|has\s+pagado|has\s+recibido|te\s+ha\s+enviado|pago\s+exitoso|dividendo/i.test(todo)
+      && /revpoints|prueba\s+(de\s+)?premium|premium\s+gratis|sorteo\s+de|bienvenida\s+a\s+|%\s*tae\s+para\s+ti|sujeto\s+a\s+tyc|\besim\b/i.test(todo)) {
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId, pago: '', fecha, estado: 'descartada', motivo: 'promo', regla: true };
+    }
+    // 4) Cobee real: «🎉 Pago exitoso de 15.3€ en LA PARRILLA | 🥗 Aún tienes 101.79€ disponibles...» (importe y comercio en el título)
+    if (/cobee/i.test(app)) {
+      const mCb = titulo.match(/pago\s+exitoso\s+de\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€\s+en\s+(.+)/i);
+      if (mCb) {
+        const impCb = numNotif(mCb[1]);
+        if (impCb > 0) return { app, raw: todo, importe: impCb, modulo: 'ahorros', tipo: 'gasto', concepto: mCb[2].trim(), bolsaId: '', pago: 'cobee', fecha, regla: true };
+      }
+    }
+    // 5) Revolut traspaso propio: «Has recibido 250 € | Enrique Balbás Vaquero te ha enviado dinero» → Traspaso hacia Revolut
+    if (/revolut/i.test(app)) {
+      const mRecTit = titulo.match(/has\s+recibido\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+      if (mRecTit && /enrique\s+balb[aá]s/i.test(texto)) {
+        const impTr = numNotif(mRecTit[1]);
+        if (impTr > 0) {
+          const bOrig = buscarBolsaPorTexto('Trade Republic', '') || '';
+          const nomOri = (bOrig && get(bOrig) && get(bOrig).nombre) || '';
+          const nomDest = (bolsaId && get(bolsaId) && get(bolsaId).nombre) || 'Revolut';
+          return {
+            app, raw: todo, importe: impTr, modulo: 'ahorros', tipo: 'traspaso',
+            concepto: nomOri ? `Traspaso ${nomOri} → ${nomDest}` : `Traspaso → ${nomDest}`,
+            bolsaId: bOrig, bolsaDestinoId: bolsaId, pago: '', fecha, regla: true
+          };
+        }
+      }
+      // 6) Revolut pago normal: «Phie Bascou | ❤️ Has gastado 6,60 € Saldo de EUR: 133,23 €» (comercio en título, importe en Has gastado)
+      const mRevG = texto.match(/has\s+gastado\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+      if (mRevG) {
+        const impRev = numNotif(mRevG[1]);
+        if (impRev > 0) {
+          const conRev = (titulo && !/^(pago|revolut)$/i.test(titulo)) ? titulo : 'Revolut';
+          return { app, raw: todo, importe: impRev, modulo: 'ahorros', tipo: 'gasto', concepto: conRev, bolsaId, pago: '', fecha, regla: true };
+        }
+      }
+    }
+    // 7) Trade Republic Bizum recibido: «Transferencia recibida | BENJAMIN LANCA te ha enviado un Bizum de 15,30 €.»
+    if (/trade\s*republic/i.test(app)) {
+      const mBiz = texto.match(/^([^.,|\n]{2,50}?)\s+te\s+ha\s+enviado\s+un\s+bizum\s+de\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+      if (mBiz) {
+        const impBiz = numNotif(mBiz[2]);
+        if (impBiz > 0) return { app, raw: todo, importe: impBiz, modulo: 'ahorros', tipo: 'ingreso', concepto: 'Bizum ' + mBiz[1].trim(), bolsaId, pago: '', fecha, regla: true };
+      }
+    }
+
     const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b|\$|USD\b)/i)
       || todo.match(/(?:€|EUR|\$|USD)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
     const importe = mImp ? numNotif(mImp[2]) : null;
     const esDiv = /dividendo|dividend|staking|cup[oó]n|recompensa|reward/i.test(todo);
-    const platId = buscarPlatPorTexto(app, todo);
-    const bolsaId = buscarBolsaPorTexto(app, todo);
     const soloPlat = platId && !bolsaId;
     if (esDiv || soloPlat) {
       let retencion = 0;
@@ -320,7 +379,8 @@
     }
     const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || (mImp && mImp[1] === '+');
     let concepto = '';
-    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
+    const txtSinSaldo = texto.replace(/saldo\s+(?:de|en)\s+(?:eur|usd)\s*:?.*$/i, '').trim();
+    const mEn = txtSinSaldo.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
     if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
     const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
@@ -403,20 +463,61 @@
     guardar(); programar(); emitir();
     return next;
   }
-  function enviarNtfy(canal, appKey, titulo, mensaje) {
+  const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
+  const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
+  function enviarNtfy(canal, appKey, titulo, mensaje, opts) {
     if (!canal) return Promise.resolve({ ok: false, error: 'sin-canal' });
     const tit = (esTest ? '[TEST] ' : '') + String(titulo || 'VidaAdulta');
     const body = String(mensaje || '');
+    const seqId = opts && opts.sequenceId ? String(opts.sequenceId) : '';
     if (typeof window.VA_NTFY_HOOK === 'function') {
-      try { window.VA_NTFY_HOOK({ canal, app: appKey, titulo: tit, mensaje: body }); } catch (e) {}
+      try { window.VA_NTFY_HOOK(Object.assign({ canal, app: appKey, titulo: tit, mensaje: body, accion: 'enviar' }, seqId ? { sequenceId: seqId } : {})); } catch (e) {}
       return Promise.resolve({ ok: true, mock: true });
     }
     const safeTitle = tit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').trim() || 'VidaAdulta';
+    const headers = { Title: safeTitle, Tags: appKey === 'tareas' ? 'white_check_mark' : appKey === 'ahorros' ? 'moneybag' : 'bell' };
+    if (seqId) headers['Sequence-ID'] = seqId;   // [docs.ntfy.sh] cabecera oficial Sequence-ID (server 2.16+) para sustituir en sitio
     return fetch('https://ntfy.sh/' + encodeURIComponent(canal), {
       method: 'POST',
-      headers: { Title: safeTitle, Tags: appKey === 'tareas' ? 'white_check_mark' : 'moneybag' },
+      headers,
       body
     }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  function limpiarNtfy(canal, seqId) {
+    if (!canal || !seqId) return Promise.resolve({ ok: false, error: 'sin-datos' });
+    if (typeof window.VA_NTFY_HOOK === 'function') {
+      try { window.VA_NTFY_HOOK({ canal, sequenceId: seqId, accion: 'clear' }); } catch (e) {}
+      return Promise.resolve({ ok: true, mock: true });
+    }
+    // [docs.ntfy.sh] PUT /<topic>/<sequence_id>/clear descarta la notificación en el móvil
+    return fetch('https://ntfy.sh/' + encodeURIComponent(canal) + '/' + encodeURIComponent(seqId) + '/clear', {
+      method: 'PUT'
+    }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  function resumenNtfyPara(rol) {
+    const pend = Object.values(st.avisos || {})
+      .filter(a => a && a.id && !a.borrado && !a.leido && a.para === rol)
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+    if (!pend.length) return null;
+    if (pend.length === 1) {
+      const u = pend[0];
+      return { app: String(u.modulo || 'ahorros').toLowerCase(), titulo: String(u.titulo || 'VidaAdulta'), mensaje: String(u.mensaje || '') };
+    }
+    const mods = [...new Set(pend.map(a => String(a.modulo || 'ahorros').toLowerCase()))];
+    if (mods.length === 1) {
+      const m = mods[0], nom = NTFY_APP_NOM[m] || (m.charAt(0).toUpperCase() + m.slice(1));
+      return { app: m, titulo: 'VidaAdulta', mensaje: `Tienes ${pend.length} notificaciones en ${nom}` };
+    }
+    return { app: 'comunes', titulo: 'VidaAdulta', mensaje: `Tienes notificaciones en ${mods.length} aplicaciones de VidaAdulta` };
+  }
+  function sincronizarNtfyTrasLectura(rol) {
+    const r = rol || rolActual();
+    const cfg = notifCfg(r);
+    if (!cfg.canal || (!cfg.tareas && !cfg.ahorros)) return;
+    const seqId = ntfySeqId(r);
+    const res = resumenNtfyPara(r);
+    if (!res) limpiarNtfy(cfg.canal, seqId);
+    else enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: seqId });
   }
   const rolActual = () => {
     let yo = miRol();
@@ -443,10 +544,12 @@
   function marcarAvisoLeido(id) {
     const a = (st.avisos || {})[id]; if (!a) return false;
     guardarAvisoPareja(Object.assign({}, a, { leido: true, ts: Date.now() }));
+    sincronizarNtfyTrasLectura(a.para || rolActual());
     return true;
   }
   function marcarAvisosModuloLeidos(modulo) {
     const m = String(modulo || '').toLowerCase();
+    const yo = rolActual();
     const pendAv = avisosPareja(false).filter(a => !m || String(a.modulo || '').toLowerCase() === m);
     if (!pendAv.length) return 0;
     const now = Date.now();
@@ -457,6 +560,7 @@
     guardar();
     if (nube.user) subir(); else programar();
     emitir();
+    sincronizarNtfyTrasLectura(yo);
     return pendAv.length;
   }
   function avisarPareja(appKey, titulo, mensaje) {
@@ -474,9 +578,12 @@
       titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
       fecha: hoyIso(), leido: false, ts: Date.now()
     });
-    // 2) Push externo vía ntfy (si la pareja tiene canal y app activados)
+    // 2) Push externo agrupado vía ntfy (Sequence-ID fijo por destinatario: sustituye sin spamear)
     const cfg = notifCfg(otro);
-    if (cfg.canal && cfg[mod]) enviarNtfy(cfg.canal, mod, titulo, mensaje);
+    if (cfg.canal && cfg[mod]) {
+      const r = resumenNtfyPara(otro);
+      if (r) enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
+    }
     return true;
   }
   function probarNotifPareja() {
@@ -489,7 +596,8 @@
     });
     const cfg = notifCfg(otro);
     if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
-    return enviarNtfy(cfg.canal, 'ahorros', 'VidaAdulta · prueba de pareja', msg);
+    const r = resumenNtfyPara(otro) || { app: 'ahorros', titulo: 'VidaAdulta · prueba de pareja', mensaje: msg };
+    return enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
   }
   function probarNotif() {
     const cfg = notifCfg();

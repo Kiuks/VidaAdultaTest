@@ -487,7 +487,7 @@ function pintarListas() {
     window.VAComun.dlg({
       titulo: 'Editar lista',
       campo: { valor: l.nombre, placeholder: 'Nombre de la lista' },
-      caracs: { label: 'Características opcionales (ej. Ubicación)', valores: normCaracs(l.caracs), placeholder: 'Ej. Ubicación, Supermercado…' },
+      caracs: { label: 'Características opcionales (ej. Ubicación)', valores: normCaracs(l.caracs), placeholder: 'Ej. Ubicación, Marca…' },
       ok: 'Guardar'
     }).then(r => {
       if (!r) return;
@@ -516,7 +516,7 @@ function pintarListas() {
       titulo: 'Nueva lista',
       campo: { placeholder: 'Nombre de la lista' },
       check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false },
-      caracs: { label: 'Características opcionales (ej. Ubicación)', valores: [], placeholder: 'Ej. Ubicación, Supermercado…' },
+      caracs: { label: 'Características opcionales (ej. Ubicación)', valores: [], placeholder: 'Ej. Ubicación, Marca…' },
       ok: 'Crear'
     }).then(r => {
       if (!r) return;
@@ -699,7 +699,7 @@ function abrirCrearSublista(nombreIni) {
     titulo: 'Nueva sublista',
     campo: { valor: nombreIni || '', placeholder: 'Nombre de la sublista' },
     select: { label: 'Dentro de la lista', valor: defPadre, opciones: ls.map(l => ({ value: l.id, label: l.nombre })) },
-    caracs: { label: 'Características opcionales de la sublista', valores: [], heredadas: caracsDeLista(defPadre), placeholder: 'Ej. Pasillo, Marca…' },
+    caracs: { label: 'Características opcionales de la sublista', valores: [], heredadas: caracsDeLista(defPadre), placeholder: 'Ej. Ubicación, Marca…' },
     ok: 'Guardar y volver'
   }).then(r => {
     if (!r || !r.texto) return;
@@ -1030,7 +1030,7 @@ function editar(id) {
       const propias = normCaracs(c.caracs);
       box.innerHTML = `<div class="campo" style="margin-bottom:0"><label>Características opcionales de esta sublista</label>
         <div class="cchips">${her.map(x => `<span class="cchip her" title="Heredada de la lista">${esc(x)}</span>`).join('')}${propias.map((x, i) => `<span class="cchip">${esc(x)}<button type="button" data-sub-cdel="${i}" aria-label="Quitar ${esc(x)}">✕</button></span>`).join('')}</div>
-        <div class="crow"><input type="text" id="edSubCInp" placeholder="Ej. Pasillo, Marca…" autocomplete="off"><button type="button" id="edSubCAdd">+</button></div></div>`;
+        <div class="crow"><input type="text" id="edSubCInp" placeholder="Ej. Ubicación, Marca…" autocomplete="off"><button type="button" id="edSubCAdd">+</button></div></div>`;
       const addSubC = () => {
         const inp = $('#edSubCInp'); if (!inp || !inp.value.trim()) return;
         const next = normCaracs(normCaracs(cur().caracs).concat(inp.value.split(/[,;]/)));
