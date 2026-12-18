@@ -43,31 +43,36 @@ html.va-navidad:not(.va-emb) header{
 }
 html.va-navidad:not(.va-emb) .card,
 html.va-navidad:not(.va-emb) .f-drop{
-  background:rgba(255,255,255,.88)!important;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  border:1px solid rgba(212,175,55,.28);
-  box-shadow:0 4px 18px rgba(15,41,82,.10);
+  background:rgba(255,255,255,.76)!important;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  border:1px solid rgba(212,175,55,.30);
+  box-shadow:0 4px 18px rgba(15,41,82,.09);
+}
+html.va-navidad:not(.va-emb) .card input:not([type=checkbox]):not([type=radio]),
+html.va-navidad:not(.va-emb) .card select,
+html.va-navidad:not(.va-emb) .alta input{
+  background:rgba(255,255,255,.78);
 }
 html.va-navidad:not(.va-emb) main.llenar .lista.nueva{
-  background:rgba(255,255,255,.76)!important;
+  background:rgba(255,255,255,.64)!important;
   border-color:rgba(185,150,60,.55);
 }
 html.va-navidad:not(.va-emb) details > summary{
-  background:rgba(255,255,255,.82);padding:5px 10px;border-radius:9px;display:inline-block;color:#27384d;
+  background:rgba(255,255,255,.74);padding:5px 10px;border-radius:9px;display:inline-block;color:#27384d;
 }
 html.va-navidad:not(.va-emb) .leyenda{
-  background:rgba(255,255,255,.78);padding:4px 8px;border-radius:8px;color:#3b4a5e;
+  background:rgba(255,255,255,.72);padding:4px 8px;border-radius:8px;color:#3b4a5e;
 }
 html.va-navidad:not(.va-emb) nav{
-  background:rgba(255,255,255,.92)!important;
+  background:rgba(255,255,255,.86)!important;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border-top:1px solid rgba(212,175,55,.35)!important;
 }
 html.va-navidad:not(.va-emb) body > a{
-  background:rgba(255,255,255,.90)!important;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  border:1px solid rgba(212,175,55,.32);
-  box-shadow:0 3px 12px rgba(15,41,82,.10);
+  background:rgba(255,255,255,.78)!important;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  border:1px solid rgba(212,175,55,.34);
+  box-shadow:0 3px 12px rgba(15,41,82,.09);
 }
 html.va-navidad:not(.va-emb) body > h1{
   color:#0f2952;text-shadow:0 1px 8px rgba(255,255,255,.92);
