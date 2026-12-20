@@ -60,6 +60,7 @@
     const r = { id: o.id, nombre: String(o.nombre || '').trim().slice(0, 80), roles: (o.roles || []).filter(x => ROLES.includes(x)),
       compartido: !!o.compartido, ts: Number(o.ts) || Date.now() };
     if ((r.roles || []).includes('plataforma')) { r.fiscalidad = o.fiscalidad === 'negro' ? 'negro' : 'blanco'; r.divisa = o.divisa || 'EUR'; }
+    if ((r.roles || []).includes('cuenta') && o.exentoIrpf) r.exentoIrpf = true;
     if (Array.isArray(o.alias) && o.alias.length) r.alias = o.alias.map(a => String(a).slice(0, 80)).slice(0, 20);
     if (o.creadoPor) r.creadoPor = o.creadoPor;
     if (o.demo) r.demo = true;
@@ -225,7 +226,8 @@
     const av = verAvanzado() === true, m = st.ajustes.modulos;
     return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, bolsas: false }, m && typeof m === 'object' ? m : {});
   }
-  function cuentas() { return lista('cuenta').filter(x => !x.sistema); }
+  function cuentas(soloLiquidas) { return lista('cuenta').filter(x => !x.sistema && (!soloLiquidas || !x.exentoIrpf)); }
+  function esBolsaExenta(id) { const o = id ? get(id) : null; return !!(o && !o.borrado && (o.roles || []).includes('cuenta') && o.exentoIrpf); }
   function setModulos(cambios) {
     const m = Object.assign(modulos(), cambios || {});
     MODULOS.forEach(k => { m[k] = !!m[k]; });
@@ -257,6 +259,7 @@
     if (!x.borrado) delete x.borrado;
     st.bandeja[x.id] = x; st.pend['bn:' + x.id] = 1;
     guardar(); programar(); emitir();
+    if (prev && prev.estado === 'pendiente' && x.estado !== 'pendiente') sincronizarNtfyTrasLectura(rolActual());
     return x;
   }
   function buscarBolsaPorTexto(app, todo) {
@@ -303,14 +306,16 @@
     const platId = buscarPlatPorTexto(app, todo);
     const bolsaId = buscarBolsaPorTexto(app, todo);
 
-    // [K 18-12, Paso 5] Reglas reales por banco extraídas de notificaciones.txt
-    // 1) Google Wallet duplicando Revolut («1,60 € con Revolut Mastercard ••1336») → auto-descartar
-    if (/google\s*wallet/i.test(app) && /\bcon\s+revolut\b/i.test(todo)) {
-      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId: '', pago: '', fecha, estado: 'descartada', motivo: 'duplicado_wallet', regla: true };
+    // [K 18-12 / 20-12, Paso 5] Reglas reales por banco extraídas de notificaciones.txt y PRD
+    // 1) Google Wallet duplicando Revolut o tarjeta rechazada → auto-descartar
+    if (/google\s*wallet/i.test(app) && (/\bcon\s+revolut\b/i.test(todo) || /\brechazada\b/i.test(todo))) {
+      const mot = /\brechazada\b/i.test(todo) ? 'rechazada' : 'duplicado_wallet';
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId: '', pago: '', fecha, estado: 'descartada', motivo: mot, regla: true };
     }
-    // 2) Revolut gasolinera: retención temporal («temporary hold») o actualización posterior («Pago actualizado de X a Y») → auto-descartar
-    if (/revolut/i.test(app) && (/temporary\s+hold/i.test(todo) || /pago\s+actualizado\s+de\s+/i.test(todo))) {
-      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || 'Revolut', bolsaId, pago: '', fecha, estado: 'descartada', motivo: 'retencion', regla: true };
+    // 2) Revolut gasolinera (retención / pago actualizado) o resumen de viaje → auto-descartar
+    if (/revolut/i.test(app) && (/temporary\s+hold/i.test(todo) || /pago\s+actualizado\s+de\s+/i.test(todo) || /resumen\s+de\s+tu\s+viaje/i.test(todo))) {
+      const mot = /resumen\s+de\s+tu\s+viaje/i.test(todo) ? 'promo' : 'retencion';
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || 'Revolut', bolsaId, pago: '', fecha, estado: 'descartada', motivo: mot, regla: true };
     }
     // 3) Revolut / Trade Republic promos y ruido comercial sin operación real → auto-descartar
     if (/revolut|trade\s*republic/i.test(app)
@@ -318,12 +323,16 @@
       && /revpoints|prueba\s+(de\s+)?premium|premium\s+gratis|sorteo\s+de|bienvenida\s+a\s+|%\s*tae\s+para\s+ti|sujeto\s+a\s+tyc|\besim\b/i.test(todo)) {
       return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId, pago: '', fecha, estado: 'descartada', motivo: 'promo', regla: true };
     }
-    // 4) Cobee real: «🎉 Pago exitoso de 15.3€ en LA PARRILLA | 🥗 Aún tienes 101.79€ disponibles...» (importe y comercio en el título)
+    // 4) Cobee real: rechazada → auto-descartar; pago exitoso → gasto Cobee (con bolsa exentoIrpf si existe)
     if (/cobee/i.test(app)) {
+      if (/no\s+est[aá]\s+permitido|no\s+podemos\s+procesar\s+el\s+pago|pago\s+rechazado|rechazada/i.test(todo)) {
+        return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || 'Cobee', bolsaId: '', pago: '', fecha, estado: 'descartada', motivo: 'rechazada', regla: true };
+      }
       const mCb = titulo.match(/pago\s+exitoso\s+de\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€\s+en\s+(.+)/i);
       if (mCb) {
         const impCb = numNotif(mCb[1]);
-        if (impCb > 0) return { app, raw: todo, importe: impCb, modulo: 'ahorros', tipo: 'gasto', concepto: mCb[2].trim(), bolsaId: '', pago: 'cobee', fecha, regla: true };
+        const bCb = (cuentas().find(c => c.exentoIrpf || /cobee/i.test(c.nombre)) || {}).id || '';
+        if (impCb > 0) return { app, raw: todo, importe: impCb, modulo: 'ahorros', tipo: 'gasto', concepto: mCb[2].trim(), bolsaId: bCb, pago: 'cobee', fecha, regla: true };
       }
     }
     // 5) Revolut traspaso propio: «Has recibido 250 € | Enrique Balbás Vaquero te ha enviado dinero» → Traspaso hacia Revolut
@@ -352,12 +361,17 @@
         }
       }
     }
-    // 7) Trade Republic Bizum recibido: «Transferencia recibida | BENJAMIN LANCA te ha enviado un Bizum de 15,30 €.»
+    // 7) Trade Republic Bizum recibido + intereses mensuales (ya netos tras retención [K 20-12])
     if (/trade\s*republic/i.test(app)) {
       const mBiz = texto.match(/^([^.,|\n]{2,50}?)\s+te\s+ha\s+enviado\s+un\s+bizum\s+de\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
       if (mBiz) {
         const impBiz = numNotif(mBiz[2]);
         if (impBiz > 0) return { app, raw: todo, importe: impBiz, modulo: 'ahorros', tipo: 'ingreso', concepto: 'Bizum ' + mBiz[1].trim(), bolsaId, pago: '', fecha, regla: true };
+      }
+      if (/inter[eé]s(es)?/i.test(todo)) {
+        const mInt = todo.match(/(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+        const impInt = mInt ? numNotif(mInt[1]) : null;
+        if (impInt > 0) return { app, raw: todo, importe: impInt, modulo: 'ahorros', tipo: 'ingreso', concepto: 'Intereses Trade Republic', bolsaId, pago: '', fecha, regla: true };
       }
     }
 
@@ -384,7 +398,8 @@
     if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
     const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
-    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: pago === 'cobee' ? '' : bolsaId, pago, fecha, regla: false };
+    const bCbGen = pago === 'cobee' ? ((cuentas().find(c => c.exentoIrpf || /cobee/i.test(c.nombre)) || {}).id || '') : bolsaId;
+    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: bCbGen, pago, fecha, regla: false };
   }
   function recibirEnBandeja(raw, extra) {
     let fechaF = '';
@@ -443,25 +458,87 @@
     return n;
   }
 
-  // ---------- [K 13-12, Paso 4] Notificaciones salientes a tu pareja (ntfy, opción 1B, activables por app) ----------
+  // ---------- [K 13-12, Paso 4; K 20-12 2 flags por app: propias (flujo automático) y compartidas (acción de la pareja)] ----------
+  const NOTIF_APPS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes'];
+  function normAppsNotif(c) {
+    c = c || {};
+    const raw = (c.apps && typeof c.apps === 'object') ? c.apps : {};
+    const out = {};
+    NOTIF_APPS.forEach(m => {
+      const am = raw[m] && typeof raw[m] === 'object' ? raw[m] : null;
+      const legacyComp = (m === 'tareas' || m === 'ahorros') ? !!c[m] : false;
+      out[m] = {
+        propias: am ? !!am.propias : false,
+        compartidas: am && am.compartidas !== undefined ? !!am.compartidas : legacyComp
+      };
+    });
+    return out;
+  }
   function notifCfg(rol) {
     const r = rol || miRol() || 'kike';
     const c = (st.notifComp || {})[r] || {};
-    return { canal: String(c.canal || ''), tareas: !!c.tareas, ahorros: !!c.ahorros, ts: Number(c.ts) || 0 };
+    const apps = normAppsNotif(c);
+    return { canal: String(c.canal || ''), tareas: !!apps.tareas.compartidas, ahorros: !!apps.ahorros.compartidas, apps, ts: Number(c.ts) || 0 };
+  }
+  function notifAppCfg(appKey, rol) {
+    const m = String(appKey || 'ahorros').toLowerCase();
+    const apps = notifCfg(rol).apps;
+    return apps[m] || { propias: false, compartidas: false };
   }
   function setNotifCfg(cambios, rol) {
     const r = rol || miRol() || 'kike';
     st.notifComp ||= {};
     const prev = notifCfg(r);
+    const apps = {};
+    NOTIF_APPS.forEach(m => {
+      const p = prev.apps[m] || { propias: false, compartidas: false };
+      const inA = cambios && cambios.apps && cambios.apps[m] && typeof cambios.apps[m] === 'object' ? cambios.apps[m] : null;
+      let comp = inA && inA.compartidas !== undefined ? !!inA.compartidas : p.compartidas;
+      if (!inA && cambios && (m === 'tareas' || m === 'ahorros') && cambios[m] !== undefined) comp = !!cambios[m];
+      apps[m] = {
+        propias: inA && inA.propias !== undefined ? !!inA.propias : p.propias,
+        compartidas: comp
+      };
+    });
     const next = {
       canal: String(cambios && cambios.canal !== undefined ? cambios.canal : prev.canal).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
-      tareas: cambios && cambios.tareas !== undefined ? !!cambios.tareas : prev.tareas,
-      ahorros: cambios && cambios.ahorros !== undefined ? !!cambios.ahorros : prev.ahorros,
+      tareas: !!apps.tareas.compartidas,
+      ahorros: !!apps.ahorros.compartidas,
+      apps,
       ts: Date.now()
     };
     st.notifComp[r] = next; st.pend['ntf:' + r] = 1;
     guardar(); programar(); emitir();
     return next;
+  }
+  function setNotifApp(appKey, flags, rol) {
+    const m = String(appKey || 'ahorros').toLowerCase();
+    if (!NOTIF_APPS.includes(m)) return notifCfg(rol);
+    const prev = notifAppCfg(m, rol);
+    return setNotifCfg({
+      apps: {
+        [m]: {
+          propias: flags && flags.propias !== undefined ? !!flags.propias : prev.propias,
+          compartidas: flags && flags.compartidas !== undefined ? !!flags.compartidas : prev.compartidas
+        }
+      }
+    }, rol);
+  }
+  function pintarAjustesNotif(el, appKey) {
+    if (!el) return;
+    const m = String(appKey || 'ahorros').toLowerCase();
+    const cfg = notifCfg();
+    const a = cfg.apps[m] || { propias: false, compartidas: false };
+    const idP = 'vaNtfProp_' + m, idC = 'vaNtfComp_' + m;
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">
+      <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idP}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.propias ? ' checked' : ''}><span>Activar notificaciones propias <small style="display:block;font-weight:400;opacity:.75">Flujos automáticos sin acción tuya (p. ej. pagos del banco en Bandeja)</small></span></label>
+      <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idC}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.compartidas ? ' checked' : ''}><span>Activar notificaciones compartidas <small style="display:block;font-weight:400;opacity:.75">Cuando tu pareja crea, edita o borra algo compartido (tus acciones nunca te avisan)</small></span></label>
+      <div style="font-size:.8rem;opacity:.75">${cfg.canal ? 'Canal configurado en ' : 'Sin canal configurado todavía · '}<a href="../Comunes/#notif">⚙️ Comunes</a></div>
+    </div>`;
+    const chP = el.querySelector('#' + idP), chC = el.querySelector('#' + idC);
+    const onCh = () => setNotifApp(m, { propias: chP.checked, compartidas: chC.checked });
+    if (chP) chP.onchange = onCh;
+    if (chC) chC.onchange = onCh;
   }
   const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
   const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
@@ -481,7 +558,8 @@
       method: 'POST',
       headers,
       body
-    }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+    }).then(r => ({ ok: r.ok, status: r.status, error: r.ok ? '' : (r.status === 403 ? 'HTTP 403 (ntfy.sh bloquea envíos directos desde navegador)' : ('HTTP ' + r.status)) }))
+      .catch(e => ({ ok: false, error: String(e && e.message || e) }));
   }
   function limpiarNtfy(canal, seqId) {
     if (!canal || !seqId) return Promise.resolve({ ok: false, error: 'sin-datos' });
@@ -495,29 +573,54 @@
     }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
   }
   function resumenNtfyPara(rol) {
-    const pend = Object.values(st.avisos || {})
-      .filter(a => a && a.id && !a.borrado && !a.leido && a.para === rol)
-      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
-    if (!pend.length) return null;
-    if (pend.length === 1) {
-      const u = pend[0];
-      return { app: String(u.modulo || 'ahorros').toLowerCase(), titulo: String(u.titulo || 'VidaAdulta'), mensaje: String(u.mensaje || '') };
+    const cfg = notifCfg(rol);
+    const items = [];
+    Object.values(st.avisos || {})
+      .filter(a => a && a.id && !a.borrado && !a.leido && a.para === rol && a.de !== rol)
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))
+      .forEach(a => {
+        const m = String(a.modulo || 'ahorros').toLowerCase();
+        if (cfg.apps[m] && cfg.apps[m].compartidas) items.push({ app: m, titulo: String(a.titulo || 'VidaAdulta'), mensaje: String(a.mensaje || ''), ts: Number(a.ts) || 0 });
+      });
+    if (rol === rolActual()) {
+      bandeja(false).forEach(b => {
+        const m = String(b.modulo || 'ahorros').toLowerCase();
+        if (cfg.apps[m] && cfg.apps[m].propias) {
+          const impTxt = b.importe > 0 ? (' · ' + Number(b.importe).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €') : '';
+          items.push({ app: m, titulo: (NTFY_APP_NOM[m] || 'VidaAdulta') + ' · Bandeja', mensaje: String(b.concepto || b.app || 'Movimiento pendiente') + impTxt, ts: Number(b.ts) || 0 });
+        }
+      });
     }
-    const mods = [...new Set(pend.map(a => String(a.modulo || 'ahorros').toLowerCase()))];
+    if (!items.length) return null;
+    items.sort((a, b) => b.ts - a.ts);
+    if (items.length === 1) return { app: items[0].app, titulo: items[0].titulo, mensaje: items[0].mensaje };
+    const mods = [...new Set(items.map(x => x.app))];
     if (mods.length === 1) {
       const m = mods[0], nom = NTFY_APP_NOM[m] || (m.charAt(0).toUpperCase() + m.slice(1));
-      return { app: m, titulo: 'VidaAdulta', mensaje: `Tienes ${pend.length} notificaciones en ${nom}` };
+      return { app: m, titulo: 'VidaAdulta', mensaje: `Tienes ${items.length} notificaciones en ${nom}` };
     }
     return { app: 'comunes', titulo: 'VidaAdulta', mensaje: `Tienes notificaciones en ${mods.length} aplicaciones de VidaAdulta` };
+  }
+  function algunaNotifActiva(cfg) {
+    return NOTIF_APPS.some(m => cfg.apps && cfg.apps[m] && (cfg.apps[m].propias || cfg.apps[m].compartidas));
   }
   function sincronizarNtfyTrasLectura(rol) {
     const r = rol || rolActual();
     const cfg = notifCfg(r);
-    if (!cfg.canal || (!cfg.tareas && !cfg.ahorros)) return;
+    if (!cfg.canal || !algunaNotifActiva(cfg)) return;
     const seqId = ntfySeqId(r);
     const res = resumenNtfyPara(r);
     if (!res) limpiarNtfy(cfg.canal, seqId);
     else enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: seqId });
+  }
+  function notificarPropias(modulo) {
+    const yo = rolActual();
+    const m = String(modulo || 'ahorros').toLowerCase();
+    const cfg = notifCfg(yo);
+    if (!cfg.canal || !(cfg.apps[m] && cfg.apps[m].propias)) return false;
+    const res = resumenNtfyPara(yo);
+    if (res) enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: ntfySeqId(yo) });
+    return !!res;
   }
   const rolActual = () => {
     let yo = miRol();
@@ -578,9 +681,9 @@
       titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
       fecha: hoyIso(), leido: false, ts: Date.now()
     });
-    // 2) Push externo agrupado vía ntfy (Sequence-ID fijo por destinatario: sustituye sin spamear)
+    // 2) Push externo agrupado vía ntfy (Sequence-ID fijo por destinatario; solo si el otro activó compartidas en ese módulo; tus acciones nunca te avisan)
     const cfg = notifCfg(otro);
-    if (cfg.canal && cfg[mod]) {
+    if (cfg.canal && cfg.apps && cfg.apps[mod] && cfg.apps[mod].compartidas) {
       const r = resumenNtfyPara(otro);
       if (r) enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
     }
@@ -724,11 +827,15 @@
       }
       if (!docs.length) return 0;
       docs.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
-      const ids = [];
+      const ids = [], modsNuevos = new Set();
       docs.forEach(d => {
-        if (d.raw) recibirEnBandeja(d.raw, { tsIngesta: d.ts });
+        if (d.raw) {
+          const b = recibirEnBandeja(d.raw, { tsIngesta: d.ts });
+          if (b && b.estado === 'pendiente') modsNuevos.add(String(b.modulo || 'ahorros').toLowerCase());
+        }
         if (d.id) ids.push(d.id);
       });
+      if (modsNuevos.size) modsNuevos.forEach(m => notificarPropias(m));
       await subir();
       const falloSubida = !!nube.error || Object.keys(st.pend).some(k => k.startsWith('bn:'));
       if (ids.length && !falloSubida) {
@@ -1186,6 +1293,7 @@
         <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor', 'cuenta'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' }[r]}</label>`).join('')}</div>
         <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
           <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
+        <div data-cta style="margin-top:10px"><label class="chk"><input type="checkbox" data-k="exentoIrpf"${(x ? x.exentoIrpf : o.exentoIrpf) ? ' checked' : ''}>Exento de IRPF (p. ej. Cobee · nómina en especie, sin saldo líquido en Patrimonio)</label></div>
         <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
         ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
@@ -1195,7 +1303,10 @@
       const q = s => bg.querySelector(s);
       q('[data-k="fisc"]').value = (x && x.fiscalidad) || 'blanco'; q('[data-k="div"]').value = (x && x.divisa) || 'EUR';
       unificarSelects(bg);
-      const platVis = () => { q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked; };
+      const platVis = () => {
+        q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked;
+        if (q('[data-cta]')) q('[data-cta]').hidden = !q('[data-rol="cuenta"]').checked;
+      };
       bg.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
       const fin = v => { bg.remove(); res(v); };
       q('[data-x]').onclick = () => fin(null);
@@ -1206,7 +1317,7 @@
         if (!roles.length) { dlg({ texto: 'Marca al menos un rol.', soloOk: true, ok: 'Vale' }); return; }
         const otro = buscarPorNombre(nombre); if (otro && (!x || otro.id !== x.id)) { dlg({ texto: 'Ya existe «' + otro.nombre + '».', soloOk: true, ok: 'Vale' }); return; }
         const fus = q('[data-k="fus"]'); if (x && fus && fus.value) { fusionar(x.id, fus.value); fin(fus.value); return; }
-        const g = upsert(Object.assign({}, x || {}, { id: x ? x.id : (o.id || undefined), nombre, roles, compartido: q('[data-k="comp"]').checked, fiscalidad: q('[data-k="fisc"]').value, divisa: q('[data-k="div"]').value }));
+        const g = upsert(Object.assign({}, x || {}, { id: x ? x.id : (o.id || undefined), nombre, roles, compartido: q('[data-k="comp"]').checked, fiscalidad: q('[data-k="fisc"]').value, divisa: q('[data-k="div"]').value, exentoIrpf: roles.includes('cuenta') && !!(q('[data-k="exentoIrpf"]') && q('[data-k="exentoIrpf"]').checked) }));
         fin(g ? g.id : null);
       };
       const del = q('[data-del]');
@@ -1538,14 +1649,14 @@
   window.VAComun = {
     esTest, P, ROLES, norm,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
-    plataformas, cuentas, importarPlataformas, migrarTextosAhorros,
+    plataformas, cuentas, esBolsaExenta, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, lunesIso,
-    notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
+    NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,

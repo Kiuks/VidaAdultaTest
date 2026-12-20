@@ -79,15 +79,34 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   <div class="card" id="cardNotif">
     <h2><span>🔔 Notificaciones (ntfy)</span><button class="btn sm sec" id="btnGenCanal" type="button">Generar canal</button></h2>
-    <p class="small" style="margin-top:0">Recibe avisos cuando tu pareja añade o completa algo compartido. Cada uno configura su propio canal y elige de qué apps quiere recibir avisos.</p>
+    <p class="small" style="margin-top:0">Elige por cada app qué avisos recibir: <b>Propias</b> (flujos automáticos sin acción tuya, p. ej. pagos del banco) y <b>Compartidas</b> (cuando tu pareja crea, edita o borra algo compartido; tus acciones nunca te avisan).</p>
     <label class="f" for="ntfCanal">Tu canal privado de ntfy</label>
     <input type="text" id="ntfCanal" placeholder="p. ej. va-mi-canal-a1b2c3d4" autocomplete="off">
     <p class="small" id="ntfCanalAviso" hidden style="color:#92400e;margin:4px 0 0"></p>
-    <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
-      <label class="chk"><input type="checkbox" id="ntfTareas">☑️ Tareas <span class="small">(crear o completar en listas compartidas)</span></label>
-      <label class="chk"><input type="checkbox" id="ntfAhorros">💰 Ahorros <span class="small">(nuevos movimientos compartidos)</span></label>
+    <div id="ntfGrid" style="margin-top:10px;display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;font-size:.88rem">
+      <div class="small" style="font-weight:700">Aplicación</div>
+      <div class="small" style="font-weight:700;text-align:center">Propias</div>
+      <div class="small" style="font-weight:700;text-align:center">Compartidas</div>
+      <div>💰 Ahorros</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfAhorrosProp" data-ntf-prop="ahorros" aria-label="Ahorros propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfAhorros" data-ntf-comp="ahorros" aria-label="Ahorros compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div>☑️ Tareas</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfTareasProp" data-ntf-prop="tareas" aria-label="Tareas propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfTareas" data-ntf-comp="tareas" aria-label="Tareas compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div>📈 Inversiones</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfInvProp" data-ntf-prop="inversiones" aria-label="Inversiones propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfInvComp" data-ntf-comp="inversiones" aria-label="Inversiones compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div>🤝 Deudas</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfDeuProp" data-ntf-prop="deudas" aria-label="Deudas propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfDeuComp" data-ntf-comp="deudas" aria-label="Deudas compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div>🧾 Impuestos</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfImpProp" data-ntf-prop="impuestos" aria-label="Impuestos propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfImpComp" data-ntf-comp="impuestos" aria-label="Impuestos compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div>⚙️ Comunes</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfComProp" data-ntf-prop="comunes" aria-label="Comunes propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfComComp" data-ntf-comp="comunes" aria-label="Comunes compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
     </div>
-    <div class="two" style="margin-top:4px">
+    <div class="two" style="margin-top:8px">
       <button class="btn" id="btnSaveNotif" type="button">Guardar</button>
       <button class="btn sec" id="btnTestNotif" type="button">Probar aviso</button>
     </div>
@@ -96,7 +115,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <button class="btn sec" id="btnSimBandeja" type="button" hidden>Simular en Bandeja</button>
     </div>
     <p class="small" id="ntfParInfo" style="margin-bottom:4px"></p>
-    <p class="small">Instala <b>ntfy</b> desde Google Play (funciona en segundo plano sin notificación fija), suscríbete a tu canal y listo. En Test usa un canal distinto al real.</p>
+    <p class="small">También puedes ajustar los interruptores de cada app en sus propios Ajustes. En Test usa un canal distinto al real.</p>
   </div>
 
   <div class="card" id="cardInt" hidden>
@@ -174,36 +193,51 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   // ---------- Módulos visibles ----------
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
-  // ---------- Notificaciones (ntfy, opción 1B) ----------
+  // ---------- Notificaciones (ntfy, 2 flags por app: propias + compartidas) ----------
+  const NTF_NOMS = { ahorros: 'Ahorros', tareas: 'Tareas', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
+  function leerAppsNotifUI() {
+    const apps = {};
+    (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes']).forEach(m => {
+      const p = document.querySelector(`[data-ntf-prop="${m}"]`);
+      const c = document.querySelector(`[data-ntf-comp="${m}"]`);
+      apps[m] = { propias: !!(p && p.checked), compartidas: !!(c && c.checked) };
+    });
+    return apps;
+  }
   function pintarNotif() {
     if (!C.notifCfg) return;
     const cfg = C.notifCfg();
     if (document.activeElement !== $('#ntfCanal')) $('#ntfCanal').value = cfg.canal || '';
-    $('#ntfTareas').checked = !!cfg.tareas;
-    $('#ntfAhorros').checked = !!cfg.ahorros;
+    (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes']).forEach(m => {
+      const a = (cfg.apps && cfg.apps[m]) || { propias: false, compartidas: false };
+      const p = document.querySelector(`[data-ntf-prop="${m}"]`);
+      const c = document.querySelector(`[data-ntf-comp="${m}"]`);
+      if (p) p.checked = !!a.propias;
+      if (c) c.checked = !!a.compartidas;
+    });
     const pi = $('#ntfParInfo');
     if (pi) {
       const yo = (C.miRol && C.miRol()) || 'kike', otro = yo === 'kike' ? 'ines' : 'kike', nomOtro = otro === 'kike' ? 'Kike' : 'Inés';
       const co = C.notifCfg(otro);
-      const apps = [co.tareas ? 'Tareas' : '', co.ahorros ? 'Ahorros' : ''].filter(Boolean);
+      const apps = Object.keys(NTF_NOMS).filter(m => co.apps && co.apps[m] && co.apps[m].compartidas).map(m => NTF_NOMS[m]);
       pi.textContent = !co.canal
-        ? `${nomOtro}: sin canal ntfy guardado aún.`
-        : apps.length ? `${nomOtro}: avisos activos en ${apps.join(' y ')}.` : `${nomOtro}: canal guardado, pero sin apps marcadas.`;
+        ? `${nomOtro}: sin canal guardado aún.`
+        : apps.length ? `${nomOtro}: avisos compartidos activos en ${apps.join(', ')}.` : `${nomOtro}: canal guardado, pero sin apps compartidas marcadas.`;
     }
   }
   $('#btnGenCanal').onclick = () => {
     const r = (C.miRol && C.miRol()) || 'usr';
     const rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
     $('#ntfCanal').value = (C.esTest ? 'vatest-' : 'va-') + r + '-' + rnd;
-    toast('Canal generado: pulsa Guardar y suscríbete en ntfy');
+    toast('Canal generado: pulsa Guardar');
   };
   $('#btnSaveNotif').onclick = () => {
     const crudo = ($('#ntfCanal').value || '').trim();
-    const res = C.setNotifCfg({ canal: crudo, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    const res = C.setNotifCfg({ canal: crudo, apps: leerAppsNotifUI() });
     $('#ntfCanal').value = res.canal;
     const av = $('#ntfCanalAviso');
     if (crudo && crudo !== res.canal) {
-      const msg = `Canal ajustado: «${crudo}» → «${res.canal}» (ntfy no admite espacios ni caracteres especiales). Suscríbete a «${res.canal}» en la app ntfy.`;
+      const msg = `Canal ajustado: «${crudo}» → «${res.canal}» (no admite espacios ni caracteres especiales).`;
       if (av) { av.textContent = msg; av.hidden = false; }
       toast(`Guardado como «${res.canal}» (sin espacios/símbolos)`);
     } else {
@@ -214,11 +248,11 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   $('#btnTestNotif').onclick = async () => {
     const crudo = ($('#ntfCanal').value || '').trim();
     if (!crudo) { toast('Pon o genera primero un canal ntfy'); return; }
-    const res = C.setNotifCfg({ canal: crudo, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    const res = C.setNotifCfg({ canal: crudo, apps: leerAppsNotifUI() });
     $('#ntfCanal').value = res.canal;
     const av = $('#ntfCanalAviso');
     if (crudo !== res.canal && av) {
-      av.textContent = `Canal ajustado: «${crudo}» → «${res.canal}» (ntfy no admite espacios ni caracteres especiales). Suscríbete a «${res.canal}» en la app ntfy.`;
+      av.textContent = `Canal ajustado: «${crudo}» → «${res.canal}» (no admite espacios ni caracteres especiales).`;
       av.hidden = false;
     } else if (av) { av.textContent = ''; av.hidden = true; }
     if (!res.canal) { toast('El canal no tiene caracteres válidos (usa letras, números, - o _)'); return; }
@@ -241,7 +275,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     const ul = $('#intList'); const xs = C.lista();
     ul.innerHTML = xs.map(x => {
       const uso = x.sistema ? '' : C.enUso(x.id).join(' · ');
-      return `<li data-id="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre)}${x.compartido ? '<span class="badge comp">Compartido</span>' : ''}${x.fiscalidad === 'negro' ? '<span class="badge negro">Negro</span>' : ''}</div>
+      return `<li data-id="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre)}${x.compartido ? '<span class="badge comp">Compartido</span>' : ''}${x.fiscalidad === 'negro' ? '<span class="badge negro">Negro</span>' : ''}${x.exentoIrpf ? '<span class="badge">Exento IRPF</span>' : ''}</div>
         <div class="li-sub">${(x.roles || []).map(r => ROL_TXT[r]).join(' · ') || 'sin rol'}${x.sistema ? ' · fijo' : ''}${uso ? ' · en uso: ' + esc(uso) : ''}${x.alias && x.alias.length ? ' · alias: ' + esc(x.alias.join(', ')) : ''}</div></div></li>`;
     }).join('');
     ul.querySelectorAll('li').forEach(li => { li.onclick = () => abrir(C.get(li.dataset.id)); });
@@ -327,6 +361,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     { id: 'demo-cta-tr', nombre: 'Trade Republic', roles: ['plataforma', 'cuenta'], fiscalidad: 'blanco', divisa: 'EUR' },
     { id: 'demo-cta-rev', nombre: 'Revolut', roles: ['cuenta'], compartido: false },
     { id: 'demo-cta-efe', nombre: 'Efectivo', roles: ['cuenta'], compartido: false },
+    { id: 'demo-cta-cobee', nombre: 'Cobee', roles: ['cuenta'], exentoIrpf: true, compartido: false },
     { id: 'demo-cta-cr', nombre: 'Exchange cripto', roles: ['plataforma'], fiscalidad: 'negro', divisa: 'USD' }
   ];
   function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
@@ -390,6 +425,11 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   pintar();
   // Navegación directa desde otro módulo (#int=<id>)
   function abrirDesdeHash() {
+    if (location.hash === '#notif') {
+      const el = $('#cardNotif');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     const m = (location.hash || '').match(/int=([^&]+)/);
     if (!m) return;
     const x = C.get(decodeURIComponent(m[1]));

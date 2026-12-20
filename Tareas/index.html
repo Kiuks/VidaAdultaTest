@@ -674,13 +674,15 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
   });
 }
 
-function itemsDestinoTareas() {
+function itemsDestinoTareas(soloListas) {
   const ls = listasVivas(), out = [];
   ls.forEach(l => {
-    out.push({ id: l.id, nombre: l.nombre, busqueda: l.nombre });
+    const ico = l.privada ? '🔒 ' : '';
+    out.push({ id: l.id, nombre: ico + l.nombre, etiqueta: ico + l.nombre, sub: l.privada ? 'privada' : '', busqueda: l.nombre + (l.privada ? ' privada' : '') });
+    if (soloListas) return;
     vivas().filter(t => t.esSublista && t.lista === l.id && !t.borrado && !t.archivada)
       .sort((a, b) => a.concepto.localeCompare(b.concepto))
-      .forEach(s => out.push({ id: s.id, nombre: s.concepto, etiqueta: '↳ ' + s.concepto, sub: 'sublista', indent: true, busqueda: l.nombre + ' ' + s.concepto }));
+      .forEach(s => out.push({ id: s.id, nombre: ico + s.concepto, etiqueta: '↳ ' + ico + s.concepto, sub: 'sublista', indent: true, busqueda: l.nombre + ' ' + s.concepto + (l.privada ? ' privada' : '') }));
   });
   return out;
 }
@@ -698,7 +700,7 @@ function abrirCrearSublista(nombreIni) {
   window.VAComun.dlg({
     titulo: 'Nueva sublista',
     campo: { valor: nombreIni || '', placeholder: 'Nombre de la sublista' },
-    select: { label: 'Dentro de la lista', valor: defPadre, opciones: ls.map(l => ({ value: l.id, label: l.nombre })) },
+    select: { label: 'Dentro de la lista', valor: defPadre, opciones: ls.map(l => ({ value: l.id, label: (l.privada ? '🔒 ' : '') + l.nombre })) },
     caracs: { label: 'Características opcionales de la sublista', valores: [], heredadas: caracsDeLista(defPadre), placeholder: 'Ej. Ubicación, Marca…' },
     ok: 'Guardar y volver'
   }).then(r => {
@@ -997,11 +999,46 @@ function editar(id) {
       if (k === 'lista' && prev.lista !== c.lista) avisarLista(prev.lista, 'Movida', c.concepto);
     }
   };
+  const moverDestino = destId => {
+    const prev = cur(); if (!prev || !destId) return;
+    const subDest = (!prev.esSublista && S.tareas[destId] && S.tareas[destId].esSublista && !S.tareas[destId].eliminado && !S.tareas[destId].borrado && !S.tareas[destId].archivada) ? S.tareas[destId] : null;
+    const nuevaLista = subDest ? subDest.lista : (S.listas[destId] ? destId : null);
+    if (!nuevaLista) return;
+    const nuevaSubId = subDest ? subDest.id : null;
+    const oldSubId = prev.sublistaId || null;
+    if (nuevaLista === prev.lista && (nuevaSubId || null) === oldSubId) return;
+    const c = { ...prev, lista: nuevaLista };
+    if (nuevaSubId) c.sublistaId = nuevaSubId; else delete c.sublistaId;
+    const privAntes = !!(S.listas[prev.lista] && S.listas[prev.lista].privada);
+    const privDesp = !!(S.listas[c.lista] && S.listas[c.lista].privada);
+    const moverPriv = tid => {
+      if (privAntes === privDesp) return;
+      if (privDesp) { S.pend['fant:tareas/' + tid] = 1; delete S.pend['qp:tareas/' + tid]; }
+      else { S.pend['qp:tareas/' + tid] = 1; delete S.pend['fant:tareas/' + tid]; }
+    };
+    moverPriv(c.id);
+    tocar('tareas', c);
+    if (c.esSublista) {
+      vivas().filter(x => x.sublistaId === c.id).forEach(h => { moverPriv(h.id); tocar('tareas', { ...h, lista: nuevaLista }); });
+    }
+    if (oldSubId && oldSubId !== nuevaSubId) sincronizarSublista(oldSubId);
+    if (nuevaSubId) {
+      const arrS = (ordenSub[nuevaSubId] ||= []);
+      if (!arrS.includes(c.id)) arrS.unshift(c.id);
+      subAbiertas.add(nuevaSubId);
+      sincronizarSublista(nuevaSubId);
+    } else if (!c.esSublista && oldSubId && !ordenTodas.includes(c.id)) {
+      ordenTodas.unshift(c.id);
+    }
+    avisarLista(c.lista, 'Editada', c.concepto);
+    if (prev.lista !== c.lista) avisarLista(prev.lista, 'Movida', c.concepto);
+    pintarCaracsEd();
+  };
   const sel = (k, campo) => `<select data-k="${k}">${opciones(campo, t0[k])}</select>`;
   d.innerHTML = `<div class="edcab"><input id="edC" value="${esc(t0.concepto)}" autocomplete="off"><button class="ib" id="edMas" title="Más opciones">⚙</button><button class="ib" id="edX" title="Cerrar" autofocus>✕</button></div>
     <div id="edCaracs"></div>
     <div id="edOpc" hidden style="margin-top:14px">
-      <div class="campo"><label>Lista</label><select data-k="lista">${listasVivas().map(l => `<option value="${l.id}"${l.id === t0.lista ? ' selected' : ''}>${esc(l.nombre)}</option>`).join('')}</select></div>
+      <div class="campo"><label>${t0.esSublista ? 'Lista' : 'Lista / sublista'}</label><input type="text" id="edListaMc" autocomplete="off" aria-label="Lista o sublista"></div>
       <div class="dos"><div class="campo"><label>Urgencia</label>${sel('urg', 'urg')}</div><div class="campo"><label>Fecha límite</label><input type="date" data-k="limite"></div></div>
       <div class="dos"><div class="campo"><label>Importancia</label>${sel('imp', 'imp')}</div><div class="campo"><label>Duración</label>${sel('dur', 'dur')}</div></div>
       <div class="campo"><label>Fecha prevista</label><input type="date" data-k="prevista" value="${t0.prevista || ''}"></div>
@@ -1089,6 +1126,16 @@ function editar(id) {
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();
+  if (window.VAComun && window.VAComun.matchcode && $('#edListaMc')) {
+    const apiEdL = window.VAComun.matchcode($('#edListaMc'), {
+      objeto: true,
+      soloElegir: true,
+      getItems: () => itemsDestinoTareas(!!cur().esSublista),
+      onSelect: it => { if (it && it.id) moverDestino(it.id); }
+    });
+    const destIni = (!t0.esSublista && t0.sublistaId && S.tareas[t0.sublistaId] && !S.tareas[t0.sublistaId].borrado && !S.tareas[t0.sublistaId].archivada) ? t0.sublistaId : t0.lista;
+    if (apiEdL) apiEdL.setVal(destIni);
+  }
   if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(d);
   d.showModal();
 }
@@ -1135,6 +1182,7 @@ function pintarAjustes() {
   const num = (k, l) => `<div class="campo"><label>${l}</label><input type="number" min="0" step="1" data-k="${k}" value="${a[k]}"></div>`;
   $('#main').innerHTML = `<div class="sec-aj">
     <h3>Cuenta</h3><div id="ajCuenta"></div>
+    <h3>Notificaciones</h3><div id="ajNotif" class="card" style="padding:12px"></div>
     <h3>Valores por defecto de una tarea nueva</h3>
     <div class="dos">${sel('defUrg', 'urg')}${sel('defImp', 'imp')}</div><div class="dos">${sel('defDur', 'dur')}${sel('defEst', 'est')}</div>
     ${a.defUrg === 'fecha' ? `<div class="campo"><label>Fecha límite de una tarea nueva</label><select data-k="limiteDef">
@@ -1154,6 +1202,7 @@ function pintarAjustes() {
     tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera(); if (k === 'defUrg') pintarAjustes();
   });
   if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects($('#main'));
+  if (window.VAComun && window.VAComun.pintarAjustesNotif) window.VAComun.pintarAjustesNotif($('#ajNotif'), 'tareas');
   pintarCuentaAjustes();
 }
 

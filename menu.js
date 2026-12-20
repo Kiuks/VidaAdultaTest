@@ -398,8 +398,9 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             fecha, tipo: tipoM, importe: imp, concepto
           };
-          if (orig.pago === 'cobee' && (tipoM === 'gasto' || tipoM === 'ingreso')) mov.pago = 'cobee';
-          if (bolsaId && !mov.pago) mov.bolsaId = bolsaId;
+          const esCbB = (orig.pago === 'cobee' || (C.esBolsaExenta && C.esBolsaExenta(bolsaId))) && (tipoM === 'gasto' || tipoM === 'ingreso');
+          if (esCbB) mov.pago = 'cobee';
+          if (bolsaId && (!mov.pago || (C.esBolsaExenta && C.esBolsaExenta(bolsaId)))) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
           ah.movs.push(mov); nAh++;
           C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId } }));

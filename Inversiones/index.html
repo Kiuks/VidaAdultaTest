@@ -457,6 +457,11 @@
     </div>
 
     <div class="card">
+      <h2>Notificaciones</h2>
+      <div id="ajNotifInv"></div>
+    </div>
+
+    <div class="card">
       <h2>Copias</h2>
       <div class="small">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
       <div class="row" hidden>
@@ -2992,6 +2997,7 @@
   };
 
   function renderAjustes() {
+    if (window.VAComun && window.VAComun.pintarAjustesNotif) window.VAComun.pintarAjustesNotif($('#ajNotifInv'), 'inversiones');
     if (document.activeElement !== $('#ajFechaPuente')) $('#ajFechaPuente').value = state.config.fechaInicioPuente || todayIso();
     if (document.activeElement !== $('#ajClavePrecios')) $('#ajClavePrecios').value = state.config.clavePrecios || '';
     const nPrices = Object.keys((prices && prices.assets) || {}).length;
