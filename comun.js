@@ -478,7 +478,8 @@
     const r = rol || miRol() || 'kike';
     const c = (st.notifComp || {})[r] || {};
     const apps = normAppsNotif(c);
-    return { canal: String(c.canal || ''), tareas: !!apps.tareas.compartidas, ahorros: !!apps.ahorros.compartidas, apps, ts: Number(c.ts) || 0 };
+    const pushSubs = Array.isArray(c.pushSubs) ? c.pushSubs.filter(s => s && s.endpoint && s.keys) : [];
+    return { canal: String(c.canal || ''), tareas: !!apps.tareas.compartidas, ahorros: !!apps.ahorros.compartidas, apps, pushSubs, ts: Number(c.ts) || 0 };
   }
   function notifAppCfg(appKey, rol) {
     const m = String(appKey || 'ahorros').toLowerCase();
@@ -505,6 +506,7 @@
       tareas: !!apps.tareas.compartidas,
       ahorros: !!apps.ahorros.compartidas,
       apps,
+      pushSubs: Array.isArray(cambios && cambios.pushSubs) ? cambios.pushSubs : prev.pushSubs,
       ts: Date.now()
     };
     st.notifComp[r] = next; st.pend['ntf:' + r] = 1;
@@ -530,10 +532,14 @@
     const cfg = notifCfg();
     const a = cfg.apps[m] || { propias: false, compartidas: false };
     const idP = 'vaNtfProp_' + m, idC = 'vaNtfComp_' + m;
+    const nDisp = (cfg.pushSubs || []).length;
+    const estTxt = nDisp > 0
+      ? `Avisos nativos activos (${nDisp} ${nDisp === 1 ? 'dispositivo' : 'dispositivos'}) · `
+      : cfg.canal ? 'Canal configurado en ' : 'Activa los avisos en ';
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">
-      <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idP}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.propias ? ' checked' : ''}><span>Activar notificaciones propias <small style="display:block;font-weight:400;opacity:.75">Flujos automáticos sin acción tuya (p. ej. pagos del banco en Bandeja)</small></span></label>
+      <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idP}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.propias ? ' checked' : ''}><span>Activar notificaciones propias <small style="display:block;font-weight:400;opacity:.75">Flujos automáticos sin acción tuya (p. ej. pagos del banco o staking en Bandeja)</small></span></label>
       <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idC}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.compartidas ? ' checked' : ''}><span>Activar notificaciones compartidas <small style="display:block;font-weight:400;opacity:.75">Cuando tu pareja crea, edita o borra algo compartido (tus acciones nunca te avisan)</small></span></label>
-      <div style="font-size:.8rem;opacity:.75">${cfg.canal ? 'Canal configurado en ' : 'Sin canal configurado todavía · '}<a href="../Comunes/#notif">⚙️ Comunes</a></div>
+      <div style="font-size:.8rem;opacity:.75">${estTxt}<a href="../Comunes/#notif">⚙️ Comunes</a></div>
     </div>`;
     const chP = el.querySelector('#' + idP), chC = el.querySelector('#' + idC);
     const onCh = () => setNotifApp(m, { propias: chP.checked, compartidas: chC.checked });
@@ -541,7 +547,229 @@
     if (chC) chC.onchange = onCh;
   }
   const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
+  const PUSH_APP_DIR = { tareas: 'Tareas/', ahorros: 'Ahorros/', inversiones: 'Inversiones/', deudas: 'Deudas/', impuestos: 'Impuestos/', comunes: 'Comunes/' };
+  const VAPID_PUBLIC_KEY_DEF = 'BDoxDK9YYplyNhmNNTKGtFRcX9VH2d9sK0L_5HCEnfswLqmbVb7rWnqMD3JCSIEvJH7h6khSW_Lb3TpkCacngBE';
   const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
+
+  // ---------- [K 22-12] Service Worker (offline-first + Web Push nativo) ----------
+  let swRegProm = null;
+  function swRoot() {
+    return /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i.test(location.pathname) ? '../' : './';
+  }
+  function registrarSW() {
+    if (swRegProm) return swRegProm;
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || esEmbebido()) {
+      return Promise.resolve(null);
+    }
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      return Promise.resolve(null);
+    }
+    const root = swRoot();
+    swRegProm = navigator.serviceWorker.register(root + 'sw.js', { scope: root })
+      .then(reg => reg)
+      .catch(() => null);
+    return swRegProm;
+  }
+  function urlB64ToU8(b64u) {
+    const pad = '='.repeat((4 - (String(b64u || '').length % 4)) % 4);
+    const b64 = (String(b64u || '') + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(b64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function pushConfig() {
+    const c = (st.notifComp && st.notifComp._cfg) || {};
+    return {
+      workerUrl: String(c.workerUrl || '').trim().replace(/\/+$/, ''),
+      vapidPublicKey: String(c.vapidPublicKey || VAPID_PUBLIC_KEY_DEF).trim(),
+      ts: Number(c.ts) || 0
+    };
+  }
+  function setPushConfig(cambios) {
+    st.notifComp ||= {};
+    const prev = pushConfig();
+    let wUrl = cambios && cambios.workerUrl !== undefined ? String(cambios.workerUrl || '').trim().replace(/\/+$/, '') : prev.workerUrl;
+    if (wUrl && !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(wUrl)) wUrl = '';
+    const vPub = cambios && cambios.vapidPublicKey !== undefined
+      ? (String(cambios.vapidPublicKey || '').trim() || VAPID_PUBLIC_KEY_DEF)
+      : prev.vapidPublicKey;
+    const next = { workerUrl: wUrl, vapidPublicKey: vPub, ts: Date.now() };
+    st.notifComp._cfg = next;
+    st.pend['ntf:_cfg'] = 1;
+    guardar(); programar(); emitir();
+    return next;
+  }
+  async function getAuthIdToken() {
+    try {
+      if (auth && auth.currentUser && typeof auth.currentUser.getIdToken === 'function') {
+        return await auth.currentUser.getIdToken();
+      }
+    } catch (e) {}
+    return '';
+  }
+  function guardarSubsRol(rol, subs) {
+    st.notifComp ||= {};
+    const prev = notifCfg(rol);
+    const clean = (subs || [])
+      .filter(s => s && s.endpoint && s.keys && s.keys.p256dh && s.keys.auth)
+      .slice(-5);
+    st.notifComp[rol] = Object.assign({}, st.notifComp[rol] || {}, {
+      canal: prev.canal,
+      tareas: prev.tareas,
+      ahorros: prev.ahorros,
+      apps: prev.apps,
+      pushSubs: clean,
+      ts: Date.now()
+    });
+    st.pend['ntf:' + rol] = 1;
+    guardar(); programar(); emitir();
+    return clean;
+  }
+  async function pushEstado() {
+    const r = rolActual();
+    const cfg = notifCfg(r);
+    const pcfg = pushConfig();
+    const totalDisp = (cfg.pushSubs || []).length;
+    if (window.VA_PUSH_MOCK) {
+      const sub = window.VA_PUSH_MOCK.sub || null;
+      const permiso = window.VA_PUSH_MOCK.permission || 'default';
+      return { soportado: true, permiso, suscrito: !!(sub && sub.endpoint), endpoint: sub ? sub.endpoint : '', totalDispositivos: totalDisp, workerUrl: pcfg.workerUrl };
+    }
+    const soportado = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    if (!soportado) return { soportado: false, permiso: 'unsupported', suscrito: false, endpoint: '', totalDispositivos: totalDisp, workerUrl: pcfg.workerUrl };
+    const permiso = Notification.permission || 'default';
+    let sub = null;
+    try {
+      const reg = await registrarSW();
+      if (reg && reg.pushManager) sub = await reg.pushManager.getSubscription();
+    } catch (e) {}
+    return { soportado: true, permiso, suscrito: !!(sub && sub.endpoint), endpoint: sub ? sub.endpoint : '', totalDispositivos: totalDisp, workerUrl: pcfg.workerUrl };
+  }
+  async function syncSubConWorker(sub, remove) {
+    const pcfg = pushConfig();
+    if (!pcfg.workerUrl) return { ok: false, motivo: 'sin-worker' };
+    if (typeof window.VA_PUSH_HOOK === 'function') {
+      try { window.VA_PUSH_HOOK({ accion: remove ? 'unsubscribe' : 'subscribe', env: esTest ? 'test' : 'prod', rol: rolActual(), endpoint: sub.endpoint }); } catch (e) {}
+      return { ok: true, mock: true };
+    }
+    const token = await getAuthIdToken();
+    if (!token) return { ok: false, motivo: 'sin-token' };
+    try {
+      const resp = await fetch(pcfg.workerUrl + '/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ env: esTest ? 'test' : 'prod', rol: rolActual(), subscription: sub, remove: !!remove, ua: (navigator.userAgent || '').slice(0, 80) })
+      });
+      return await resp.json().catch(() => ({ ok: resp.ok }));
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  async function activarPushEsteDispositivo() {
+    const pcfg = pushConfig();
+    const rol = rolActual();
+    let subObj = null;
+    if (window.VA_PUSH_MOCK) {
+      if (window.VA_PUSH_MOCK.permission === 'denied') return { ok: false, error: 'Permiso bloqueado en el navegador' };
+      window.VA_PUSH_MOCK.permission = 'granted';
+      subObj = window.VA_PUSH_MOCK.sub || {
+        endpoint: 'https://push.mock.local/va/' + rol + '/' + Date.now(),
+        keys: { p256dh: 'BOrAg-mock-p256dh-key-0000000000000000000000000000000000000000000000000000000000000000000', auth: 'mock-auth-16bytes-ok' }
+      };
+      window.VA_PUSH_MOCK.sub = subObj;
+    } else {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        return { ok: false, error: 'Este navegador no soporta avisos Web Push (en iPhone instala antes la app en pantalla de inicio)' };
+      }
+      const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (perm !== 'granted') return { ok: false, error: perm === 'denied' ? 'Permiso bloqueado en los ajustes del navegador' : 'Permiso no concedido' };
+      const reg = await registrarSW();
+      if (!reg || !reg.pushManager) return { ok: false, error: 'Service Worker no disponible todavía' };
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToU8(pcfg.vapidPublicKey)
+        });
+      }
+      const j = sub.toJSON ? sub.toJSON() : sub;
+      subObj = { endpoint: j.endpoint, keys: { p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth }, ua: (navigator.userAgent || '').slice(0, 80), ts: Date.now() };
+    }
+    if (!subObj || !subObj.endpoint || !subObj.keys || !subObj.keys.p256dh || !subObj.keys.auth) {
+      return { ok: false, error: 'Suscripción incompleta' };
+    }
+    const cur = (notifCfg(rol).pushSubs || []).filter(s => s && s.endpoint !== subObj.endpoint);
+    cur.push(subObj);
+    const guardadas = guardarSubsRol(rol, cur);
+    await syncSubConWorker(subObj, false);
+    return { ok: true, endpoint: subObj.endpoint, count: guardadas.length };
+  }
+  async function desactivarPushEsteDispositivo() {
+    const rol = rolActual();
+    let endpoint = '';
+    if (window.VA_PUSH_MOCK) {
+      endpoint = (window.VA_PUSH_MOCK.sub && window.VA_PUSH_MOCK.sub.endpoint) || '';
+      window.VA_PUSH_MOCK.sub = null;
+    } else if ('serviceWorker' in navigator) {
+      try {
+        const reg = await registrarSW();
+        const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+        if (sub) { endpoint = sub.endpoint; await sub.unsubscribe(); }
+      } catch (e) {}
+    }
+    if (endpoint) {
+      const rest = (notifCfg(rol).pushSubs || []).filter(s => s && s.endpoint !== endpoint);
+      guardarSubsRol(rol, rest);
+      await syncSubConWorker({ endpoint }, true);
+    }
+    return { ok: true, endpoint };
+  }
+  function limpiarNotifLocalSW(tag) {
+    if (!tag || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    try {
+      navigator.serviceWorker.ready.then(reg => {
+        if (reg && reg.active) reg.active.postMessage({ type: 'VA_CLEAR_NOTIF', tag });
+        else if (reg && reg.getNotifications) reg.getNotifications({ tag }).then(ns => ns.forEach(n => n.close()));
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  function enviarWebPush(rol, appKey, titulo, mensaje, opts) {
+    opts = opts || {};
+    const cfg = notifCfg(rol);
+    const subs = cfg.pushSubs || [];
+    const pcfg = pushConfig();
+    const action = opts.action === 'clear' ? 'clear' : 'send';
+    const tag = String(opts.sequenceId || ntfySeqId(rol));
+    const tit = (esTest ? '[TEST] ' : '') + String(titulo || 'VidaAdulta');
+    const body = String(mensaje || '');
+    const basePath = esTest ? '/VidaAdultaTest/' : '/VidaAdulta/';
+    const targetUrl = basePath + (PUSH_APP_DIR[appKey] || '') + '#bandeja=1';
+    if (action === 'clear' && rol === rolActual()) limpiarNotifLocalSW(tag);
+    if (typeof window.VA_PUSH_HOOK === 'function') {
+      try { window.VA_PUSH_HOOK({ to: rol, env: esTest ? 'test' : 'prod', app: appKey, title: tit, body, tag, url: targetUrl, accion: action, subsCount: subs.length }); } catch (e) {}
+      return Promise.resolve({ ok: true, mock: true, sent: subs.length });
+    }
+    if (!pcfg.workerUrl) return Promise.resolve({ ok: false, error: 'Falta la URL del Cloudflare Worker en Comunes › Configuración avanzada' });
+    if (!subs.length) return Promise.resolve({ ok: false, error: 'Sin dispositivos activados para ' + (rol === 'ines' ? 'Inés' : 'Kike') });
+    return getAuthIdToken().then(token => {
+      if (!token) return { ok: false, error: 'Entra con Google para enviar avisos Web Push' };
+      return fetch(pcfg.workerUrl + '/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ env: esTest ? 'test' : 'prod', to: rol, action, app: appKey, title: tit, body, tag, url: targetUrl, subscriptions: subs })
+      }).then(async r => {
+        const j = await r.json().catch(() => ({ ok: r.ok }));
+        if (Array.isArray(j.goneEndpoints) && j.goneEndpoints.length) {
+          const vivas = (notifCfg(rol).pushSubs || []).filter(s => s && !j.goneEndpoints.includes(s.endpoint));
+          guardarSubsRol(rol, vivas);
+        }
+        return Object.assign({ ok: r.ok && !!j.ok, status: r.status }, j);
+      });
+    }).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  function tieneWebPushPara(rol) {
+    const subs = (notifCfg(rol).pushSubs || []);
+    return subs.length > 0 && (!!pushConfig().workerUrl || typeof window.VA_PUSH_HOOK === 'function');
+  }
   function enviarNtfy(canal, appKey, titulo, mensaje, opts) {
     if (!canal) return Promise.resolve({ ok: false, error: 'sin-canal' });
     const tit = (esTest ? '[TEST] ' : '') + String(titulo || 'VidaAdulta');
@@ -586,7 +814,9 @@
       bandeja(false).forEach(b => {
         const m = String(b.modulo || 'ahorros').toLowerCase();
         if (cfg.apps[m] && cfg.apps[m].propias) {
-          const impTxt = b.importe > 0 ? (' · ' + Number(b.importe).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €') : '';
+          const impTxt = b.origen === 'staking' && b.cantidad > 0
+            ? (' · +' + Number(b.cantidad).toFixed(8).replace(/\.?0+$/, '').replace('.', ',') + ' ' + (b.simbolo || '') + (b.importe > 0 ? ' (≈ ' + Number(b.importe).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €)' : ''))
+            : (b.importe > 0 ? (' · ' + Number(b.importe).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €') : '');
           items.push({ app: m, titulo: (NTFY_APP_NOM[m] || 'VidaAdulta') + ' · Bandeja', mensaje: String(b.concepto || b.app || 'Movimiento pendiente') + impTxt, ts: Number(b.ts) || 0 });
         }
       });
@@ -607,20 +837,38 @@
   function sincronizarNtfyTrasLectura(rol) {
     const r = rol || rolActual();
     const cfg = notifCfg(r);
-    if (!cfg.canal || !algunaNotifActiva(cfg)) return;
+    if (!algunaNotifActiva(cfg)) return;
     const seqId = ntfySeqId(r);
     const res = resumenNtfyPara(r);
-    if (!res) limpiarNtfy(cfg.canal, seqId);
-    else enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: seqId });
+    if (!res && r === rolActual()) limpiarNotifLocalSW(seqId);
+    const usaWebPush = tieneWebPushPara(r);
+    if (usaWebPush) {
+      if (!res) enviarWebPush(r, 'comunes', 'VidaAdulta', '', { sequenceId: seqId, action: 'clear' });
+      else enviarWebPush(r, res.app, res.titulo, res.mensaje, { sequenceId: seqId, action: 'send' });
+    }
+    if (cfg.canal && (typeof window.VA_NTFY_HOOK === 'function' || !usaWebPush)) {
+      if (!res) limpiarNtfy(cfg.canal, seqId);
+      else enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: seqId });
+    }
   }
   function notificarPropias(modulo) {
     const yo = rolActual();
     const m = String(modulo || 'ahorros').toLowerCase();
     const cfg = notifCfg(yo);
-    if (!cfg.canal || !(cfg.apps[m] && cfg.apps[m].propias)) return false;
+    if (!(cfg.apps[m] && cfg.apps[m].propias)) return false;
     const res = resumenNtfyPara(yo);
-    if (res) enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: ntfySeqId(yo) });
-    return !!res;
+    if (!res) return false;
+    const seqId = ntfySeqId(yo);
+    let enviado = false;
+    if (tieneWebPushPara(yo)) {
+      enviarWebPush(yo, res.app, res.titulo, res.mensaje, { sequenceId: seqId, action: 'send' });
+      enviado = true;
+    }
+    if (cfg.canal && (typeof window.VA_NTFY_HOOK === 'function' || !enviado)) {
+      enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: seqId });
+      enviado = true;
+    }
+    return enviado;
   }
   const rolActual = () => {
     let yo = miRol();
@@ -681,11 +929,16 @@
       titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
       fecha: hoyIso(), leido: false, ts: Date.now()
     });
-    // 2) Push externo agrupado vía ntfy (Sequence-ID fijo por destinatario; solo si el otro activó compartidas en ese módulo; tus acciones nunca te avisan)
+    // 2) Push externo agrupado (Web Push nativo + respaldo legacy ntfy; solo si el otro activó compartidas en ese módulo; tus acciones nunca te avisan)
     const cfg = notifCfg(otro);
-    if (cfg.canal && cfg.apps && cfg.apps[mod] && cfg.apps[mod].compartidas) {
+    if (cfg.apps && cfg.apps[mod] && cfg.apps[mod].compartidas) {
       const r = resumenNtfyPara(otro);
-      if (r) enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
+      if (r) {
+        const seqId = ntfySeqId(otro);
+        const usaWp = tieneWebPushPara(otro);
+        if (usaWp) enviarWebPush(otro, r.app, r.titulo, r.mensaje, { sequenceId: seqId, action: 'send' });
+        if (cfg.canal && (typeof window.VA_NTFY_HOOK === 'function' || !usaWp)) enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: seqId });
+      }
     }
     return true;
   }
@@ -698,13 +951,19 @@
       fecha: hoyIso(), leido: false, ts: Date.now()
     });
     const cfg = notifCfg(otro);
-    if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
     const r = resumenNtfyPara(otro) || { app: 'ahorros', titulo: 'VidaAdulta · prueba de pareja', mensaje: msg };
-    return enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
+    const seqId = ntfySeqId(otro);
+    if (tieneWebPushPara(otro)) return enviarWebPush(otro, r.app, r.titulo, r.mensaje, { sequenceId: seqId, action: 'send' });
+    if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
+    return enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: seqId });
   }
   function probarNotif() {
-    const cfg = notifCfg();
-    if (!cfg.canal) return Promise.resolve({ ok: false, error: 'Pon primero un canal privado de ntfy' });
+    const yo = rolActual();
+    const cfg = notifCfg(yo);
+    if (tieneWebPushPara(yo)) {
+      return enviarWebPush(yo, 'tareas', 'VidaAdulta · prueba', 'Avisos nativos activos correctamente.', { sequenceId: ntfySeqId(yo), action: 'send' });
+    }
+    if (!cfg.canal) return Promise.resolve({ ok: false, error: 'Activa primero los avisos en este dispositivo (o configura la URL del Worker)' });
     return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba', 'Notificaciones activas correctamente.');
   }
 
@@ -906,7 +1165,7 @@
     });
     st.notifComp ||= {};
     Object.entries(r.notifComp || {}).forEach(([rol, c]) => {
-      if (!c || (rol !== 'kike' && rol !== 'ines')) return;
+      if (!c || (rol !== 'kike' && rol !== 'ines' && rol !== '_cfg')) return;
       const l = st.notifComp[rol];
       if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(c.ts) || 0)) st.pend['ntf:' + rol] = 1;
@@ -1026,7 +1285,7 @@
             let cambio = false;
             st.notifComp ||= {};
             Object.entries(ntf).forEach(([rol, c]) => {
-              if (!c || (rol !== 'kike' && rol !== 'ines')) return;
+              if (!c || (rol !== 'kike' && rol !== 'ines' && rol !== '_cfg')) return;
               const l = st.notifComp[rol];
               if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
             });
@@ -1657,6 +1916,7 @@
     bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
+    registrarSW, pushConfig, setPushConfig, pushEstado, activarPushEsteDispositivo, desactivarPushEsteDispositivo, enviarWebPush, tieneWebPushPara,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,
@@ -1669,5 +1929,11 @@
   try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
   window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });
+  // [K 22-12] Recuperación automática al volver cobertura + registro Service Worker (offline-first + Web Push)
+  window.addEventListener('online', () => {
+    if (!M) arrancar();
+    else if (nube.user) subir();
+  });
+  setTimeout(registrarSW, 0);
   setTimeout(arrancar, 0);
 })();

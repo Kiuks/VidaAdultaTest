@@ -3301,11 +3301,128 @@
       } catch (e) { console.warn('coingecko', e); }
     }
     if (okEncrypted || okCrypto) {
-      savePrices(); render();
+      savePrices();
+      if (okEncrypted && prices && prices.staking) revisarStakingAuto(prices.staking);
+      render();
       if (showToast) toast(okEncrypted && okCrypto ? 'Precios actualizados (workflow + cripto en vivo)' : okEncrypted ? 'Precios actualizados desde workflow' : 'Precios cripto actualizados en vivo');
     } else if (showToast) toast(pass ? 'No se encontró precios.json aún (o clave incorrecta)' : 'Pon la clave de precios en Ajustes o añade IDs CoinGecko');
   }
   $('#refreshPricesBtn').onclick = () => refreshPrices(true);
+
+  // ---------- [K 22-12] Staking automático on-chain (desde precios.json cifrado → Bandeja 🔔) ----------
+  function revisarStakingAuto(stakingMap) {
+    const C = window.VAComun;
+    if (!stakingMap || typeof stakingMap !== 'object' || !C || !C.bandeja || !C.upsertBandeja) return [];
+    const propuestas = [];
+    let configDirty = false, hayNuevo = false;
+    state.config = state.config || {};
+    state.config.stakingBase = state.config.stakingBase || {};
+
+    const vivosAct = (state.activos || []).filter(a => a && !a.borrado);
+    const vivosCtas = (state.cuentas || []).filter(c => c && !c.borrado);
+    const portAll = E.computePortfolio(state, prices, Object.assign(E.defaultFiltros(), { incluirBlanco: true, incluirNegro: true }));
+
+    Object.entries(stakingMap).forEach(([key, stk]) => {
+      if (!stk || !stk.symbol) return;
+      const sym = String(stk.symbol).toUpperCase();
+      const activo = vivosAct.find(a => String(a.simbolo || '').toUpperCase() === sym);
+      if (!activo) return;
+
+      const platNorm = C.norm ? C.norm(stk.platform || '') : String(stk.platform || '').toLowerCase();
+      let cta = platNorm ? vivosCtas.find(c => (C.norm ? C.norm(c.nombre) : String(c.nombre || '').toLowerCase()) === platNorm || (c.alias || []).some(al => (C.norm ? C.norm(al) : String(al || '').toLowerCase()) === platNorm)) : null;
+      if (!cta) {
+        const opConAct = (state.ops || []).find(o => o && !o.borrado && o.activoId === activo.id && o.cuentaId);
+        if (opConAct) cta = vivosCtas.find(c => c.id === opConAct.cuentaId) || null;
+      }
+      const cuentaId = cta ? cta.id : '';
+      const rewTot = Number(stk.rewardsTotal) || 0;
+      const stkBal = Number(stk.staked) || 0;
+      const totOnChain = Number(stk.total) || 0;
+      const fecha = stk.date || todayIso();
+
+      const base = state.config.stakingBase[key] || null;
+      let delta = 0;
+      if (base) {
+        if (rewTot > 0 && base.rewardsTotal != null) {
+          delta = E.r8(rewTot - Number(base.rewardsTotal));
+        } else if (stkBal > 0 && base.staked != null) {
+          delta = E.r8(stkBal - Number(base.staked));
+        }
+      } else {
+        // Primer arranque sin baseline: calcula automáticamente la diferencia desde la extracción (08-12) contra la posición en cartera
+        const pos = (portAll.posiciones || []).find(p => p.activoId === activo.id);
+        const pc = (pos && cuentaId && Array.isArray(pos.cuentas)) ? pos.cuentas.find(x => x.cuentaId === cuentaId) : null;
+        const qtyApp = pc ? (Number(pc.qty) || 0) : (pos ? (Number(pos.qty) || 0) : 0);
+        if (qtyApp > 0 && totOnChain > 0) {
+          const rawGap = E.r8(totOnChain - qtyApp);
+          if (rawGap > 0.00001 && (!(rewTot > 0) || rawGap <= rewTot * 1.05)) {
+            delta = rawGap;
+          } else if (rawGap <= 0.00001) {
+            state.config.stakingBase[key] = { rewardsTotal: rewTot, staked: stkBal, total: totOnChain, fecha, ts: Date.now() };
+            configDirty = true;
+            return;
+          }
+        } else if (rewTot > 0 && qtyApp === 0) {
+          return;
+        }
+      }
+      if (!(delta >= 0.00001)) return;
+
+      const histStk = C.bandeja(true).filter(x => x && x.origen === 'staking' && x.stakingId === key);
+      const yaCubierto = histStk.some(x => x.estado !== 'pendiente' && (
+        (rewTot > 0 && Number(x.stakingRewardsTotal) >= rewTot - 1e-8) ||
+        (!(rewTot > 0) && Number(x.stakingTotal) >= totOnChain - 1e-8)
+      ));
+      if (yaCubierto) {
+        if (!base || (rewTot > 0 && Number(base.rewardsTotal) < rewTot)) {
+          state.config.stakingBase[key] = { rewardsTotal: rewTot, staked: stkBal, total: totOnChain, fecha, ts: Date.now() };
+          configDirty = true;
+        }
+        return;
+      }
+
+      const pxInfo = E.getAssetPriceEUR(activo, prices, fecha);
+      const pxEUR = pxInfo && pxInfo.priceEUR > 0 ? E.r2(pxInfo.priceEUR) : 0;
+      const valorEUR = E.r2(delta * pxEUR);
+      const pend = histStk.find(x => x.estado === 'pendiente');
+      const platNom = (cta && cta.nombre) || stk.platform || 'on-chain';
+      const deltaTxt = delta.toFixed(8).replace(/\.?0+$/, '').replace('.', ',');
+      const totTxt = totOnChain.toFixed(8).replace(/\.?0+$/, '').replace('.', ',');
+      const itemData = {
+        id: pend ? pend.id : ('bn-stk-' + key + '-' + Date.now().toString(36)),
+        estado: 'pendiente',
+        modulo: 'inversiones',
+        tipo: 'dividendo_staking',
+        origen: 'staking',
+        stakingId: key,
+        activoId: activo.id,
+        simbolo: sym,
+        plataformaId: cuentaId,
+        cantidad: delta,
+        precioUnitario: pxEUR,
+        importe: valorEUR,
+        divisa: 'EUR',
+        stakingRewardsTotal: rewTot,
+        stakingStaked: stkBal,
+        stakingTotal: totOnChain,
+        fecha,
+        concepto: `Staking ${sym} (${platNom})`,
+        app: 'Staking on-chain',
+        raw: `+${deltaTxt} ${sym} · saldo on-chain: ${totTxt} ${sym}${valorEUR > 0 ? ' (≈ ' + valorEUR.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €)' : ''}`
+      };
+      if (pend && Math.abs((Number(pend.cantidad) || 0) - delta) < 1e-8 && pend.fecha === fecha) return;
+      const saved = C.upsertBandeja(itemData);
+      if (saved) {
+        propuestas.push(saved);
+        if (!pend) hayNuevo = true;
+      }
+    });
+
+    if (configDirty) save();
+    if (hayNuevo && C.notificarPropias) C.notificarPropias('inversiones');
+    return propuestas;
+  }
+  window.vaRevisarStaking = revisarStakingAuto;
 
   // ---------- Puente Ahorros ----------
   async function readAhorrosMovs() {

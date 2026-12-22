@@ -28,6 +28,7 @@ jobs:
         env:
           INV_TICKERS: ${{ secrets.INV_TICKERS }}
           INV_CLAVE_PRECIOS: ${{ secrets.INV_CLAVE_PRECIOS }}
+          INV_STAKING: ${{ secrets.INV_STAKING }}
         run: python scripts/actualizar_precios.py
 
       - name: Publicar precios.json si cambió

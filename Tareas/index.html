@@ -1211,8 +1211,12 @@ let fb = null, estadoNube = 'cargando', errorNube = '', primera = {}, temporizad
 const enVuelo = new Set();
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = t ? 'block' : 'none'; }
 function pintarNube() {
-  $('#bEntrar').hidden = !(fb && !usuario);
-  aviso(errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
+  const sinRed = typeof navigator !== 'undefined' && navigator.onLine === false;
+  $('#bEntrar').hidden = sinRed || !(fb && !usuario);
+  const msg = sinRed
+    ? 'Sin cobertura: trabajando en local. Tus cambios se sincronizarán al volver la red.'
+    : (errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
+  aviso(msg);
   if (pantalla === 'ajustes') pintarCuentaAjustes();
 }
 function pintarCuentaAjustes() {
@@ -1309,16 +1313,30 @@ function repintarSuave() {
   if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta' && act.id !== 'iAltaT')) return;
   pintar();
 }
+let iniciandoFb = false;
 async function iniciarFirebase() {
+  if (fb || iniciandoFb) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { estadoNube = 'offline'; pintarNube(); return; }
+  iniciandoFb = true;
   try {
     const base = `https://www.gstatic.com/firebasejs/${SDK}/`;
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const a = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
     au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email && window.VAComun && window.VAComun.setMiRol) window.VAComun.setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines'); if (u) conectar(); pintarNube(); colaTareas(); });
-  } catch (e) { estadoNube = 'error'; console.error(e); }
+  } catch (e) {
+    estadoNube = 'error';
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) console.error(e);
+  } finally { iniciandoFb = false; }
   pintarNube();
 }
+window.addEventListener('offline', () => { pintarNube(); });
+window.addEventListener('online', () => {
+  errorNube = '';
+  pintarNube();
+  if (!fb) iniciarFirebase();
+  else if (usuario) subir();
+});
 
 // ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
 function aplicarCopiaT(d) {

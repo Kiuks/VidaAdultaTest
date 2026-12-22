@@ -202,6 +202,16 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     else if (s.includes(',')) s = s.replace(',', '.');
     const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 100) / 100;
   };
+  const parseNumQtyM = v => {
+    let s = String(v || '').trim().replace(/\s/g, '');
+    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 1e8) / 1e8;
+  };
+  const fmtQtyM = n => {
+    const v = Number(n) || 0;
+    return v > 0 ? v.toFixed(8).replace(/\.?0+$/, '').replace('.', ',') : '';
+  };
   function dupAhorros(it) {
     if (it.modulo !== 'ahorros' || !(it.importe > 0) || it.tipo === 'traspaso') return null;
     try {
@@ -256,22 +266,33 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     if (pendProp.length) {
       html += pendProp.map(it => {
         const esInv = modDe(it) === 'inversiones';
+        const esStaking = esInv && it.origen === 'staking';
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
         const dup = !esInv ? dupAhorros(it) : null;
-        const chk = !modOculto && !dup && (Number(it.importe) > 0);
+        const chk = esStaking ? (!modOculto && Number(it.cantidad) > 0) : (!modOculto && !dup && (Number(it.importe) > 0));
         const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
         const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
+        const qtyVal = esStaking ? fmtQtyM(it.cantidad) : '';
+        const pxVal = esStaking && it.precioUnitario > 0 ? String(it.precioUnitario).replace('.', ',') : '';
         return `<div class="bn-it" data-bn-id="${escM(it.id)}">
           <div class="bn-top">
             <input type="checkbox" data-bn-chk${chk ? ' checked' : ''}${modOculto ? ' disabled' : ''}>
             <span class="bn-tag">${modTag}</span>
+            ${esStaking ? `<span class="bn-tag tr">Staking ${escM(it.simbolo || '')}</span>` : ''}
             ${it.emparejado ? '<span class="bn-tag tr">Traspaso emparejado</span>' : ''}
             ${it.pago === 'cobee' ? '<span class="bn-tag">Cobee</span>' : ''}
             ${dup ? `<span class="bn-tag warn">⚠ Posible duplicado (${escM(dup.concepto)})</span>` : ''}
             ${modOculto ? '<span class="bn-tag warn">Módulo oculto</span>' : ''}
             <button type="button" class="bn-del" data-bn-del="${escM(it.id)}" title="Descartar">✕</button>
           </div>
-          <div class="bn-grid">
+          ${esStaking ? `<div class="bn-grid">
+            <input type="text" inputmode="decimal" data-bn-qty placeholder="Cantidad (${escM(it.simbolo || 'uds')})" value="${escM(qtyVal)}">
+            <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
+          </div>
+          <div class="bn-grid" style="margin-top:6px">
+            <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
+            <input type="text" inputmode="decimal" data-bn-px placeholder="Precio unit. (€)" value="${escM(pxVal)}">
+          </div>` : `<div class="bn-grid">
             <input type="text" inputmode="decimal" data-bn-imp placeholder="Importe (€)" value="${escM(impVal)}">
             <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
           </div>
@@ -286,7 +307,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             </select>
             ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : `<input type="text" disabled value="${escM(it.fecha || '')}">`}
           </div>
-          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}
+          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}`}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
         </div>`;
       }).join('');
@@ -373,6 +394,38 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         const id = el.dataset.bnId;
         const orig = C.bandeja(true).find(r => r.id === id);
         if (!orig) return;
+        if (orig.modulo === 'inversiones' && orig.origen === 'staking') {
+          const qty = parseNumQtyM(el.querySelector('[data-bn-qty]')?.value);
+          if (!(qty > 0)) return;
+          const px = parseNumM(el.querySelector('[data-bn-px]')?.value);
+          const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || ('Staking ' + (orig.simbolo || ''));
+          const fecha = orig.fecha || new Date().toISOString().slice(0, 10);
+          const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
+          const inv = leerInv();
+          const op = {
+            id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: qty, precioUnitario: px,
+            comision: 0, divisa: orig.divisa || 'EUR', tipoCambioEUR: 1, mueveCaja: false, origenCaja: false, retencion: 0,
+            nota: concepto, ts: Date.now()
+          };
+          inv.ops.push(op); nInv++;
+          if (orig.stakingId) {
+            inv.config = inv.config || {};
+            inv.config.stakingBase = inv.config.stakingBase || {};
+            inv.config.stakingBase[orig.stakingId] = {
+              rewardsTotal: Number(orig.stakingRewardsTotal) || 0,
+              staked: Number(orig.stakingStaked) || 0,
+              total: Number(orig.stakingTotal) || 0,
+              fecha, ts: Date.now()
+            };
+          }
+          const valorEur = Math.round(qty * px * 100) / 100;
+          C.upsertBandeja(Object.assign({}, orig, {
+            estado: 'aceptada', cantidad: qty, precioUnitario: px, importe: valorEur, concepto, plataformaId: cuentaId,
+            apuntado: { modulo: 'inversiones', opId: op.id, cantidad: qty, precioUnitario: px, cuentaId, activoId: orig.activoId || '' }
+          }));
+          return;
+        }
         const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
         if (!(imp > 0)) return;
         const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || 'Notificación';

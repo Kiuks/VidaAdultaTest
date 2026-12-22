@@ -78,11 +78,15 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   </div>
 
   <div class="card" id="cardNotif">
-    <h2><span>🔔 Notificaciones (ntfy)</span><button class="btn sm sec" id="btnGenCanal" type="button">Generar canal</button></h2>
-    <p class="small" style="margin-top:0">Elige por cada app qué avisos recibir: <b>Propias</b> (flujos automáticos sin acción tuya, p. ej. pagos del banco) y <b>Compartidas</b> (cuando tu pareja crea, edita o borra algo compartido; tus acciones nunca te avisan).</p>
-    <label class="f" for="ntfCanal">Tu canal privado de ntfy</label>
-    <input type="text" id="ntfCanal" placeholder="p. ej. va-mi-canal-a1b2c3d4" autocomplete="off">
-    <p class="small" id="ntfCanalAviso" hidden style="color:#92400e;margin:4px 0 0"></p>
+    <h2><span>🔔 Notificaciones</span></h2>
+    <p class="small" style="margin-top:0">Avisos nativos en el móvil sin apps extra. Elige por cada app qué avisos recibir: <b>Propias</b> (flujos automáticos como pagos del banco o staking) y <b>Compartidas</b> (cambios de tu pareja; tus acciones nunca te avisan).</p>
+    <div id="pushBox" style="background:#f6f9fc;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap">
+        <div class="small" id="pushEstadoTxt" style="color:var(--ink);font-weight:600">Comprobando soporte de avisos…</div>
+        <button class="btn sm" id="btnActivarPush" type="button">Activar avisos en este dispositivo</button>
+      </div>
+      <p class="small" id="pushSubInfo" style="margin:6px 0 0"></p>
+    </div>
     <div id="ntfGrid" style="margin-top:10px;display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;font-size:.88rem">
       <div class="small" style="font-weight:700">Aplicación</div>
       <div class="small" style="font-weight:700;text-align:center">Propias</div>
@@ -106,6 +110,16 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <div style="text-align:center"><input type="checkbox" id="ntfComProp" data-ntf-prop="comunes" aria-label="Comunes propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div style="text-align:center"><input type="checkbox" id="ntfComComp" data-ntf-comp="comunes" aria-label="Comunes compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
     </div>
+    <details id="pushAdvBox" style="margin-top:10px">
+      <summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink)">Configuración avanzada (Cloudflare Worker / ntfy)</summary>
+      <div style="margin-top:8px">
+        <label class="f" for="pushWorkerUrl">URL del Cloudflare Worker (se sincroniza con tu pareja)</label>
+        <input type="text" id="pushWorkerUrl" placeholder="https://vidaadulta-push.<tu-subdominio>.workers.dev" autocomplete="off">
+        <label class="f" for="ntfCanal" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Canal ntfy (opcional / respaldo)</span><button class="btn sm sec" id="btnGenCanal" type="button">Generar canal</button></label>
+        <input type="text" id="ntfCanal" placeholder="p. ej. va-mi-canal-a1b2c3d4" autocomplete="off">
+        <p class="small" id="ntfCanalAviso" hidden style="color:#92400e;margin:4px 0 0"></p>
+      </div>
+    </details>
     <div class="two" style="margin-top:8px">
       <button class="btn" id="btnSaveNotif" type="button">Guardar</button>
       <button class="btn sec" id="btnTestNotif" type="button">Probar aviso</button>
@@ -115,7 +129,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <button class="btn sec" id="btnSimBandeja" type="button" hidden>Simular en Bandeja</button>
     </div>
     <p class="small" id="ntfParInfo" style="margin-bottom:4px"></p>
-    <p class="small">También puedes ajustar los interruptores de cada app en sus propios Ajustes. En Test usa un canal distinto al real.</p>
+    <p class="small">También puedes ajustar los interruptores de cada app en sus propios Ajustes.</p>
   </div>
 
   <div class="card" id="cardInt" hidden>
@@ -204,9 +218,60 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     });
     return apps;
   }
+  let pushSuscritoLocal = false;
+  async function pintarEstadoPush() {
+    if (!C.pushEstado) return;
+    const est = await C.pushEstado();
+    pushSuscritoLocal = !!est.suscrito;
+    const txt = $('#pushEstadoTxt'), btn = $('#btnActivarPush'), sub = $('#pushSubInfo');
+    if (!txt || !btn) return;
+    if (!est.soportado) {
+      txt.textContent = 'Web Push no disponible en este navegador';
+      btn.textContent = 'Activar avisos en este dispositivo';
+      btn.disabled = true;
+      if (sub) sub.textContent = 'En iPhone/iPad, añade primero VidaAdulta a la pantalla de inicio.';
+      return;
+    }
+    btn.disabled = false;
+    if (est.suscrito) {
+      txt.textContent = `✔ Avisos activos en este dispositivo (${est.totalDispositivos || 1} ${(est.totalDispositivos || 1) === 1 ? 'dispositivo' : 'dispositivos'})`;
+      btn.textContent = 'Desactivar en este dispositivo';
+      btn.classList.add('sec');
+      if (sub) sub.textContent = est.workerUrl ? 'Worker conectado: listo para recibir avisos nativos.' : 'Falta pegar la URL del Cloudflare Worker en Configuración avanzada.';
+    } else if (est.permiso === 'denied') {
+      txt.textContent = '⚠ Permiso de notificaciones bloqueado en el navegador';
+      btn.textContent = 'Activar avisos en este dispositivo';
+      btn.classList.remove('sec');
+      if (sub) sub.textContent = 'Desbloquéalo en los ajustes del navegador para este sitio y vuelve a pulsar.';
+    } else {
+      txt.textContent = est.totalDispositivos ? `Desactivados aquí (${est.totalDispositivos} otro(s) dispositivo(s) activo(s))` : 'Avisos nativos desactivados en este dispositivo';
+      btn.textContent = 'Activar avisos en este dispositivo';
+      btn.classList.remove('sec');
+      if (sub) sub.textContent = 'Un toque: recibes avisos de VidaAdulta directamente en el móvil sin apps extra.';
+    }
+  }
+  if ($('#btnActivarPush')) $('#btnActivarPush').onclick = async () => {
+    const btn = $('#btnActivarPush');
+    btn.disabled = true;
+    try {
+      if (pushSuscritoLocal) {
+        await C.desactivarPushEsteDispositivo();
+        toast('Avisos desactivados en este dispositivo');
+      } else {
+        const r = await C.activarPushEsteDispositivo();
+        toast(r && r.ok ? 'Avisos activados en este dispositivo' : (r && r.error || 'No se pudieron activar'));
+      }
+    } finally {
+      btn.disabled = false;
+      pintarEstadoPush();
+      pintarNotif();
+    }
+  };
   function pintarNotif() {
     if (!C.notifCfg) return;
     const cfg = C.notifCfg();
+    const pcfg = C.pushConfig ? C.pushConfig() : { workerUrl: '' };
+    if ($('#pushWorkerUrl') && document.activeElement !== $('#pushWorkerUrl')) $('#pushWorkerUrl').value = pcfg.workerUrl || '';
     if (document.activeElement !== $('#ntfCanal')) $('#ntfCanal').value = cfg.canal || '';
     (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes']).forEach(m => {
       const a = (cfg.apps && cfg.apps[m]) || { propias: false, compartidas: false };
@@ -219,11 +284,15 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     if (pi) {
       const yo = (C.miRol && C.miRol()) || 'kike', otro = yo === 'kike' ? 'ines' : 'kike', nomOtro = otro === 'kike' ? 'Kike' : 'Inés';
       const co = C.notifCfg(otro);
+      const nDispO = (co.pushSubs || []).length;
       const apps = Object.keys(NTF_NOMS).filter(m => co.apps && co.apps[m] && co.apps[m].compartidas).map(m => NTF_NOMS[m]);
-      pi.textContent = !co.canal
-        ? `${nomOtro}: sin canal guardado aún.`
-        : apps.length ? `${nomOtro}: avisos compartidos activos en ${apps.join(', ')}.` : `${nomOtro}: canal guardado, pero sin apps compartidas marcadas.`;
+      pi.textContent = (!nDispO && !co.canal)
+        ? `${nomOtro}: sin avisos activados aún.`
+        : apps.length
+          ? `${nomOtro}: ${nDispO ? nDispO + ' disp. Web Push · ' : ''}avisos compartidos activos en ${apps.join(', ')}.`
+          : `${nomOtro}: ${nDispO ? nDispO + ' disp. Web Push' : 'canal guardado'}, sin apps compartidas marcadas.`;
     }
+    pintarEstadoPush();
   }
   $('#btnGenCanal').onclick = () => {
     const r = (C.miRol && C.miRol()) || 'usr';
@@ -233,7 +302,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   };
   $('#btnSaveNotif').onclick = () => {
     const crudo = ($('#ntfCanal').value || '').trim();
-    const res = C.setNotifCfg({ canal: crudo, apps: leerAppsNotifUI() });
+    const wUrl = $('#pushWorkerUrl') ? ($('#pushWorkerUrl').value || '').trim() : '';
+    const appsUI = leerAppsNotifUI();
+    if (C.setPushConfig) C.setPushConfig({ workerUrl: wUrl });
+    const res = C.setNotifCfg({ canal: crudo, apps: appsUI });
     $('#ntfCanal').value = res.canal;
     const av = $('#ntfCanalAviso');
     if (crudo && crudo !== res.canal) {
@@ -247,21 +319,26 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   };
   $('#btnTestNotif').onclick = async () => {
     const crudo = ($('#ntfCanal').value || '').trim();
-    if (!crudo) { toast('Pon o genera primero un canal ntfy'); return; }
-    const res = C.setNotifCfg({ canal: crudo, apps: leerAppsNotifUI() });
+    const wUrl = $('#pushWorkerUrl') ? ($('#pushWorkerUrl').value || '').trim() : '';
+    const appsUI = leerAppsNotifUI();
+    if (C.setPushConfig) C.setPushConfig({ workerUrl: wUrl });
+    const res = C.setNotifCfg({ canal: crudo, apps: appsUI });
     $('#ntfCanal').value = res.canal;
     const av = $('#ntfCanalAviso');
-    if (crudo !== res.canal && av) {
+    if (crudo && crudo !== res.canal && av) {
       av.textContent = `Canal ajustado: «${crudo}» → «${res.canal}» (no admite espacios ni caracteres especiales).`;
       av.hidden = false;
     } else if (av) { av.textContent = ''; av.hidden = true; }
-    if (!res.canal) { toast('El canal no tiene caracteres válidos (usa letras, números, - o _)'); return; }
+    if (!C.tieneWebPushPara(C.miRol ? C.miRol() : 'kike') && !res.canal) {
+      toast('Activa primero los avisos en este dispositivo y configura el Worker');
+      return;
+    }
     const r = await C.probarNotif();
-    toast(r && r.ok ? `Aviso de prueba enviado a «${res.canal}»` : ('No se pudo enviar: ' + (r && r.error || 'red')));
+    toast(r && r.ok ? 'Aviso de prueba enviado' : ('No se pudo enviar: ' + (r && r.error || 'red')));
   };
   if ($('#btnTestNotifPar')) $('#btnTestNotifPar').onclick = async () => {
     const r = await C.probarNotifPareja();
-    toast(r && r.ok ? (r.soloApp ? 'Aviso enviado a la campana 🔔 de tu pareja' : 'Aviso enviado a tu pareja (app + ntfy)') : (r && r.error || 'No se pudo enviar'));
+    toast(r && r.ok ? (r.soloApp ? 'Aviso enviado a la campana 🔔 de tu pareja' : 'Aviso enviado a tu pareja (app + push)') : (r && r.error || 'No se pudo enviar'));
   };
   if ($('#btnSimBandeja')) $('#btnSimBandeja').onclick = () => {
     C.recibirEnBandeja('Revolut|Pago con tarjeta|Has pagado 12,50 € en Cafetería Prueba');
