@@ -5,13 +5,14 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'va-shell-v2';
+const CACHE_VERSION = 'va-shell-v3';
 const SHELL_PATHS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './badge-96.png',
   './comun.js',
   './menu.js',
   './backup.js',
@@ -153,7 +154,7 @@ self.addEventListener('push', event => {
     const opts = {
       body: data.body || '',
       icon: absUrl('./icon-192.png'),
-      badge: absUrl('./icon-192.png'),
+      badge: absUrl('./badge-96.png'),
       tag,
       renotify: true,
       data: {

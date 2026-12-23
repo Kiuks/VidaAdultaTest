@@ -22,6 +22,10 @@ main{max-width:620px;margin:0 auto;padding:12px}
 .card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
 .card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
 .card h2 span{flex:1}
+.card h2.fold-head{cursor:pointer;user-select:none;margin:0}
+.card h2.fold-head.open{margin-bottom:8px}
+.card h2.fold-head .caret{flex:none;width:14px;color:var(--sub);font-size:.9rem}
+.card h2.fold-head .fold-res{flex:none;font-size:.78rem;font-weight:600;color:var(--sub)}
 .small{font-size:.82rem;color:var(--sub)}
 .btn{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:.92rem;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
 .btn.sec{background:#eef2f7;color:var(--blue)}
@@ -78,7 +82,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   </div>
 
   <div class="card" id="cardNotif">
-    <h2><span>🔔 Notificaciones</span></h2>
+    <h2 class="fold-head" id="notifHead" role="button" tabindex="0" aria-expanded="false"><span class="caret" id="notifCaret">▸</span><span>🔔 Notificaciones</span><span class="fold-res" id="notifRes"></span></h2>
+    <div id="notifBody" hidden>
     <p class="small" style="margin-top:0">Avisos nativos en el móvil sin apps extra. Elige por cada app qué avisos recibir: <b>Propias</b> (flujos automáticos como pagos del banco o staking) y <b>Compartidas</b> (cambios de tu pareja; tus acciones nunca te avisan).</p>
     <div id="pushBox" style="background:#f6f9fc;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap">
@@ -130,14 +135,17 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     </div>
     <p class="small" id="ntfParInfo" style="margin-bottom:4px"></p>
     <p class="small">También puedes ajustar los interruptores de cada app en sus propios Ajustes.</p>
+    </div>
   </div>
 
   <div class="card" id="cardInt" hidden>
-    <h2><span>Interlocutores</span><button class="btn sm" id="btnNuevoInt" type="button">+ Interlocutor</button></h2>
+    <h2 class="fold-head" id="intHead" role="button" tabindex="0" aria-expanded="false"><span class="caret" id="intCaret">▸</span><span>Interlocutores</span><span class="fold-res" id="intRes"></span><button class="btn sm" id="btnNuevoInt" type="button">+ Interlocutor</button></h2>
+    <div id="intBody" hidden>
     <p class="small" style="margin-top:0">Plataformas (brókers, exchanges, bancos), acreedores y deudores. Privados salvo que los marques «compartido» (entonces Inés y Kike los ven). Se eligen en Ahorros e Inversiones.</p>
     <ul class="list" id="intList"></ul>
     <button class="btn sec" id="btnMigrar" type="button">Traer los «Dónde / Con quién» de Ahorros</button>
     <div class="small" id="migrarRes"></div>
+    </div>
   </div>
 
   <div class="card">
@@ -207,6 +215,32 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   // ---------- Módulos visibles ----------
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
+  // ---------- Plegables (Notificaciones e Interlocutores, contraídos por defecto [K 23-12]) ----------
+  function setupPlegable(headId, bodyId, caretId, lsKey) {
+    const head = $(headId), body = $(bodyId), caret = $(caretId);
+    if (!head || !body) return { set: () => {} };
+    const k = C.P + lsKey;
+    const set = open => {
+      body.hidden = !open;
+      head.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (caret) caret.textContent = open ? '▾' : '▸';
+      if (C.guardarSeguro) C.guardarSeguro(k, open ? '1' : '0');
+      else { try { localStorage.setItem(k, open ? '1' : '0'); } catch (e) {} }
+    };
+    let ini = false;
+    try { ini = localStorage.getItem(k) === '1'; } catch (e) {}
+    body.hidden = !ini;
+    head.classList.toggle('open', ini);
+    head.setAttribute('aria-expanded', ini ? 'true' : 'false');
+    if (caret) caret.textContent = ini ? '▾' : '▸';
+    head.onclick = ev => { if (ev.target && ev.target.closest('button')) return; set(body.hidden); };
+    head.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { if (ev.target && ev.target.closest('button')) return; ev.preventDefault(); set(body.hidden); } };
+    return { set };
+  }
+  const plegNotif = setupPlegable('#notifHead', '#notifBody', '#notifCaret', 'va-com-notif-open');
+  const plegInt = setupPlegable('#intHead', '#intBody', '#intCaret', 'va-com-int-open');
+
   // ---------- Notificaciones (ntfy, 2 flags por app: propias + compartidas) ----------
   const NTF_NOMS = { ahorros: 'Ahorros', tareas: 'Tareas', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
   function leerAppsNotifUI() {
@@ -223,7 +257,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     if (!C.pushEstado) return;
     const est = await C.pushEstado();
     pushSuscritoLocal = !!est.suscrito;
-    const txt = $('#pushEstadoTxt'), btn = $('#btnActivarPush'), sub = $('#pushSubInfo');
+    const txt = $('#pushEstadoTxt'), btn = $('#btnActivarPush'), sub = $('#pushSubInfo'), res = $('#notifRes');
+    if (res) res.textContent = est.suscrito ? 'Activas' : (est.totalDispositivos ? `${est.totalDispositivos} disp.` : 'Inactivas');
     if (!txt || !btn) return;
     if (!est.soportado) {
       txt.textContent = 'Web Push no disponible en este navegador';
@@ -350,6 +385,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   function verInterlocutores() { return C.verAvanzado() === true || !!(C.modulos && C.modulos().bolsas) || C.lista().some(x => !x.sistema); }
   function pintarLista() {
     const ul = $('#intList'); const xs = C.lista();
+    if ($('#intRes')) $('#intRes').textContent = String(xs.length);
     ul.innerHTML = xs.map(x => {
       const uso = x.sistema ? '' : C.enUso(x.id).join(' · ');
       return `<li data-id="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre)}${x.compartido ? '<span class="badge comp">Compartido</span>' : ''}${x.fiscalidad === 'negro' ? '<span class="badge negro">Negro</span>' : ''}${x.exentoIrpf ? '<span class="badge">Exento IRPF</span>' : ''}</div>
@@ -359,7 +395,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   }
   // [K 08-12, F9] Regla global 4: mismo pop-up en todas las apps → VAComun.editarInterlocutor
   function abrir(x) { C.editarInterlocutor(x).then(id => { if (id) toast('Guardado'); }); }
-  $('#btnNuevoInt').onclick = () => abrir(null);
+  $('#btnNuevoInt').onclick = ev => { if (ev) ev.stopPropagation(); abrir(null); };
   $('#btnMigrar').onclick = () => {
     const creados = C.migrarTextosAhorros();
     $('#migrarRes').textContent = creados.length ? `Creados ${creados.length}: ${creados.join(', ')}. Si alguno está repetido, ábrelo y fusiónalo.` : 'No había textos nuevos en Ahorros (en este navegador).';
@@ -503,6 +539,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   // Navegación directa desde otro módulo (#int=<id>)
   function abrirDesdeHash() {
     if (location.hash === '#notif') {
+      plegNotif.set(true);
       const el = $('#cardNotif');
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
