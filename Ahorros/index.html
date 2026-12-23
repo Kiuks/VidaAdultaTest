@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link rel="manifest" href="../manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
 <meta charset="utf-8">
@@ -3050,13 +3051,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 
   let nubeUser = null, nubeUnsub = null, cola = Promise.resolve(), pushT = null, nubeError = '', nubeListo = false;
   const SIN_ACCESO = 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.';
-  // Aviso arriba (mismos textos que Tareas): sin cuenta, sin acceso, otra cuenta, error de red
+  // Aviso arriba (mismos textos que Tareas): sin cuenta, sin acceso, otra cuenta, error de red (sin cobertura lo muestra #vaOffBanner común)
   function avisoNube(){
     const a = $('#avisoNube'); if(!a) return;
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){ a.textContent = ''; a.hidden = true; return; }
     const t = nubeError || (nubeListo && !nubeUser && nube() ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : '');
     a.textContent = t; a.hidden = !t;
   }
   function nubeFallo(e){
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){ nubeError = ''; avisoNube(); return; }
     console.warn('nube', e);
     const det = String((e && (e.code || e.message)) || '').trim();
     const sinPermiso = /permission/i.test(det);
@@ -3065,6 +3068,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(sinPermiso){ const c = nubeCfg(); if(c.uid && !nubeOk(c)){ nubeGuardarCfg({}); } }   // cuenta que nunca llegó a sincronizar: no se queda ligada
     nubeEstado(nubeError);
   }
+  window.addEventListener('offline', () => { nubeError = ''; avisoNube(); });
+  window.addEventListener('online', () => {
+    nubeError = ''; avisoNube();
+    if(nubeUser){ enCola(subir); try{ compArrancar(); }catch(e){} }
+  });
   // ¿Esta cuenta llegó a sincronizar alguna vez en este navegador? (c.ok, o ya hay movimientos o ajustes sincronizados)
   const nubeOk = c => !!(c.ok || Object.keys(c.sync||{}).length || c.aj!==undefined);
   const enCola = fn => (cola = cola.then(fn).catch(nubeFallo));

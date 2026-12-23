@@ -1257,7 +1257,8 @@
       }
       nube.error = ''; guardar();
     } catch (e) {
-      nube.error = /permission/i.test(e && (e.code || e.message) || '') ? 'Sin permiso en la nube para el maestro común.' : 'Sin conexión con la nube; se reintentará.';
+      const sinPerm = /permission/i.test(e && (e.code || e.message) || '');
+      nube.error = sinPerm ? 'Sin permiso en la nube para el maestro común.' : (navigator.onLine === false ? '' : 'Sin conexión con la nube; se reintentará.');
     } finally { subiendo = false; subirProm = null; emitir(); }
     })();
     return subirProm;
@@ -1275,7 +1276,7 @@
       if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
       st.uid = u.uid; guardar();
       try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); await drenarIngesta(u.uid); setTimeout(() => { copiaSemanalAuto(false); }, 3500); }
-      catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
+      catch (e) { nube.error = navigator.onLine === false ? '' : 'No se pudo leer el maestro común de la nube.'; }
       // Escucha en tiempo real de canales ntfy y avisos in-app de la pareja (instantáneo entre 2 ventanas)
       if (!M.mock && M.fs && M.fs.onSnapshot) {
         try {
@@ -1929,10 +1930,13 @@
   try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
   window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });
-  // [K 22-12] Recuperación automática al volver cobertura + registro Service Worker (offline-first + Web Push)
+  // [K 22-12 / 23-12] Recuperación automática al volver cobertura + registro Service Worker (offline-first + Web Push)
+  window.addEventListener('offline', () => { nube.error = ''; emitir(); });
   window.addEventListener('online', () => {
+    nube.error = '';
     if (!M) arrancar();
     else if (nube.user) subir();
+    emitir();
   });
   setTimeout(registrarSW, 0);
   setTimeout(arrancar, 0);

@@ -1213,8 +1213,9 @@ function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = 
 function pintarNube() {
   const sinRed = typeof navigator !== 'undefined' && navigator.onLine === false;
   $('#bEntrar').hidden = sinRed || !(fb && !usuario);
+  // Sin cobertura lo muestra el banner común #vaOffBanner (menu.js) en todas las apps
   const msg = sinRed
-    ? 'Sin cobertura: trabajando en local. Tus cambios se sincronizarán al volver la red.'
+    ? ''
     : (errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
   aviso(msg);
   if (pantalla === 'ajustes') pintarCuentaAjustes();

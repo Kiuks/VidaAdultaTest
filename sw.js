@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'va-shell-v1';
+const CACHE_VERSION = 'va-shell-v2';
 const SHELL_PATHS = [
   './',
   './index.html',
@@ -109,13 +109,17 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_VERSION);
     const cleanKey = urlObj.origin + urlObj.pathname;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tId = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3500) : null;
     try {
-      const net = await fetch(req);
+      const net = await fetch(req, ctrl ? { signal: ctrl.signal } : undefined);
+      if (tId) clearTimeout(tId);
       if (net && net.ok && net.type === 'basic') {
         cache.put(cleanKey, net.clone()).catch(() => {});
       }
       return net;
     } catch (e) {
+      if (tId) clearTimeout(tId);
       let cached = await cache.match(cleanKey);
       if (!cached && req.mode === 'navigate') {
         if (cleanKey.endsWith('/')) cached = await cache.match(cleanKey + 'index.html');

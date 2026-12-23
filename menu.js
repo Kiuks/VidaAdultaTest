@@ -72,6 +72,8 @@
 #vaTopBars{position:sticky;top:0;left:0;right:0;z-index:30;flex:none;width:100%}
 #vaTopBars #testbar{display:block;width:100%;background:#ffcf4a!important;color:#3a2a00!important;text-align:center;font:700 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;padding:5px 8px!important;border-bottom:1px solid #e6b835}
 #vaTopBars #testbar[hidden]{display:none!important}
+#vaOffBanner{background:#fff3cd;color:#6b4e00;border-bottom:1px solid #f0d78c;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}
+#vaOffBanner[hidden]{display:none!important}
 #vaNegBanner{background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
@@ -119,6 +121,14 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   // [K 12-12, Q24] Aviso permanente (no descartable) en todos los módulos mientras alguna bolsa o plataforma esté en negativo
   const nb = document.createElement('div');
   nb.id = 'vaNegBanner'; nb.hidden = true;
+  // [K 23-12] Aviso unificado de modo sin cobertura en las 6 apps (regla permanente UI común)
+  const ob = document.createElement('div');
+  ob.id = 'vaOffBanner'; ob.hidden = true;
+  ob.textContent = 'Sin cobertura: trabajando en local. Tus cambios se sincronizarán al volver la red.';
+  function pintarOffBanner() {
+    if (document.documentElement.classList.contains('va-emb')) { ob.hidden = true; return; }
+    ob.hidden = typeof navigator === 'undefined' || navigator.onLine !== false;
+  }
   const escM = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   function getNegItems() {
@@ -507,6 +517,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       if (esTest) tb.textContent = 'ENTORNO DE PRUEBAS · VidaAdulta Test (datos aislados)';
       if (tb.parentNode !== wrap) wrap.insertBefore(tb, wrap.firstChild);
     }
+    if (ob.parentNode !== wrap) wrap.appendChild(ob);
     if (nb.parentNode !== wrap) wrap.appendChild(nb);
   }
   const toastAv = document.createElement('div');
@@ -530,12 +541,15 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     fijarBarrasComunes();
     unificarBotonApps();
     inyectarCampana();
+    pintarOffBanner();
     pintarNegBanner();
     pintarCampana();
     if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(document.body);
     checkHashBandeja();
   };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
+  window.addEventListener('online', pintarOffBanner);
+  window.addEventListener('offline', pintarOffBanner);
   window.addEventListener('hashchange', checkHashBandeja);
   window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
   if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });
