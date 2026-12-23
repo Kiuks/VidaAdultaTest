@@ -861,10 +861,58 @@
   cuentasAlComun();
   let tComun = null;
   if (window.VAComun) window.VAComun.onCambio(() => { state.cuentas = window.VAComun.plataformas(); clearTimeout(tComun); tComun = setTimeout(() => { try { render(); } catch (e) {} }, 50); });
+  // [K 23-12] Caché de precios (~1,5 MB) en IndexedDB en vez de localStorage (libera >3 MB de cuota 5 MiB en kiuks.github.io)
+  function idbOpenCache() {
+    return new Promise((res, rej) => {
+      if (typeof indexedDB === 'undefined') return rej(new Error('no-idb'));
+      const req = indexedDB.open('va-cache-v1', 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv'); };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function idbGetPrices() {
+    try {
+      const db = await idbOpenCache();
+      return await new Promise(res => {
+        const tx = db.transaction('kv', 'readonly');
+        const r = tx.objectStore('kv').get(PRICES_KEY);
+        r.onsuccess = () => res(r.result || null);
+        r.onerror = () => res(null);
+      });
+    } catch (e) { return null; }
+  }
+  async function idbSetPrices(val) {
+    try {
+      const db = await idbOpenCache();
+      await new Promise(res => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, PRICES_KEY);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+      });
+    } catch (e) {}
+  }
   let prices = (() => {
-    try { return JSON.parse(localStorage.getItem(PRICES_KEY)) || { fx: { latest: { EURUSD: 1.08 } }, assets: {} }; }
-    catch (e) { return { fx: { latest: { EURUSD: 1.08 } }, assets: {} }; }
+    try {
+      const raw = localStorage.getItem(PRICES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.assets) {
+          idbSetPrices(parsed).catch(() => {});
+          try { localStorage.removeItem(PRICES_KEY); } catch (e) {}
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return { fx: { latest: { EURUSD: 1.08 } }, assets: {} };
   })();
+  idbGetPrices().then(p => {
+    if (p && p.assets && Object.keys(p.assets).length > Object.keys((prices && prices.assets) || {}).length) {
+      prices = p;
+      try { render(); } catch (e) {}
+    }
+  }).catch(() => {});
 
   let filtros = E.defaultFiltros();
   let cartClaseSel = new Set();  // filtros propios de Cartera: clases + 'efectivo'
@@ -935,12 +983,14 @@
   function save(pushCloud = true) {
     cuentasAlComun();
     migrarF3();
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (window.VAComun && window.VAComun.guardarSeguro) window.VAComun.guardarSeguro(KEY, JSON.stringify(state));
+    else { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     saveLinksIndex();
     if (pushCloud) nubePush();
   }
   function savePrices() {
-    try { localStorage.setItem(PRICES_KEY, JSON.stringify(prices)); } catch (e) {}
+    idbSetPrices(prices).catch(() => {});
+    try { localStorage.removeItem(PRICES_KEY); } catch (e) {}
   }
 
   // ---------- Navegación y modales ----------
@@ -3205,7 +3255,7 @@
   function copiaAutoLocal(motivo) {
     try {
       const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(COPIA_KEY + '#')) ks.push(k); }
-      ks.sort().slice(0, Math.max(0, ks.length - 4)).forEach(k => localStorage.removeItem(k));
+      ks.sort().slice(0, Math.max(0, ks.length - 1)).forEach(k => localStorage.removeItem(k));
       localStorage.setItem(COPIA_KEY + '#' + new Date().toISOString(), JSON.stringify({ fecha: new Date().toISOString(), motivo, state }));
     } catch (e) {}
   }

@@ -31,12 +31,62 @@
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+  // [K 23-12] Protección contra QuotaExceededError en localStorage (5 MiB compartidos por todo kiuks.github.io):
+  // libera cachés regenerables (precios de Inversiones ahora en IndexedDB y exceso de copias locales auto) sin tocar nunca datos de usuario.
+  function liberarEspacioLocal(agresivo) {
+    let liberados = 0;
+    try {
+      const enInv = /\/Inversiones(\/|$)/i.test(location.pathname);
+      ['va-inv-precios', 'test-va-inv-precios'].forEach(k => {
+        if (!agresivo && enInv && k === P + 'va-inv-precios') return;
+        if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); liberados++; }
+      });
+      const maxAuto = agresivo ? 1 : 2;
+      const prefAuto = [
+        'va-ahorros-copia-antes-de-sincronizar#',
+        'test-va-ahorros-copia-antes-de-sincronizar#',
+        'va-inv-copia-auto#',
+        'test-va-inv-copia-auto#'
+      ];
+      prefAuto.forEach(pref => {
+        const ks = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(pref)) ks.push(k);
+        }
+        ks.sort().slice(0, Math.max(0, ks.length - maxAuto)).forEach(k => { localStorage.removeItem(k); liberados++; });
+      });
+      if (agresivo) {
+        const ksAt = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith('va-ahorros-copia-antes-de-sincronizar@') || k.startsWith('test-va-ahorros-copia-antes-de-sincronizar@'))) ksAt.push(k);
+        }
+        ksAt.forEach(k => { localStorage.removeItem(k); liberados++; });
+      }
+    } catch (e) {}
+    return liberados;
+  }
+  function guardarSeguro(clave, valor) {
+    try {
+      localStorage.setItem(clave, valor);
+      return { ok: true, liberado: false };
+    } catch (e) {
+      liberarEspacioLocal(true);
+      try {
+        localStorage.setItem(clave, valor);
+        return { ok: true, liberado: true };
+      } catch (e2) {
+        return { ok: false, liberado: false, error: e2 };
+      }
+    }
+  }
   function cargar() {
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; s.avisos ||= {}; return s; } } catch (e) {}
     return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {}, avisos: {} };
   }
   let st = cargar();
-  function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function guardar() { guardarSeguro(KEY, JSON.stringify(st)); }
 
   const oyentes = [];
   function emitir() { oyentes.forEach(f => { try { f(); } catch (e) { console.warn('VAComun', e); } }); }
@@ -1907,7 +1957,7 @@
   colaVelo();
 
   window.VAComun = {
-    esTest, P, ROLES, norm,
+    esTest, P, ROLES, norm, liberarEspacioLocal, guardarSeguro,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
     plataformas, cuentas, esBolsaExenta, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
@@ -1927,6 +1977,7 @@
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
     dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, abrirEnModulo, embebido, esEmbebido
   };
+  try { liberarEspacioLocal(false); } catch (e) {}
   try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
   window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });

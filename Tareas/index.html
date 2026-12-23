@@ -245,7 +245,17 @@ const S = cargar();
 S.listas ||= {}; S.tareas ||= {}; S.pend ||= {};
 S.ajustes = Object.assign({}, AJ_DEF, S.ajustes || {});
 LISTAS_DEF.forEach((l, i) => { if (!S.listas[l.id]) S.listas[l.id] = { id: l.id, nombre: l.nombre, modo: l.modo, orden: i, borrado: false, actualizado: 0 }; });
-function guardar() { localStorage.setItem(CLAVE, JSON.stringify(S)); }
+let errorLocal = '';
+function guardar() {
+  const raw = JSON.stringify(S);
+  if (window.VAComun && window.VAComun.guardarSeguro) {
+    const r = window.VAComun.guardarSeguro(CLAVE, raw);
+    errorLocal = r.ok ? '' : 'Memoria local del navegador llena: los cambios se intentan guardar en la nube.';
+    return r.ok;
+  }
+  try { localStorage.setItem(CLAVE, raw); errorLocal = ''; return true; }
+  catch (e) { errorLocal = 'Memoria local del navegador llena: los cambios se intentan guardar en la nube.'; return false; }
+}
 guardar();
 const A = () => S.ajustes;
 
@@ -603,6 +613,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
     ev.preventDefault();
     const subId = f.dataset.subAlta, sub = S.tareas[subId]; if (!sub) return;
     const inp = f.querySelector('input'); const txt = (inp.value || '').trim(); if (!txt) return;
+    inp.value = '';
     const archH = vivas().find(t => t.sublistaId === subId && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
     if (archH) {
       tocar('tareas', { ...archH, archivada: false, est: 'pendiente', prevista: hoy() });
@@ -613,7 +624,6 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
       const nt = nuevaTarea(sub.lista, txt, { sublistaId: subId });
       (ordenSub[subId] ||= []).unshift(nt.id);
     }
-    inp.value = '';
     repintar();
   });
   cont.querySelectorAll('[data-sub-refr]').forEach(b => b.onclick = () => {
@@ -783,6 +793,7 @@ function pintarTareas() {
       const txt = $('#iAlta').value.trim(); if (!txt) return;
       const destId = ($('#sListaT')?._vaMcApi ? $('#sListaT')._vaMcApi.getVal() : '') || (listasVivas()[0]?.id);
       if (!destId) { avisoDlg('Crea primero una lista en la pestaña Listas.'); return; }
+      $('#iAlta').value = '';
       const opc = altaOpcActual();
       const csDest = caracsDeDestino(destId);
       const valsRaw = {};
@@ -812,7 +823,6 @@ function pintarTareas() {
         if (arch) { tocar('tareas', { ...arch, ...extraOpc, archivada: false, est: 'pendiente' }); ordenTodas.unshift(arch.id); avisarLista(destId, 'Añadida', arch.concepto); }
         else ordenTodas.unshift(nuevaTarea(destId, txt, extraOpc).id);
       }
-      $('#iAlta').value = '';
       altaOpc = null;
       pintarTareas();
     };
@@ -1215,8 +1225,8 @@ function pintarNube() {
   $('#bEntrar').hidden = sinRed || !(fb && !usuario);
   // Sin cobertura lo muestra el banner común #vaOffBanner (menu.js) en todas las apps
   const msg = sinRed
-    ? ''
-    : (errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
+    ? errorLocal
+    : (errorLocal || errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
   aviso(msg);
   if (pantalla === 'ajustes') pintarCuentaAjustes();
 }
@@ -1337,6 +1347,9 @@ window.addEventListener('online', () => {
   pintarNube();
   if (!fb) iniciarFirebase();
   else if (usuario) subir();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && usuario && Object.keys(S.pend || {}).length) subir();
 });
 
 // ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------

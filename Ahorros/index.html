@@ -892,7 +892,12 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   let _lastLocalRaw = null;
   function guardarLocal(){
     const s = JSON.stringify(data);
-    localStorage.setItem(KEY, s);
+    if(window.VAComun && window.VAComun.guardarSeguro){
+      const r = window.VAComun.guardarSeguro(KEY, s);
+      if(!r.ok) throw r.error || new Error('QuotaExceededError');
+    } else {
+      localStorage.setItem(KEY, s);
+    }
     _lastLocalRaw = s;
   }
   function refrescarDesdeLocal(){
@@ -3095,7 +3100,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function copiaAuto(motivo){
     try{
       const ks = []; for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith(COPIA_KEY+'#')) ks.push(k); }
-      ks.sort().slice(0, Math.max(0, ks.length-4)).forEach(k => localStorage.removeItem(k));
+      ks.sort().slice(0, Math.max(0, ks.length-1)).forEach(k => localStorage.removeItem(k));
       localStorage.setItem(COPIA_KEY+'#'+new Date().toISOString(), JSON.stringify({fecha: new Date().toISOString(), motivo, data: JSON.parse(JSON.stringify(data))}));
     }catch(e){}
   }
