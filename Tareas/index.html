@@ -313,15 +313,15 @@ function cambiarPrivacidad(l, priv) {
   ts.forEach(t => tocar('tareas', { ...t }));
   [['listas', l.id], ...ts.map(t => ['tareas', t.id])].forEach(([c, i]) => { S.pend[(priv ? 'fant:' : 'qp:') + c + '/' + i] = 1; });
   guardar(); programarSubida(); pintar();
-  if (window.VAComun && window.VAComun.avisarPareja) {
-    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), priv ? `Lista hecha privada: ${l.nombre}` : `Lista compartida: ${l.nombre}`);
-  }
 }
 function avisarLista(listaId, accion, concepto) {
   const l = S.listas[listaId];
   if (!l || l.privada) return;
   if (window.VAComun && window.VAComun.avisarPareja) {
-    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), accion + ': ' + concepto);
+    const rol = window.VAComun.miRol ? window.VAComun.miRol() : '';
+    const quien = rol === 'ines' ? 'Inés' : rol === 'kike' ? 'Kike' : '';
+    const msg = (quien ? quien + ' · ' : '') + accion + ': ' + concepto;
+    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), msg);
   }
 }
 function nuevaTarea(lista, concepto, extra) {
@@ -343,7 +343,6 @@ function sincronizarSublista(subId) {
   const nuevoEst = todasHechas ? 'hecho' : 'pendiente';
   if (sub.est !== nuevoEst) {
     tocar('tareas', { ...sub, est: nuevoEst });
-    if (nuevoEst === 'hecho') avisarLista(sub.lista, 'Hecha', sub.concepto);
   }
 }
 function fijar(t, campo, nv, limite) {
@@ -354,8 +353,7 @@ function fijar(t, campo, nv, limite) {
     vivas().filter(h => h.sublistaId === t.id && !h.borrado && !h.archivada && h.est !== nv)
       .forEach(h => tocar('tareas', { ...h, est: nv }));
   }
-  if (campo === 'est' && nv !== t.est) avisarLista(t.lista, nv === 'hecho' ? 'Hecha' : 'Pendiente', t.concepto);
-  else if (campo !== 'est' && nv !== t[campo]) avisarLista(t.lista, 'Editada', t.concepto);
+  if (campo === 'est' && nv === 'hecho' && t.est !== 'hecho') avisarLista(t.lista, 'Hecha', t.concepto);
   if (campo === 'est' && t.sublistaId) sincronizarSublista(t.sublistaId);
 }
 function vaciarPapelera() {
@@ -505,7 +503,7 @@ function pintarListas() {
       if (!nombre) return;
       const caracs = normCaracs(typeof r === 'object' ? r.caracs : l.caracs);
       const next = { ...l, nombre, caracs };
-      tocar('listas', next); avisarLista(l.id, 'Lista actualizada', nombre); pintar();
+      tocar('listas', next); pintar();
     });
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
@@ -514,12 +512,12 @@ function pintarListas() {
   });
   $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.rl]; if (!l) return;
-    tocar('listas', { ...l, borrado: false }); avisarLista(l.id, 'Lista restaurada', l.nombre); pintar();
+    tocar('listas', { ...l, borrado: false }); pintar();
   });
   $('#main').querySelectorAll('[data-defl]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.defl]; if (!l) return;
     window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${l.nombre}» definitivamente?`, ok: 'Borrar', peligro: true })
-      .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); avisarLista(l.id, 'Lista eliminada', l.nombre); pintar(); } });
+      .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); pintar(); } });
   });
   $('#bNueva').onclick = () => {
     window.VAComun.dlg({
@@ -619,7 +617,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
       tocar('tareas', { ...archH, archivada: false, est: 'pendiente', prevista: hoy() });
       (ordenSub[subId] ||= []).unshift(archH.id);
       sincronizarSublista(subId);
-      avisarLista(sub.lista, 'Añadida', archH.concepto);
+      avisarLista(sub.lista, 'Nueva', archH.concepto);
     } else {
       const nt = nuevaTarea(sub.lista, txt, { sublistaId: subId });
       (ordenSub[subId] ||= []).unshift(nt.id);
@@ -648,7 +646,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
           tocar('tareas', { ...t, borrado: true });
           if (t.esSublista) vivas().filter(h => h.sublistaId === t.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true }));
           if (t.sublistaId) sincronizarSublista(t.sublistaId);
-          avisarLista(t.lista, 'A la papelera', t.concepto);
+          avisarLista(t.lista, 'Borrada', t.concepto);
           repintar();
         }
       });
@@ -658,7 +656,7 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
     tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() });
     if (t.sublistaId) { (ordenSub[t.sublistaId] ||= []).unshift(t.id); sincronizarSublista(t.sublistaId); }
     else ordArr.unshift(t.id);
-    avisarLista(t.lista, 'Añadida', t.concepto); repintar();
+    avisarLista(t.lista, 'Nueva', t.concepto); repintar();
   });
   cont.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => {
     const t = S.tareas[b.dataset.recu]; if (!t) return;
@@ -666,7 +664,6 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
     tocar('tareas', { ...t, borrado: false, archivada: false, est: 'pendiente' });
     if (t.sublistaId) { (ordenSub[t.sublistaId] ||= []).unshift(t.id); sincronizarSublista(t.sublistaId); }
     else if (!ordArr.includes(t.id)) ordArr.unshift(t.id);
-    avisarLista(t.lista, 'Restaurada', t.concepto);
     repintar();
   });
   cont.querySelectorAll('[data-def]').forEach(b => b.onclick = () => {
@@ -677,7 +674,6 @@ function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
           tocar('tareas', { ...t, eliminado: true });
           if (t.esSublista) vivas().filter(h => h.sublistaId === t.id).forEach(h => tocar('tareas', { ...h, eliminado: true }));
           if (t.sublistaId) sincronizarSublista(t.sublistaId);
-          avisarLista(t.lista, 'Eliminada', t.concepto);
           repintar();
         }
       });
@@ -812,7 +808,7 @@ function pintarTareas() {
           tocar('tareas', { ...archH, ...extraOpc, archivada: false, est: 'pendiente' });
           (ordenSub[subDest.id] ||= []).unshift(archH.id);
           sincronizarSublista(subDest.id);
-          avisarLista(subDest.lista, 'Añadida', archH.concepto);
+          avisarLista(subDest.lista, 'Nueva', archH.concepto);
         } else {
           const nt = nuevaTarea(subDest.lista, txt, Object.assign({ sublistaId: subDest.id }, extraOpc));
           (ordenSub[subDest.id] ||= []).unshift(nt.id);
@@ -820,7 +816,7 @@ function pintarTareas() {
         subAbiertas.add(subDest.id);
       } else {
         const arch = vivas().find(t => !t.sublistaId && t.lista === destId && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
-        if (arch) { tocar('tareas', { ...arch, ...extraOpc, archivada: false, est: 'pendiente' }); ordenTodas.unshift(arch.id); avisarLista(destId, 'Añadida', arch.concepto); }
+        if (arch) { tocar('tareas', { ...arch, ...extraOpc, archivada: false, est: 'pendiente' }); ordenTodas.unshift(arch.id); avisarLista(destId, 'Nueva', arch.concepto); }
         else ordenTodas.unshift(nuevaTarea(destId, txt, extraOpc).id);
       }
       altaOpc = null;
@@ -1004,10 +1000,6 @@ function editar(id) {
     if (k === 'lista' && c.esSublista) {
       vivas().filter(x => x.sublistaId === c.id).forEach(h => { moverPriv(h.id); tocar('tareas', { ...h, lista: v }); });
     }
-    if (v !== prev[k]) {
-      avisarLista(c.lista, 'Editada', c.concepto);
-      if (k === 'lista' && prev.lista !== c.lista) avisarLista(prev.lista, 'Movida', c.concepto);
-    }
   };
   const moverDestino = destId => {
     const prev = cur(); if (!prev || !destId) return;
@@ -1040,8 +1032,6 @@ function editar(id) {
     } else if (!c.esSublista && oldSubId && !ordenTodas.includes(c.id)) {
       ordenTodas.unshift(c.id);
     }
-    avisarLista(c.lista, 'Editada', c.concepto);
-    if (prev.lista !== c.lista) avisarLista(prev.lista, 'Movida', c.concepto);
     pintarCaracsEd();
   };
   const sel = (k, campo) => `<select data-k="${k}">${opciones(campo, t0[k])}</select>`;
@@ -1131,8 +1121,8 @@ function editar(id) {
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
   d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); if (e.dataset.k === 'lista') pintarCaracsEd(); });
-  $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado && !h.archivada).forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
-  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'A la papelera', c.concepto); d.close(); };
+  $('#edArch').onclick = () => { const c = cur(); const eraHecha = c.est === 'hecho'; tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado && !h.archivada).forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' })); if (c.sublistaId) sincronizarSublista(c.sublistaId); if (!eraHecha) avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
+  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Borrada', c.concepto); d.close(); };
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();

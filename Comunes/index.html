@@ -84,7 +84,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   <div class="card" id="cardNotif">
     <h2 class="fold-head" id="notifHead" role="button" tabindex="0" aria-expanded="false"><span class="caret" id="notifCaret">▸</span><span>🔔 Notificaciones</span><span class="fold-res" id="notifRes"></span></h2>
     <div id="notifBody" hidden>
-    <p class="small" style="margin-top:0">Avisos nativos en el móvil sin apps extra. Elige por cada app qué avisos recibir: <b>Propias</b> (flujos automáticos como pagos del banco o staking) y <b>Compartidas</b> (cambios de tu pareja; tus acciones nunca te avisan).</p>
+    <p class="small" style="margin-top:0">Controlan tanto la campana 🔔 dentro de la app como los avisos push en el móvil. <b>Propias</b>: flujos automáticos sin acción tuya (pagos del banco o staking). <b>Compartidas</b>: cambios de tu pareja (tus acciones nunca te avisan; en Tareas solo al crear, marcar como hecha o borrar).</p>
     <div id="pushBox" style="background:#f6f9fc;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap">
         <div class="small" id="pushEstadoTxt" style="color:var(--ink);font-weight:600">Comprobando soporte de avisos…</div>
@@ -100,19 +100,19 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <div style="text-align:center"><input type="checkbox" id="ntfAhorrosProp" data-ntf-prop="ahorros" aria-label="Ahorros propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div style="text-align:center"><input type="checkbox" id="ntfAhorros" data-ntf-comp="ahorros" aria-label="Ahorros compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div>☑️ Tareas</div>
-      <div style="text-align:center"><input type="checkbox" id="ntfTareasProp" data-ntf-prop="tareas" aria-label="Tareas propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfTareas" data-ntf-comp="tareas" aria-label="Tareas compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div>📈 Inversiones</div>
       <div style="text-align:center"><input type="checkbox" id="ntfInvProp" data-ntf-prop="inversiones" aria-label="Inversiones propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div style="text-align:center"><input type="checkbox" id="ntfInvComp" data-ntf-comp="inversiones" aria-label="Inversiones compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div>🤝 Deudas</div>
-      <div style="text-align:center"><input type="checkbox" id="ntfDeuProp" data-ntf-prop="deudas" aria-label="Deudas propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfDeuComp" data-ntf-comp="deudas" aria-label="Deudas compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div>🧾 Impuestos</div>
-      <div style="text-align:center"><input type="checkbox" id="ntfImpProp" data-ntf-prop="impuestos" aria-label="Impuestos propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfImpComp" data-ntf-comp="impuestos" aria-label="Impuestos compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div>⚙️ Comunes</div>
-      <div style="text-align:center"><input type="checkbox" id="ntfComProp" data-ntf-prop="comunes" aria-label="Comunes propias" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfComComp" data-ntf-comp="comunes" aria-label="Comunes compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
     </div>
     <details id="pushAdvBox" style="margin-top:10px">
