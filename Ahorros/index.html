@@ -112,14 +112,6 @@
   ul.movs li.mov-cb .mc .c{font-size:.86rem;color:#1b6d4a;font-weight:600}
   ul.movs li.mov-cb .mc .d{font-size:.72rem}
   ul.movs li.mov-cb .ma{font-size:.88rem}
-  ul.movs.cb-gris li.mov-cb::before{background:#d4dce6}
-  ul.movs.cb-gris li.mov-cb .dot{background:#eef1f6;color:var(--muted)}
-  ul.movs.cb-gris li.mov-cb .mc .c{color:var(--muted);font-weight:500}
-  ul.movs.cb-gris li.mov-cb .ma{color:var(--muted)}
-  .cb-col-bar{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:8px;font-size:.75rem;color:var(--muted)}
-  .cb-col-bar[hidden]{display:none}
-  .cb-col-bar button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:3px 9px;font-size:.74rem;font-weight:600;cursor:pointer}
-  .cb-col-bar button.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .btn-inc{padding:5px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--brand);font-size:.76rem;font-weight:700;cursor:pointer;flex:none}
   .comp-fil{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:12px;background:var(--bg)}
   .comp-fil[hidden]{display:none}
@@ -354,11 +346,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       </div>
       <div class="comp-fil" id="compFilBox" hidden>
         <label class="chk" style="margin:0;flex:1"><input type="checkbox" id="soloCompChk"><span>Mostrar solo compartidos <small id="soloCompCnt" style="color:var(--muted)"></small></span></label>
-      </div>
-      <div class="cb-col-bar" id="cbColorBar" hidden>
-        <span>Vista Cobee (Test):</span>
-        <button type="button" data-cb-col="verde" class="on">Verde</button>
-        <button type="button" data-cb-col="gris">Gris</button>
       </div>
       <ul class="movs" id="movs"></ul>
       <p class="small" id="emohint" hidden>Toca un movimiento para editarlo. Toca un emoticono para cambiarlo: se cambia en todos los movimientos con ese concepto.</p>
@@ -2499,24 +2486,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#sunday').hidden = !(today.getDay()===0 && getSent()!==iso(thisMon()));
   }
 
-  // [K 24-12, #83] Comparador visual Verde vs Gris para la línea sangrada Cobee (solo visible en Test para elegir)
-  let cbColor = (() => { try { return localStorage.getItem(P + 'va-cb-color') === 'gris' ? 'gris' : 'verde'; } catch (e) { return 'verde'; } })();
-  function aplicarCbColor(hayCb){
-    const gris = cbColor === 'gris';
-    if($('#movs')) $('#movs').classList.toggle('cb-gris', gris);
-    if($('#dayMovs')) $('#dayMovs').classList.toggle('cb-gris', gris);
-    const bar = $('#cbColorBar');
-    if(bar){
-      bar.hidden = !(TEST && hayCb);
-      bar.querySelectorAll('[data-cb-col]').forEach(b => b.classList.toggle('on', b.dataset.cbCol === cbColor));
-    }
-  }
-  if($('#cbColorBar')) $('#cbColorBar').querySelectorAll('[data-cb-col]').forEach(b => b.onclick = () => {
-    cbColor = b.dataset.cbCol === 'gris' ? 'gris' : 'verde';
-    try { localStorage.setItem(P + 'va-cb-color', cbColor); } catch (e) {}
-    aplicarCbColor(true);
-  });
-
   function pintarLista(list, vacio){
     const solo = soloComp && !!(compPar && nubeUser) && compUiOn();
     const nav = document.querySelector('[data-page="inicio"] .weeknav');
@@ -2529,7 +2498,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!items.length) ul.innerHTML = `<li class="empty" style="border:0;justify-content:center">${msgVacio}</li>`;
     $('#emohint').hidden = !items.length;
     items.forEach(m => ul.appendChild(movItem(m, true)));
-    aplicarCbColor(items.some(m => m && m.origen === 'cobee'));
   }
 
   function renderMes(){
@@ -2759,7 +2727,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const ul = $('#dayMovs'); ul.innerHTML = '';
     if(!info) ul.innerHTML = '<li class="empty" style="border:0;justify-content:center">Nada apuntado este día</li>';
     else agruparCobee(info.movs, (a,b)=>b.importe-a.importe).forEach(m => ul.appendChild(movItem(m, false)));
-    aplicarCbColor(!!(info && info.movs.some(m => m && m.origen === 'cobee')));
   }
 
   // ---------- enviar resumen ----------
