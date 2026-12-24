@@ -280,6 +280,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       html += pendProp.map(it => {
         const esInv = modDe(it) === 'inversiones';
         const esStaking = esInv && it.origen === 'staking';
+        const esDivAuto = esInv && it.origen === 'dividendo_auto';
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
         const dup = !esInv ? dupAhorros(it) : null;
         const chk = esStaking ? (!modOculto && Number(it.cantidad) > 0) : (!modOculto && !dup && (Number(it.importe) > 0));
@@ -292,6 +293,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             <input type="checkbox" data-bn-chk${chk ? ' checked' : ''}${modOculto ? ' disabled' : ''}>
             <span class="bn-tag">${modTag}</span>
             ${esStaking ? `<span class="bn-tag tr">Staking ${escM(it.simbolo || '')}</span>` : ''}
+            ${esDivAuto ? `<span class="bn-tag tr">Dividendo ${escM(it.simbolo || '')}</span>` : ''}
             ${it.emparejado ? '<span class="bn-tag tr">Traspaso emparejado</span>' : ''}
             ${it.pago === 'cobee' ? '<span class="bn-tag">Cobee</span>' : ''}
             ${dup ? `<span class="bn-tag warn">⚠ Posible duplicado (${escM(dup.concepto)})</span>` : ''}
@@ -447,15 +449,24 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         if (orig.modulo === 'inversiones') {
           const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
           const ret = parseNumM(el.querySelector('[data-bn-ret]')?.value);
+          const retDed = (orig.retencionDeducible != null && Math.abs(ret - (Number(orig.retencion) || 0)) < 0.005)
+            ? Number(orig.retencionDeducible)
+            : ret;
           const inv = leerInv();
           const op = {
             id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            fecha, cuentaId, activoId: '', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: imp,
+            fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: imp,
             comision: 0, divisa: 'EUR', tipoCambioEUR: 1, mueveCaja: true, origenCaja: true, retencion: ret,
+            ...(retDed !== ret ? { retencionDeducible: retDed } : {}),
             nota: concepto, ts: Date.now()
           };
           inv.ops.push(op); nInv++;
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', importe: imp, concepto, plataformaId: cuentaId, retencion: ret, apuntado: { modulo: 'inversiones', opId: op.id, importe: imp, cuentaId, retencion: ret } }));
+          if (orig.divKey) {
+            inv.config = inv.config || {};
+            inv.config.divBase = inv.config.divBase || {};
+            inv.config.divBase[orig.divKey] = { fecha, importe: imp, retencion: ret, opId: op.id, ts: Date.now() };
+          }
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', importe: imp, concepto, plataformaId: cuentaId, retencion: ret, apuntado: { modulo: 'inversiones', opId: op.id, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret } }));
         } else {
           const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
           const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';

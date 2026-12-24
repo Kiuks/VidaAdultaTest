@@ -212,11 +212,37 @@ def fetch_all_staking(raw_staking: str) -> tuple[dict, int, int]:
     return out, ok_n, tot_n
 
 
+def fetch_divvydiary(isin: str) -> list:
+    """Descarga historial de dividendos con exDate y payDate exactos desde DivvyDiary (gratuito por ISIN)."""
+    url = f"https://api.divvydiary.com/symbols/{urllib.parse.quote(isin)}"
+    data = http_json(url, timeout=15)
+    raw_divs = data.get("dividends") or []
+    country = str(data.get("country") or isin[:2]).upper()
+    out = []
+    for ev in raw_divs:
+        if not isinstance(ev, dict) or ev.get("forecast"):
+            continue
+        ex = str(ev.get("exDate") or "")[:10]
+        pay = str(ev.get("payDate") or ex)[:10]
+        amt = ev.get("amount")
+        if not ex or ex < "2025-01-01" or amt is None or float(amt) <= 0:
+            continue
+        out.append({
+            "ex": ex,
+            "pay": pay or ex,
+            "amt": round(float(amt), 6),
+            "cur": str(ev.get("currency") or data.get("currency") or "USD").upper(),
+            "country": country,
+        })
+    out.sort(key=lambda x: x["ex"])
+    return out
+
+
 def fetch_yahoo(symbol: str) -> dict:
     now_ts = int(time.time()) + 86400
     url = (
         f"https://query1.finance.yahoo.com/v8/finance/chart/"
-        f"{urllib.parse.quote(symbol)}?period1={START_TS}&period2={now_ts}&interval=1d"
+        f"{urllib.parse.quote(symbol)}?period1={START_TS}&period2={now_ts}&interval=1d&events=div"
     )
     data = http_json(url)
     res = (data.get("chart") or {}).get("result") or []
@@ -228,6 +254,7 @@ def fetch_yahoo(symbol: str) -> dict:
     quote = ((item.get("indicators") or {}).get("quote") or [{}])[0]
     closes = quote.get("close") or []
     vols = quote.get("volume") or [None] * len(timestamps)
+    raw_divs = ((item.get("events") or {}).get("dividends")) or {}
 
     by_day = {}
     vol_day = {}
@@ -263,6 +290,19 @@ def fetch_yahoo(symbol: str) -> dict:
     }
     if vol_series:
         out["vol"] = vol_series
+    if raw_divs:
+        div_list = []
+        for k in sorted(raw_divs.keys(), key=lambda x: int(x) if str(x).isdigit() else 0):
+            ev = raw_divs.get(k) or {}
+            ts_d = ev.get("date")
+            amt_d = ev.get("amount")
+            if ts_d is None or amt_d is None or float(amt_d) <= 0:
+                continue
+            d_iso = dt.datetime.fromtimestamp(int(ts_d), tz=dt.timezone.utc).strftime("%Y-%m-%d")
+            if d_iso >= "2025-01-01":
+                div_list.append({"ex": d_iso, "pay": d_iso, "amt": round(float(amt_d), 6), "cur": out["currency"]})
+        if div_list:
+            out["dividends"] = div_list
     return out
 
 
@@ -336,6 +376,20 @@ def main() -> int:
                 time.sleep(1.5)
             else:
                 entry = fetch_yahoo(sym)
+                isin = str(item.get("isin") or "").strip().upper()
+                if not isin:
+                    for al in [key] + list(aliases):
+                        s_al = str(al or "").strip().upper()
+                        if len(s_al) == 12 and s_al[:2].isalpha() and s_al[2:].isalnum():
+                            isin = s_al
+                            break
+                if isin:
+                    try:
+                        dd = fetch_divvydiary(isin)
+                        if dd:
+                            entry["dividends"] = dd
+                    except Exception:
+                        pass
                 time.sleep(0.3)
             assets[key] = entry
             for al in aliases:

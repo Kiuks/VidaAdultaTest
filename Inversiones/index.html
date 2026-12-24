@@ -3068,9 +3068,25 @@
     const cl = $('#cuentasList'), ctas = state.cuentas.filter(c => c && !c.borrado);
     cl.innerHTML = '';
     if (!ctas.length) cl.innerHTML = '<li class="empty" style="justify-content:center">Sin cuentas configuradas</li>';
+    const fmtFechaW8 = iso => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) ? iso.split('-').reverse().join('/') : (iso || '');
     ctas.forEach(c => {
       const li = document.createElement('li');
-      li.innerHTML = `<div class="li-main"><div class="li-title">${esc(c.nombre)} <span class="badge ${c.fiscalidad}">${c.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span></div><div class="li-sub">Divisa: ${esc(c.divisa || 'EUR')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
+      const w8 = window.VAComun && window.VAComun.w8benEstado ? window.VAComun.w8benEstado(c.id) : null;
+      let w8Badge = '', w8Sub = '';
+      if (w8 && w8.activo) {
+        if (w8.estado === 'caducado') {
+          w8Badge = ' <span class="badge" style="background:rgba(239,68,68,.16);color:#b91c1c">W-8BEN caducado</span>';
+        } else if (w8.estado === 'pronto') {
+          w8Badge = ' <span class="badge" style="background:rgba(245,158,11,.18);color:#b45309">W-8BEN caduca pronto</span>';
+        } else if (w8.estado === 'pendiente') {
+          w8Badge = ' <span class="badge" style="background:rgba(59,130,246,.15);color:#1d4ed8">W-8BEN pendiente</span>';
+        } else {
+          w8Badge = ' <span class="badge" style="background:rgba(16,185,129,.16);color:#047857">W-8BEN</span>';
+        }
+        const rango = [w8.desde ? fmtFechaW8(w8.desde) : '', w8.hasta ? fmtFechaW8(w8.hasta) : ''].filter(Boolean).join(' → ');
+        if (rango) w8Sub = ` · W-8BEN: ${rango}`;
+      }
+      li.innerHTML = `<div class="li-main"><div class="li-title">${esc(c.nombre)} <span class="badge ${c.fiscalidad}">${c.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span>${w8Badge}</div><div class="li-sub">Divisa: ${esc(c.divisa || 'EUR')}${esc(w8Sub)}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       li.querySelector('.li-main').onclick = () => openCuentaModal(c);
       const del = li.querySelector('.del');
       del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } c.borrado = true; c.ts = Date.now(); save(); render(); toast('Cuenta borrada'); };
@@ -3363,6 +3379,7 @@
     if (okEncrypted || okCrypto) {
       savePrices();
       if (okEncrypted && prices && prices.staking) revisarStakingAuto(prices.staking);
+      if (okEncrypted && prices && prices.assets) revisarDividendosAuto(prices);
       render();
       if (showToast) toast(okEncrypted && okCrypto ? 'Precios actualizados (workflow + cripto en vivo)' : okEncrypted ? 'Precios actualizados desde workflow' : 'Precios cripto actualizados en vivo');
     } else if (showToast) toast(pass ? 'No se encontró precios.json aún (o clave incorrecta)' : 'Pon la clave de precios en Ajustes o añade IDs CoinGecko');
@@ -3483,6 +3500,131 @@
     return propuestas;
   }
   window.vaRevisarStaking = revisarStakingAuto;
+
+  // ---------- [K 24-12, #84] Dividendos automáticos (desde precios.json → Bandeja 🔔 → INV_OP + Impuestos) ----------
+  function revisarDividendosAuto(pricesObj, hoyOverride) {
+    const px = pricesObj || prices;
+    const C = window.VAComun;
+    if (!px || !px.assets || !C || !C.bandeja || !C.upsertBandeja) return [];
+    const hoy = (hoyOverride && /^\d{4}-\d{2}-\d{2}$/.test(hoyOverride)) ? hoyOverride : todayIso();
+    const propuestas = [];
+    let hayNuevo = false;
+    state.config = state.config || {};
+    state.config.divBase = state.config.divBase || {};
+
+    const vivosAct = (state.activos || []).filter(a => a && !a.borrado);
+    const vivosCtas = (state.cuentas || []).filter(c => c && !c.borrado);
+    const ctasMap = new Map(vivosCtas.map(c => [c.id, c]));
+    const opsVivas = (state.ops || []).filter(o => o && !o.borrado);
+    const bnTodas = C.bandeja(true);
+
+    const qtyEnExDate = (cuentaId, activoId, exIso) => {
+      let q = 0;
+      for (const o of opsVivas) {
+        if (!o.fecha || o.fecha >= exIso || o.cuentaId !== cuentaId) continue;
+        if (o.activoId === activoId) {
+          if (o.tipo === 'compra' || o.tipo === 'traspaso' || (o.tipo === 'dividendo_staking' && Number(o.cantidad) > 0)) q += Number(o.cantidad) || 0;
+          else if (o.tipo === 'venta' || o.tipo === 'permuta') q -= Number(o.cantidad) || 0;
+        }
+        if (o.tipo === 'traspaso' && o.activoOrigenId === activoId) q -= Number(o.cantidadOrigen) || 0;
+      }
+      return E.r8(q);
+    };
+
+    const fNum = n => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    vivosAct.forEach(activo => {
+      const entry = E.lookupPriceEntry(activo, px);
+      if (!entry || !Array.isArray(entry.dividends) || !entry.dividends.length) return;
+      const ctaIds = [...new Set(opsVivas.filter(o => o.activoId === activo.id && o.cuentaId && ctasMap.has(o.cuentaId)).map(o => o.cuentaId))];
+      ctaIds.forEach(cuentaId => {
+        const cuenta = ctasMap.get(cuentaId);
+        if (!cuenta) return;
+        const opsDiv = opsVivas.filter(o => o.tipo === 'dividendo_staking' && o.activoId === activo.id && o.cuentaId === cuentaId && o.mueveCaja);
+        const prefKey = `${cuentaId}|${activo.id}|`;
+        const tieneDivBase = Object.keys(state.config.divBase).some(k => k.startsWith(prefKey));
+        const ultFechaManual = (!tieneDivBase && opsDiv.length)
+          ? opsDiv.reduce((m, o) => (o.fecha && o.fecha > m ? o.fecha : m), '')
+          : '';
+
+        entry.dividends.forEach(ev => {
+          if (!ev || !ev.ex || !(Number(ev.amt) > 0)) return;
+          const ex = String(ev.ex).slice(0, 10);
+          const pay = String(ev.pay || ev.ex).slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(ex) || !/^\d{4}-\d{2}-\d{2}$/.test(pay)) return;
+          // Solo proponer cuando ya se ha pasado el ex-date (tenencia confirmada); si pay > hoy se propone por adelantado
+          if (ex > hoy) return;
+          if (ultFechaManual && pay <= ultFechaManual) return;
+
+          const divKey = `${cuentaId}|${activo.id}|${ex}`;
+          if (state.config.divBase[divKey]) return;
+          if (bnTodas.some(x => x && x.origen === 'dividendo_auto' && x.divKey === divKey)) return;
+          // Evitar duplicado contra un dividendo ya anotado a mano exactamente ese día (±2d)
+          if (opsDiv.some(o => o.fecha && (Math.abs(E.daysBetween(o.fecha, pay)) <= 2 || Math.abs(E.daysBetween(o.fecha, ex)) <= 2))) return;
+
+          const qty = qtyEnExDate(cuentaId, activo.id, ex);
+          if (!(qty > 0.00001)) return;
+
+          const divCur = String(ev.cur || entry.currency || activo.divisa || 'USD').toUpperCase();
+          const fx = E.getFxToEur(divCur, px, pay);
+          const brutoEUR = E.r2(Number(ev.amt) * qty * fx);
+          if (!(brutoEUR > 0)) return;
+
+          const country = String(ev.country || '').toUpperCase();
+          const esUS = country === 'US' || (!country && divCur === 'USD');
+          const w8Ok = !!(C.w8benVigente && C.w8benVigente(cuentaId, pay));
+          let retTot = 0, retDed = 0, detalleRet = '';
+          if (esUS) {
+            const tOrig = w8Ok ? 0.15 : 0.30;
+            const retOrig = E.r2(brutoEUR * tOrig);
+            const retES = E.r2((brutoEUR - retOrig) * 0.19);
+            retTot = E.r2(retOrig + retES);
+            const retOrigDed = E.r2(brutoEUR * Math.min(tOrig, 0.15));
+            retDed = E.r2(retOrigDed + retES);
+            detalleRet = w8Ok
+              ? 'W-8BEN 15% + 19% ES'
+              : `sin W-8BEN 30% + 19% ES (deducible ${fNum(retDed)} €)`;
+          } else {
+            retTot = E.r2(brutoEUR * 0.19);
+            retDed = retTot;
+            detalleRet = 'ret. 19%';
+          }
+          const netoEUR = E.r2(brutoEUR - retTot);
+          const sym = String(activo.simbolo || activo.nombre || '').toUpperCase();
+          const itemData = {
+            id: 'bn-div-' + cuentaId.slice(-6) + '-' + sym.toLowerCase().replace(/[^a-z0-9]/g, '') + '-' + ex.replace(/-/g, ''),
+            estado: 'pendiente',
+            modulo: 'inversiones',
+            tipo: 'dividendo_staking',
+            origen: 'dividendo_auto',
+            divKey,
+            exDate: ex,
+            activoId: activo.id,
+            simbolo: sym,
+            plataformaId: cuentaId,
+            importe: brutoEUR,
+            retencion: retTot,
+            retencionDeducible: retDed,
+            divisa: 'EUR',
+            fecha: pay,
+            concepto: `Dividendo ${sym} (${cuenta.nombre})`,
+            app: 'Dividendos auto',
+            raw: `${qty} × ${ev.amt} ${divCur} · bruto ${fNum(brutoEUR)} € · ret. ${fNum(retTot)} € (${detalleRet}) → neto ${fNum(netoEUR)} € · ex ${ex}`
+          };
+          const saved = C.upsertBandeja(itemData);
+          if (saved) {
+            propuestas.push(saved);
+            bnTodas.push(saved);
+            hayNuevo = true;
+          }
+        });
+      });
+    });
+
+    if (hayNuevo && C.notificarPropias) C.notificarPropias('inversiones');
+    return propuestas;
+  }
+  window.vaRevisarDividendos = revisarDividendosAuto;
 
   // ---------- Puente Ahorros ----------
   async function readAhorrosMovs() {

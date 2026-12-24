@@ -109,7 +109,16 @@
   function limpiar(o) {
     const r = { id: o.id, nombre: String(o.nombre || '').trim().slice(0, 80), roles: (o.roles || []).filter(x => ROLES.includes(x)),
       compartido: !!o.compartido, ts: Number(o.ts) || Date.now() };
-    if ((r.roles || []).includes('plataforma')) { r.fiscalidad = o.fiscalidad === 'negro' ? 'negro' : 'blanco'; r.divisa = o.divisa || 'EUR'; }
+    if ((r.roles || []).includes('plataforma')) {
+      r.fiscalidad = o.fiscalidad === 'negro' ? 'negro' : 'blanco';
+      r.divisa = o.divisa || 'EUR';
+      if (o.w8ben && typeof o.w8ben === 'object' && o.w8ben.activo) {
+        const w8 = { activo: true };
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(o.w8ben.desde || ''))) w8.desde = String(o.w8ben.desde);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(o.w8ben.hasta || ''))) w8.hasta = String(o.w8ben.hasta);
+        r.w8ben = w8;
+      }
+    }
     if ((r.roles || []).includes('cuenta') && o.exentoIrpf) r.exentoIrpf = true;
     if (Array.isArray(o.alias) && o.alias.length) r.alias = o.alias.map(a => String(a).slice(0, 80)).slice(0, 20);
     if (o.creadoPor) r.creadoPor = o.creadoPor;
@@ -170,7 +179,29 @@
   // Inversiones: INV_CUENTA pasa a ser el rol plataforma (mismo id → INV_OP.cuentaId sigue valiendo).
   function plataformas() {
     return todos(true).filter(x => (x.roles || []).includes('plataforma'))
-      .map(x => ({ id: x.id, nombre: x.nombre, fiscalidad: x.fiscalidad || 'blanco', divisa: x.divisa || 'EUR', ts: x.ts, ...(x.alias ? { alias: x.alias } : {}), ...(x.borrado ? { borrado: true } : {}), ...(x.demo ? { demo: true } : {}) }));
+      .map(x => ({ id: x.id, nombre: x.nombre, fiscalidad: x.fiscalidad || 'blanco', divisa: x.divisa || 'EUR', ts: x.ts, ...(x.w8ben && x.w8ben.activo ? { w8ben: x.w8ben } : {}), ...(x.alias ? { alias: x.alias } : {}), ...(x.borrado ? { borrado: true } : {}), ...(x.demo ? { demo: true } : {}) }));
+  }
+  function w8benVigente(platId, fechaIso) {
+    const o = platId ? get(platId) : null;
+    if (!o || o.borrado || !o.w8ben || !o.w8ben.activo) return false;
+    const f = (fechaIso && /^\d{4}-\d{2}-\d{2}$/.test(fechaIso)) ? fechaIso : hoyIso();
+    if (o.w8ben.desde && f < o.w8ben.desde) return false;
+    if (o.w8ben.hasta && f > o.w8ben.hasta) return false;
+    return true;
+  }
+  function w8benEstado(platId, fechaIso) {
+    const o = platId ? get(platId) : null;
+    if (!o || o.borrado || !o.w8ben || !o.w8ben.activo) return { activo: false, vigente: false, estado: 'sin', desde: '', hasta: '' };
+    const f = (fechaIso && /^\d{4}-\d{2}-\d{2}$/.test(fechaIso)) ? fechaIso : hoyIso();
+    const desde = o.w8ben.desde || '', hasta = o.w8ben.hasta || '';
+    if (hasta && f > hasta) return { activo: true, vigente: false, estado: 'caducado', desde, hasta };
+    if (desde && f < desde) return { activo: true, vigente: false, estado: 'pendiente', desde, hasta };
+    let pronto = false;
+    if (hasta) {
+      const dF = new Date(f + 'T12:00:00').getTime(), dH = new Date(hasta + 'T12:00:00').getTime();
+      pronto = (dH - dF) / 864e5 <= 60;
+    }
+    return { activo: true, vigente: true, estado: pronto ? 'pronto' : 'vigente', desde, hasta };
   }
   function importarPlataformas(cuentas, forzar) {
     let n = 0;
@@ -1638,7 +1669,7 @@
 #vaInt label.f{display:block;font-size:.8rem;color:#68778d;margin:10px 0 4px}#vaInt input[type=text],#vaInt select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff}
 #vaInt .chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;margin:0}#vaInt .chk input{width:20px;height:20px;accent-color:#0c3a6d}
 #vaInt .roles{display:flex;gap:14px;flex-wrap:wrap}#vaInt .sm{font-size:.8rem;color:#68778d;margin-top:8px}
-#vaInt .b{width:100%;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}#vaInt .b.pri{background:#0c3a6d;color:#fff}#vaInt .b.red{background:#fdecea;color:#c0392b}`;
+#vaInt .b{width:100%;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}#vaInt .b.pri{background:#0c3a6d;color:#fff}#vaInt .b.red{background:#fdecea;color:#c0392b}#vaInt [hidden]{display:none!important}`;
         document.head.appendChild(s);
       }
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1658,7 +1689,15 @@
         <label class="f">Nombre</label><input type="text" data-k="nombre" maxlength="80" autocomplete="off" value="${esc(x ? x.nombre : (o.nombre || ''))}">
         <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor', 'cuenta'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' }[r]}</label>`).join('')}</div>
         <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
-          <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
+          <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select>
+          <div style="margin-top:10px;padding:10px;border:1px solid #e3e9f1;border-radius:10px;background:#f7fafe">
+            <label class="chk"><input type="checkbox" data-k="w8Activo"${(x && x.w8ben && x.w8ben.activo) ? ' checked' : ''}>W-8BEN activo (retención EE. UU. 15 % en vez de 30 %)</label>
+            <div data-w8-dates style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"${(x && x.w8ben && x.w8ben.activo) ? '' : ' hidden'}>
+              <div><label class="f" style="margin-top:0">Fecha de alta</label><input type="date" data-k="w8Desde" value="${esc((x && x.w8ben && x.w8ben.desde) || '')}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:10px;font-size:14px;background:#fff"></div>
+              <div><label class="f" style="margin-top:0">Caducidad</label><input type="date" data-k="w8Hasta" value="${esc((x && x.w8ben && x.w8ben.hasta) || '')}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:10px;font-size:14px;background:#fff"></div>
+            </div>
+            <div class="sm" style="margin-top:6px">El W-8BEN se presenta por bróker y caduca el 31 de diciembre del 3.er año tras la firma.</div>
+          </div></div>
         <div data-cta style="margin-top:10px"><label class="chk"><input type="checkbox" data-k="exentoIrpf"${(x ? x.exentoIrpf : o.exentoIrpf) ? ' checked' : ''}>Exento de IRPF (p. ej. Cobee · nómina en especie, sin saldo líquido en Patrimonio)</label></div>
         <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
@@ -1674,6 +1713,13 @@
         if (q('[data-cta]')) q('[data-cta]').hidden = !q('[data-rol="cuenta"]').checked;
       };
       bg.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
+      const w8Chk = q('[data-k="w8Activo"]'), w8Dates = q('[data-w8-dates]'), w8Desde = q('[data-k="w8Desde"]'), w8Hasta = q('[data-k="w8Hasta"]');
+      if (w8Chk && w8Dates) w8Chk.onchange = () => { w8Dates.hidden = !w8Chk.checked; };
+      if (w8Desde && w8Hasta) w8Desde.onchange = () => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(w8Desde.value) && !w8Hasta.value) {
+          w8Hasta.value = (Number(w8Desde.value.slice(0, 4)) + 3) + '-12-31';
+        }
+      };
       const fin = v => { bg.remove(); res(v); };
       q('[data-x]').onclick = () => fin(null);
       bg.addEventListener('click', e => { if (e.target === bg) fin(null); });
@@ -1683,7 +1729,10 @@
         if (!roles.length) { dlg({ texto: 'Marca al menos un rol.', soloOk: true, ok: 'Vale' }); return; }
         const otro = buscarPorNombre(nombre); if (otro && (!x || otro.id !== x.id)) { dlg({ texto: 'Ya existe «' + otro.nombre + '».', soloOk: true, ok: 'Vale' }); return; }
         const fus = q('[data-k="fus"]'); if (x && fus && fus.value) { fusionar(x.id, fus.value); fin(fus.value); return; }
-        const g = upsert(Object.assign({}, x || {}, { id: x ? x.id : (o.id || undefined), nombre, roles, compartido: q('[data-k="comp"]').checked, fiscalidad: q('[data-k="fisc"]').value, divisa: q('[data-k="div"]').value, exentoIrpf: roles.includes('cuenta') && !!(q('[data-k="exentoIrpf"]') && q('[data-k="exentoIrpf"]').checked) }));
+        const w8Obj = (roles.includes('plataforma') && w8Chk && w8Chk.checked)
+          ? { activo: true, ...(w8Desde && w8Desde.value ? { desde: w8Desde.value } : {}), ...(w8Hasta && w8Hasta.value ? { hasta: w8Hasta.value } : {}) }
+          : null;
+        const g = upsert(Object.assign({}, x || {}, { id: x ? x.id : (o.id || undefined), nombre, roles, compartido: q('[data-k="comp"]').checked, fiscalidad: q('[data-k="fisc"]').value, divisa: q('[data-k="div"]').value, w8ben: w8Obj, exentoIrpf: roles.includes('cuenta') && !!(q('[data-k="exentoIrpf"]') && q('[data-k="exentoIrpf"]').checked) }));
         fin(g ? g.id : null);
       };
       const del = q('[data-del]');
@@ -2015,7 +2064,7 @@
   window.VAComun = {
     esTest, P, ROLES, norm, liberarEspacioLocal, guardarSeguro,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
-    plataformas, cuentas, esBolsaExenta, importarPlataformas, migrarTextosAhorros,
+    plataformas, cuentas, esBolsaExenta, w8benVigente, w8benEstado, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),

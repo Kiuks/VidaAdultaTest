@@ -356,8 +356,10 @@
         fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) + valEUR - retEUR);
       }
       if (valEUR > 0) {
+        // [K 24-12, #84] En caja entra bruto − retencion total; en Impuestos (RCM) se deduce retencionDeducible (tope 15 % convenio + 19 % ES) si viene informada
+        const retImp = op.retencionDeducible != null ? Math.max(0, Number(op.retencionDeducible) || 0) : Math.max(0, Number(op.retencion) || 0);
         fifo.realized.push({ anio, fecha: op.fecha, activoId: op.activoId, cuentaId: op.cuentaId || '', fiscalidad: fisc, proceedsEUR: valEUR, costEUR: 0, gainEUR: valEUR, tipo: 'dividendo_staking',
-          retencionEUR: r2(Math.max(0, Number(op.retencion) || 0) * fx) });
+          retencionEUR: r2(retImp * fx) });
       }
       return;
     }
