@@ -1020,7 +1020,16 @@
       const anioHoy = Number(todayIso().slice(0, 4));
       const ejercicios = [anioHoy - 1, anioHoy].map(y => E.resumenEjercicio(pf.realized, perdidasImp(), y));   // [F5] para Impuestos
       let cajas = null; try { cajas = E.cajaFinal(vs, vs.caja, prices); } catch (e) {}
-      localStorage.setItem(P + 'va-inv-resumen', JSON.stringify({ valorEUR: E.r2(pf.brutoTotal), fecha: new Date().toISOString(), ejercicios, cajas }));
+      // [K 24-12, #81] Patrimonio en Ahorros: SIEMPRE neto tras impuestos (latentes) y solo Blanco, sin depender de los filtros activos en Inversiones (incluye efectivo en plataformas)
+      const pfPat = E.computePortfolio(vs, prices, { incluirBlanco: true, incluirNegro: false, incluirEfectivo: true, escenarioNegro: 'cero' }, hoy);
+      localStorage.setItem(P + 'va-inv-resumen', JSON.stringify({
+        valorEUR: E.r2(pf.brutoTotal),
+        netoBlancoEUR: E.r2(pfPat.netoTotal),
+        brutoBlancoEUR: E.r2(pfPat.brutoTotal),
+        fecha: new Date().toISOString(),
+        ejercicios,
+        cajas
+      }));
     } catch (e) {}
     pf.revisar = E.revisarCuentas(vs, vs.caja, prices);
     lastPortfolio = pf;

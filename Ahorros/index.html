@@ -106,6 +106,20 @@
   .ma.in{color:var(--green)} .ma.out{color:var(--red)}
   .tag.excl{background:#fef3c7;color:#92400e}
   ul.movs li.mov-excl{opacity:.72}
+  ul.movs li.mov-cb{padding:6px 0 8px 18px;border-top:0;margin-top:-2px;position:relative}
+  ul.movs li.mov-cb::before{content:'';position:absolute;left:16px;top:0;bottom:8px;width:2px;border-radius:2px;background:#b7e4cf}
+  ul.movs li.mov-cb .dot{width:28px;height:28px;font-size:.95rem;border-radius:8px;margin-left:10px}
+  ul.movs li.mov-cb .mc .c{font-size:.86rem;color:#1b6d4a;font-weight:600}
+  ul.movs li.mov-cb .mc .d{font-size:.72rem}
+  ul.movs li.mov-cb .ma{font-size:.88rem}
+  ul.movs.cb-gris li.mov-cb::before{background:#d4dce6}
+  ul.movs.cb-gris li.mov-cb .dot{background:#eef1f6;color:var(--muted)}
+  ul.movs.cb-gris li.mov-cb .mc .c{color:var(--muted);font-weight:500}
+  ul.movs.cb-gris li.mov-cb .ma{color:var(--muted)}
+  .cb-col-bar{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:8px;font-size:.75rem;color:var(--muted)}
+  .cb-col-bar[hidden]{display:none}
+  .cb-col-bar button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:3px 9px;font-size:.74rem;font-weight:600;cursor:pointer}
+  .cb-col-bar button.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .btn-inc{padding:5px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--brand);font-size:.76rem;font-weight:700;cursor:pointer;flex:none}
   .comp-fil{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:12px;background:var(--bg)}
   .comp-fil[hidden]{display:none}
@@ -340,6 +354,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       </div>
       <div class="comp-fil" id="compFilBox" hidden>
         <label class="chk" style="margin:0;flex:1"><input type="checkbox" id="soloCompChk"><span>Mostrar solo compartidos <small id="soloCompCnt" style="color:var(--muted)"></small></span></label>
+      </div>
+      <div class="cb-col-bar" id="cbColorBar" hidden>
+        <span>Vista Cobee (Test):</span>
+        <button type="button" data-cb-col="verde" class="on">Verde</button>
+        <button type="button" data-cb-col="gris">Gris</button>
       </div>
       <ul class="movs" id="movs"></ul>
       <p class="small" id="emohint" hidden>Toca un movimiento para editarlo. Toca un emoticono para cambiarlo: se cambia en todos los movimientos con ese concepto.</p>
@@ -1024,21 +1043,43 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const esBolsaExenta = id => !!(id && VC() && VC().esBolsaExenta && VC().esBolsaExenta(id));
   const bolsaCobeeDef = () => ((VC() && VC().cuentas) ? VC().cuentas(false) : []).find(c => c.exentoIrpf) || null;
   const esMovCobee = m => !!(m && (m.pago === 'cobee' || esBolsaExenta(m.bolsaId)));
-  // [K 08-12, F6; K 14-12 devoluciones Cobee; K 20-12 Cobee como bolsa especial exentoIrpf]
+  // [K 08-12, F6; K 14-12 devoluciones Cobee; K 20-12 Cobee como bolsa especial exentoIrpf; K 24-12 #83 incluye comercio y va pegada debajo del padre]
   function cobeeMovs(){
     const yo = miRol(), out = [];
     const addCb = (id, refK, refV, m) => {
       const esIng = m.tipo === 'ingreso';
       const nomCb = (m.bolsaId && esBolsaExenta(m.bolsaId)) ? bolsaNombre(m.bolsaId) : 'Cobee';
+      const com = String(m.concepto || '').trim();
+      const baseTit = esIng ? `Ajuste nómina en especie (${nomCb})` : `Nómina en especie (${nomCb})`;
       out.push({
         id, [refK]: refV, fecha: m.fecha, tipo: 'ingreso',
         importe: esIng ? -m.importe : m.importe,
-        concepto: esIng ? `Ajuste nómina en especie (${nomCb})` : `Nómina en especie (${nomCb})`,
+        concepto: com ? `${baseTit} · ${com}` : baseTit,
         origen: 'cobee'
       });
     };
     data.movs.forEach(m => { if((m.tipo==='gasto' || m.tipo==='ingreso') && esMovCobee(m)) addCb('cb-'+m.id, 'refId', m.id, m); });
     if(compPar && yo) comp.forEach(g => { if((g.tipo==='gasto' || g.tipo==='ingreso') && esMovCobee(g) && low(g.paga)===yo && !esCompExcluido(g.id)) addCb('cb-cp-'+g.id, 'refComp', g.id, g); });
+    return out;
+  }
+  function agruparCobee(arr, cmpBase){
+    const padres = [], cbById = new Map(), cbByComp = new Map(), usados = new Set();
+    (arr || []).forEach(m => {
+      if(m && m.origen === 'cobee'){
+        if(m.refId) cbById.set(m.refId, m);
+        else if(m.refComp) cbByComp.set(m.refComp, m);
+        else padres.push(m);
+      } else if(m) padres.push(m);
+    });
+    padres.sort(cmpBase);
+    const out = [];
+    padres.forEach(p => {
+      out.push(p);
+      const cb = (p.id && cbById.get(p.id)) || (p.compId && cbByComp.get(p.compId)) || null;
+      if(cb && !usados.has(cb.id)){ usados.add(cb.id); out.push(cb); }
+    });
+    cbById.forEach(cb => { if(!usados.has(cb.id)) out.push(cb); });
+    cbByComp.forEach(cb => { if(!usados.has(cb.id)) out.push(cb); });
     return out;
   }
   const activoFecha = f => mensual() ? String(f||'').slice(0,7) >= data.inicio.slice(0,7) : String(f||'') >= data.inicio;
@@ -1058,19 +1099,19 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function weekStats(mon){
     const a = iso(mon);
-    let g=0, inc=0, liq=0; const list=[];
-    for(let k=0;k<7;k++){ const d = byDay[iso(addDays(mon,k))]; if(d){ g+=d.g; inc+=d.i; liq+=d.liq; list.push(...d.movs); } }
-    list.sort((x,y)=> y.fecha.localeCompare(x.fecha) || String(y.id).localeCompare(String(x.id)));
+    let g=0, inc=0, liq=0; const raw=[];
+    for(let k=0;k<7;k++){ const d = byDay[iso(addDays(mon,k))]; if(d){ g+=d.g; inc+=d.i; liq+=d.liq; raw.push(...d.movs); } }
+    const list = agruparCobee(raw, (x,y)=> y.fecha.localeCompare(x.fecha) || String(y.id).localeCompare(String(x.id)));
     const active = a >= data.inicio;
     const budget = active ? budgetFor(a) : 0;
     return {g, inc, liq, budget, active, ahorro: active ? budget - g + inc : null, list};
   }
   // Mes: ahorro = presupuesto mensual − gastos + dinero extra (misma lógica que la semana)
   function monthStats(mes){
-    const k = ym(mes); let g=0, inc=0, liq=0; const list=[];
+    const k = ym(mes); let g=0, inc=0, liq=0; const raw=[];
     const dias = new Date(mes.getFullYear(), mes.getMonth()+1, 0).getDate();
-    for(let n=1;n<=dias;n++){ const d = byDay[k+'-'+pad(n)]; if(d){ g+=d.g; inc+=d.i; liq+=d.liq; list.push(...d.movs); } }
-    list.sort((x,y)=> y.fecha.localeCompare(x.fecha) || String(y.id).localeCompare(String(x.id)));
+    for(let n=1;n<=dias;n++){ const d = byDay[k+'-'+pad(n)]; if(d){ g+=d.g; inc+=d.i; liq+=d.liq; raw.push(...d.movs); } }
+    const list = agruparCobee(raw, (x,y)=> y.fecha.localeCompare(x.fecha) || String(y.id).localeCompare(String(x.id)));
     const active = k >= data.inicio.slice(0,7);
     const budget = active ? presMesFor(k) : 0;
     return {g, inc, liq, budget, active, ahorro: active ? budget - g + inc : null, list};
@@ -1114,13 +1155,19 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       else if(m.tipo==='amortizacion'){ debt -= m.importe; if(ent) sumEnt(debtEnt, ent, -m.importe); }
     });
     inv = Math.round(inv*100)/100; debt = Math.round(debt*100)/100; cred = Math.round(cred*100)/100;
-    const neto = Math.round((liquidez + inv + cred - debt)*100)/100;
+    // [K 24-12, #81] Patrimonio neto = inversiones hoy (SIEMPRE neto tras impuestos y solo Blanco) + liquidez de bolsas + me deben − deudas.
+    // Sin resumen de Inversiones en este dispositivo → respaldo a lo aportado (inv) y aviso en la tarjeta.
+    let invRes = null; try{ invRes = JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null'); }catch(e){}
+    const tieneInvNeto = !!(invRes && typeof invRes.netoBlancoEUR === 'number' && !isNaN(invRes.netoBlancoEUR));
+    const invValorNeto = tieneInvNeto ? Math.round(invRes.netoBlancoEUR * 100) / 100 : null;
+    const invParaNeto = tieneInvNeto ? invValorNeto : inv;
+    const neto = Math.round((liquidez + invParaNeto + cred - debt)*100)/100;
     const ents = [
       ...[...invEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom, val:x.val})),
       ...[...debtEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'debt', nom:x.nom, val:x.val})),
       ...[...credEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom+' (te debe)', val:x.val}))
     ];
-    return {inv, debt, cred, neto, ents};
+    return {inv, invValorNeto, tieneInvNeto, debt, cred, neto, ents};
   }
   // Si Inversiones recalcula (otra pestaña o el marco embebido), se repinta para que el ⚠ salga al momento
   window.addEventListener('storage', e => {
@@ -1454,11 +1501,18 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       $('#patNeto').textContent = fmt(p.neto);
       $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
     }
-    let r = null; try{ r = JSON.parse(localStorage.getItem((TEST?'test-':'')+'va-inv-resumen')||'null'); }catch(e){}
     const invRow = $('#patInvRow');
     if(invRow){
-      invRow.hidden = !(adv && r && typeof r.valorEUR==='number');
-      if(!invRow.hidden) $('#patInvHoy').textContent = fmt(r.valorEUR);
+      const sp = invRow.querySelector('span');
+      if(adv && p.tieneInvNeto){
+        invRow.hidden = false;
+        if(sp) sp.innerHTML = `De Inversiones (neto Blanco): <b id="patInvHoy">${fmt(p.invValorNeto)}</b>`;
+      } else if(adv && Math.abs(p.inv) >= 0.005){
+        invRow.hidden = false;
+        if(sp) sp.innerHTML = `⚠ Sin valoración de Inversiones en este dispositivo (usando lo enviado: <b id="patInvHoy">${fmt(p.inv)}</b>)`;
+      } else {
+        invRow.hidden = true;
+      }
     }
   }
 
@@ -2314,6 +2368,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function movItem(m, withDate){
     const li = document.createElement('li');
     li.dataset.movId = m.id;
+    if(m.origen==='cobee') li.classList.add('mov-cb');
     const cls = m.origen==='cobee' && m.importe < 0 ? 'out'
       : m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
       : (m.tipo==='inversion' || m.tipo==='rescate') ? 'inv'
@@ -2444,6 +2499,24 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#sunday').hidden = !(today.getDay()===0 && getSent()!==iso(thisMon()));
   }
 
+  // [K 24-12, #83] Comparador visual Verde vs Gris para la línea sangrada Cobee (solo visible en Test para elegir)
+  let cbColor = (() => { try { return localStorage.getItem(P + 'va-cb-color') === 'gris' ? 'gris' : 'verde'; } catch (e) { return 'verde'; } })();
+  function aplicarCbColor(hayCb){
+    const gris = cbColor === 'gris';
+    if($('#movs')) $('#movs').classList.toggle('cb-gris', gris);
+    if($('#dayMovs')) $('#dayMovs').classList.toggle('cb-gris', gris);
+    const bar = $('#cbColorBar');
+    if(bar){
+      bar.hidden = !(TEST && hayCb);
+      bar.querySelectorAll('[data-cb-col]').forEach(b => b.classList.toggle('on', b.dataset.cbCol === cbColor));
+    }
+  }
+  if($('#cbColorBar')) $('#cbColorBar').querySelectorAll('[data-cb-col]').forEach(b => b.onclick = () => {
+    cbColor = b.dataset.cbCol === 'gris' ? 'gris' : 'verde';
+    try { localStorage.setItem(P + 'va-cb-color', cbColor); } catch (e) {}
+    aplicarCbColor(true);
+  });
+
   function pintarLista(list, vacio){
     const solo = soloComp && !!(compPar && nubeUser) && compUiOn();
     const nav = document.querySelector('[data-page="inicio"] .weeknav');
@@ -2456,6 +2529,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!items.length) ul.innerHTML = `<li class="empty" style="border:0;justify-content:center">${msgVacio}</li>`;
     $('#emohint').hidden = !items.length;
     items.forEach(m => ul.appendChild(movItem(m, true)));
+    aplicarCbColor(items.some(m => m && m.origen === 'cobee'));
   }
 
   function renderMes(){
@@ -2684,7 +2758,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#dayLbl').textContent = `${DIA[d.getDay()][0].toUpperCase()+DIA[d.getDay()].slice(1)} ${d.getDate()} de ${MESL[d.getMonth()]} · gastado ${fmt(info?info.g:0)}`;
     const ul = $('#dayMovs'); ul.innerHTML = '';
     if(!info) ul.innerHTML = '<li class="empty" style="border:0;justify-content:center">Nada apuntado este día</li>';
-    else info.movs.slice().sort((a,b)=>b.importe-a.importe).forEach(m => ul.appendChild(movItem(m, false)));
+    else agruparCobee(info.movs, (a,b)=>b.importe-a.importe).forEach(m => ul.appendChild(movItem(m, false)));
+    aplicarCbColor(!!(info && info.movs.some(m => m && m.origen === 'cobee')));
   }
 
   // ---------- enviar resumen ----------

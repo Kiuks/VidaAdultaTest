@@ -102,6 +102,8 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 #vaBandeja .bn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #vaBandeja input[type=text],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;font-size:13.5px;background:#fff;color:#172233}
 #vaBandeja .bn-raw{font-size:11.5px;color:#68778d;margin-top:5px;word-break:break-word}
+#vaBandeja .bn-cb{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:#0c3a6d;cursor:pointer}
+#vaBandeja .bn-cb input{width:16px;height:16px;accent-color:#0c3a6d;margin:0}
 #vaBandeja .bn-act{width:100%;border:0;border-radius:11px;padding:12px;font-size:14.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;margin-top:8px}
 #vaBandeja .bn-act:disabled{opacity:.45;cursor:default}
 #vaBandeja .bn-sec{border:0;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#eef2f7;color:#0c3a6d;cursor:pointer;margin-top:6px}
@@ -253,6 +255,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     const hist = (actualKey && actualKey !== 'comunes' ? histTodos.filter(x => modDe(x) === actualKey) : histTodos).slice(0, 25);
     const mv = C && C.modulos ? C.modulos() : { ahorros: true, inversiones: true, bolsas: false };
     const bolsas = C && C.cuentas ? C.cuentas() : [];
+    const hayBolsaCobee = bolsas.some(b => b && b.exentoIrpf);
     const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
     const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
     const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
@@ -317,7 +320,8 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             </select>
             ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : `<input type="text" disabled value="${escM(it.fecha || '')}">`}
           </div>
-          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}`}
+          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}
+          ${!hayBolsaCobee && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
         </div>`;
       }).join('');
@@ -461,12 +465,14 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             fecha, tipo: tipoM, importe: imp, concepto
           };
-          const esCbB = (orig.pago === 'cobee' || (C.esBolsaExenta && C.esBolsaExenta(bolsaId))) && (tipoM === 'gasto' || tipoM === 'ingreso');
+          const chkCb = el.querySelector('[data-bn-cobee]');
+          const pagoCb = chkCb ? chkCb.checked : (orig.pago === 'cobee');
+          const esCbB = (pagoCb || (C.esBolsaExenta && C.esBolsaExenta(bolsaId))) && (tipoM === 'gasto' || tipoM === 'ingreso');
           if (esCbB) mov.pago = 'cobee';
           if (bolsaId && (!mov.pago || (C.esBolsaExenta && C.esBolsaExenta(bolsaId)))) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
           ah.movs.push(mov); nAh++;
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId } }));
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }));
         }
       });
       if (nAh && ahData) { try { localStorage.setItem(P + 'va-ahorros-v1', JSON.stringify(ahData)); } catch (e) {} }
