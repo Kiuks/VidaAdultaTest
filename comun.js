@@ -332,7 +332,7 @@
       .filter(x => x && x.id && !x.borrado && (incluirTodo || x.estado === 'pendiente'))
       .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
   }
-  function upsertBandeja(o) {
+  function upsertBandeja(o, opciones) {
     if (!o) return null;
     st.bandeja ||= {};
     const prev = o.id ? st.bandeja[o.id] : null;
@@ -340,7 +340,7 @@
     if (!x.borrado) delete x.borrado;
     st.bandeja[x.id] = x; st.pend['bn:' + x.id] = 1;
     guardar(); programar(); emitir();
-    if (prev && prev.estado === 'pendiente' && x.estado !== 'pendiente') sincronizarNtfyTrasLectura(rolActual());
+    if (!(opciones && opciones.silencioso) && prev && prev.estado === 'pendiente' && x.estado !== 'pendiente') sincronizarNtfyTrasLectura(rolActual());
     return x;
   }
   function buscarBolsaPorTexto(app, todo) {
@@ -825,8 +825,15 @@
     }
     return { ok: true, endpoint };
   }
+  function appVisible() {
+    return typeof document !== 'undefined' && document.visibilityState === 'visible';
+  }
   function limpiarNotifLocalSW(tag) {
-    if (!tag || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (!tag) return;
+    if (typeof window !== 'undefined' && typeof window.VA_CLEAR_LOCAL_HOOK === 'function') {
+      try { window.VA_CLEAR_LOCAL_HOOK(tag); } catch (e) {}
+    }
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
     try {
       navigator.serviceWorker.ready.then(reg => {
         if (reg && reg.active) reg.active.postMessage({ type: 'VA_CLEAR_NOTIF', tag });
@@ -941,8 +948,12 @@
     const cfg = notifCfg(r);
     const seqId = ntfySeqId(r);
     const res = resumenNtfyPara(r);
-    if (!res && r === rolActual()) limpiarNotifLocalSW(seqId);
+    const enApp = r === rolActual() && appVisible();
+    if ((!res || enApp) && r === rolActual()) limpiarNotifLocalSW(seqId);
     if (!res && !algunaNotifActiva(cfg) && !tieneWebPushPara(r) && !cfg.canal) return;
+    // [K 24-12, #85] Si estás DENTRO de VidaAdulta y tras aceptar/leer aún quedan avisos en otra app,
+    // limpia la barra local pero NO vuelvas a disparar un push externo (ya se ve la campanita 🔔 naranja).
+    if (res && enApp) return;
     const usaWebPush = tieneWebPushPara(r);
     if (usaWebPush) {
       if (!res) enviarWebPush(r, 'comunes', 'VidaAdulta', '', { sequenceId: seqId, action: 'clear' });
@@ -954,6 +965,8 @@
     }
   }
   function notificarPropias(modulo) {
+    // [K 24-12, #85] Si ya estás dentro de VidaAdulta en primer plano, no lances notificación externa (ya se enciende 🔔).
+    if (appVisible()) return false;
     const yo = rolActual();
     const m = String(modulo || 'ahorros').toLowerCase();
     const cfg = notifCfg(yo);
@@ -2071,7 +2084,7 @@
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, lunesIso,
-    NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
+    NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     registrarSW, pushConfig, setPushConfig, pushEstado, activarPushEsteDispositivo, desactivarPushEsteDispositivo, enviarWebPush, tieneWebPushPara,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
@@ -2094,6 +2107,13 @@
     else if (nube.user) subir();
     emitir();
   });
+  // [K 24-12, #85] Al entrar o volver a VidaAdulta en primer plano, limpia la barra externa del móvil al instante
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') limpiarNotifLocalSW(ntfySeqId(rolActual()));
+    });
+    if (document.visibilityState === 'visible') setTimeout(() => limpiarNotifLocalSW(ntfySeqId(rolActual())), 0);
+  }
   setTimeout(registrarSW, 0);
   setTimeout(arrancar, 0);
 })();

@@ -477,7 +477,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           C.upsertBandeja(Object.assign({}, orig, {
             estado: 'aceptada', fecha, cantidad: qty, precioUnitario: px, comision: com, importe: valorEur, concepto, plataformaId: cuentaId,
             apuntado: { modulo: 'inversiones', opId: op.id, fecha, cantidad: qty, precioUnitario: px, comision: com, cuentaId, activoId: orig.activoId || '' }
-          }));
+          }), { silencioso: true });
           return;
         }
         const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
@@ -507,7 +507,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             inv.config.divBase = inv.config.divBase || {};
             inv.config.divBase[orig.divKey] = { fecha, importe: imp, retencion: ret, opId: op.id, ts: Date.now() };
           }
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, importe: imp, concepto, plataformaId: cuentaId, retencion: ret, comision: com, retencionDeducible: retDed, apuntado: { modulo: 'inversiones', opId: op.id, fecha, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret, comision: com } }));
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, importe: imp, concepto, plataformaId: cuentaId, retencion: ret, comision: com, retencionDeducible: retDed, apuntado: { modulo: 'inversiones', opId: op.id, fecha, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret, comision: com } }), { silencioso: true });
         } else {
           const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
           const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
@@ -524,17 +524,24 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           if (bolsaId && (!mov.pago || (C.esBolsaExenta && C.esBolsaExenta(bolsaId)))) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
           ah.movs.push(mov); nAh++;
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }));
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }), { silencioso: true });
         }
       });
       if (nAh && ahData) { try { localStorage.setItem(P + 'va-ahorros-v1', JSON.stringify(ahData)); } catch (e) {} }
       if (nInv && invData) { try { localStorage.setItem(P + 'va-inv-v1', JSON.stringify(invData)); } catch (e) {} }
-      if (nAh || nInv) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
+      if (nAh || nInv) {
+        if (C && C.sincronizarNtfyTrasLectura) C.sincronizarNtfyTrasLectura();
+        window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
+      }
       pintarBandeja(); pintarCampana();
       if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
     };
   }
-  function abrirBandeja() { pintarBandeja(); bnEl.classList.add('on'); }
+  function abrirBandeja() {
+    if (window.VAComun && window.VAComun.limpiarNotifLocal) window.VAComun.limpiarNotifLocal();
+    pintarBandeja();
+    bnEl.classList.add('on');
+  }
   function checkHashBandeja() {
     if (document.documentElement.classList.contains('va-emb')) return;
     const h = location.hash || '';

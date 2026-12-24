@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'va-shell-v9';
+const CACHE_VERSION = 'va-shell-v10';
 const SHELL_PATHS = [
   './',
   './index.html',
@@ -150,13 +150,23 @@ self.addEventListener('push', event => {
       ns.forEach(n => n.close());
       return;
     }
+    // [K 24-12, #85] Si el usuario ya tiene VidaAdulta abierta y visible en primer plano,
+    // limpiar cualquier notificación externa anterior y no volver a mostrar barra del sistema.
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const hayVisible = clients.some(c => c.url && c.url.startsWith(self.registration.scope) && (c.focused || c.visibilityState === 'visible'));
+    if (hayVisible) {
+      const ns = await self.registration.getNotifications({ tag });
+      ns.forEach(n => n.close());
+      return;
+    }
     const title = data.title || 'VidaAdulta';
     const opts = {
       body: data.body || '',
       icon: absUrl('./icon-192.png'),
       badge: absUrl('./badge-96.png'),
       tag,
-      renotify: true,
+      renotify: !data.silent,
+      silent: !!data.silent,
       data: {
         url: data.url || './',
         app: data.app || ''
