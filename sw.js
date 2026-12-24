@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'va-shell-v10';
+const CACHE_VERSION = 'va-shell-v11';
 const SHELL_PATHS = [
   './',
   './index.html',
@@ -28,6 +28,8 @@ const SHELL_PATHS = [
   './Deudas/index.html',
   './Impuestos/',
   './Impuestos/index.html',
+  './Recuerdos/',
+  './Recuerdos/index.html',
   './Comunes/',
   './Comunes/index.html'
 ];

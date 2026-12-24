@@ -5,7 +5,7 @@
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
   const actualKey = actual.toLowerCase();
   const APP_META = {
     ahorros: { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
@@ -13,6 +13,7 @@
     tareas: { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' },
     deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
     impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
+    recuerdos: { nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' },
     comunes: { nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' }
   };
 
@@ -40,7 +41,7 @@
     // [K 08-12, F9] Manda el interruptor de cada módulo (Comunes › Módulos visibles); la pantalla en la que estás siempre sale.
     let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
     if (mv) {
-      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos']];
+      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Recuerdos', '📸', 'recuerdos']];
       const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
       out.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
       return out;
@@ -54,6 +55,7 @@
     try { if (/^Deudas$/i.test(actual) || (window.VAComun && window.VAComun.deudas().length)) mods.push({ nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' }); } catch (e) {}
     // [K 08-12, F5] Impuestos: con «Mostrar Inversión y Deudas» o si ya hay datos de Impuestos
     try { if (/^Impuestos$/i.test(actual) || verInv() || (window.VAComun && (window.VAComun.impPerdidas().length || window.VAComun.impEjercicios().length))) mods.push({ nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' }); } catch (e) {}
+    if (/^Recuerdos$/i.test(actual)) mods.push({ nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' });
     mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
     return mods;
   }

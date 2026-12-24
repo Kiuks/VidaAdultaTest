@@ -300,12 +300,12 @@
     try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && typeof ah.verAvanzado === 'boolean') return ah.verAvanzado; } catch (e) {}
     return null;
   }
-  // [K 08-12, F9; 13-12 Bolsas Q5] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
-  // Por defecto Ahorros y Tareas; Bolsas apagado por defecto (Inés no ve cambios).
-  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'bolsas'];
+  // [K 08-12, F9; 13-12 Bolsas Q5; 24-12 Recuerdos] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
+  // Por defecto Ahorros y Tareas; Bolsas y Recuerdos apagados por defecto (Inés no ve cambios hasta activarlo).
+  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'bolsas', 'recuerdos'];
   function modulos() {
     const av = verAvanzado() === true, m = st.ajustes.modulos;
-    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, bolsas: false }, m && typeof m === 'object' ? m : {});
+    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, bolsas: false, recuerdos: false }, m && typeof m === 'object' ? m : {});
   }
   function cuentas(soloLiquidas) { return lista('cuenta').filter(x => !x.sistema && (!soloLiquidas || !x.exentoIrpf)); }
   function esBolsaExenta(id) { const o = id ? get(id) : null; return !!(o && !o.borrado && (o.roles || []).includes('cuenta') && o.exentoIrpf); }

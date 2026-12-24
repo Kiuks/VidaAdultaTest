@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Recuerdos · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{
+  --ink:#172233;--sub:#68778d;--blue:#0c3a6d;--blue2:#174d8a;--line:#e3e8ef;
+  --bg:#f3f6fa;--coral:#e11d48;--gold:#d97706;--ok:#1e6b34;--priv:#6d28d9;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;max-width:100vw;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
+header{background:var(--blue);color:#fff;padding:14px 16px 12px}
+header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header .htop>div{flex:1;min-width:0}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:3px 0 0;font-size:.84rem;opacity:.86}
+main{max-width:680px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
+.card h2 span{flex:1}
+.small{font-size:.82rem;color:var(--sub)}
+.btn{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:.92rem;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
+.btn.sec{background:#eef2f7;color:var(--blue)}
+.btn.red{background:#fdecee;color:#b3261e}
+.btn.sm{display:inline-flex;align-items:center;gap:4px;width:auto;padding:6px 10px;margin:0;font-size:.8rem}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff;color:var(--ink)}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
+
+/* Pills / Segmented filters (0 native selects) */
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pill{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:5px 11px;font-size:.82rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background .12s,color .12s,border-color .12s}
+.pill.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pill.priv.on{background:var(--priv);border-color:var(--priv)}
+.pill.fav.on{background:var(--coral);border-color:var(--coral)}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;border-radius:6px;padding:2px 7px;background:#eef2f7;color:var(--blue)}
+.badge.par{background:#e6f4ea;color:var(--ok)}
+.badge.priv{background:#f3e8ff;color:var(--priv)}
+.badge.demo{background:#fff3cd;color:#8a5200}
+
+/* Inicio: Video hero + KPIs + Year cards */
+.hero-vid{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(145deg,#0c2444,#174d8a 55%,#7c2d68);color:#fff;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end}
+.hero-vid video{width:100%;max-height:460px;display:block;background:#000}
+.hero-poster{padding:22px 16px 18px;display:flex;flex-direction:column;gap:8px}
+.hero-play{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid #fff;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.kpi{background:#f6f9fc;border-radius:11px;padding:9px 4px;text-align:center;min-width:0}
+.kpi b{display:block;font-size:1.1rem;color:var(--blue);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:.7rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.y-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;margin-top:6px}
+.y-card{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fafcff;cursor:pointer;text-align:left;transition:transform .1s,border-color .15s}
+.y-card:active{transform:scale(.98)}
+.y-card:hover{border-color:var(--blue)}
+.y-card .yc-yr{font-size:1.15rem;font-weight:800;color:var(--blue)}
+.y-card .yc-sub{font-size:.78rem;color:var(--sub);margin-top:2px}
+.y-card .yc-places{font-size:.74rem;color:var(--ink);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Explorar: Synchronized Map + Horizontal Timeline */
+.map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease}
+.map-shell{height:240px}
+.map-shell.big{height:62vh;min-height:360px}
+#recMap{width:100%;height:100%;z-index:1}
+.map-top{position:absolute;top:8px;left:8px;right:8px;z-index:400;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+.map-pill{pointer-events:auto;background:rgba(15,23,42,.82);color:#fff;backdrop-filter:blur(6px);padding:5px 10px;border-radius:99px;font-size:.78rem;font-weight:700;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-btn{pointer-events:auto;border:0;background:rgba(255,255,255,.94);color:var(--blue);border-radius:99px;padding:5px 10px;font-size:.76rem;font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0003}
+
+/* Offline SVG fallback map */
+.svg-map{width:100%;height:100%;display:block;background:linear-gradient(180deg,#d7e8f7,#e8f1f8)}
+.svg-pin{cursor:pointer}
+
+/* Horizontal Chronological Scrubber */
+.tl-bar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.tl-nav{flex:none;width:32px;height:66px;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.tl-track{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+.tl-track::-webkit-scrollbar{height:5px}
+.tl-track::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+.tl-card{flex:none;width:168px;scroll-snap-align:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;transition:border-color .15s,transform .12s,background .15s}
+.tl-card.on{border-color:var(--coral);background:#fff5f7;transform:translateY(-1px)}
+.tl-card .tl-dt{font-size:.7rem;font-weight:700;color:var(--sub);display:flex;justify-content:space-between;align-items:center}
+.tl-card .tl-tit{font-size:.86rem;font-weight:700;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-card .tl-pl{font-size:.73rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+/* Milestone gallery */
+.hito-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hito-head h3{margin:0;font-size:1.05rem;color:var(--blue)}
+.stops-row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}
+.stop-chip{border:1px solid #d5e2f2;background:#f4f8fd;color:var(--blue);border-radius:99px;padding:3px 9px;font-size:.75rem;font-weight:600;cursor:pointer}
+.gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gal-it{aspect-ratio:1/1;border-radius:10px;overflow:hidden;position:relative;background:#e5ecf4;cursor:pointer;border:0;padding:0;display:block;width:100%}
+.gal-it img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-it .g-fav{position:absolute;top:5px;right:5px;font-size:13px;filter:drop-shadow(0 1px 2px #000a)}
+.gal-it .g-vid{position:absolute;bottom:5px;left:5px;background:rgba(15,23,42,.8);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px}
+.gal-it .g-priv{position:absolute;top:5px;left:5px;background:rgba(109,40,217,.85);color:#fff;font-size:10px;padding:1px 5px;border-radius:6px}
+
+/* Calendar (consistent with Ahorros/Tareas) */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-head h3{margin:0;font-size:1rem;color:var(--blue);text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-dow{font-size:.72rem;font-weight:700;color:var(--sub);padding:4px 0}
+.cal-day{aspect-ratio:1/1;border-radius:10px;border:1px solid transparent;background:#f6f9fc;color:var(--ink);font-size:.82rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;position:relative;padding:0}
+.cal-day.empty{background:transparent}
+.cal-day.has{background:#e4effc;color:var(--blue);border-color:#b8d3f4;cursor:pointer}
+.cal-day.has.sel{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cal-day .cd-cnt{font-size:.64rem;font-weight:700;opacity:.85;line-height:1;margin-top:1px}
+
+/* Quota meter */
+.quota-bar{height:10px;background:#e6ecf4;border-radius:99px;overflow:hidden;margin:6px 0}
+.quota-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#38bdf8);border-radius:99px;transition:width .3s}
+
+/* Lightbox pop-up (semi-transparent OVER previous screen per UI rule) */
+.lb-bg{position:fixed;inset:0;background:rgba(10,18,30,.86);backdrop-filter:blur(4px);display:flex;flex-direction:column;z-index:950;color:#fff}
+.lb-bg[hidden]{display:none}
+.lb-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+.lb-top .lb-info{flex:1;min-width:0}
+.lb-top .lb-tit{font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-top .lb-sub{font-size:.76rem;opacity:.82}
+.lb-icon{border:0;background:rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.lb-icon.fav-on{background:var(--coral)}
+.lb-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:8px}
+.lb-stage img,.lb-stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lb-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:56px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
+.lb-arrow.prev{left:8px}.lb-arrow.next{right:8px}
+.lb-foot{padding:10px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:.82rem;opacity:.9;background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
+
+/* Bottom Nav (exact VidaAdulta pattern) */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -1px 6px #0002;padding:6px 2px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
+nav.tabs button{flex:1;min-width:0;border:0;background:none;color:var(--sub);font-size:.7rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;cursor:pointer}
+nav.tabs button.on{color:var(--blue)}
+nav.tabs button .ic{font-size:19px;line-height:22px}
+nav.tabs button[data-apps]{color:var(--blue)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#172233;color:#fff;padding:9px 14px;border-radius:10px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1200}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
+<header>
+  <div class="htop">
+    <div>
+      <h1>📸 Recuerdos</h1>
+      <p id="subHdr">Vuestra historia en el tiempo y en el mapa</p>
+    </div>
+    <span data-va-bell-slot></span>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: INICIO -->
+  <section id="tab-inicio">
+    <div class="card" style="padding:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px">
+        <h2 style="margin:0"><span>🎬 Vídeo resumen</span></h2>
+        <div class="pills" id="resYearPills" style="margin:0"></div>
+      </div>
+      <div class="hero-vid" id="heroVidBox"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Resumen</span><span class="badge demo" id="demoTag" hidden>Demo Test</span></h2>
+      <div class="kpis" id="kpiGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Por año</span></h2>
+      <div class="y-cards" id="yearCards"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: EXPLORAR (TIEMPO ↔ MAPA) -->
+  <section id="tab-explorar" hidden>
+    <div class="pills" id="scopePills">
+      <button type="button" class="pill on" data-scope="all">Todos</button>
+      <button type="button" class="pill" data-scope="pareja">💑 Pareja</button>
+      <button type="button" class="pill priv" data-scope="privado">🔒 Míos</button>
+      <button type="button" class="pill fav" id="btnOnlyFav">❤️ Favoritas</button>
+    </div>
+    <div class="pills" id="expYearPills"></div>
+
+    <div class="map-shell" id="mapShell">
+      <div id="recMap"></div>
+      <div class="map-top">
+        <span class="map-pill" id="mapActivePill">🗺️ Mapa</span>
+        <button type="button" class="map-btn" id="btnMapExpand">⤢ Ampliar</button>
+      </div>
+    </div>
+
+    <div class="tl-bar">
+      <button type="button" class="tl-nav" id="tlPrev" aria-label="Hito anterior">◀</button>
+      <div class="tl-track" id="tlTrack"></div>
+      <button type="button" class="tl-nav" id="tlNext" aria-label="Hito siguiente">▶</button>
+    </div>
+
+    <div class="card" id="hitoDetailCard"></div>
+  </section>
+
+  <!-- TAB 3: CALENDARIO -->
+  <section id="tab-calendario" hidden>
+    <div class="card">
+      <div class="pills" id="calYearPills"></div>
+      <div class="cal-head">
+        <button type="button" class="btn sm sec" id="calPrev">◀</button>
+        <h3 id="calTitle">—</h3>
+        <button type="button" class="btn sm sec" id="calNext">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="card" id="calDayCard">
+      <h2><span id="calDayTitle">Selecciona un día marcado</span></h2>
+      <div id="calDayBody" class="small">Los días en azul tienen recuerdos guardados.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: AJUSTES -->
+  <section id="tab-ajustes" hidden>
+    <div class="card">
+      <h2><span>Sincronización y cuenta</span></h2>
+      <p class="small" id="recSyncInfo">Comprobando cuenta…</p>
+      <button type="button" class="btn sec" id="btnSyncNow">Sincronizar ahora</button>
+    </div>
+
+    <div class="card">
+      <h2><span>Almacenamiento Cloudflare R2</span></h2>
+      <p class="small" style="margin-top:0">Guarda tus fotos y vídeos optimizados en tu bucket privado de Cloudflare R2 (10 GB gratis). Al guardar la URL se sincroniza con tu pareja.</p>
+      <label class="f" for="inpMediaWorker">URL del Worker de media (`vidaadulta-media`)</label>
+      <input type="text" id="inpMediaWorker" placeholder="https://vidaadulta-media.kiuks-va.workers.dev" autocomplete="off">
+      <div class="two">
+        <button type="button" class="btn" id="btnSaveWorker">Guardar URL</button>
+        <button type="button" class="btn sec" id="btnTestWorker">Probar y medir cuota</button>
+      </div>
+      <div id="r2QuotaBox" style="margin-top:10px">
+        <div class="small" id="r2QuotaTxt">Sin conexión al Worker R2 configurada todavía.</div>
+        <div class="quota-bar"><i id="r2QuotaFill" style="width:0%"></i></div>
+      </div>
+      <button type="button" class="btn red" id="btnPurgeTestR2" hidden>Limpiar archivos de Test en R2</button>
+    </div>
+
+    <div class="card">
+      <h2><span>Caché offline de miniaturas</span></h2>
+      <p class="small" id="thumbCacheInfo">Calculando caché local…</p>
+      <button type="button" class="btn sec" id="btnClearThumbs">Vaciar caché local de miniaturas</button>
+    </div>
+
+    <div class="card" id="recTestCard" hidden>
+      <h2><span>Datos de prueba (solo Test)</span></h2>
+      <p class="small" style="margin-top:0">Precarga hitos de ejemplo (2024–2026 + un recuerdo privado 🔒) para probar mapa, línea temporal y calendario sin tocar R2 ni producción.</p>
+      <div class="two">
+        <button type="button" class="btn sec" id="btnLoadDemo">Cargar demo</button>
+        <button type="button" class="btn red" id="btnClearTest">Vaciar Test</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- LIGHTBOX MODAL (semitransparente encima de la pantalla previa) -->
+<div id="lightbox" class="lb-bg" hidden>
+  <div class="lb-top">
+    <div class="lb-info">
+      <div class="lb-tit" id="lbTitle">—</div>
+      <div class="lb-sub" id="lbSub">—</div>
+    </div>
+    <button type="button" class="lb-icon" id="lbFav" aria-label="Favorita">🤍</button>
+    <button type="button" class="lb-icon" id="lbClose" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="lb-stage">
+    <button type="button" class="lb-arrow prev" id="lbPrev" aria-label="Anterior">◀</button>
+    <div id="lbMedia" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div>
+    <button type="button" class="lb-arrow next" id="lbNext" aria-label="Siguiente">▶</button>
+  </div>
+  <div class="lb-foot" id="lbFoot"></div>
+</div>
+
+<nav class="tabs">
+  <button type="button" class="on" data-tab="inicio"><span class="ic">🏠</span>Inicio</button>
+  <button type="button" data-tab="explorar"><span class="ic">🗺️</span>Explorar</button>
+  <button type="button" data-tab="calendario"><span class="ic">📅</span>Calendario</button>
+  <button type="button" data-tab="ajustes"><span class="ic">⚙️</span>Ajustes</button>
+  <button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button>
+</nav>
+<div id="toast"></div>
+
+<script src="../comun.js"></script>
+<script src="../menu.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = window.VAComun;
+  const P = C ? C.P : '';
+  const esTest = C ? C.esTest : /VidaAdultaTest/i.test(location.pathname);
+  const KEY = P + 'va-recuerdos-v1';
+  const THUMB_CACHE = P + 'va-rec-thumbs-v1';
+  const MAX_THUMB_BYTES = 50 * 1024 * 1024; // 50 MB cap offline thumbnails
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+  const fdmy = f => String(f || '').slice(0, 10).split('-').reverse().join('/');
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const MES_C = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+  let tT;
+  const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2400); };
+
+  if (esTest) {
+    $('#testbar').hidden = false;
+    $('#recTestCard').hidden = false;
+    $('#btnPurgeTestR2').hidden = false;
+    document.title += ' (prueba)';
+  }
+
+  // ---------- SVG placeholder generator for Demo mode (works 100% offline, 0 external calls) ----------
+  function demoArt(title, sub, c1, c2, emoji) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="490" cy="110" r="90" fill="#ffffff18"/><circle cx="110" cy="490" r="130" fill="#00000018"/><text x="300" y="270" text-anchor="middle" font-size="112">${emoji}</text><text x="300" y="370" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="34" font-weight="700">${title}</text><text x="300" y="416" text-anchor="middle" fill="#ffffffcc" font-family="system-ui,sans-serif" font-size="22">${sub}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function buildDemoState() {
+    const hitos = [
+      { id: 'h-2025-ordesa', titulo: 'Ordesa y Monte Perdido', inicio: '2025-04-24', fin: '2025-04-24', lugar: 'Ordesa', lat: 42.6525, lon: -0.0558, ambito: 'pareja', stops: [{ nombre: 'Torla-Ordesa', lat: 42.6278, lon: -0.1114 }, { nombre: 'Cola de Caballo', lat: 42.6525, lon: -0.0558 }] },
+      { id: 'h-2025-croacia', titulo: 'Croacia y Eslovenia', inicio: '2025-07-29', fin: '2025-08-03', lugar: 'Split y Liubliana', lat: 43.5081, lon: 16.4402, ambito: 'pareja', stops: [{ nombre: 'Split', lat: 43.5081, lon: 16.4402 }, { nombre: 'Liubliana', lat: 46.0569, lon: 14.5058 }] },
+      { id: 'h-2026-canarias', titulo: 'Gran Canaria y Lanzarote', inicio: '2026-02-21', fin: '2026-02-25', lugar: 'Canarias', lat: 28.48, lon: -14.55, ambito: 'pareja', stops: [{ nombre: 'Gran Canaria', lat: 27.9202, lon: -15.5474 }, { nombre: 'Lanzarote', lat: 29.0469, lon: -13.5900 }] },
+      { id: 'h-2026-valderrobres', titulo: 'Valderrobres', inicio: '2026-05-07', fin: '2026-05-10', lugar: 'Matarraña, Teruel', lat: 40.8750, lon: 0.1553, ambito: 'pareja', stops: [{ nombre: 'Valderrobres', lat: 40.8750, lon: 0.1553 }] },
+      { id: 'h-2026-levante', titulo: 'Ruta Costa Blanca y Delta', inicio: '2026-07-26', fin: '2026-08-04', lugar: 'Calpe → Tarragona', lat: 39.4699, lon: -0.3763, ambito: 'pareja', stops: [{ nombre: 'Calpe', lat: 38.6447, lon: 0.0445 }, { nombre: 'Valencia', lat: 39.4699, lon: -0.3763 }, { nombre: 'Deltebre', lat: 40.7196, lon: 0.7086 }, { nombre: 'Tarragona', lat: 41.1189, lon: 1.2445 }] },
+      { id: 'h-2026-narbonne', titulo: 'Narbonne', inicio: '2026-09-04', fin: '2026-09-05', lugar: 'Narbonne, Francia', lat: 43.1843, lon: 3.0031, ambito: 'pareja', stops: [{ nombre: 'Narbonne', lat: 43.1843, lon: 3.0031 }] },
+      { id: 'h-2026-lalarri', titulo: 'Llanos de Lalarri', inicio: '2026-11-01', fin: '2026-11-01', lugar: 'Valle de Pineta', lat: 42.6717, lon: 0.1047, ambito: 'pareja', stops: [{ nombre: 'Llanos de Lalarri', lat: 42.6717, lon: 0.1047 }] },
+      { id: 'h-2026-priv', titulo: 'Escapada guitarra (Privado)', inicio: '2026-10-18', fin: '2026-10-18', lugar: 'Zaragoza', lat: 41.6488, lon: -0.8891, ambito: 'privado', stops: [{ nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }] }
+    ];
+    const items = [
+      { id: 'it-1', hitoId: 'h-2025-ordesa', fecha: '2025-04-24', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Cascada de Ordesa', demoUrl: demoArt('Ordesa', 'Abril 2025', '#0f4c5c', '#2a9d8f', '🏔️') },
+      { id: 'it-2', hitoId: 'h-2025-croacia', fecha: '2025-07-30', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Atardecer en Split', demoUrl: demoArt('Croacia', 'Julio 2025', '#1d3557', '#e76f51', '⛵') },
+      { id: 'it-3', hitoId: 'h-2026-canarias', fecha: '2026-02-21', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Dunas de Maspalomas', demoUrl: demoArt('Gran Canaria', '21 Feb 2026', '#c2410c', '#f59e0b', '🏝️') },
+      { id: 'it-4', hitoId: 'h-2026-canarias', fecha: '2026-02-23', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Timanfaya, Lanzarote', demoUrl: demoArt('Lanzarote', '23 Feb 2026', '#7f1d1d', '#dc2626', '🌋') },
+      { id: 'it-5', hitoId: 'h-2026-canarias', fecha: '2026-02-25', tipo: 'vid', ambito: 'pareja', fav: false, nota: 'Clip corto en la playa (demo)', demoUrl: demoArt('Clip Canarias', '25 Feb 2026', '#0369a1', '#0ea5e9', '🎬') },
+      { id: 'it-6', hitoId: 'h-2026-valderrobres', fecha: '2026-05-08', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Casco antiguo al atardecer', demoUrl: demoArt('Valderrobres', '8 May 2026', '#78350f', '#d97706', '🏰') },
+      { id: 'it-7', hitoId: 'h-2026-valderrobres', fecha: '2026-05-09', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Ruta por el Matarraña', demoUrl: demoArt('Matarraña', '9 May 2026', '#14532d', '#16a34a', '🌿') },
+      { id: 'it-8', hitoId: 'h-2026-levante', fecha: '2026-07-27', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Peñón de Ifach, Calpe', demoUrl: demoArt('Calpe', '27 Jul 2026', '#075985', '#38bdf8', '🏖️') },
+      { id: 'it-9', hitoId: 'h-2026-levante', fecha: '2026-08-01', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Atardecer en el Delta del Ebro', demoUrl: demoArt('Deltebre', '1 Ago 2026', '#9a3412', '#fb923c', '🌅') },
+      { id: 'it-10', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Les Grands Buffets y canal', demoUrl: demoArt('Narbonne', '5 Sep 2026', '#4c1d95', '#a855f7', '🍷') },
+      { id: 'it-11', hitoId: 'h-2026-lalarri', fecha: '2026-11-01', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Otoño en Pineta', demoUrl: demoArt('Lalarri', '1 Nov 2026', '#713f12', '#ca8a04', '🍂') },
+      { id: 'it-12', hitoId: 'h-2026-priv', fecha: '2026-10-18', tipo: 'img', ambito: 'privado', fav: false, nota: 'Solo visible en tu cuenta', demoUrl: demoArt('Recuerdo privado', '18 Oct 2026', '#4c1d95', '#7c3aed', '🔒') }
+    ];
+    return {
+      demo: true,
+      workerUrl: '',
+      resumenes: [
+        { year: '2026', titulo: 'Resumen 2026 · Inés y Kike', duracion: '2:05', r2Key: '', demo: true },
+        { year: '2025', titulo: 'Resumen 2025 · Goodbye 2025', duracion: '0:52', r2Key: '', demo: true }
+      ],
+      hitos,
+      items,
+      ts: Date.now()
+    };
+  }
+
+  // ---------- Local state + Firestore sync ----------
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.hitos)) return parsed;
+      }
+    } catch (e) {}
+    return esTest ? buildDemoState() : { demo: false, workerUrl: '', resumenes: [], hitos: [], items: [], ts: 0 };
+  }
+
+  let st = loadLocal();
+  let curTab = 'inicio';
+  let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
+  let scopeFilter = 'all'; // 'all' | 'pareja' | 'privado'
+  let yearFilter = 'ALL';
+  let onlyFav = false;
+  let activeHitoId = null;
+  let calYear = 2026, calMonth = new Date().getMonth(), calTouched = false;
+  let calSelectedDay = null;
+  let lbItems = [], lbIdx = 0;
+  let mediaToken = null, mediaTokenExp = 0;
+
+  function saveLocal() {
+    st.ts = Date.now();
+    const raw = JSON.stringify(st);
+    if (C && C.guardarSeguro) C.guardarSeguro(KEY, raw);
+    else { try { localStorage.setItem(KEY, raw); } catch (e) {} }
+  }
+
+  // ---------- Media URL & signed token (Cloudflare R2 Worker) ----------
+  async function ensureMediaToken() {
+    const base = (st.workerUrl || '').replace(/\/+$/, '');
+    if (!base) return null;
+    if (mediaToken && mediaTokenExp > Date.now() / 1000 + 120) return mediaToken;
+    const u = C && C.nube && C.nube.user;
+    if (!u || typeof u.getIdToken !== 'function') return null;
+    try {
+      const idTok = await u.getIdToken();
+      const res = await fetch(base + '/sign', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + idTok, 'Content-Type': 'application/json' }
+      });
+      if (!res.ok) return null;
+      const d = await res.json();
+      if (d.ok && d.token) {
+        mediaToken = d.token;
+        mediaTokenExp = d.exp || (Date.now() / 1000 + 7000);
+        return mediaToken;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function mediaUrlFor(r2Key, fallback) {
+    if (!r2Key) return fallback || '';
+    const base = (st.workerUrl || '').replace(/\/+$/, '');
+    if (!base || !mediaToken) return fallback || '';
+    return `${base}/file/${encodeURI(r2Key)}?t=${encodeURIComponent(mediaToken)}`;
+  }
+
+  // Bounded offline thumbnail cache (Cache API, max ~50 MB)
+  async function cacheThumb(url) {
+    if (!url || url.startsWith('data:') || !('caches' in window)) return;
+    try {
+      const cache = await caches.open(THUMB_CACHE);
+      const hit = await cache.match(url);
+      if (hit) return;
+      const resp = await fetch(url);
+      if (resp.ok) {
+        await cache.put(url, resp.clone());
+        pruneThumbCache();
+      }
+    } catch (e) {}
+  }
+
+  async function pruneThumbCache() {
+    if (!('caches' in window)) return;
+    try {
+      const cache = await caches.open(THUMB_CACHE);
+      const keys = await cache.keys();
+      if (keys.length > 900) {
+        for (const k of keys.slice(0, keys.length - 750)) await cache.delete(k);
+      }
+    } catch (e) {}
+  }
+
+  async function updateThumbCacheInfo() {
+    const el = $('#thumbCacheInfo');
+    if (!el) return;
+    if (!('caches' in window)) { el.textContent = 'Este navegador no soporta Cache API.'; return; }
+    try {
+      const cache = await caches.open(THUMB_CACHE);
+      const keys = await cache.keys();
+      let bytes = 0;
+      for (const req of keys.slice(0, 200)) {
+        const res = await cache.match(req);
+        const cl = res && res.headers.get('Content-Length');
+        if (cl) bytes += Number(cl) || 0;
+      }
+      const estMB = (bytes / (1024 * 1024)).toFixed(1);
+      el.textContent = `${pl(keys.length, 'miniatura guardada', 'miniaturas guardadas')} offline (~${estMB} MB / 50 MB máx.).`;
+    } catch (e) { el.textContent = 'Caché offline lista.'; }
+  }
+
+  // ---------- Firestore sync (shared pareja + private user) ----------
+  let fbReady = null;
+  async function syncFirestore(pushOnly) {
+    const u = C && C.nube && C.nube.user;
+    if (!u || !C || !C.firebaseConfig) {
+      renderSyncInfo();
+      return;
+    }
+    try {
+      if (!fbReady) {
+        const { getApps, initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        const app = getApps().length ? getApps()[0] : initializeApp(C.firebaseConfig);
+        fbReady = { db: fs.getFirestore(app), fs };
+      }
+      const { db, fs } = fbReady;
+      const compCol = esTest ? 'test_compartidos' : 'compartidos';
+      const userCol = esTest ? 'test_usuarios' : 'usuarios';
+
+      if (!pushOnly) {
+        const [mPar, hPar, iPar, mPriv, hPriv, iPriv] = await Promise.all([
+          fs.getDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta')).catch(() => null),
+          fs.getDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos')).catch(() => null),
+          fs.getDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items')).catch(() => null),
+          fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'meta')).catch(() => null),
+          fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos')).catch(() => null),
+          fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items')).catch(() => null)
+        ]);
+        const hasCloudData = (hPar && hPar.exists()) || (hPriv && hPriv.exists());
+        if (mPar && mPar.exists()) {
+          const md = mPar.data();
+          if (md.workerUrl) st.workerUrl = md.workerUrl;
+          if (Array.isArray(md.resumenes) && md.resumenes.length) st.resumenes = md.resumenes;
+        }
+        if (hasCloudData) {
+          const parH = (hPar && hPar.exists() && Array.isArray(hPar.data().list)) ? hPar.data().list.map(x => Object.assign({}, x, { ambito: 'pareja' })) : [];
+          const privH = (hPriv && hPriv.exists() && Array.isArray(hPriv.data().list)) ? hPriv.data().list.map(x => Object.assign({}, x, { ambito: 'privado' })) : [];
+          const parI = (iPar && iPar.exists() && Array.isArray(iPar.data().list)) ? iPar.data().list.map(x => Object.assign({}, x, { ambito: 'pareja' })) : [];
+          const privI = (iPriv && iPriv.exists() && Array.isArray(iPriv.data().list)) ? iPriv.data().list.map(x => Object.assign({}, x, { ambito: 'privado' })) : [];
+          st.demo = false;
+          st.hitos = [...parH, ...privH].sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+          st.items = [...parI, ...privI];
+          saveLocal();
+          await ensureMediaToken();
+          renderAll();
+        }
+      } else {
+        // Save workerUrl & favorites back to Firestore
+        if (st.workerUrl) {
+          await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
+            workerUrl: st.workerUrl, resumenes: st.resumenes || [], ts: Date.now()
+          }, { merge: true }).catch(() => {});
+        }
+        if (!st.demo) {
+          const parI = st.items.filter(x => x.ambito !== 'privado');
+          const privI = st.items.filter(x => x.ambito === 'privado');
+          if (parI.length) await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items'), { list: parI, ts: Date.now() }, { merge: true }).catch(() => {});
+          if (privI.length) await fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items'), { list: privI, ts: Date.now() }, { merge: true }).catch(() => {});
+        }
+      }
+      renderSyncInfo();
+    } catch (e) {
+      renderSyncInfo(e && e.message);
+    }
+  }
+
+  function renderSyncInfo(err) {
+    const el = $('#recSyncInfo');
+    if (!el) return;
+    const n = C && C.nube;
+    if (n && n.user) {
+      el.textContent = `Cuenta: ${n.user.email} · ${st.demo ? 'Mostrando datos Demo Test (locales).' : 'Conectado a Firestore (' + (esTest ? 'Test' : 'Producción') + ').'}` + (err ? ' ⚠ ' + err : '');
+    } else {
+      el.textContent = 'Sin sesión de Google: mostrando datos locales en este navegador.';
+    }
+    const inp = $('#inpMediaWorker');
+    if (inp && document.activeElement !== inp) inp.value = st.workerUrl || '';
+  }
+
+  // ---------- Filtering helpers ----------
+  function getYears() {
+    const set = new Set();
+    st.hitos.forEach(h => { const y = String(h.inicio || '').slice(0, 4); if (y) set.add(y); });
+    st.items.forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (y) set.add(y); });
+    return [...set].sort().reverse();
+  }
+
+  function getFilteredItems() {
+    return st.items.filter(it => {
+      if (scopeFilter !== 'all' && (it.ambito || 'pareja') !== scopeFilter) return false;
+      if (yearFilter !== 'ALL' && String(it.fecha || '').slice(0, 4) !== yearFilter) return false;
+      if (onlyFav && !it.fav) return false;
+      return true;
+    });
+  }
+
+  function getFilteredHitos() {
+    const its = getFilteredItems();
+    const byH = new Set(its.map(x => x.hitoId));
+    return st.hitos.filter(h => {
+      if (scopeFilter !== 'all' && (h.ambito || 'pareja') !== scopeFilter) return false;
+      if (yearFilter !== 'ALL' && String(h.inicio || '').slice(0, 4) !== yearFilter) return false;
+      if (onlyFav && !byH.has(h.id)) return false;
+      return true;
+    }).sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+  }
+
+  // ---------- TAB 1: INICIO ----------
+  function renderInicio() {
+    $('#demoTag').hidden = !st.demo;
+    const resList = st.resumenes || [];
+    if (resList.length && !resList.some(r => r.year === curResYear)) curResYear = resList[0].year;
+    $('#resYearPills').innerHTML = resList.map(r =>
+      `<button type="button" class="pill ${r.year === curResYear ? 'on' : ''}" data-ry="${esc(r.year)}">${esc(r.year)}</button>`
+    ).join('');
+    $$('#resYearPills button').forEach(b => b.onclick = () => { curResYear = b.dataset.ry; renderInicio(); });
+
+    const curR = resList.find(r => r.year === curResYear);
+    const vidUrl = curR && curR.r2Key ? mediaUrlFor(curR.r2Key) : '';
+    if (curR && vidUrl) {
+      $('#heroVidBox').innerHTML = `<video controls playsinline preload="metadata" src="${esc(vidUrl)}"></video>`;
+    } else if (curR) {
+      $('#heroVidBox').innerHTML = `
+        <div class="hero-poster">
+          <div class="hero-play">▶</div>
+          <div style="font-size:1.15rem;font-weight:800">${esc(curR.titulo)}</div>
+          <div style="font-size:.84rem;opacity:.88">${curR.duracion ? 'Duración ' + esc(curR.duracion) + ' · ' : ''}${curR.demo ? 'Vista previa de estructura (en cuanto subamos el vídeo final a Cloudflare R2 se reproducirá aquí en streaming).' : 'Conecta la URL del Worker R2 en Ajustes para reproducirlo.'}</div>
+          <div><button type="button" class="btn sm" style="background:#fff;color:var(--blue);margin-top:4px" id="btnHeroExplore">🗺️ Explorar recuerdos de ${esc(curR.year)}</button></div>
+        </div>`;
+      const be = $('#btnHeroExplore');
+      if (be) be.onclick = () => { yearFilter = curR.year; setTab('explorar'); };
+    } else {
+      $('#heroVidBox').innerHTML = `<div class="hero-poster"><div style="font-weight:700">Aún no hay vídeo resumen cargado</div><div style="font-size:.82rem;opacity:.85">Aquí aparecerá vuestro vídeo del año en portada.</div></div>`;
+    }
+
+    const lugaresUnicos = new Set();
+    st.hitos.forEach(h => {
+      if (h.stops && h.stops.length) h.stops.forEach(s => lugaresUnicos.add(s.nombre));
+      else if (h.lugar) lugaresUnicos.add(h.lugar);
+    });
+    const favs = st.items.filter(x => x.fav).length;
+    $('#kpiGrid').innerHTML = `
+      <div class="kpi"><b>${st.hitos.length}</b><span>${st.hitos.length === 1 ? 'Hito' : 'Hitos'}</span></div>
+      <div class="kpi"><b>${lugaresUnicos.size}</b><span>${lugaresUnicos.size === 1 ? 'Lugar' : 'Lugares'}</span></div>
+      <div class="kpi"><b>${st.items.length}</b><span>${st.items.length === 1 ? 'Recuerdo' : 'Recuerdos'}</span></div>
+      <div class="kpi"><b>${favs}</b><span>${favs === 1 ? 'Favorita' : 'Favoritas'}</span></div>
+    `;
+
+    const yrs = getYears();
+    $('#yearCards').innerHTML = yrs.length ? yrs.map(y => {
+      const hs = st.hitos.filter(h => String(h.inicio || '').slice(0, 4) === y);
+      const its = st.items.filter(i => String(i.fecha || '').slice(0, 4) === y);
+      const places = hs.map(h => h.lugar || h.titulo).slice(0, 3).join(' · ');
+      return `<button type="button" class="y-card" data-jump-y="${esc(y)}">
+        <div class="yc-yr">${esc(y)}</div>
+        <div class="yc-sub">${pl(hs.length, 'hito', 'hitos')} · ${pl(its.length, 'recuerdo', 'recuerdos')}</div>
+        <div class="yc-places">${esc(places || 'Explorar')}</div>
+      </button>`;
+    }).join('') : '<div class="small">Sin recuerdos todavía.</div>';
+
+    $$('[data-jump-y]').forEach(b => b.onclick = () => {
+      yearFilter = b.dataset.jumpY;
+      setTab('explorar');
+    });
+  }
+
+  // ---------- TAB 2: EXPLORAR (MAPA LEAFLET + TIMELINE HORIZONTAL) ----------
+  let map = null, mapLayer = null, mapMode = 'none', leafletLoading = false;
+
+  function loadLeafletAsync() {
+    if (leafletLoading || typeof window.L !== 'undefined' || !navigator.onLine) return;
+    leafletLoading = true;
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    css.crossOrigin = '';
+    document.head.appendChild(css);
+    const sc = document.createElement('script');
+    sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    sc.crossOrigin = '';
+    sc.onload = () => {
+      if (typeof window.L !== 'undefined' && mapMode !== 'leaflet') {
+        $('#recMap').innerHTML = '';
+        mapMode = 'none';
+        if (curTab === 'explorar') renderExplorar(true);
+      }
+    };
+    sc.onerror = () => { leafletLoading = false; };
+    document.head.appendChild(sc);
+  }
+
+  function initMapIfNeeded() {
+    if (mapMode === 'leaflet') return;
+    if (typeof window.L !== 'undefined') {
+      try {
+        $('#recMap').innerHTML = '';
+        map = window.L.map('recMap', { zoomControl: false, attributionControl: false }).setView([41.6, 0.5], 5);
+        window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18
+        }).addTo(map);
+        mapLayer = window.L.layerGroup().addTo(map);
+        mapMode = 'leaflet';
+        return;
+      } catch (e) {}
+    }
+    mapMode = 'svg';
+    loadLeafletAsync();
+  }
+
+  function renderSvgFallbackMap(hitos, active) {
+    const pts = hitos.filter(h => typeof h.lat === 'number' && typeof h.lon === 'number');
+    if (!pts.length) { $('#recMap').innerHTML = '<div class="small" style="padding:20px;text-align:center">Sin coordenadas</div>'; return; }
+    const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
+    const minLat = Math.min(...lats) - 2, maxLat = Math.max(...lats) + 2;
+    const minLon = Math.min(...lons) - 3, maxLon = Math.max(...lons) + 3;
+    const px = lon => 30 + ((lon - minLon) / Math.max(0.1, maxLon - minLon)) * 540;
+    const py = lat => 210 - ((lat - minLat) / Math.max(0.1, maxLat - minLat)) * 180;
+    const linePts = pts.map(p => `${px(p.lon).toFixed(1)},${py(p.lat).toFixed(1)}`).join(' ');
+    const circles = pts.map(p => {
+      const isAct = active && p.id === active.id;
+      const x = px(p.lon), y = py(p.lat);
+      const fill = isAct ? '#e11d48' : (p.ambito === 'privado' ? '#6d28d9' : '#0c3a6d');
+      return `<g class="svg-pin" data-map-h="${esc(p.id)}">
+        ${isAct ? `<circle cx="${x}" cy="${y}" r="14" fill="#e11d4833"/>` : ''}
+        <circle cx="${x}" cy="${y}" r="${isAct ? 7 : 5}" fill="${fill}" stroke="#fff" stroke-width="2"/>
+        <text x="${x}" y="${y - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#172233">${esc(p.lugar || p.titulo)}</text>
+      </g>`;
+    }).join('');
+    $('#recMap').innerHTML = `<svg class="svg-map" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice">
+      <polyline points="${linePts}" fill="none" stroke="#0c3a6d55" stroke-width="2.5" stroke-dasharray="6 5"/>
+      ${circles}
+    </svg>`;
+    $$('.svg-pin').forEach(g => g.onclick = () => selectHito(g.dataset.mapH, true));
+  }
+
+  function updateMap(hitos, active, fly) {
+    initMapIfNeeded();
+    if (active) {
+      const ym = active.inicio ? `${MES_C[Math.max(0, Number(active.inicio.slice(5, 7)) - 1)]} ${active.inicio.slice(0, 4)}` : '';
+      $('#mapActivePill').textContent = `📍 ${active.lugar || active.titulo}${ym ? ' · ' + ym : ''}`;
+    } else {
+      $('#mapActivePill').textContent = '🗺️ Sin hitos en este filtro';
+    }
+
+    if (mapMode === 'svg') {
+      renderSvgFallbackMap(hitos, active);
+      return;
+    }
+    mapLayer.clearLayers();
+    const coords = [];
+    hitos.forEach(h => {
+      if (typeof h.lat !== 'number' || typeof h.lon !== 'number') return;
+      coords.push([h.lat, h.lon]);
+      const isAct = active && h.id === active.id;
+      const color = isAct ? '#e11d48' : (h.ambito === 'privado' ? '#6d28d9' : '#0c3a6d');
+      const m = window.L.circleMarker([h.lat, h.lon], {
+        radius: isAct ? 9 : 6,
+        color: '#fff',
+        weight: 2.5,
+        fillColor: color,
+        fillOpacity: 0.95
+      }).addTo(mapLayer);
+      m.bindTooltip(h.titulo, { direction: 'top', offset: [0, -8] });
+      m.on('click', () => selectHito(h.id, true));
+
+      // Draw multi-stop sub-route for active milestone
+      if (isAct && Array.isArray(h.stops) && h.stops.length > 1) {
+        const sPts = h.stops.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').map(s => [s.lat, s.lon]);
+        if (sPts.length > 1) {
+          window.L.polyline(sPts, { color: '#e11d48', weight: 3.5, opacity: 0.9 }).addTo(mapLayer);
+          h.stops.forEach(s => {
+            window.L.circleMarker([s.lat, s.lon], { radius: 5, color: '#fff', weight: 2, fillColor: '#e11d48', fillOpacity: 1 })
+              .bindTooltip(s.nombre, { direction: 'top' }).addTo(mapLayer);
+          });
+        }
+      }
+    });
+    if (coords.length > 1) {
+      window.L.polyline(coords, { color: '#0c3a6d', weight: 2, opacity: 0.35, dashArray: '6 6' }).addTo(mapLayer);
+    }
+    if (fly && active) {
+      if (Array.isArray(active.stops) && active.stops.length > 1) {
+        const b = active.stops.filter(s => typeof s.lat === 'number').map(s => [s.lat, s.lon]);
+        if (b.length > 1) map.flyToBounds(b, { padding: [36, 36], maxZoom: 9, duration: 0.7 });
+      } else if (typeof active.lat === 'number' && typeof active.lon === 'number') {
+        map.flyTo([active.lat, active.lon], 8, { duration: 0.7 });
+      }
+    }
+  }
+
+  function renderExplorar(flyMap) {
+    const yrs = getYears();
+    $('#expYearPills').innerHTML = `<button type="button" class="pill ${yearFilter === 'ALL' ? 'on' : ''}" data-ey="ALL">Todos los años</button>` +
+      yrs.map(y => `<button type="button" class="pill ${yearFilter === y ? 'on' : ''}" data-ey="${esc(y)}">${esc(y)}</button>`).join('');
+    $$('#expYearPills button').forEach(b => b.onclick = () => { yearFilter = b.dataset.ey; renderExplorar(true); });
+
+    $$('#scopePills [data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === scopeFilter));
+    $('#btnOnlyFav').classList.toggle('on', onlyFav);
+
+    const hitos = getFilteredHitos();
+    if (!hitos.length) {
+      activeHitoId = null;
+      $('#tlTrack').innerHTML = '<div class="small" style="padding:14px">Sin hitos en este filtro.</div>';
+      $('#hitoDetailCard').innerHTML = '<div class="small">Prueba a quitar algún filtro arriba.</div>';
+      updateMap([], null, false);
+      return;
+    }
+    if (!activeHitoId || !hitos.some(h => h.id === activeHitoId)) activeHitoId = hitos[hitos.length - 1].id;
+    const active = hitos.find(h => h.id === activeHitoId) || hitos[0];
+
+    // Horizontal Timeline cards
+    $('#tlTrack').innerHTML = hitos.map(h => {
+      const ym = h.inicio ? `${MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)]} ${h.inicio.slice(0, 4)}` : 's/f';
+      const cnt = getFilteredItems().filter(x => x.hitoId === h.id).length;
+      return `<button type="button" class="tl-card ${h.id === active.id ? 'on' : ''}" data-hid="${esc(h.id)}">
+        <div class="tl-dt"><span>${esc(ym)}</span><span>${h.ambito === 'privado' ? '🔒' : '💑'} ${cnt}</span></div>
+        <div class="tl-tit">${esc(h.titulo)}</div>
+        <div class="tl-pl">📍 ${esc(h.lugar || 'Sin lugar')}</div>
+      </button>`;
+    }).join('');
+    $$('#tlTrack .tl-card').forEach(el => el.onclick = () => selectHito(el.dataset.hid, false));
+
+    // Scroll active card into view
+    const actEl = $(`#tlTrack .tl-card[data-hid="${CSS.escape(active.id)}"]`);
+    if (actEl) actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+    updateMap(hitos, active, flyMap !== false);
+    renderHitoDetail(active);
+  }
+
+  function selectHito(hitoId, scrollCard) {
+    activeHitoId = hitoId;
+    renderExplorar(true);
+    if (scrollCard) {
+      const actEl = $(`#tlTrack .tl-card[data-hid="${CSS.escape(hitoId)}"]`);
+      if (actEl) actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }
+
+  function renderHitoDetail(h) {
+    const its = getFilteredItems().filter(x => x.hitoId === h.id).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const rango = h.inicio === h.fin || !h.fin ? fdmy(h.inicio) : `${fdmy(h.inicio)} – ${fdmy(h.fin)}`;
+    const stopsHtml = (h.stops && h.stops.length > 1)
+      ? `<div class="stops-row">${h.stops.map((s, idx) => `<button type="button" class="stop-chip" data-stop-idx="${idx}">📍 ${esc(s.nombre)}</button>`).join('')}</div>`
+      : '';
+    const gridHtml = its.length ? `<div class="gal-grid">${its.map((it, idx) => {
+      const src = mediaUrlFor(it.thumbKey || it.r2Key, it.demoUrl);
+      if (src && !src.startsWith('data:')) cacheThumb(src);
+      return `<button type="button" class="gal-it" data-open-it="${idx}">
+        <img src="${esc(src)}" alt="${esc(it.nota || h.titulo)}" loading="lazy">
+        ${it.ambito === 'privado' ? '<span class="g-priv">🔒</span>' : ''}
+        ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
+        ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+      </button>`;
+    }).join('')}</div>` : '<div class="small">No hay recuerdos en este filtro para este hito.</div>';
+
+    $('#hitoDetailCard').innerHTML = `
+      <div class="hito-head">
+        <div>
+          <h3>${esc(h.titulo)}</h3>
+          <div class="small">📅 ${esc(rango)} · 📍 ${esc(h.lugar || 'Sin lugar')} · ${pl(its.length, 'recuerdo', 'recuerdos')}</div>
+        </div>
+        <span class="badge ${h.ambito === 'privado' ? 'priv' : 'par'}">${h.ambito === 'privado' ? '🔒 Privado' : '💑 Pareja'}</span>
+      </div>
+      ${stopsHtml}
+      ${gridHtml}
+    `;
+
+    $$('#hitoDetailCard [data-stop-idx]').forEach(b => {
+      b.onclick = () => {
+        const s = h.stops[Number(b.dataset.stopIdx)];
+        if (s && mapMode === 'leaflet' && map) map.flyTo([s.lat, s.lon], 11, { duration: 0.6 });
+        toast('📍 ' + s.nombre);
+      };
+    });
+    $$('#hitoDetailCard [data-open-it]').forEach(b => {
+      b.onclick = () => openLightbox(its, Number(b.dataset.openIt));
+    });
+  }
+
+  // ---------- TAB 3: CALENDARIO ----------
+  function renderCalendario() {
+    const yrs = getYears();
+    if (yrs.length && !yrs.includes(String(calYear))) calYear = Number(yrs[0]);
+    if (!calTouched && st.items.length) {
+      const ymCur = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+      const hasCur = st.items.some(i => String(i.fecha || '').startsWith(ymCur));
+      if (!hasCur) {
+        const latest = st.items.map(i => String(i.fecha || '').slice(0, 7)).filter(Boolean).sort().pop();
+        if (latest && /^\d{4}-\d{2}$/.test(latest)) {
+          calYear = Number(latest.slice(0, 4));
+          calMonth = Number(latest.slice(5, 7)) - 1;
+        }
+      }
+    }
+    $('#calYearPills').innerHTML = yrs.map(y =>
+      `<button type="button" class="pill ${Number(y) === calYear ? 'on' : ''}" data-cy="${esc(y)}">${esc(y)}</button>`
+    ).join('');
+    $$('#calYearPills button').forEach(b => b.onclick = () => { calTouched = true; calYear = Number(b.dataset.cy); calSelectedDay = null; renderCalendario(); });
+
+    $('#calTitle').textContent = `${MESES[calMonth]} ${calYear}`;
+    const byDay = {};
+    st.items.forEach(it => {
+      const d = String(it.fecha || '').slice(0, 10);
+      if (d) (byDay[d] = byDay[d] || []).push(it);
+    });
+
+    const first = new Date(calYear, calMonth, 1);
+    const startDow = (first.getDay() + 6) % 7; // Monday = 0
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    let html = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 0; i < startDow; i++) html += '<div class="cal-day empty"></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const list = byDay[iso] || [];
+      const cls = ['cal-day', list.length ? 'has' : '', calSelectedDay === iso ? 'sel' : ''].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}" ${list.length ? `data-day="${iso}"` : 'disabled'}><span>${d}</span>${list.length ? `<span class="cd-cnt">${list.length}</span>` : ''}</button>`;
+    }
+    $('#calGrid').innerHTML = html;
+    $$('#calGrid [data-day]').forEach(b => b.onclick = () => { calSelectedDay = b.dataset.day; renderCalendario(); });
+
+    if (calSelectedDay && byDay[calSelectedDay]) {
+      const list = byDay[calSelectedDay];
+      $('#calDayTitle').textContent = `${fdmy(calSelectedDay)} · ${pl(list.length, 'recuerdo', 'recuerdos')}`;
+      $('#calDayBody').innerHTML = `<div class="gal-grid">${list.map((it, idx) => {
+        const src = mediaUrlFor(it.thumbKey || it.r2Key, it.demoUrl);
+        return `<button type="button" class="gal-it" data-cd-it="${idx}">
+          <img src="${esc(src)}" alt="" loading="lazy">
+          ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
+          ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+        </button>`;
+      }).join('')}</div>`;
+      $$('#calDayBody [data-cd-it]').forEach(b => b.onclick = () => openLightbox(list, Number(b.dataset.cdIt)));
+    } else {
+      $('#calDayTitle').textContent = 'Selecciona un día marcado';
+      $('#calDayBody').innerHTML = '<div class="small">Los días en azul tienen recuerdos guardados.</div>';
+    }
+  }
+
+  // ---------- LIGHTBOX ----------
+  function openLightbox(items, idx) {
+    lbItems = items;
+    lbIdx = idx;
+    $('#lightbox').hidden = false;
+    renderLightbox();
+  }
+
+  function renderLightbox() {
+    const it = lbItems[lbIdx];
+    if (!it) { $('#lightbox').hidden = true; return; }
+    const h = st.hitos.find(x => x.id === it.hitoId);
+    $('#lbTitle').textContent = (h ? h.titulo : 'Recuerdo') + (it.ambito === 'privado' ? ' · 🔒' : '');
+    $('#lbSub').textContent = `${fdmy(it.fecha)} · ${lbIdx + 1}/${lbItems.length}`;
+    $('#lbFav').textContent = it.fav ? '❤️' : '🤍';
+    $('#lbFav').classList.toggle('fav-on', !!it.fav);
+    const fullSrc = mediaUrlFor(it.r2Key, it.demoUrl);
+    if (it.tipo === 'vid' && it.r2Key && fullSrc && !fullSrc.startsWith('data:')) {
+      $('#lbMedia').innerHTML = `<video controls playsinline autoplay src="${esc(fullSrc)}"></video>`;
+    } else {
+      $('#lbMedia').innerHTML = `<img src="${esc(fullSrc)}" alt="${esc(it.nota || '')}">`;
+    }
+    $('#lbFoot').textContent = it.nota || (h && h.lugar) || '';
+    $('#lbPrev').hidden = lbIdx <= 0;
+    $('#lbNext').hidden = lbIdx >= lbItems.length - 1;
+  }
+
+  $('#lbClose').onclick = () => { $('#lightbox').hidden = true; $('#lbMedia').innerHTML = ''; };
+  $('#lbPrev').onclick = () => { if (lbIdx > 0) { lbIdx--; renderLightbox(); } };
+  $('#lbNext').onclick = () => { if (lbIdx < lbItems.length - 1) { lbIdx++; renderLightbox(); } };
+  $('#lbFav').onclick = () => {
+    const it = lbItems[lbIdx];
+    if (!it) return;
+    it.fav = !it.fav;
+    const real = st.items.find(x => x.id === it.id);
+    if (real) real.fav = it.fav;
+    saveLocal();
+    syncFirestore(true);
+    renderLightbox();
+    renderAll();
+    toast(it.fav ? 'Añadida a favoritas ❤️' : 'Quitada de favoritas');
+  };
+
+  // ---------- TABS & CONTROLS ----------
+  function setTab(tab) {
+    curTab = tab;
+    ['inicio', 'explorar', 'calendario', 'ajustes'].forEach(t => {
+      $(`#tab-${t}`).hidden = (t !== tab);
+    });
+    $$('nav.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    if (tab === 'inicio') renderInicio();
+    else if (tab === 'explorar') {
+      renderExplorar(true);
+      if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 60);
+    }
+    else if (tab === 'calendario') renderCalendario();
+    else if (tab === 'ajustes') { renderSyncInfo(); updateThumbCacheInfo(); }
+  }
+
+  function renderAll() {
+    if (curTab === 'inicio') renderInicio();
+    else if (curTab === 'explorar') renderExplorar(false);
+    else if (curTab === 'calendario') renderCalendario();
+    else renderSyncInfo();
+  }
+
+  $$('nav.tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; renderExplorar(true); });
+  $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; renderExplorar(true); };
+
+  $('#btnMapExpand').onclick = () => {
+    const sh = $('#mapShell');
+    const big = sh.classList.toggle('big');
+    $('#btnMapExpand').textContent = big ? '⤡ Minimapa' : '⤢ Ampliar';
+    if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 240);
+  };
+
+  $('#tlPrev').onclick = () => {
+    const hitos = getFilteredHitos();
+    const idx = hitos.findIndex(h => h.id === activeHitoId);
+    if (idx > 0) selectHito(hitos[idx - 1].id, true);
+  };
+  $('#tlNext').onclick = () => {
+    const hitos = getFilteredHitos();
+    const idx = hitos.findIndex(h => h.id === activeHitoId);
+    if (idx >= 0 && idx < hitos.length - 1) selectHito(hitos[idx + 1].id, true);
+  };
+
+  $('#calPrev').onclick = () => { calTouched = true; calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } calSelectedDay = null; renderCalendario(); };
+  $('#calNext').onclick = () => { calTouched = true; calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } calSelectedDay = null; renderCalendario(); };
+
+  // Ajustes actions
+  $('#btnSyncNow').onclick = () => syncFirestore(false).then(() => toast('Sincronización comprobada'));
+  $('#btnSaveWorker').onclick = () => {
+    st.workerUrl = $('#inpMediaWorker').value.trim().replace(/\/+$/, '');
+    mediaToken = null;
+    saveLocal();
+    syncFirestore(true);
+    toast(st.workerUrl ? 'URL guardada' : 'URL borrada');
+  };
+  $('#btnTestWorker').onclick = async () => {
+    const base = $('#inpMediaWorker').value.trim().replace(/\/+$/, '');
+    if (!base) return toast('Pega primero la URL del Worker');
+    st.workerUrl = base;
+    saveLocal();
+    try {
+      const h = await (await fetch(base + '/health')).json();
+      if (!h.ok) return toast('El Worker respondió error');
+      const u = C && C.nube && C.nube.user;
+      if (u && typeof u.getIdToken === 'function') {
+        const tok = await u.getIdToken();
+        const s = await (await fetch(base + '/stats', { headers: { 'Authorization': 'Bearer ' + tok } })).json();
+        if (s.ok) {
+          const usedGB = (s.totalBytes / (1024 ** 3)).toFixed(2);
+          const pct = Math.min(100, (s.totalBytes / s.quotaBytes) * 100);
+          $('#r2QuotaTxt').textContent = `Usado: ${usedGB} GB / 10,00 GB (${pl(s.count, 'archivo', 'archivos')} · Pareja ${(s.parejaBytes / (1024 ** 2)).toFixed(0)} MB · Privado ${(s.privadoBytes / (1024 ** 2)).toFixed(0)} MB · Test ${(s.testBytes / (1024 ** 2)).toFixed(0)} MB)`;
+          $('#r2QuotaFill').style.width = pct.toFixed(1) + '%';
+          await ensureMediaToken();
+          renderAll();
+          toast('Worker R2 conectado ✔');
+          return;
+        }
+      }
+      $('#r2QuotaTxt').textContent = 'Worker activo (/health OK). Inicia sesión con Google para medir cuota.';
+      toast('Worker activo ✔');
+    } catch (e) {
+      toast('No se pudo conectar al Worker');
+    }
+  };
+  $('#btnPurgeTestR2').onclick = async () => {
+    const base = (st.workerUrl || '').replace(/\/+$/, '');
+    const u = C && C.nube && C.nube.user;
+    if (!base || !u) return toast('Conecta el Worker e inicia sesión primero');
+    try {
+      const tok = await u.getIdToken();
+      const r = await (await fetch(base + '/purge-test', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok } })).json();
+      toast(r.ok ? `Borrados ${pl(r.deleted, 'archivo', 'archivos')} de Test en R2` : 'No autorizado');
+    } catch (e) { toast('Error al limpiar Test en R2'); }
+  };
+  $('#btnClearThumbs').onclick = async () => {
+    if ('caches' in window) await caches.delete(THUMB_CACHE);
+    updateThumbCacheInfo();
+    toast('Caché de miniaturas vaciada');
+  };
+  $('#btnLoadDemo').onclick = () => {
+    st = buildDemoState();
+    saveLocal();
+    activeHitoId = null;
+    renderAll();
+    toast('Demo de Recuerdos cargada');
+  };
+  $('#btnClearTest').onclick = () => {
+    st = { demo: false, workerUrl: st.workerUrl || '', resumenes: [], hitos: [], items: [], ts: Date.now() };
+    saveLocal();
+    activeHitoId = null;
+    renderAll();
+    toast('Datos de Test vaciados');
+  };
+
+  // Init
+  renderInicio();
+  if (C && C.on) C.on(() => { renderSyncInfo(); syncFirestore(false); });
+  setTimeout(() => syncFirestore(false), 600);
+})();
+</script>
+</body>
+</html>
