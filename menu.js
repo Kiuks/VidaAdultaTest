@@ -100,7 +100,14 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 #vaBandeja .bn-tag.tr{background:#e6f4ea;color:#1e6b34}
 #vaBandeja .bn-del{margin-left:auto;border:0;background:none;color:#8a99ad;font-size:15px;cursor:pointer;padding:2px 6px}
 #vaBandeja .bn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#vaBandeja input[type=text],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;font-size:13.5px;background:#fff;color:#172233}
+#vaBandeja input[type=text],#vaBandeja input[type=date],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;font-size:13.5px;background:#fff;color:#172233}
+#vaBandeja .bn-det{margin-top:6px;border-top:1px dashed #e3e8ef;padding-top:5px}
+#vaBandeja .bn-det>summary{cursor:pointer;font-size:12px;font-weight:600;color:#0c3a6d;list-style:none;display:flex;align-items:center;gap:5px;user-select:none}
+#vaBandeja .bn-det>summary::-webkit-details-marker{display:none}
+#vaBandeja .bn-det>summary::before{content:'▸';font-size:11px;display:inline-block;transition:transform .15s}
+#vaBandeja .bn-det[open]>summary::before{transform:rotate(90deg)}
+#vaBandeja .bn-det-body{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+#vaBandeja .bn-lbl{display:block;font-size:11px;color:#68778d;margin-bottom:2px}
 #vaBandeja .bn-raw{font-size:11.5px;color:#68778d;margin-top:5px;word-break:break-word}
 #vaBandeja .bn-cb{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:#0c3a6d;cursor:pointer}
 #vaBandeja .bn-cb input{width:16px;height:16px;accent-color:#0c3a6d;margin:0}
@@ -288,6 +295,25 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
         const qtyVal = esStaking ? fmtQtyM(it.cantidad) : '';
         const pxVal = esStaking && it.precioUnitario > 0 ? String(it.precioUnitario).replace('.', ',') : '';
+        const fechaIso = (/^\d{4}-\d{2}-\d{2}$/.test(String(it.fecha || ''))) ? String(it.fecha) : new Date().toISOString().slice(0, 10);
+        const fechaBonita = fechaIso.split('-').reverse().join('/');
+        const retDedVal = (it.retencionDeducible != null && Number(it.retencionDeducible) >= 0) ? String(it.retencionDeducible).replace('.', ',') : '';
+        const comVal = Number(it.comision) > 0 ? String(it.comision).replace('.', ',') : '';
+        const detResumenExtra = (esInv && !esStaking && it.retencionDeducible != null && Math.abs(Number(it.retencionDeducible) - (Number(it.retencion) || 0)) >= 0.005)
+          ? ` · IRPF ded. ${fmtM(it.retencionDeducible)}`
+          : '';
+        const detHtml = `<details class="bn-det">
+            <summary><span data-bn-fsum>${escM(fechaBonita)}</span>${escM(detResumenExtra)} · Detalles</summary>
+            <div class="bn-det-body">
+              ${esInv ? `<div class="bn-grid">
+                <div><label class="bn-lbl">Fecha</label><input type="date" data-bn-fecha value="${escM(fechaIso)}"></div>
+                <div><label class="bn-lbl">Comisión (€)</label><input type="text" inputmode="decimal" data-bn-com placeholder="0,00" value="${escM(comVal)}"></div>
+              </div>${!esStaking ? `<div class="bn-grid">
+                <div><label class="bn-lbl">Ret. deducible IRPF (€)</label><input type="text" inputmode="decimal" data-bn-retded placeholder="Igual que retención" value="${escM(retDedVal)}"></div>
+                <div><label class="bn-lbl">${it.exDate ? 'Ex-dividendo' : 'Divisa'}</label><input type="text" disabled value="${escM(it.exDate ? String(it.exDate).split('-').reverse().join('/') : (it.divisa || 'EUR'))}"></div>
+              </div>` : ''}` : `<div><label class="bn-lbl">Fecha</label><input type="date" data-bn-fecha value="${escM(fechaIso)}"></div>`}
+            </div>
+          </details>`;
         return `<div class="bn-it" data-bn-id="${escM(it.id)}">
           <div class="bn-top">
             <input type="checkbox" data-bn-chk${chk ? ' checked' : ''}${modOculto ? ' disabled' : ''}>
@@ -314,16 +340,17 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           ${esInv ? `<div class="bn-grid" style="margin-top:6px">
             <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
             <input type="text" inputmode="decimal" data-bn-ret placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
-          </div>` : `<div class="bn-grid" style="margin-top:6px">
+          </div>` : `<div class="${mv.bolsas || it.bolsaId ? 'bn-grid' : ''}" style="margin-top:6px">
             <select data-bn-tipo>
               <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
               <option value="ingreso"${it.tipo === 'ingreso' ? ' selected' : ''}>+ Ingreso</option>
               ${mv.bolsas || it.tipo === 'traspaso' ? `<option value="traspaso"${it.tipo === 'traspaso' ? ' selected' : ''}>⇄ Traspaso</option>` : ''}
             </select>
-            ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : `<input type="text" disabled value="${escM(it.fecha || '')}">`}
+            ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : ''}
           </div>
           ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}
           ${!hayBolsaCobee && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
+          ${detHtml}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
         </div>`;
       }).join('');
@@ -376,6 +403,15 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         if (x) { C.upsertBandeja(Object.assign({}, x, { tipo: sel.value })); pintarBandeja(); }
       };
     });
+    bnEl.querySelectorAll('[data-bn-fecha]').forEach(inp => {
+      inp.onchange = () => {
+        const sum = inp.closest('.bn-det')?.querySelector('[data-bn-fsum]');
+        if (sum && /^\d{4}-\d{2}-\d{2}$/.test(inp.value)) sum.textContent = inp.value.split('-').reverse().join('/');
+      };
+    });
+    bnEl.querySelectorAll('[data-bn-retded]').forEach(inp => {
+      inp.oninput = () => { inp.dataset.edited = '1'; };
+    });
     bnEl.querySelectorAll('[data-bn-del]').forEach(b => {
       b.onclick = () => {
         const x = C.bandeja(true).find(r => r.id === b.dataset.bnDel);
@@ -410,18 +446,20 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         const id = el.dataset.bnId;
         const orig = C.bandeja(true).find(r => r.id === id);
         if (!orig) return;
+        const fechaInp = (el.querySelector('[data-bn-fecha]')?.value || '').trim();
+        const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fechaInp) ? fechaInp : (orig.fecha || new Date().toISOString().slice(0, 10));
         if (orig.modulo === 'inversiones' && orig.origen === 'staking') {
           const qty = parseNumQtyM(el.querySelector('[data-bn-qty]')?.value);
           if (!(qty > 0)) return;
           const px = parseNumM(el.querySelector('[data-bn-px]')?.value);
+          const com = parseNumM(el.querySelector('[data-bn-com]')?.value);
           const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || ('Staking ' + (orig.simbolo || ''));
-          const fecha = orig.fecha || new Date().toISOString().slice(0, 10);
           const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
           const inv = leerInv();
           const op = {
             id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: qty, precioUnitario: px,
-            comision: 0, divisa: orig.divisa || 'EUR', tipoCambioEUR: 1, mueveCaja: false, origenCaja: false, retencion: 0,
+            comision: com, divisa: orig.divisa || 'EUR', tipoCambioEUR: 1, mueveCaja: false, origenCaja: false, retencion: 0,
             nota: concepto, ts: Date.now()
           };
           inv.ops.push(op); nInv++;
@@ -437,26 +475,29 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           }
           const valorEur = Math.round(qty * px * 100) / 100;
           C.upsertBandeja(Object.assign({}, orig, {
-            estado: 'aceptada', cantidad: qty, precioUnitario: px, importe: valorEur, concepto, plataformaId: cuentaId,
-            apuntado: { modulo: 'inversiones', opId: op.id, cantidad: qty, precioUnitario: px, cuentaId, activoId: orig.activoId || '' }
+            estado: 'aceptada', fecha, cantidad: qty, precioUnitario: px, comision: com, importe: valorEur, concepto, plataformaId: cuentaId,
+            apuntado: { modulo: 'inversiones', opId: op.id, fecha, cantidad: qty, precioUnitario: px, comision: com, cuentaId, activoId: orig.activoId || '' }
           }));
           return;
         }
         const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
         if (!(imp > 0)) return;
         const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || 'Notificación';
-        const fecha = orig.fecha || new Date().toISOString().slice(0, 10);
         if (orig.modulo === 'inversiones') {
           const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
           const ret = parseNumM(el.querySelector('[data-bn-ret]')?.value);
-          const retDed = (orig.retencionDeducible != null && Math.abs(ret - (Number(orig.retencion) || 0)) < 0.005)
-            ? Number(orig.retencionDeducible)
-            : ret;
+          const com = parseNumM(el.querySelector('[data-bn-com]')?.value);
+          const retDedEl = el.querySelector('[data-bn-retded]');
+          const retDed = (retDedEl && retDedEl.dataset.edited === '1' && retDedEl.value.trim() !== '')
+            ? parseNumM(retDedEl.value)
+            : ((orig.retencionDeducible != null && Math.abs(ret - (Number(orig.retencion) || 0)) < 0.005)
+              ? Number(orig.retencionDeducible)
+              : ret);
           const inv = leerInv();
           const op = {
             id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: imp,
-            comision: 0, divisa: 'EUR', tipoCambioEUR: 1, mueveCaja: true, origenCaja: true, retencion: ret,
+            comision: com, divisa: 'EUR', tipoCambioEUR: 1, mueveCaja: true, origenCaja: true, retencion: ret,
             ...(retDed !== ret ? { retencionDeducible: retDed } : {}),
             nota: concepto, ts: Date.now()
           };
@@ -466,7 +507,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             inv.config.divBase = inv.config.divBase || {};
             inv.config.divBase[orig.divKey] = { fecha, importe: imp, retencion: ret, opId: op.id, ts: Date.now() };
           }
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', importe: imp, concepto, plataformaId: cuentaId, retencion: ret, apuntado: { modulo: 'inversiones', opId: op.id, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret } }));
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, importe: imp, concepto, plataformaId: cuentaId, retencion: ret, comision: com, retencionDeducible: retDed, apuntado: { modulo: 'inversiones', opId: op.id, fecha, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret, comision: com } }));
         } else {
           const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
           const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
@@ -483,7 +524,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           if (bolsaId && (!mov.pago || (C.esBolsaExenta && C.esBolsaExenta(bolsaId)))) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
           ah.movs.push(mov); nAh++;
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }));
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }));
         }
       });
       if (nAh && ahData) { try { localStorage.setItem(P + 'va-ahorros-v1', JSON.stringify(ahData)); } catch (e) {} }
