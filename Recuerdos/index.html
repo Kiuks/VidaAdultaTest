@@ -348,6 +348,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
   </div>
   <div class="lb-foot">
     <div id="lbFoot"></div>
+    <div class="lb-acts" id="lbSpeedBar" hidden style="margin-top:6px">
+      <span style="font-size:.75rem;opacity:.82;align-self:center">⚡ Velocidad:</span>
+      <button type="button" class="lb-act" data-lb-sp="1">1×</button>
+      <button type="button" class="lb-act" data-lb-sp="1.5">1,5×</button>
+      <button type="button" class="lb-act" data-lb-sp="2">2×</button>
+      <button type="button" class="lb-act" data-lb-sp="2.5">2,5×</button>
+      <button type="button" class="lb-act" data-lb-sp="3">3×</button>
+    </div>
     <div class="lb-acts">
       <button type="button" class="lb-act" id="lbBtnEdit">✏️ Editar</button>
       <button type="button" class="lb-act" id="lbBtnDayCov">📌 Portada del día</button>
@@ -2056,12 +2064,23 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lbFav').textContent = it.fav ? '❤️' : '🤍';
     $('#lbFav').classList.toggle('fav-on', !!it.fav);
     const fullSrc = mediaUrlFor(it.r2Key, it.demoUrl);
+    const sp = Number(it.speed) || 1;
+    $('#lbSpeedBar').hidden = it.tipo !== 'vid';
+    if (it.tipo === 'vid') {
+      $$('#lbSpeedBar [data-lb-sp]').forEach(b => b.classList.toggle('on', Math.abs(Number(b.dataset.lbSp) - sp) < 0.05));
+    }
     if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
       $('#lbMedia').innerHTML = `<video id="lbVidEl" controls playsinline autoplay src="${esc(fullSrc)}"></video>`;
       const ve = $('#lbVidEl');
-      if (ve && !it.fullVid && typeof it.clipStart === 'number') {
-        ve.onloadedmetadata = () => { ve.currentTime = it.clipStart; };
-        ve.ontimeupdate = () => { if (ve.currentTime >= it.clipStart + (it.clipDur || 3)) { ve.pause(); ve.currentTime = it.clipStart; } };
+      if (ve) {
+        ve.playbackRate = sp;
+        ve.onloadedmetadata = () => {
+          ve.playbackRate = Number(it.speed) || 1;
+          if (!it.fullVid && typeof it.clipStart === 'number') ve.currentTime = it.clipStart;
+        };
+        if (!it.fullVid && typeof it.clipStart === 'number') {
+          ve.ontimeupdate = () => { if (ve.currentTime >= it.clipStart + (it.clipDur || 3)) { ve.pause(); ve.currentTime = it.clipStart; } };
+        }
       }
     } else {
       $('#lbMedia').innerHTML = `<img src="${esc(fullSrc)}" alt="${esc(it.nota || '')}">`;
@@ -2098,6 +2117,21 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const real = it && st.items.find(x => x.id === it.id);
     if (real) openItemModal(real);
   };
+  $$('#lbSpeedBar [data-lb-sp]').forEach(b => {
+    b.onclick = () => {
+      const it = lbItems[lbIdx];
+      if (!it || it.tipo !== 'vid') return;
+      const sp = Number(b.dataset.lbSp) || 1;
+      it.speed = sp;
+      const real = st.items.find(x => x.id === it.id);
+      if (real) real.speed = sp;
+      const ve = $('#lbVidEl');
+      if (ve) ve.playbackRate = sp;
+      $$('#lbSpeedBar [data-lb-sp]').forEach(x => x.classList.toggle('on', Math.abs(Number(x.dataset.lbSp) - sp) < 0.05));
+      saveLocal(); syncFirestore(true);
+      toast(`Velocidad del vídeo: ${sp}× ⚡`);
+    };
+  });
   $('#lbBtnDayCov').onclick = () => {
     const it = lbItems[lbIdx];
     const dIso = it && String(it.fecha || '').slice(0, 10);
