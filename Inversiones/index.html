@@ -230,7 +230,7 @@
   <div id="hdrMainVal" class="total num">0,00 €</div>
   <div class="total-sub num">
     <span id="hdrSecLbl" class="hpill bruto"><i class="dot"></i>Bruto: <b id="hdrSecVal">0,00 €</b></span>
-    <span class="hpill inv"><i class="dot"></i>Inv. inicial: <b id="hdrInvIni">0,00 €</b></span>
+    <span class="hpill inv"><i class="dot"></i><span id="hdrInvIniLbl">Inv. inicial:</span> <b id="hdrInvIni">0,00 €</b></span>
     <button id="taxDetailBtn" class="pill-tax" type="button"><i class="dot"></i><span id="hdrTaxLbl">Impuestos:</span> <span id="hdrTax">0,00 €</span> ⓘ</button>
   </div>
   <div class="hmeta num">
@@ -1058,7 +1058,11 @@
       secLblEl.className = 'hpill neto';
       secLblEl.innerHTML = `<i class="dot"></i>Neto: <b id="hdrSecVal">${fmt(pf.netoTotal)}</b>`;
     }
-    $('#hdrInvIni').textContent = fmt(pf.costeTotal);
+    const invBase = pf.inversionInicial != null ? pf.inversionInicial : pf.costeTotal;
+    const invLbl = pf.inversionInicialModo === 'fifo_filtro' ? 'Coste FIFO:' : 'Inv. inicial:';
+    const invLblEl = $('#hdrInvIniLbl');
+    if (invLblEl) invLblEl.textContent = invLbl;
+    $('#hdrInvIni').textContent = fmt(invBase);
     const taxLbl = !filtros.incluirNegro ? 'Impuestos:'
       : filtros.escenarioNegro === 'multa' ? 'Imp. / Multas:'
       : filtros.escenarioNegro === 'declarar' ? 'Imp. / Recargo:'
@@ -1066,10 +1070,13 @@
     $('#hdrTaxLbl').textContent = taxLbl;
     $('#hdrTax').textContent = fmt(pf.impuestos.totalImpuestos);
     const rEl = $('#hdrRent');
-    const rentShown = hdrMode === 'neto' ? E.r2(pf.netoTotal - pf.costeTotal) : pf.rentabilidadEUR;
-    const rentPctShown = pf.costePosiciones > 0
-      ? E.r2(((hdrMode === 'neto' ? (pf.netoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0)) : (pf.brutoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))) - pf.costePosiciones) / pf.costePosiciones * 100)
-      : 0;
+    const usaAport = pf.inversionInicialModo === 'aportado' || pf.inversionInicialModo === 'mixto';
+    const rentShown = hdrMode === 'neto' ? E.r2(pf.netoTotal - invBase) : pf.rentabilidadEUR;
+    const rentPctShown = usaAport
+      ? (invBase > 0 ? E.r2((rentShown / invBase) * 100) : 0)
+      : (pf.costePosiciones > 0
+        ? E.r2(((hdrMode === 'neto' ? (pf.netoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0)) : (pf.brutoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))) - pf.costePosiciones) / pf.costePosiciones * 100)
+        : 0);
     rEl.textContent = `${fmtS(rentShown)} (${fmtPct(rentPctShown)})`;
     rEl.style.color = rentShown < -0.005 ? '#ffb3b8' : '#b8f5d8';
     $('#hdrPriceTs').textContent = prices && prices.generado
@@ -1131,10 +1138,12 @@
         : n.escenario === 'multa' ? 'Bloque Negro · Opción riesgo multa (Art. 191 LGT)'
         : 'Bloque Negro · Sin impuestos (0 %)';
       html += `<div style="${filtros.incluirBlanco ? 'border-top:1px solid var(--line);padding-top:10px' : ''}"><b>${tituloN}</b>`;
+      const costeFifoNegro = lastPortfolio.costePosNegro != null ? lastPortfolio.costePosNegro : lastPortfolio.costePosiciones;
       if (n.escenario === 'cero') {
-        html += `<div class="small">Plusvalía latente Negro: <b>${fmtS(n.plusvaliaLatente)}</b> · Impuesto aplicado: <b>0,00 €</b></div>`;
+        html += `<div class="small">Coste fiscal (FIFO): <b>${fmt(costeFifoNegro)}</b><br>Plusvalía latente Negro: <b>${fmtS(n.plusvaliaLatente)}</b> · Impuesto aplicado: <b>0,00 €</b></div>`;
       } else {
         html += `<div class="small">
+          Coste fiscal (FIFO): <b>${fmt(costeFifoNegro)}</b><br>
           Plusvalía latente actual: <b>${fmtS(n.plusvaliaLatente)}</b> → Cuota IRPF al vender: <b>${fmt(n.cuotaLatente)}</b><br>
           Ganancias realizadas no prescritas (≤ 4 años): <b>${fmt(n.realizadasNoPrescritas)}</b> → Cuota IRPF: <b>${fmt(n.cuotaRealizada)}</b><br>
           ${n.escenario === 'declarar'
@@ -1416,9 +1425,10 @@
   }
 
   function legendValuesHtml(netoV, brutoV, invV) {
+    const invLbl = (lastSeries && lastSeries.inversionInicialModo === 'fifo_filtro') ? 'Coste FIFO:' : 'Inv. inicial:';
     return `<span class="leg-item leg-neto"><i class="dot"></i>Neto: ${fmt(netoV)}</span>` +
       `<span class="leg-item leg-bruto"><i class="dot"></i>Bruto: ${fmt(brutoV)}</span>` +
-      `<span class="leg-item leg-inv"><i class="dot"></i>Inv. inicial: ${fmt(invV)}</span>`;
+      `<span class="leg-item leg-inv"><i class="dot"></i>${invLbl} ${fmt(invV)}</span>`;
   }
 
   function updateLegendRange(fromIso, toIso, fromMeasure = false) {

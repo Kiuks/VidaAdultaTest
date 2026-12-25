@@ -273,6 +273,20 @@
     return !!filtros.incluirNegro;
   }
 
+  function hasPortfolioSubfilters(filtros) {
+    if (!filtros) return false;
+    return !!(
+      (filtros.clases && filtros.clases.length) ||
+      (filtros.subclases && filtros.subclases.length) ||
+      (filtros.activoIds && filtros.activoIds.length) ||
+      filtros.sector ||
+      filtros.mercado ||
+      (filtros.cuentaIds && filtros.cuentaIds.length) ||
+      filtros.cuentaId ||
+      filtros.incluirEfectivo === false
+    );
+  }
+
   function matchAssetFilter(activo, fiscalidad, filtros) {
     if (!matchFiscalidad(fiscalidad, filtros)) return false;
     if (!activo) return false;
@@ -664,6 +678,8 @@
     let latenteNegro = 0;
     let brutoPosBlanco = 0;
     let brutoPosNegro = 0;
+    let costePosBlanco = 0;
+    let costePosNegro = 0;
     let costePosiciones = 0;
 
     for (const [poolKey, lots] of fifo.lotsByPool.entries()) {
@@ -695,9 +711,11 @@
       if (fisc === 'negro') {
         brutoPosNegro += valorEUR;
         latenteNegro += plusvaliaEUR;
+        costePosNegro += costeEUR;
       } else {
         brutoPosBlanco += valorEUR;
         latenteBlanco += plusvaliaEUR;
+        costePosBlanco += costeEUR;
       }
       costePosiciones += costeEUR;
 
@@ -782,9 +800,51 @@
     const netoBlanco = r2(brutoBlanco - impuestos.blanco.cuotaIRPF);
     const netoNegro = r2(brutoNegro - impuestos.negro.totalNegro);
     const netoTotal = r2(brutoTotal - impuestos.totalImpuestos);
+    const costeBlanco = r2(costePosBlanco + efB);
+    const costeNegro = r2(costePosNegro + efN);
     const costeTotal = r2(costePosiciones + (filtros.incluirEfectivo ? efectivoTotalEUR : 0));
-    const rentabilidadEUR = r2(brutoTotal - costeTotal);
-    const rentabilidadPct = costePosiciones > 0 ? r2(((brutoPosBlanco + brutoPosNegro - costePosiciones) / costePosiciones) * 100) : 0;
+
+    // [K 25-12, #89] Dinero aportado neto en Negro (aportaciones − retiradas en caja).
+    // El coste FIFO se mantiene intacto para impuestos y posiciones; solo cambia «Inversión inicial» en Negro
+    // (sin subfiltros) y la suma de bloques en Blanco + Negro. Blanco no cambia.
+    let aportadoNegro = 0;
+    let hayAportadoNegro = false;
+    (state.caja || []).forEach(c => {
+      if (!c || c.borrado) return;
+      if (c.tipo !== 'aportacion' && c.tipo !== 'retirada') return;
+      const cta = cuentasMap.get(c.cuentaId);
+      if (!cta || cta.fiscalidad !== 'negro') return;
+      const fx = Number(c.tipoCambioEUR) > 0 ? Number(c.tipoCambioEUR) : getFxToEur(c.divisa || 'EUR', prices, c.fecha);
+      const impEUR = (Number(c.importe) || 0) * fx;
+      aportadoNegro += (c.tipo === 'aportacion' ? impEUR : -impEUR);
+      hayAportadoNegro = true;
+    });
+    aportadoNegro = r2(aportadoNegro);
+
+    const subFil = hasPortfolioSubfilters(filtros);
+    const incBlanco = filtros.incluirBlanco !== false;
+    const incNegro = !!filtros.incluirNegro;
+    let inversionInicial = costeTotal;
+    let inversionInicialModo = 'fifo';
+    if (incNegro) {
+      if (!subFil && hayAportadoNegro) {
+        if (incBlanco) {
+          inversionInicial = r2(costeBlanco + aportadoNegro);
+          inversionInicialModo = 'mixto';
+        } else {
+          inversionInicial = aportadoNegro;
+          inversionInicialModo = 'aportado';
+        }
+      } else if (subFil) {
+        inversionInicial = costeTotal;
+        inversionInicialModo = 'fifo_filtro';
+      }
+    }
+    const usaAport = inversionInicialModo === 'aportado' || inversionInicialModo === 'mixto';
+    const rentabilidadEUR = r2(brutoTotal - (usaAport ? inversionInicial : costeTotal));
+    const rentabilidadPct = usaAport
+      ? (inversionInicial > 0 ? r2((rentabilidadEUR / inversionInicial) * 100) : 0)
+      : (costePosiciones > 0 ? r2(((brutoPosBlanco + brutoPosNegro - costePosiciones) / costePosiciones) * 100) : 0);
 
     // Reparto de impuesto / ahorro fiscal por posición mediante tipo medio efectivo (t_eff) por bloque
     function allocateBlockTaxes(blockPos, blockTaxTotal) {
@@ -906,7 +966,15 @@
       netoNegro,
       netoTotal,
       costeTotal,
+      costeBlanco,
+      costeNegro,
+      costePosBlanco: r2(costePosBlanco),
+      costePosNegro: r2(costePosNegro),
       costePosiciones: r2(costePosiciones),
+      aportadoNegro,
+      hayAportadoNegro,
+      inversionInicial,
+      inversionInicialModo,
       rentabilidadEUR,
       rentabilidadPct,
       impuestos,
@@ -941,14 +1009,25 @@
     if (ops.length) minDate = ops[0].fecha;
     if (cajas.length && (!minDate || cajas[0].fecha < minDate)) minDate = cajas[0].fecha;
     if (!minDate || minDate > hoy) {
-      return { dates: [], bruto: [], neto: [], aportado: [] };
+      return { dates: [], bruto: [], neto: [], aportado: [], inversionInicialModo: 'fifo' };
     }
 
     const ctaSetH = (filtros.cuentaIds && filtros.cuentaIds.length)
       ? new Set(filtros.cuentaIds)
       : (filtros.cuentaId ? new Set([filtros.cuentaId]) : null);
+    const subFilH = hasPortfolioSubfilters(filtros);
+    const hayAportNegroH = cajas.some(c => {
+      if (c.tipo !== 'aportacion' && c.tipo !== 'retirada') return false;
+      const cta = cuentasMap.get(c.cuentaId);
+      return !!(cta && cta.fiscalidad === 'negro');
+    });
+    const incBlancoH = filtros.incluirBlanco !== false;
+    const incNegroH = !!filtros.incluirNegro;
+    const invModoH = !incNegroH ? 'fifo'
+      : (!subFilH && hayAportNegroH ? (incBlancoH ? 'mixto' : 'aportado') : (subFilH ? 'fifo_filtro' : 'fifo'));
     const fifo = createFifoState();
     let oi = 0, ci = 0;
+    let aportadoNegroD = 0;
     const dates = [], bruto = [], neto = [], aportado = [];
 
     // Punteros optimizados O(1) para series de precios diarios
@@ -995,9 +1074,20 @@
     for (let step = 0; step <= totalDays; step++) {
       const d = addDaysIso(minDate, step);
       while (oi < ops.length && ops[oi].fecha <= d) applyOpToFifo(fifo, ops[oi++], cuentasMap);
-      while (ci < cajas.length && cajas[ci].fecha <= d) applyCajaToFifo(fifo, cajas[ci++], prices);
+      while (ci < cajas.length && cajas[ci].fecha <= d) {
+        const cj = cajas[ci++];
+        applyCajaToFifo(fifo, cj, prices);
+        if (cj.tipo === 'aportacion' || cj.tipo === 'retirada') {
+          const cta = cuentasMap.get(cj.cuentaId);
+          if (cta && cta.fiscalidad === 'negro') {
+            const fx = Number(cj.tipoCambioEUR) > 0 ? Number(cj.tipoCambioEUR) : getFxToEur(cj.divisa || 'EUR', prices, cj.fecha);
+            const impEUR = (Number(cj.importe) || 0) * fx;
+            aportadoNegroD += (cj.tipo === 'aportacion' ? impEUR : -impEUR);
+          }
+        }
+      }
 
-      let posB = 0, posN = 0, latB = 0, latN = 0, costPos = 0;
+      let posB = 0, posN = 0, latB = 0, latN = 0, costPosB = 0, costPosN = 0;
       for (const [poolKey, lots] of fifo.lotsByPool.entries()) {
         if (!lots.length) continue;
         const [activoId, fisc] = poolKey.split('|');
@@ -1012,24 +1102,29 @@
         if (qty <= 1e-8) continue;
         const px = priceOnDate(activo, d, fifo.lastCostPerUnit.get(activoId) || (cost / qty));
         const val = qty * px;
-        if (fisc === 'negro') { posN += val; latN += (val - cost); }
-        else { posB += val; latB += (val - cost); }
-        costPos += cost;
+        if (fisc === 'negro') { posN += val; latN += (val - cost); costPosN += cost; }
+        else { posB += val; latB += (val - cost); costPosB += cost; }
       }
 
-      let ef = 0;
+      let efB = 0, efN = 0;
       if (filtros.incluirEfectivo) {
         for (const [cid, saldo] of fifo.cashByCuenta.entries()) {
           if (ctaSetH && !ctaSetH.has(cid)) continue;
           const c = cuentasMap.get(cid);
           const fisc = (c && c.fiscalidad === 'negro') ? 'negro' : 'blanco';
           if (!matchFiscalidad(fisc, filtros)) continue;
-          ef += saldo;
+          if (fisc === 'negro') efN += saldo;
+          else efB += saldo;
         }
       }
+      const ef = efB + efN;
 
       const bVal = r2(posB + posN + ef);
-      const aVal = r2(costPos + ef);
+      const aVal = (invModoH === 'aportado')
+        ? r2(aportadoNegroD)
+        : (invModoH === 'mixto')
+          ? r2(costPosB + efB + aportadoNegroD)
+          : r2(costPosB + costPosN + ef);
       if (firstNonZero < 0) {
         if (Math.abs(bVal) > 0.005 || Math.abs(aVal) > 0.005) firstNonZero = step;
         else continue;
@@ -1048,7 +1143,7 @@
       aportado.push(aVal);
     }
 
-    return { dates, bruto, neto, aportado };
+    return { dates, bruto, neto, aportado, inversionInicialModo: invModoH };
   }
 
   // ---------- [K 08-12, F2] Caja única: liquidez de plataforma desde AHO_MOV ----------
