@@ -553,7 +553,7 @@
   }
 
   // ---------- [K 13-12, Paso 4; K 20-12 2 flags por app: propias (flujo automático) y compartidas (acción de la pareja); K 23-12 gobiernan campana 🔔 + push] ----------
-  const NOTIF_APPS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes'];
+  const NOTIF_APPS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'recuerdos', 'comunes'];
   const NOTIF_APPS_PROPIAS = ['ahorros', 'inversiones'];
   function normAppsNotif(c) {
     c = c || {};
@@ -561,7 +561,7 @@
     const out = {};
     NOTIF_APPS.forEach(m => {
       const am = raw[m] && typeof raw[m] === 'object' ? raw[m] : null;
-      const legacyComp = (m === 'tareas' || m === 'ahorros')
+      const legacyComp = (m === 'tareas' || m === 'ahorros' || m === 'recuerdos')
         ? (c[m] !== undefined ? !!c[m] : true)
         : false;
       out[m] = {
@@ -637,7 +637,9 @@
       : cfg.canal ? 'Canal configurado en ' : 'Activa los avisos en ';
     const descComp = m === 'tareas'
       ? 'Cuando tu pareja crea, marca como hecha o borra una tarea o lista (campana 🔔 y móvil; tus cambios nunca te avisan)'
-      : 'Cuando tu pareja crea, edita o borra algo compartido (campana 🔔 y móvil; tus cambios nunca te avisan)';
+      : m === 'recuerdos'
+        ? 'Cuando tu pareja quita una foto de Pareja o modifica recuerdos compartidos (campana 🔔 y móvil; tus cambios nunca te avisan)'
+        : 'Cuando tu pareja crea, edita o borra algo compartido (campana 🔔 y móvil; tus cambios nunca te avisan)';
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">
       ${tieneProp ? `<label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idP}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.propias ? ' checked' : ''}><span>Activar notificaciones propias <small style="display:block;font-weight:400;opacity:.75">Flujos automáticos sin acción tuya (p. ej. pagos del banco o staking en Bandeja)</small></span></label>` : ''}
       <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idC}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.compartidas ? ' checked' : ''}><span>Activar notificaciones compartidas <small style="display:block;font-weight:400;opacity:.75">${descComp}</small></span></label>
@@ -648,15 +650,15 @@
     if (chP) chP.onchange = onCh;
     if (chC) chC.onchange = onCh;
   }
-  const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
-  const PUSH_APP_DIR = { tareas: 'Tareas/', ahorros: 'Ahorros/', inversiones: 'Inversiones/', deudas: 'Deudas/', impuestos: 'Impuestos/', comunes: 'Comunes/' };
+  const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Comunes' };
+  const PUSH_APP_DIR = { tareas: 'Tareas/', ahorros: 'Ahorros/', inversiones: 'Inversiones/', deudas: 'Deudas/', impuestos: 'Impuestos/', recuerdos: 'Recuerdos/', comunes: 'Comunes/' };
   const VAPID_PUBLIC_KEY_DEF = 'BDoxDK9YYplyNhmNNTKGtFRcX9VH2d9sK0L_5HCEnfswLqmbVb7rWnqMD3JCSIEvJH7h6khSW_Lb3TpkCacngBE';
   const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
 
   // ---------- [K 22-12] Service Worker (offline-first + Web Push nativo) ----------
   let swRegProm = null;
   function swRoot() {
-    return /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i.test(location.pathname) ? '../' : './';
+    return /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i.test(location.pathname) ? '../' : './';
   }
   function registrarSW() {
     if (swRegProm) return swRegProm;
@@ -1025,7 +1027,7 @@
   function marcarAvisosModuloLeidos(modulo) {
     const m = String(modulo || '').toLowerCase();
     const yo = rolActual();
-    const pendAv = avisosPareja(false).filter(a => !m || String(a.modulo || '').toLowerCase() === m);
+    const pendAv = avisosPareja(false).filter(a => (!m || String(a.modulo || '').toLowerCase() === m) && a.accion !== 'rec_borrado');
     if (!pendAv.length) return 0;
     const now = Date.now();
     pendAv.forEach((a, i) => {
@@ -1039,11 +1041,14 @@
     return pendAv.length;
   }
   function avisarPareja(appKey, titulo, mensaje) {
+    let accion = '', datos = null;
     if (appKey && typeof appKey === 'object') {
       const o = appKey;
       appKey = o.modulo || o.app || 'ahorros';
       titulo = o.titulo || 'VidaAdulta';
       mensaje = o.mensaje || '';
+      if (o.accion) accion = String(o.accion);
+      if (o.datos && typeof o.datos === 'object') datos = o.datos;
     }
     const mod = String(appKey || 'ahorros').toLowerCase();
     const yo = rolConfirmado();
@@ -1053,11 +1058,14 @@
     // [K 23-12] El interruptor Compartidas gobierna TODO (campana 🔔, toast in-app y push externo); tus acciones nunca te avisan.
     if (!(cfg.apps && cfg.apps[mod] && cfg.apps[mod].compartidas)) return false;
     // 1) Aviso en tiempo real para la campana 🔔 / Bandeja de la otra ventana/dispositivo (vía Firestore compartido)
-    guardarAvisoPareja({
+    const objAv = {
       id: nidAv(), para: otro, de: yo, modulo: mod,
       titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
       fecha: hoyIso(), leido: false, ts: Date.now()
-    });
+    };
+    if (accion) objAv.accion = accion;
+    if (datos) objAv.datos = datos;
+    guardarAvisoPareja(objAv);
     // 2) Push externo agrupado (Web Push nativo + respaldo legacy ntfy)
     const r = resumenNtfyPara(otro);
     if (r) {

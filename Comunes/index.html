@@ -112,6 +112,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <div>🧾 Impuestos</div>
       <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfImpComp" data-ntf-comp="impuestos" aria-label="Impuestos compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div>📸 Recuerdos</div>
+      <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
+      <div style="text-align:center"><input type="checkbox" id="ntfRecComp" data-ntf-comp="recuerdos" aria-label="Recuerdos compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
       <div>⚙️ Comunes</div>
       <div style="text-align:center;color:var(--muted)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfComComp" data-ntf-comp="comunes" aria-label="Comunes compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
@@ -243,10 +246,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   const plegInt = setupPlegable('#intHead', '#intBody', '#intCaret', 'va-com-int-open');
 
   // ---------- Notificaciones (ntfy, 2 flags por app: propias + compartidas) ----------
-  const NTF_NOMS = { ahorros: 'Ahorros', tareas: 'Tareas', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
+  const NTF_NOMS = { ahorros: 'Ahorros', tareas: 'Tareas', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Comunes' };
   function leerAppsNotifUI() {
     const apps = {};
-    (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes']).forEach(m => {
+    (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'recuerdos', 'comunes']).forEach(m => {
       const p = document.querySelector(`[data-ntf-prop="${m}"]`);
       const c = document.querySelector(`[data-ntf-comp="${m}"]`);
       apps[m] = { propias: !!(p && p.checked), compartidas: !!(c && c.checked) };
@@ -309,7 +312,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     const pcfg = C.pushConfig ? C.pushConfig() : { workerUrl: '' };
     if ($('#pushWorkerUrl') && document.activeElement !== $('#pushWorkerUrl')) $('#pushWorkerUrl').value = pcfg.workerUrl || '';
     if (document.activeElement !== $('#ntfCanal')) $('#ntfCanal').value = cfg.canal || '';
-    (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'comunes']).forEach(m => {
+    (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'recuerdos', 'comunes']).forEach(m => {
       const a = (cfg.apps && cfg.apps[m]) || { propias: false, compartidas: false };
       const p = document.querySelector(`[data-ntf-prop="${m}"]`);
       const c = document.querySelector(`[data-ntf-comp="${m}"]`);

@@ -121,9 +121,14 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 #vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:#0c3a6d;color:#fff;text-decoration:none;white-space:nowrap;flex:none}
 #vaBandeja .bn-ir:active{filter:brightness(1.1)}
 #vaBandeja .bn-av{display:flex;align-items:center;gap:10px;border:1px solid #d2e4f8;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f0f6ff;font-size:13.5px;color:#172233}
+#vaBandeja .bn-av.bn-av-col{flex-direction:column;align-items:stretch;gap:8px}
 #vaBandeja .bn-av .bn-av-txt{flex:1;min-width:0;line-height:1.35}
 #vaBandeja .bn-av .bn-av-txt b{display:block;color:#0c3a6d;font-size:13px}
 #vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;white-space:nowrap;flex:none}
+#vaBandeja .bn-av-acts{display:flex;gap:8px;flex-wrap:wrap}
+#vaBandeja .bn-av-acts button{flex:1;min-width:130px;border:0;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+#vaBandeja .bn-av-del{background:#fdecee;color:#b3261e}
+#vaBandeja .bn-av-keep{background:#0c3a6d;color:#fff}
 #vaToastAv{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);background:#0c3a6d;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(12,24,42,.32);font:600 13.5px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:1350;cursor:pointer;display:none}
 #vaToastAv.on{display:block}
 #vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
@@ -278,12 +283,22 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     if (avsProp.length) {
       html += avsProp.map(av => {
         const meta = APP_META[modDe(av)] || { icono: '🔔' };
+        if (av.accion === 'rec_borrado') {
+          return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}" data-av-rec="1">
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos')}</b>${escM(av.mensaje || '')}</div>
+            <div class="bn-av-acts">
+              <button type="button" class="bn-av-del" data-av-rec-act="borrar" data-av-rec-id="${escM(av.id)}">🗑️ Borrar del todo</button>
+              <button type="button" class="bn-av-keep" data-av-rec-act="privado" data-av-rec-id="${escM(av.id)}">👤 Guardar solo para mí</button>
+            </div>
+          </div>`;
+        }
         return `<div class="bn-av" data-av-id="${escM(av.id)}">
           <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Aviso')}</b>${escM(av.mensaje || '')}</div>
           <button type="button" class="bn-av-ok" data-av-ok="${escM(av.id)}">✓ Visto</button>
         </div>`;
       }).join('');
-      if (avsProp.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
+      const avsNormales = avsProp.filter(a => a.accion !== 'rec_borrado');
+      if (avsNormales.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
     }
     if (pendProp.length) {
       html += pendProp.map(it => {
@@ -359,7 +374,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       html += `<button type="button" class="bn-act" id="vaBnAceptar">Aceptar marcadas</button>`;
     }
     if (otrosMap.size) {
-      const ordenApps = ['ahorros', 'inversiones', 'tareas', 'deudas', 'impuestos', 'comunes'];
+      const ordenApps = ['ahorros', 'inversiones', 'tareas', 'deudas', 'impuestos', 'recuerdos', 'comunes'];
       const modsOtros = [...otrosMap.keys()].sort((a, b) => {
         const ia = ordenApps.indexOf(a), ib = ordenApps.indexOf(b);
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
@@ -389,6 +404,49 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     bnEl.querySelectorAll('[data-av-ok]').forEach(b => {
       b.onclick = () => {
         if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(b.dataset.avOk);
+        pintarBandeja(); pintarCampana();
+        if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+      };
+    });
+    bnEl.querySelectorAll('[data-av-rec-act]').forEach(b => {
+      b.onclick = () => {
+        const avId = b.dataset.avRecId;
+        const accion = b.dataset.avRecAct;
+        const av = C && C.avisosPareja ? C.avisosPareja(false).find(a => a.id === avId) : null;
+        if (av) {
+          const detail = { av, accion, handled: false };
+          window.dispatchEvent(new CustomEvent('va-rec-borrado-resuelto', { detail }));
+          if (!detail.handled) {
+            try {
+              const rk = P + 'va-recuerdos-v1';
+              const rSt = JSON.parse(localStorage.getItem(rk) || 'null');
+              const ids = (av.datos && Array.isArray(av.datos.itemIds)) ? av.datos.itemIds : (av.datos && av.datos.itemId ? [av.datos.itemId] : []);
+              if (rSt && Array.isArray(rSt.items) && ids.length) {
+                if (accion === 'borrar') {
+                  rSt.items = rSt.items.filter(x => !ids.includes(x.id));
+                } else if (accion === 'privado') {
+                  ids.forEach(iid => {
+                    const it = rSt.items.find(x => x.id === iid);
+                    if (!it) return;
+                    const srcH = (rSt.hitos || []).find(h => h.id === it.hitoId);
+                    if (srcH && srcH.ambito !== 'privado') {
+                      const pid = srcH.id + '-priv';
+                      if (!rSt.hitos.some(h => h.id === pid)) {
+                        rSt.hitos.push(Object.assign({}, srcH, { id: pid, ambito: 'privado' }));
+                      }
+                      it.hitoId = pid;
+                    }
+                    it.ambito = 'privado';
+                    delete it.pendienteBorrado;
+                  });
+                }
+                rSt.ts = Date.now();
+                localStorage.setItem(rk, JSON.stringify(rSt));
+              }
+            } catch (e) {}
+          }
+        }
+        if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(avId);
         pintarBandeja(); pintarCampana();
         if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
       };
@@ -553,6 +611,11 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     setTimeout(() => abrirBandeja(), 60);
   }
   bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (bnEl.classList.contains('on')) bnEl.classList.remove('on');
+    else if (m.classList.contains('on')) m.classList.remove('on');
+  });
   window.vaAbrirBandeja = abrirBandeja;
   window.vaPintarBandeja = pintarBandeja;
 

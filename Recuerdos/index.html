@@ -33,15 +33,18 @@ main{max-width:680px;margin:0 auto;padding:12px}
 .btn.red{background:#fdecee;color:#b3261e}
 .btn.sm{display:inline-flex;align-items:center;gap:4px;width:auto;padding:6px 10px;margin:0;font-size:.8rem}
 .two{display:flex;gap:8px}.two .btn{flex:1}
-input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff;color:var(--ink)}
+input[type=text],input[type=date],input[type=number],input[type=password]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff;color:var(--ink)}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 
 /* Pills / Segmented filters (0 native selects) */
-.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
 .pill{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:5px 11px;font-size:.82rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background .12s,color .12s,border-color .12s}
 .pill.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .pill.priv.on{background:var(--priv);border-color:var(--priv)}
 .pill.fav.on{background:var(--coral);border-color:var(--coral)}
+.pill.disc{margin-left:auto;padding:5px 9px;font-size:.92rem;border-color:transparent;background:transparent;opacity:.62}
+.pill.disc:hover{opacity:1;background:#eef2f7}
+.pill.disc.on{opacity:1;background:#1e293b;color:#fff;border-color:#1e293b}
 .badge{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;border-radius:6px;padding:2px 7px;background:#eef2f7;color:var(--blue)}
 .badge.par{background:#e6f4ea;color:var(--ok)}
 .badge.priv{background:#f3e8ff;color:var(--priv)}
@@ -61,8 +64,9 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .y-card .yc-places{font-size:.74rem;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Explorar: Synchronized Map + Horizontal Timeline */
-.map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease}
-.map-shell{height:240px}
+.exp-year-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.exp-year-row .pills{margin-bottom:0;flex:1}
+.map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease;height:240px}
 .map-shell.big{height:62vh;min-height:360px}
 #recMap{width:100%;height:100%;z-index:1}
 .map-top{position:absolute;top:8px;left:8px;right:8px;z-index:400;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
@@ -87,24 +91,40 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .tl-card .tl-tit{font-size:.86rem;font-weight:700;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl-card .tl-pl{font-size:.73rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 
-/* Milestone gallery */
-.hito-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+/* Milestone detail, 2-level sub-groups & multi-select */
+.hito-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
 .hito-head h3{margin:0;font-size:1.05rem;color:var(--blue)}
+.hito-acts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .stops-row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}
-.stop-chip{border:1px solid #d5e2f2;background:#f4f8fd;color:var(--blue);border-radius:99px;padding:3px 9px;font-size:.75rem;font-weight:600;cursor:pointer}
+.stop-chip{border:1px solid #d5e2f2;background:#f4f8fd;color:var(--blue);border-radius:99px;padding:4px 10px;font-size:.76rem;font-weight:600;cursor:pointer}
+.stop-chip.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.sub-sec{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px;background:#fafcff}
+.sub-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.sub-tog{flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0;text-align:left;font-size:.86rem;font-weight:700;color:var(--blue);cursor:pointer}
+.sub-head .sub-cnt{font-size:.75rem;color:var(--sub);font-weight:600}
+.sub-sec.collapsed .sub-head{margin-bottom:0}
+.sel-bar{background:#eef4fc;border:1px solid #c9dcf5;border-radius:12px;padding:8px 10px;margin-bottom:10px;display:flex;flex-direction:column;gap:7px}
+.sel-bar-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.82rem;font-weight:700;color:var(--blue)}
+.sel-bar-acts{display:flex;gap:6px;flex-wrap:wrap}
 .gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .gal-it{aspect-ratio:1/1;border-radius:10px;overflow:hidden;position:relative;background:#e5ecf4;cursor:pointer;border:0;padding:0;display:block;width:100%}
 .gal-it img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-it.sel-mode img{opacity:.9}
+.gal-it.selected{outline:3px solid var(--coral);outline-offset:-3px}
+.gal-it .g-chk{position:absolute;top:5px;left:5px;z-index:4;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(15,23,42,.55);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gal-it.selected .g-chk{background:var(--coral);border-color:#fff}
 .gal-it .g-fav{position:absolute;top:5px;right:5px;font-size:13px;filter:drop-shadow(0 1px 2px #000a)}
 .gal-it .g-vid{position:absolute;bottom:5px;left:5px;background:rgba(15,23,42,.8);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px}
 .gal-it .g-priv{position:absolute;top:5px;left:5px;background:rgba(109,40,217,.85);color:#fff;font-size:10px;padding:1px 5px;border-radius:6px}
+.gal-it .g-sub{position:absolute;bottom:5px;left:5px;right:5px;background:rgba(15,23,42,.68);color:#fff;font-size:10px;font-weight:600;padding:1px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .gal-it .g-pin{position:absolute;bottom:5px;right:5px;z-index:3;border:0;background:rgba(15,23,42,.78);color:#fff;font-size:11px;border-radius:7px;padding:3px 6px;cursor:pointer}
 .gal-it .g-pin.on{background:var(--coral)}
 .lb-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .lb-act{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;padding:5px 10px;font-size:.76rem;font-weight:600;cursor:pointer}
 .lb-act.on{background:var(--coral);border-color:var(--coral)}
+.lb-act.danger{border-color:rgba(248,113,113,.55);background:rgba(220,38,38,.25);color:#fecaca}
 
-/* Calendar with real photo thumbnails inside day cells */
+/* Calendar with real photo thumbnails + multi-card day grouping */
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .cal-head h3{margin:0;font-size:1rem;color:var(--blue);text-transform:capitalize}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
@@ -117,6 +137,10 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .cal-day .cd-num{position:relative;z-index:2;line-height:1}
 .cal-day.has .cd-num{position:absolute;top:3px;left:4px;font-size:.7rem;font-weight:800;color:#fff;text-shadow:0 1px 3px #000c;background:rgba(15,23,42,.5);border-radius:5px;padding:1px 4px}
 .cal-day .cd-cnt{position:absolute;bottom:2px;right:3px;z-index:2;font-size:.62rem;font-weight:800;color:#fff;background:rgba(12,58,109,.86);border-radius:5px;padding:1px 4px;line-height:1.1}
+.cal-grp{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fafcff}
+.cal-grp:last-child{margin-bottom:0}
+.cal-grp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.cal-grp-tit{font-weight:700;font-size:.9rem;color:var(--blue)}
 
 /* Quota meter */
 .quota-bar{height:10px;background:#e6ecf4;border-radius:99px;overflow:hidden;margin:6px 0}
@@ -135,7 +159,22 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .lb-stage img,.lb-stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .lb-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:56px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
 .lb-arrow.prev{left:8px}.lb-arrow.next{right:8px}
-.lb-foot{padding:10px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:.82rem;opacity:.9;background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
+.lb-foot{padding:10px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:.82rem;opacity:.95;background:linear-gradient(0deg,rgba(0,0,0,.68),transparent)}
+
+/* Modals (semi-transparent OVER previous screen per UI rule) */
+.modal-bg{position:fixed;inset:0;background:rgba(12,24,42,.56);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;z-index:985}
+.modal-bg.top{z-index:1010}
+.modal-sheet{background:#fff;width:100%;max-width:460px;max-height:88vh;overflow:auto;border-radius:16px;padding:16px;box-shadow:0 12px 36px rgba(0,0,0,.28);color:var(--ink)}
+.modal-cab{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.modal-cab h3{margin:0;flex:1;font-size:1.02rem;color:var(--blue)}
+.modal-x{border:0;background:#eef2f7;color:var(--blue);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ed-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#e6effa;color:var(--blue);font-size:.78rem;font-weight:600}
+.ed-chip button{border:0;background:none;color:var(--blue);font-size:12px;cursor:pointer;padding:0 2px}
+.quick-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.q-chip{border:1px solid #d5e2f2;background:#f4f8fd;color:var(--blue);border-radius:99px;padding:3px 9px;font-size:.76rem;font-weight:600;cursor:pointer}
+.q-chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 
 /* Bottom Nav (exact VidaAdulta pattern) */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -1px 6px #0002;padding:6px 2px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
@@ -188,8 +227,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="pill" data-scope="pareja">💑 Pareja</button>
       <button type="button" class="pill priv" data-scope="privado">🔒 Míos</button>
       <button type="button" class="pill fav" id="btnOnlyFav">❤️ Favoritas</button>
+      <button type="button" class="pill disc" id="btnShowHidden" aria-label="Modo discreto" title="Modo discreto">🫣</button>
     </div>
-    <div class="pills" id="expYearPills"></div>
+    <div class="exp-year-row">
+      <div class="pills" id="expYearPills"></div>
+      <button type="button" class="btn sm sec" id="btnNewHito">+ Tarjeta</button>
+    </div>
 
     <div class="map-shell" id="mapShell">
       <div id="recMap"></div>
@@ -237,6 +280,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
 
     <div class="card">
+      <h2><span>Notificaciones</span></h2>
+      <div id="recNotifBox" class="small">Cargando preferencias…</div>
+    </div>
+
+    <div class="card">
       <h2><span>Almacenamiento Cloudflare R2</span></h2>
       <p class="small" style="margin-top:0">Guarda tus fotos y vídeos optimizados en tu bucket privado de Cloudflare R2 (10 GB gratis). Al guardar la URL se sincroniza con tu pareja.</p>
       <label class="f" for="inpMediaWorker">URL del Worker de media (`vidaadulta-media`)</label>
@@ -256,9 +304,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <h2><span>Visibilidad en esta sesión</span></h2>
       <label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;font-size:.9rem">
         <input type="checkbox" id="chkShowHidden" style="width:19px;height:19px;accent-color:var(--blue)">
-        <span>Mostrar recuerdos marcados como ocultos (solo esta sesión)</span>
+        <span>Mostrar recuerdos ocultos (protegido con huella/PIN, solo esta sesión)</span>
       </label>
-      <p class="small" style="margin:6px 0 0">Al entrar o recargar la app siempre vuelve a apagado, para poder enseñar Recuerdos con total tranquilidad.</p>
+      <p class="small" style="margin:6px 0 8px">También puedes usar el botón discreto 🫣 en Explorar. Al recargar la app siempre vuelve a apagado.</p>
+      <button type="button" class="btn sec sm" id="btnResetAuth">Restablecer huella / PIN en este dispositivo</button>
     </div>
 
     <div class="card">
@@ -269,7 +318,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
     <div class="card" id="recTestCard" hidden>
       <h2><span>Datos de prueba (solo Test)</span></h2>
-      <p class="small" style="margin-top:0">Precarga hitos de ejemplo (2024–2026 + un recuerdo privado 🔒) para probar mapa, línea temporal y calendario sin tocar R2 ni producción.</p>
+      <p class="small" style="margin-top:0">Precarga hitos de ejemplo (2025–2026, sub-lugares, día multi-tarjeta y recuerdo privado 🔒) para probar todo sin tocar R2 ni producción.</p>
       <div class="two">
         <button type="button" class="btn sec" id="btnLoadDemo">Cargar demo</button>
         <button type="button" class="btn red" id="btnClearTest">Vaciar Test</button>
@@ -288,7 +337,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     <button type="button" class="lb-icon" id="lbFav" aria-label="Favorita">🤍</button>
     <button type="button" class="lb-icon" id="lbClose" aria-label="Cerrar">✕</button>
   </div>
-  <div class="lb-stage">
+  <div class="lb-stage" id="lbStage">
     <button type="button" class="lb-arrow prev" id="lbPrev" aria-label="Anterior">◀</button>
     <div id="lbMedia" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div>
     <button type="button" class="lb-arrow next" id="lbNext" aria-label="Siguiente">▶</button>
@@ -296,10 +345,135 @@ nav.tabs button[data-apps]{color:var(--blue)}
   <div class="lb-foot">
     <div id="lbFoot"></div>
     <div class="lb-acts">
+      <button type="button" class="lb-act" id="lbBtnEdit">✏️ Editar</button>
       <button type="button" class="lb-act" id="lbBtnDayCov">📌 Portada del día</button>
       <button type="button" class="lb-act" id="lbBtnYearCov">🖼️ Portada del año</button>
       <button type="button" class="lb-act" id="lbBtnInicio">⭐ En Inicio</button>
       <button type="button" class="lb-act" id="lbBtnOculto">🫣 Ocultar</button>
+      <button type="button" class="lb-act danger" id="lbBtnDel">🗑️ Quitar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CREAR / EDITAR TARJETA (HITO) -->
+<div id="hitoModal" class="modal-bg top" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true">
+    <div class="modal-cab">
+      <h3 id="hmTitle">Nueva tarjeta</h3>
+      <button type="button" class="modal-x" id="hmClose" aria-label="Cerrar">✕</button>
+    </div>
+    <label class="f" for="hmTit">Nombre de la tarjeta / viaje</label>
+    <input type="text" id="hmTit" placeholder="Ej. Ruta Costa Blanca y Delta" autocomplete="off">
+    <div class="grid2">
+      <div><label class="f" for="hmIni">Fecha inicio</label><input type="date" id="hmIni"></div>
+      <div><label class="f" for="hmFin">Fecha fin</label><input type="date" id="hmFin"></div>
+    </div>
+    <label class="f" for="hmLugar">Ubicación / lugar principal</label>
+    <input type="text" id="hmLugar" placeholder="Ej. Calpe → Tarragona" autocomplete="off">
+    <div class="grid2">
+      <div><label class="f" for="hmLat">Latitud (opcional)</label><input type="text" inputmode="decimal" id="hmLat" placeholder="Ej. 41.6488"></div>
+      <div><label class="f" for="hmLon">Longitud (opcional)</label><input type="text" inputmode="decimal" id="hmLon" placeholder="Ej. -0.8891"></div>
+    </div>
+    <label class="f">Ámbito</label>
+    <div class="pills" id="hmScopePills" style="margin-bottom:4px">
+      <button type="button" class="pill on" data-hm-scope="pareja">💑 Pareja</button>
+      <button type="button" class="pill priv" data-hm-scope="privado">🔒 Privado</button>
+    </div>
+    <label class="f">Paradas / sub-lugares (nivel 2 en viajes multi-lugar)</label>
+    <div class="chip-list" id="hmStopsChips"></div>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <input type="text" id="hmStopNom" placeholder="Nombre parada (ej. Calpe)" style="flex:2">
+      <input type="text" id="hmStopCoords" placeholder="lat, lon (opc.)" style="flex:1.3">
+      <button type="button" class="btn sm sec" id="hmStopAdd">+</button>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <button type="button" class="btn sec" id="hmCancel">Cancelar</button>
+      <button type="button" class="btn" id="hmSave">Guardar tarjeta</button>
+    </div>
+    <button type="button" class="btn red" id="hmDelete" hidden>Eliminar tarjeta</button>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR RECUERDO INDIVIDUAL (FECHA, TARJETA, SUB-LUGAR, NOTA) -->
+<div id="itemModal" class="modal-bg" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true">
+    <div class="modal-cab">
+      <h3>✏️ Editar recuerdo</h3>
+      <button type="button" class="modal-x" id="imClose" aria-label="Cerrar">✕</button>
+    </div>
+    <label class="f" for="imFecha">Fecha (corrige fotos nocturnas o mal fechadas)</label>
+    <input type="date" id="imFecha">
+    <label class="f" for="imHito">Tarjeta / hito</label>
+    <input type="text" id="imHito" placeholder="Buscar o crear tarjeta…" autocomplete="off">
+    <label class="f" for="imSub">Sub-lugar / parada (opcional)</label>
+    <input type="text" id="imSub" placeholder="Ej. Calpe, Valencia, Deltebre…" autocomplete="off">
+    <div class="quick-chips" id="imSubChips"></div>
+    <label class="f" for="imNota">Nota / pie de foto</label>
+    <input type="text" id="imNota" placeholder="Descripción opcional" autocomplete="off">
+    <div class="two" style="margin-top:12px">
+      <button type="button" class="btn sec" id="imCancel">Cancelar</button>
+      <button type="button" class="btn" id="imSave">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: MOVER EN LOTE / DIVIDIR VIAJE EN DOS TARJETAS -->
+<div id="moveModal" class="modal-bg" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true">
+    <div class="modal-cab">
+      <h3 id="mmTitle">📦 Mover recuerdos</h3>
+      <button type="button" class="modal-x" id="mmClose" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="pills" id="mmModePills">
+      <button type="button" class="pill on" data-mm-mode="existing">A tarjeta existente</button>
+      <button type="button" class="pill" data-mm-mode="new">+ Nueva tarjeta (dividir viaje)</button>
+    </div>
+    <div id="mmExistingBox">
+      <label class="f" for="mmHito">Tarjeta destino</label>
+      <input type="text" id="mmHito" placeholder="Elegir tarjeta destino…" autocomplete="off">
+      <label class="f" for="mmSubEx">Sub-lugar (opcional; vacío = mantener actual)</label>
+      <input type="text" id="mmSubEx" placeholder="Ej. Calpe" autocomplete="off">
+      <div class="quick-chips" id="mmSubChips"></div>
+    </div>
+    <div id="mmNewBox" hidden>
+      <label class="f" for="mmNewTit">Nombre de la nueva tarjeta</label>
+      <input type="text" id="mmNewTit" placeholder="Ej. Escapada Delta del Ebro" autocomplete="off">
+      <div class="grid2">
+        <div><label class="f" for="mmNewIni">Inicio</label><input type="date" id="mmNewIni"></div>
+        <div><label class="f" for="mmNewFin">Fin</label><input type="date" id="mmNewFin"></div>
+      </div>
+      <label class="f" for="mmNewLugar">Lugar</label>
+      <input type="text" id="mmNewLugar" placeholder="Ej. Deltebre, Tarragona" autocomplete="off">
+      <div class="grid2">
+        <div><label class="f" for="mmNewLat">Latitud (opc.)</label><input type="text" inputmode="decimal" id="mmNewLat" placeholder="40.7196"></div>
+        <div><label class="f" for="mmNewLon">Longitud (opc.)</label><input type="text" inputmode="decimal" id="mmNewLon" placeholder="0.7086"></div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <button type="button" class="btn sec" id="mmCancel">Cancelar</button>
+      <button type="button" class="btn" id="mmConfirm">Mover ahora</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RESPALDO PIN DISCRETO (cuando no hay WebAuthn o el usuario elige PIN) -->
+<div id="pinModal" class="modal-bg top" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true" style="max-width:360px">
+    <div class="modal-cab">
+      <h3 id="pmTitle">🫣 Acceso discreto</h3>
+      <button type="button" class="modal-x" id="pmClose" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="small" id="pmDesc" style="margin:0 0 8px"></p>
+    <label class="f" for="pmInp1" id="pmLbl1">PIN (4–6 dígitos)</label>
+    <input type="password" id="pmInp1" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    <div id="pmWrap2" hidden>
+      <label class="f" for="pmInp2">Repite el PIN</label>
+      <input type="password" id="pmInp2" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    </div>
+    <p class="small" id="pmErr" style="color:#b3261e;margin:6px 0 0" hidden></p>
+    <div class="two" style="margin-top:12px">
+      <button type="button" class="btn sec" id="pmCancel">Cancelar</button>
+      <button type="button" class="btn" id="pmOk">Continuar</button>
     </div>
   </div>
 </div>
@@ -323,7 +497,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const esTest = C ? C.esTest : /VidaAdultaTest/i.test(location.pathname);
   const KEY = P + 'va-recuerdos-v1';
   const THUMB_CACHE = P + 'va-rec-thumbs-v1';
-  const MAX_THUMB_BYTES = 50 * 1024 * 1024; // 50 MB cap offline thumbnails
+  const WA_CRED_KEY = P + 'va-rec-wa-cred';
+  const PIN_HASH_KEY = P + 'va-rec-pin-hash';
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -331,9 +506,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const fdmy = f => String(f || '').slice(0, 10).split('-').reverse().join('/');
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const MES_C = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const nid = pref => pref + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const miRolActual = () => (C && C.miRol && C.miRol()) || (C && C.nube && C.nube.user && C.nube.user.email ? (/^lound/i.test(C.nube.user.email) ? 'kike' : 'ines') : 'kike');
+  const parseCoord = v => { const n = parseFloat(String(v == null ? '' : v).trim().replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
   let tT;
-  const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2400); };
+  const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2600); };
 
   if (esTest) {
     $('#testbar').hidden = false;
@@ -342,7 +520,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     document.title += ' (prueba)';
   }
 
-  // ---------- SVG placeholder generator for Demo mode (works 100% offline, 0 external calls) ----------
+  // ---------- SVG placeholder generator for Demo mode (100% offline, 0 external calls) ----------
   function demoArt(title, sub, c1, c2, emoji) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="490" cy="110" r="90" fill="#ffffff18"/><circle cx="110" cy="490" r="130" fill="#00000018"/><text x="300" y="270" text-anchor="middle" font-size="112">${emoji}</text><text x="300" y="370" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="34" font-weight="700">${title}</text><text x="300" y="416" text-anchor="middle" fill="#ffffffcc" font-family="system-ui,sans-serif" font-size="22">${sub}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -357,21 +535,23 @@ nav.tabs button[data-apps]{color:var(--blue)}
       { id: 'h-2026-levante', titulo: 'Ruta Costa Blanca y Delta', inicio: '2026-07-26', fin: '2026-08-04', lugar: 'Calpe → Tarragona', lat: 39.4699, lon: -0.3763, ambito: 'pareja', stops: [{ nombre: 'Calpe', lat: 38.6447, lon: 0.0445 }, { nombre: 'Valencia', lat: 39.4699, lon: -0.3763 }, { nombre: 'Deltebre', lat: 40.7196, lon: 0.7086 }, { nombre: 'Tarragona', lat: 41.1189, lon: 1.2445 }] },
       { id: 'h-2026-narbonne', titulo: 'Narbonne', inicio: '2026-09-04', fin: '2026-09-05', lugar: 'Narbonne, Francia', lat: 43.1843, lon: 3.0031, ambito: 'pareja', stops: [{ nombre: 'Narbonne', lat: 43.1843, lon: 3.0031 }] },
       { id: 'h-2026-lalarri', titulo: 'Llanos de Lalarri', inicio: '2026-11-01', fin: '2026-11-01', lugar: 'Valle de Pineta', lat: 42.6717, lon: 0.1047, ambito: 'pareja', stops: [{ nombre: 'Llanos de Lalarri', lat: 42.6717, lon: 0.1047 }] },
-      { id: 'h-2026-priv', titulo: 'Escapada guitarra (Privado)', inicio: '2026-10-18', fin: '2026-10-18', lugar: 'Zaragoza', lat: 41.6488, lon: -0.8891, ambito: 'privado', stops: [{ nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }] }
+      { id: 'h-2026-priv', titulo: 'Escapada guitarra (Privado)', inicio: '2026-10-18', fin: '2026-11-01', lugar: 'Zaragoza', lat: 41.6488, lon: -0.8891, ambito: 'privado', stops: [{ nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }] }
     ];
     const items = [
-      { id: 'it-1', hitoId: 'h-2025-ordesa', fecha: '2025-04-24', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Cascada de Ordesa', demoUrl: demoArt('Ordesa', 'Abril 2025', '#0f4c5c', '#2a9d8f', '🏔️') },
-      { id: 'it-2', hitoId: 'h-2025-croacia', fecha: '2025-07-30', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Atardecer en Split', demoUrl: demoArt('Croacia', 'Julio 2025', '#1d3557', '#e76f51', '⛵') },
-      { id: 'it-3', hitoId: 'h-2026-canarias', fecha: '2026-02-21', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Dunas de Maspalomas', demoUrl: demoArt('Gran Canaria', '21 Feb 2026', '#c2410c', '#f59e0b', '🏝️') },
-      { id: 'it-4', hitoId: 'h-2026-canarias', fecha: '2026-02-23', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Timanfaya, Lanzarote', demoUrl: demoArt('Lanzarote', '23 Feb 2026', '#7f1d1d', '#dc2626', '🌋') },
-      { id: 'it-5', hitoId: 'h-2026-canarias', fecha: '2026-02-25', tipo: 'vid', ambito: 'pareja', fav: false, nota: 'Clip corto en la playa (demo)', demoUrl: demoArt('Clip Canarias', '25 Feb 2026', '#0369a1', '#0ea5e9', '🎬') },
+      { id: 'it-1', hitoId: 'h-2025-ordesa', fecha: '2025-04-24', tipo: 'img', ambito: 'pareja', fav: true, sublugar: 'Cola de Caballo', nota: 'Cascada de Ordesa', demoUrl: demoArt('Ordesa', 'Abril 2025', '#0f4c5c', '#2a9d8f', '🏔️') },
+      { id: 'it-2', hitoId: 'h-2025-croacia', fecha: '2025-07-30', tipo: 'img', ambito: 'pareja', fav: true, sublugar: 'Split', nota: 'Atardecer en Split', demoUrl: demoArt('Croacia', 'Julio 2025', '#1d3557', '#e76f51', '⛵') },
+      { id: 'it-3', hitoId: 'h-2026-canarias', fecha: '2026-02-21', tipo: 'img', ambito: 'pareja', fav: true, sublugar: 'Gran Canaria', nota: 'Dunas de Maspalomas', demoUrl: demoArt('Gran Canaria', '21 Feb 2026', '#c2410c', '#f59e0b', '🏝️') },
+      { id: 'it-4', hitoId: 'h-2026-canarias', fecha: '2026-02-23', tipo: 'img', ambito: 'pareja', fav: false, sublugar: 'Lanzarote', nota: 'Timanfaya, Lanzarote', demoUrl: demoArt('Lanzarote', '23 Feb 2026', '#7f1d1d', '#dc2626', '🌋') },
+      { id: 'it-5', hitoId: 'h-2026-canarias', fecha: '2026-02-25', tipo: 'vid', ambito: 'pareja', fav: false, sublugar: 'Lanzarote', nota: 'Clip corto en la playa (demo)', demoUrl: demoArt('Clip Canarias', '25 Feb 2026', '#0369a1', '#0ea5e9', '🎬') },
       { id: 'it-6', hitoId: 'h-2026-valderrobres', fecha: '2026-05-08', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Casco antiguo al atardecer', demoUrl: demoArt('Valderrobres', '8 May 2026', '#78350f', '#d97706', '🏰') },
       { id: 'it-7', hitoId: 'h-2026-valderrobres', fecha: '2026-05-09', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Ruta por el Matarraña', demoUrl: demoArt('Matarraña', '9 May 2026', '#14532d', '#16a34a', '🌿') },
-      { id: 'it-8', hitoId: 'h-2026-levante', fecha: '2026-07-27', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Peñón de Ifach, Calpe', demoUrl: demoArt('Calpe', '27 Jul 2026', '#075985', '#38bdf8', '🏖️') },
-      { id: 'it-9', hitoId: 'h-2026-levante', fecha: '2026-08-01', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Atardecer en el Delta del Ebro', demoUrl: demoArt('Deltebre', '1 Ago 2026', '#9a3412', '#fb923c', '🌅') },
+      { id: 'it-8', hitoId: 'h-2026-levante', fecha: '2026-07-27', tipo: 'img', ambito: 'pareja', fav: true, sublugar: 'Calpe', nota: 'Peñón de Ifach, Calpe', demoUrl: demoArt('Calpe', '27 Jul 2026', '#075985', '#38bdf8', '🏖️') },
+      { id: 'it-8b', hitoId: 'h-2026-levante', fecha: '2026-07-29', tipo: 'img', ambito: 'pareja', fav: false, sublugar: 'Valencia', nota: 'Paseo por Valencia', demoUrl: demoArt('Valencia', '29 Jul 2026', '#1e40af', '#60a5fa', '🍊') },
+      { id: 'it-9', hitoId: 'h-2026-levante', fecha: '2026-08-01', tipo: 'img', ambito: 'pareja', fav: false, sublugar: 'Deltebre', nota: 'Atardecer en el Delta del Ebro', demoUrl: demoArt('Deltebre', '1 Ago 2026', '#9a3412', '#fb923c', '🌅') },
       { id: 'it-10', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Les Grands Buffets y canal', demoUrl: demoArt('Narbonne', '5 Sep 2026', '#4c1d95', '#a855f7', '🍷') },
       { id: 'it-11', hitoId: 'h-2026-lalarri', fecha: '2026-11-01', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Otoño en Pineta', demoUrl: demoArt('Lalarri', '1 Nov 2026', '#713f12', '#ca8a04', '🍂') },
       { id: 'it-12', hitoId: 'h-2026-priv', fecha: '2026-10-18', tipo: 'img', ambito: 'privado', fav: false, nota: 'Solo visible en tu cuenta', demoUrl: demoArt('Recuerdo privado', '18 Oct 2026', '#4c1d95', '#7c3aed', '🔒') },
+      { id: 'it-12b', hitoId: 'h-2026-priv', fecha: '2026-11-01', tipo: 'img', ambito: 'privado', fav: false, nota: 'Ensayo noche 1 Nov (2 tarjetas en el mismo día)', demoUrl: demoArt('Guitarra 1 Nov', '1 Nov 2026', '#581c87', '#9333ea', '🎸') },
       { id: 'it-13', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', oculto: true, fav: false, nota: 'Recuerdo discreto (oculto por defecto)', demoUrl: demoArt('Discreto', '5 Sep 2026', '#334155', '#0f172a', '🫣') }
     ];
     return {
@@ -379,7 +559,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       workerUrl: '',
       portadas: { dias: {}, anios: {} },
       resumenes: [
-        { year: '2026', titulo: 'Resumen 2026 · Inés y Kike', duracion: '2:05', r2Key: '', demo: true },
+        { year: '2026', titulo: 'Resumen 2026 · Inés y Kike', duracion: '3:44', r2Key: '', demo: true },
         { year: '2025', titulo: 'Resumen 2025 · Goodbye 2025', duracion: '0:52', r2Key: '', demo: true }
       ],
       hitos,
@@ -404,7 +584,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   if (!st.portadas || typeof st.portadas !== 'object') st.portadas = { dias: {}, anios: {} };
   st.portadas.dias ||= {};
   st.portadas.anios ||= {};
-  let showHiddenSession = false; // ALWAYS false on every page load for discrete safety!
+  let showHiddenSession = false; // ALWAYS false on every page load for discrete safety
   let mapShowAll = false; // Default clean map: only prev -> current -> next
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
@@ -412,6 +592,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let yearFilter = 'ALL';
   let onlyFav = false;
   let activeHitoId = null;
+  let activeSublugar = null;
+  const collapsedSubs = new Set();
+  let selectMode = false;
+  const selectedIds = new Set();
   let calYear = 2026, calMonth = new Date().getMonth(), calTouched = false;
   let calSelectedDay = null;
   let lbItems = [], lbIdx = 0;
@@ -553,15 +737,20 @@ nav.tabs button[data-apps]{color:var(--blue)}
           renderAll();
         }
       } else {
-        // Save workerUrl & favorites back to Firestore
         await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
           workerUrl: st.workerUrl || '', resumenes: st.resumenes || [], portadas: st.portadas || { dias: {}, anios: {} }, ts: Date.now()
         }, { merge: true }).catch(() => {});
         if (!st.demo) {
+          const parH = st.hitos.filter(x => x.ambito !== 'privado');
+          const privH = st.hitos.filter(x => x.ambito === 'privado');
           const parI = st.items.filter(x => x.ambito !== 'privado');
           const privI = st.items.filter(x => x.ambito === 'privado');
-          if (parI.length) await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items'), { list: parI, ts: Date.now() }, { merge: true }).catch(() => {});
-          if (privI.length) await fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items'), { list: privI, ts: Date.now() }, { merge: true }).catch(() => {});
+          await Promise.all([
+            fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos'), { list: parH, ts: Date.now() }, { merge: true }).catch(() => {}),
+            fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items'), { list: parI, ts: Date.now() }, { merge: true }).catch(() => {}),
+            fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos'), { list: privH, ts: Date.now() }, { merge: true }).catch(() => {}),
+            fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items'), { list: privI, ts: Date.now() }, { merge: true }).catch(() => {})
+          ]);
         }
       }
       renderSyncInfo();
@@ -581,11 +770,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
     const inp = $('#inpMediaWorker');
     if (inp && document.activeElement !== inp) inp.value = st.workerUrl || '';
+    if (C && C.pintarAjustesNotif && $('#recNotifBox')) C.pintarAjustesNotif($('#recNotifBox'), 'recuerdos');
   }
 
   // ---------- Filtering helpers ----------
   function isItemVisible(it) {
-    if (!showHiddenSession && it && it.oculto) return false;
+    if (!it) return false;
+    if (it.pendienteBorrado && it.pendienteBorrado.por === miRolActual()) return false;
+    if (!showHiddenSession && it.oculto) return false;
     return true;
   }
 
@@ -596,6 +788,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
   function getYears() {
     const set = new Set();
     getVisibleItemsAll().forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (y) set.add(y); });
+    st.hitos.forEach(h => {
+      const hasAnyItem = st.items.some(x => x.hitoId === h.id);
+      if (!hasAnyItem && h.inicio && /^\d{4}/.test(h.inicio)) set.add(h.inicio.slice(0, 4));
+    });
     return [...set].sort().reverse();
   }
 
@@ -614,9 +810,186 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return st.hitos.filter(h => {
       if (scopeFilter !== 'all' && (h.ambito || 'pareja') !== scopeFilter) return false;
       if (yearFilter !== 'ALL' && String(h.inicio || '').slice(0, 4) !== yearFilter) return false;
-      if (!byH.has(h.id)) return false;
-      return true;
+      if (byH.has(h.id)) return true;
+      // Allow genuinely empty newly-created cards to appear when not filtering by fav
+      if (!onlyFav && !st.items.some(x => x.hitoId === h.id)) return true;
+      return false;
     }).sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+  }
+
+  function cleanPortadasFor(removedIds) {
+    if (!st.portadas) return;
+    const set = new Set(removedIds);
+    Object.keys(st.portadas.dias || {}).forEach(k => { if (set.has(st.portadas.dias[k])) delete st.portadas.dias[k]; });
+    Object.keys(st.portadas.anios || {}).forEach(k => { if (set.has(st.portadas.anios[k])) delete st.portadas.anios[k]; });
+  }
+
+  // ---------- Discrete unlock (WebAuthn platform biometric/lock + SHA-256 PIN fallback) ----------
+  function b64uEnc(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64uDec(str) {
+    const pad = '='.repeat((4 - (str.length % 4)) % 4);
+    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function hashPin(pin) {
+    const enc = new TextEncoder().encode('va-rec-v1:' + String(pin));
+    if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+      const digest = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 2166136261;
+    for (let i = 0; i < enc.length; i++) { h ^= enc[i]; h = Math.imul(h, 16777619); }
+    return 'f-' + (h >>> 0).toString(16);
+  }
+
+  async function tryWebAuthnUnlock() {
+    if (window.VA_REC_FORCE_PIN) return 'unsupported';
+    if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) return 'unsupported';
+    let avail = false;
+    try {
+      if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+        avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      }
+    } catch (e) { avail = false; }
+    if (!avail) return 'unsupported';
+
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const savedId = localStorage.getItem(WA_CRED_KEY);
+    try {
+      if (!savedId) {
+        const uid = crypto.getRandomValues(new Uint8Array(16));
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'VidaAdulta Recuerdos' },
+            user: { id: uid, name: 'discreto@vidaadulta', displayName: 'VidaAdulta' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+            timeout: 60000
+          }
+        });
+        if (cred && cred.rawId) {
+          localStorage.setItem(WA_CRED_KEY, b64uEnc(cred.rawId));
+          return 'ok';
+        }
+        return 'cancelled';
+      } else {
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: 'public-key', id: b64uDec(savedId) }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        return assertion ? 'ok' : 'cancelled';
+      }
+    } catch (err) {
+      const name = err && err.name || '';
+      if (name === 'InvalidStateError' || name === 'UnknownError') {
+        localStorage.removeItem(WA_CRED_KEY);
+        return 'unsupported';
+      }
+      if (name === 'NotSupportedError' || name === 'SecurityError') return 'unsupported';
+      return 'cancelled';
+    }
+  }
+
+  let pinResolver = null;
+  function openPinModal() {
+    return new Promise(resolve => {
+      pinResolver = resolve;
+      const hasPin = !!localStorage.getItem(PIN_HASH_KEY);
+      $('#pmTitle').textContent = hasPin ? '🫣 Desbloquear con PIN' : '🫣 Crear PIN discreto';
+      $('#pmDesc').textContent = hasPin
+        ? 'Introduce tu PIN para mostrar los recuerdos ocultos solo durante esta sesión.'
+        : 'Este dispositivo no usa biometría web aquí. Crea un PIN corto (4–6 dígitos) para proteger los recuerdos ocultos en este navegador.';
+      $('#pmLbl1').textContent = hasPin ? 'PIN' : 'Nuevo PIN (4–6 dígitos)';
+      $('#pmWrap2').hidden = hasPin;
+      $('#pmInp1').value = '';
+      $('#pmInp2').value = '';
+      $('#pmErr').hidden = true;
+      $('#pmErr').textContent = '';
+      $('#pmOk').textContent = hasPin ? 'Desbloquear' : 'Guardar PIN';
+      $('#pinModal').hidden = false;
+      setTimeout(() => $('#pmInp1').focus(), 40);
+    });
+  }
+  function closePinModal(ok) {
+    $('#pinModal').hidden = true;
+    const r = pinResolver; pinResolver = null;
+    if (r) r(!!ok);
+  }
+  $('#pmClose').onclick = () => closePinModal(false);
+  $('#pmCancel').onclick = () => closePinModal(false);
+  $('#pinModal').addEventListener('click', e => { if (e.target === $('#pinModal')) closePinModal(false); });
+  $('#pmOk').onclick = async () => {
+    const p1 = ($('#pmInp1').value || '').trim();
+    const saved = localStorage.getItem(PIN_HASH_KEY);
+    const errEl = $('#pmErr');
+    if (!/^\d{4,6}$/.test(p1)) {
+      errEl.textContent = 'Introduce entre 4 y 6 dígitos numéricos.';
+      errEl.hidden = false;
+      return;
+    }
+    const h = await hashPin(p1);
+    if (!saved) {
+      const p2 = ($('#pmInp2').value || '').trim();
+      if (p1 !== p2) {
+        errEl.textContent = 'Los dos PIN no coinciden.';
+        errEl.hidden = false;
+        return;
+      }
+      localStorage.setItem(PIN_HASH_KEY, h);
+      closePinModal(true);
+    } else if (h === saved) {
+      closePinModal(true);
+    } else {
+      errEl.textContent = 'PIN incorrecto.';
+      errEl.hidden = false;
+      $('#pmInp1').value = '';
+      $('#pmInp1').focus();
+    }
+  };
+  ['#pmInp1', '#pmInp2'].forEach(sel => {
+    $(sel).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pmOk').click(); } });
+  });
+
+  function syncHiddenUi() {
+    $('#btnShowHidden').classList.toggle('on', showHiddenSession);
+    if ($('#chkShowHidden')) $('#chkShowHidden').checked = showHiddenSession;
+  }
+
+  async function toggleHiddenSession(wantOn) {
+    if (!wantOn) {
+      showHiddenSession = false;
+      syncHiddenUi();
+      renderAll();
+      toast('Ocultos escondidos de nuevo');
+      return;
+    }
+    const waRes = await tryWebAuthnUnlock();
+    let unlocked = waRes === 'ok';
+    if (waRes === 'unsupported') {
+      unlocked = await openPinModal();
+    } else if (waRes === 'cancelled') {
+      // Offer PIN fallback only if PIN already configured or user wants fallback
+      if (localStorage.getItem(PIN_HASH_KEY)) {
+        unlocked = await openPinModal();
+      } else {
+        toast('Verificación cancelada');
+      }
+    }
+    showHiddenSession = unlocked;
+    syncHiddenUi();
+    if (unlocked) {
+      renderAll();
+      toast('Modo discreto activo solo en esta sesión');
+    }
   }
 
   // ---------- TAB 1: INICIO ----------
@@ -690,7 +1063,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('[data-dest-it]').forEach(b => b.onclick = () => openLightbox(destPool, Number(b.dataset.destIt)));
   }
 
-  // ---------- TAB 2: EXPLORAR (MAPA LEAFLET + TIMELINE HORIZONTAL) ----------
+  // ---------- TAB 2: EXPLORAR (MAPA LEAFLET + TIMELINE HORIZONTAL + 2-LEVEL SUB-GROUPS) ----------
   let map = null, mapLayer = null, mapMode = 'none', leafletLoading = false;
 
   function loadLeafletAsync() {
@@ -721,9 +1094,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       try {
         $('#recMap').innerHTML = '';
         map = window.L.map('recMap', { zoomControl: false, attributionControl: false }).setView([41.6, 0.5], 5);
-        window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 18
-        }).addTo(map);
+        window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
         mapLayer = window.L.layerGroup().addTo(map);
         mapMode = 'leaflet';
         return;
@@ -777,7 +1148,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#btnMapAll').textContent = mapShowAll ? '📍 Vecinos' : '🌐 Todos';
     if (active) {
       const ym = active.inicio ? `${MES_C[Math.max(0, Number(active.inicio.slice(5, 7)) - 1)]} ${active.inicio.slice(0, 4)}` : '';
-      $('#mapActivePill').textContent = `📍 ${active.lugar || active.titulo}${ym ? ' · ' + ym : ''}`;
+      $('#mapActivePill').textContent = `📍 ${activeSublugar || active.lugar || active.titulo}${ym ? ' · ' + ym : ''}`;
     } else {
       $('#mapActivePill').textContent = '🗺️ Sin hitos en este filtro';
     }
@@ -794,11 +1165,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const isAct = active && h.id === active.id;
       const color = isAct ? '#e11d48' : (h.ambito === 'privado' ? '#6d28d9' : '#0c3a6d');
       const m = window.L.circleMarker([h.lat, h.lon], {
-        radius: isAct ? 9 : 6,
-        color: '#fff',
-        weight: 2.5,
-        fillColor: color,
-        fillOpacity: isAct ? 1 : 0.72
+        radius: isAct ? 9 : 6, color: '#fff', weight: 2.5, fillColor: color, fillOpacity: isAct ? 1 : 0.72
       }).addTo(mapLayer);
       m.bindTooltip(h.titulo, { direction: 'top', offset: [0, -8] });
       m.on('click', () => selectHito(h.id, true));
@@ -807,18 +1174,31 @@ nav.tabs button[data-apps]{color:var(--blue)}
         const sPts = h.stops.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').map(s => [s.lat, s.lon]);
         if (sPts.length > 1) {
           window.L.polyline(sPts, { color: '#e11d48', weight: 3.5, opacity: 0.9 }).addTo(mapLayer);
-          h.stops.forEach(s => {
-            window.L.circleMarker([s.lat, s.lon], { radius: 5, color: '#fff', weight: 2, fillColor: '#e11d48', fillOpacity: 1 })
-              .bindTooltip(s.nombre, { direction: 'top' }).addTo(mapLayer);
-          });
         }
+        h.stops.forEach(s => {
+          if (typeof s.lat !== 'number' || typeof s.lon !== 'number') return;
+          const isCurStop = activeSublugar && s.nombre === activeSublugar;
+          window.L.circleMarker([s.lat, s.lon], {
+            radius: isCurStop ? 8 : 5, color: '#fff', weight: 2, fillColor: isCurStop ? '#f59e0b' : '#e11d48', fillOpacity: 1
+          }).bindTooltip(s.nombre, { direction: 'top' })
+            .on('click', () => {
+              activeSublugar = (activeSublugar === s.nombre) ? null : s.nombre;
+              renderHitoDetail(active);
+              updateMap(hitos, active, false);
+              if (activeSublugar) map.flyTo([s.lat, s.lon], 11, { duration: 0.55 });
+            })
+            .addTo(mapLayer);
+        });
       }
     });
     if (coords.length > 1) {
       window.L.polyline(coords, { color: '#0c3a6d', weight: 2.5, opacity: 0.55, dashArray: '7 7' }).addTo(mapLayer);
     }
     if (fly && active) {
-      if (mapShowAll && coords.length > 1) {
+      const selStop = activeSublugar && Array.isArray(active.stops) ? active.stops.find(s => s.nombre === activeSublugar && typeof s.lat === 'number') : null;
+      if (selStop) {
+        map.flyTo([selStop.lat, selStop.lon], 11, { duration: 0.6 });
+      } else if (mapShowAll && coords.length > 1) {
         map.flyToBounds(coords, { padding: [32, 32], maxZoom: 8, duration: 0.65 });
       } else if (Array.isArray(active.stops) && active.stops.length > 1) {
         const b = active.stops.filter(s => typeof s.lat === 'number').map(s => [s.lat, s.lon]);
@@ -833,26 +1213,32 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const yrs = getYears();
     $('#expYearPills').innerHTML = `<button type="button" class="pill ${yearFilter === 'ALL' ? 'on' : ''}" data-ey="ALL">Todos los años</button>` +
       yrs.map(y => `<button type="button" class="pill ${yearFilter === y ? 'on' : ''}" data-ey="${esc(y)}">${esc(y)}</button>`).join('');
-    $$('#expYearPills button').forEach(b => b.onclick = () => { yearFilter = b.dataset.ey; renderExplorar(true); });
+    $$('#expYearPills button').forEach(b => b.onclick = () => { yearFilter = b.dataset.ey; activeSublugar = null; renderExplorar(true); });
 
     $$('#scopePills [data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === scopeFilter));
     $('#btnOnlyFav').classList.toggle('on', onlyFav);
+    syncHiddenUi();
 
     const hitos = getFilteredHitos();
     if (!hitos.length) {
       activeHitoId = null;
-      $('#tlTrack').innerHTML = '<div class="small" style="padding:14px">Sin hitos en este filtro.</div>';
-      $('#hitoDetailCard').innerHTML = '<div class="small">Prueba a quitar algún filtro arriba.</div>';
+      selectMode = false; selectedIds.clear();
+      $('#tlTrack').innerHTML = '<div class="small" style="padding:14px">Sin tarjetas en este filtro.</div>';
+      $('#hitoDetailCard').innerHTML = '<div class="small">Prueba a quitar algún filtro arriba o pulsa <b>+ Tarjeta</b> para crear una nueva.</div>';
       updateMap([], null, false);
       return;
     }
-    if (!activeHitoId || !hitos.some(h => h.id === activeHitoId)) activeHitoId = hitos[hitos.length - 1].id;
+    if (!activeHitoId || !hitos.some(h => h.id === activeHitoId)) {
+      activeHitoId = hitos[hitos.length - 1].id;
+      activeSublugar = null;
+      selectMode = false; selectedIds.clear();
+    }
     const active = hitos.find(h => h.id === activeHitoId) || hitos[0];
 
-    // Horizontal Timeline cards
+    const filteredAll = getFilteredItems();
     $('#tlTrack').innerHTML = hitos.map(h => {
       const ym = h.inicio ? `${MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)]} ${h.inicio.slice(0, 4)}` : 's/f';
-      const cnt = getFilteredItems().filter(x => x.hitoId === h.id).length;
+      const cnt = filteredAll.filter(x => x.hitoId === h.id).length;
       return `<button type="button" class="tl-card ${h.id === active.id ? 'on' : ''}" data-hid="${esc(h.id)}">
         <div class="tl-dt"><span>${esc(ym)}</span><span>${h.ambito === 'privado' ? '🔒' : '💑'} ${cnt}</span></div>
         <div class="tl-tit">${esc(h.titulo)}</div>
@@ -861,7 +1247,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }).join('');
     $$('#tlTrack .tl-card').forEach(el => el.onclick = () => selectHito(el.dataset.hid, false));
 
-    // Scroll active card into view
     const actEl = $(`#tlTrack .tl-card[data-hid="${CSS.escape(active.id)}"]`);
     if (actEl) actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
 
@@ -870,6 +1255,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   function selectHito(hitoId, scrollCard) {
+    if (activeHitoId !== hitoId) {
+      activeSublugar = null;
+      selectMode = false;
+      selectedIds.clear();
+    }
     activeHitoId = hitoId;
     renderExplorar(true);
     if (scrollCard) {
@@ -878,48 +1268,236 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
   }
 
-  function renderHitoDetail(h) {
-    const its = getFilteredItems().filter(x => x.hitoId === h.id).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
-    const rango = h.inicio === h.fin || !h.fin ? fdmy(h.inicio) : `${fdmy(h.inicio)} – ${fdmy(h.fin)}`;
-    const stopsHtml = (h.stops && h.stops.length > 1)
-      ? `<div class="stops-row">${h.stops.map((s, idx) => `<button type="button" class="stop-chip" data-stop-idx="${idx}">📍 ${esc(s.nombre)}</button>`).join('')}</div>`
-      : '';
-    const gridHtml = its.length ? `<div class="gal-grid">${its.map((it, idx) => {
+  function renderGalleryGrid(items, h, showSubBadge) {
+    return `<div class="gal-grid">${items.map(it => {
       const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
       if (src && !src.startsWith('data:')) cacheThumb(src);
-      return `<button type="button" class="gal-it" data-open-it="${idx}">
+      const isSel = selectMode && selectedIds.has(it.id);
+      return `<button type="button" class="gal-it${selectMode ? ' sel-mode' : ''}${isSel ? ' selected' : ''}" data-item-id="${esc(it.id)}">
         <img src="${esc(src)}" alt="${esc(it.nota || h.titulo)}" loading="lazy">
-        ${it.ambito === 'privado' ? '<span class="g-priv">🔒</span>' : ''}
+        ${selectMode ? `<span class="g-chk">${isSel ? '✓' : ''}</span>` : (it.ambito === 'privado' ? '<span class="g-priv">🔒</span>' : '')}
         ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
         ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+        ${showSubBadge && it.sublugar && it.tipo !== 'vid' ? `<span class="g-sub">📍 ${esc(it.sublugar)}</span>` : ''}
       </button>`;
-    }).join('')}</div>` : '<div class="small">No hay recuerdos en este filtro para este hito.</div>';
+    }).join('')}</div>`;
+  }
+
+  function renderHitoDetail(h) {
+    const itsAll = getFilteredItems().filter(x => x.hitoId === h.id).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const rango = h.inicio === h.fin || !h.fin ? fdmy(h.inicio) : `${fdmy(h.inicio)} – ${fdmy(h.fin)}`;
+
+    // Build Level-2 sub-places list from h.stops + item.sublugar values
+    const stopOrder = [];
+    const seenStops = new Set();
+    (h.stops || []).forEach(s => { if (s && s.nombre && !seenStops.has(s.nombre)) { seenStops.add(s.nombre); stopOrder.push(s.nombre); } });
+    itsAll.forEach(it => { if (it.sublugar && !seenStops.has(it.sublugar)) { seenStops.add(it.sublugar); stopOrder.push(it.sublugar); } });
+    const hasSubData = itsAll.some(it => !!it.sublugar);
+    const showLevel2Bar = stopOrder.length > 1 || hasSubData;
+
+    if (activeSublugar && !seenStops.has(activeSublugar)) activeSublugar = null;
+
+    const stopsHtml = showLevel2Bar ? `<div class="stops-row" id="hitoStopsRow">
+      <button type="button" class="stop-chip ${!activeSublugar ? 'on' : ''}" data-sub-filter="">🌐 Todos (${itsAll.length})</button>
+      ${stopOrder.map(sn => {
+        const cnt = itsAll.filter(x => x.sublugar === sn).length;
+        return `<button type="button" class="stop-chip ${activeSublugar === sn ? 'on' : ''}" data-sub-filter="${esc(sn)}">📍 ${esc(sn)}${cnt ? ' (' + cnt + ')' : ''}</button>`;
+      }).join('')}
+    </div>` : '';
+
+    // Selection batch bar
+    const selBarHtml = selectMode ? `<div class="sel-bar" id="selBatchBar">
+      <div class="sel-bar-top">
+        <span>☑️ ${pl(selectedIds.size, 'seleccionado', 'seleccionados')}</span>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn sm sec" id="btnSelAll">Todas</button>
+          <button type="button" class="btn sm sec" id="btnSelNone">Ninguna</button>
+          <button type="button" class="btn sm sec" id="btnSelExit">✕</button>
+        </div>
+      </div>
+      <div class="sel-bar-acts">
+        <button type="button" class="btn sm" id="btnBatchMove">📦 Mover / Dividir</button>
+        <button type="button" class="btn sm sec" id="btnBatchSub">📍 Sub-lugar</button>
+        <button type="button" class="btn sm sec" id="btnBatchHide">🫣 Ocultar</button>
+        <button type="button" class="btn sm red" id="btnBatchDel">🗑️ Quitar</button>
+      </div>
+    </div>` : '';
+
+    // Build visible list & 2-level grouped HTML
+    const visIts = activeSublugar ? itsAll.filter(x => x.sublugar === activeSublugar) : itsAll;
+    let bodyHtml = '';
+    if (!visIts.length) {
+      bodyHtml = '<div class="small">No hay recuerdos en esta selección todavía.</div>';
+    } else if (!activeSublugar && hasSubData) {
+      // Group into Level-2 collapsible sections by sublugar
+      const groups = [];
+      stopOrder.forEach(sn => {
+        const list = visIts.filter(x => x.sublugar === sn);
+        if (list.length) groups.push({ key: sn, label: sn, items: list });
+      });
+      const sinSub = visIts.filter(x => !x.sublugar);
+      if (sinSub.length) groups.push({ key: '__otros__', label: 'Sin parada asignada', items: sinSub });
+
+      if (groups.length >= 2) {
+        bodyHtml = groups.map(g => {
+          const secKey = h.id + '::' + g.key;
+          const isCol = collapsedSubs.has(secKey);
+          const stopObj = (h.stops || []).find(s => s.nombre === g.key && typeof s.lat === 'number');
+          return `<div class="sub-sec${isCol ? ' collapsed' : ''}" data-sub-sec="${esc(g.key)}">
+            <div class="sub-head">
+              <button type="button" class="sub-tog" data-sub-tog="${esc(secKey)}">
+                <span>${isCol ? '▸' : '▾'}</span>
+                <span>📍 ${esc(g.label)}</span>
+                <span class="sub-cnt">(${g.items.length})</span>
+              </button>
+              ${stopObj ? `<button type="button" class="btn sm sec" data-fly-stop="${esc(g.key)}" title="Centrar en el mapa">🗺️</button>` : ''}
+            </div>
+            ${isCol ? '' : renderGalleryGrid(g.items, h, false)}
+          </div>`;
+        }).join('');
+      } else {
+        bodyHtml = renderGalleryGrid(visIts, h, true);
+      }
+    } else {
+      bodyHtml = renderGalleryGrid(visIts, h, !activeSublugar);
+    }
 
     $('#hitoDetailCard').innerHTML = `
       <div class="hito-head">
         <div>
           <h3>${esc(h.titulo)}</h3>
-          <div class="small">📅 ${esc(rango)} · 📍 ${esc(h.lugar || 'Sin lugar')} · ${pl(its.length, 'recuerdo', 'recuerdos')}</div>
+          <div class="small">📅 ${esc(rango)} · 📍 ${esc(h.lugar || 'Sin lugar')} · ${pl(itsAll.length, 'recuerdo', 'recuerdos')}</div>
         </div>
         <span class="badge ${h.ambito === 'privado' ? 'priv' : 'par'}">${h.ambito === 'privado' ? '🔒 Privado' : '💑 Pareja'}</span>
       </div>
+      <div class="hito-acts">
+        <button type="button" class="btn sm sec" id="btnHitoToCal">📅 Ver en calendario</button>
+        <button type="button" class="btn sm sec" id="btnEditHito">✏️ Editar</button>
+        <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
+      </div>
       ${stopsHtml}
-      ${gridHtml}
+      ${selBarHtml}
+      ${bodyHtml}
     `;
 
-    $$('#hitoDetailCard [data-stop-idx]').forEach(b => {
+    // Wire header actions
+    $('#btnHitoToCal').onclick = () => {
+      const targetIso = (itsAll[0] && itsAll[0].fecha) || h.inicio || '';
+      if (/^\d{4}-\d{2}/.test(targetIso)) {
+        calTouched = true;
+        calYear = Number(targetIso.slice(0, 4));
+        calMonth = Number(targetIso.slice(5, 7)) - 1;
+        calSelectedDay = /^\d{4}-\d{2}-\d{2}$/.test(targetIso) ? targetIso : null;
+      }
+      setTab('calendario');
+    };
+    $('#btnEditHito').onclick = () => openHitoModal(h);
+    $('#btnToggleSelect').onclick = () => {
+      selectMode = !selectMode;
+      if (!selectMode) selectedIds.clear();
+      renderHitoDetail(h);
+    };
+
+    // Wire Level-2 stop chips
+    $$('#hitoDetailCard [data-sub-filter]').forEach(b => {
       b.onclick = () => {
-        const s = h.stops[Number(b.dataset.stopIdx)];
-        if (s && mapMode === 'leaflet' && map) map.flyTo([s.lat, s.lon], 11, { duration: 0.6 });
-        toast('📍 ' + s.nombre);
+        const val = b.dataset.subFilter || null;
+        activeSublugar = (val && activeSublugar === val) ? null : val;
+        renderHitoDetail(h);
+        const s = activeSublugar && (h.stops || []).find(x => x.nombre === activeSublugar && typeof x.lat === 'number');
+        updateMap(getFilteredHitos(), h, false);
+        if (s && mapMode === 'leaflet' && map) map.flyTo([s.lat, s.lon], 11, { duration: 0.55 });
       };
     });
-    $$('#hitoDetailCard [data-open-it]').forEach(b => {
-      b.onclick = () => openLightbox(its, Number(b.dataset.openIt));
+    $$('#hitoDetailCard [data-sub-tog]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.subTog;
+        if (collapsedSubs.has(k)) collapsedSubs.delete(k); else collapsedSubs.add(k);
+        renderHitoDetail(h);
+      };
     });
+    $$('#hitoDetailCard [data-fly-stop]').forEach(b => {
+      b.onclick = () => {
+        const s = (h.stops || []).find(x => x.nombre === b.dataset.flyStop && typeof x.lat === 'number');
+        if (s && mapMode === 'leaflet' && map) map.flyTo([s.lat, s.lon], 11, { duration: 0.55 });
+        toast('📍 ' + b.dataset.flyStop);
+      };
+    });
+
+    // Wire gallery clicks (select mode vs lightbox)
+    $$('#hitoDetailCard [data-item-id]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.itemId;
+        if (selectMode) {
+          if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+          renderHitoDetail(h);
+        } else {
+          const idx = visIts.findIndex(x => x.id === id);
+          if (idx >= 0) openLightbox(visIts, idx);
+        }
+      };
+    });
+
+    // Wire batch bar buttons
+    if (selectMode) {
+      $('#btnSelAll').onclick = () => { visIts.forEach(x => selectedIds.add(x.id)); renderHitoDetail(h); };
+      $('#btnSelNone').onclick = () => { selectedIds.clear(); renderHitoDetail(h); };
+      $('#btnSelExit').onclick = () => { selectMode = false; selectedIds.clear(); renderHitoDetail(h); };
+      $('#btnBatchMove').onclick = () => {
+        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+        openMoveModal([...selectedIds], h);
+      };
+      $('#btnBatchSub').onclick = async () => {
+        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+        const sug = stopOrder.length ? 'Paradas existentes: ' + stopOrder.join(', ') : 'Ej. Calpe, Valencia…';
+        const val = await (C && C.dlg ? C.dlg({
+          titulo: `📍 Sub-lugar (${selectedIds.size})`,
+          texto: sug,
+          campo: { valor: activeSublugar || '', placeholder: 'Nombre del lugar / parada' },
+          ok: 'Aplicar'
+        }) : Promise.resolve(null));
+        if (val == null) return;
+        const clean = String(val).trim();
+        st.items.forEach(it => { if (selectedIds.has(it.id)) it.sublugar = clean; });
+        if (clean && !(h.stops || []).some(s => s.nombre.toLowerCase() === clean.toLowerCase())) {
+          h.stops = (h.stops || []).concat([{ nombre: clean, lat: h.lat, lon: h.lon }]);
+        }
+        saveLocal(); syncFirestore(true);
+        selectMode = false; selectedIds.clear();
+        renderAll();
+        toast(`Sub-lugar «${clean}» asignado 📍`);
+      };
+      $('#btnBatchHide').onclick = () => {
+        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+        const chosen = st.items.filter(it => selectedIds.has(it.id));
+        const allHidden = chosen.every(x => x.oculto);
+        chosen.forEach(x => { x.oculto = !allHidden; });
+        saveLocal(); syncFirestore(true);
+        selectMode = false; selectedIds.clear();
+        renderAll();
+        toast(allHidden ? 'Recuerdos visibles de nuevo' : 'Recuerdos marcados como ocultos 🫣');
+      };
+      $('#btnBatchDel').onclick = async () => {
+        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+        const chosen = st.items.filter(it => selectedIds.has(it.id));
+        const ok = await requestDeleteItems(chosen, h);
+        if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
+      };
+    }
   }
 
-  // ---------- TAB 3: CALENDARIO ----------
+  // ---------- TAB 3: CALENDARIO (bidireccional + agrupación por tarjeta en el día) ----------
+  function jumpToExplorarHito(hitoId) {
+    const h = st.hitos.find(x => x.id === hitoId);
+    if (!h) return;
+    if (yearFilter !== 'ALL' && h.inicio && h.inicio.slice(0, 4) !== yearFilter) yearFilter = 'ALL';
+    if (scopeFilter !== 'all' && (h.ambito || 'pareja') !== scopeFilter) scopeFilter = 'all';
+    onlyFav = false;
+    activeSublugar = null;
+    activeHitoId = hitoId;
+    setTab('explorar');
+  }
+
   function renderCalendario() {
     const visItems = getVisibleItemsAll();
     const yrs = getYears();
@@ -948,7 +1526,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     });
 
     const first = new Date(calYear, calMonth, 1);
-    const startDow = (first.getDay() + 6) % 7; // Monday = 0
+    const startDow = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     let html = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cal-dow">${d}</div>`).join('');
     for (let i = 0; i < startDow; i++) html += '<div class="cal-day empty"></div>';
@@ -979,16 +1557,41 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const list = byDay[calSelectedDay];
       const curCov = st.portadas && st.portadas.dias && st.portadas.dias[calSelectedDay];
       $('#calDayTitle').textContent = `${fdmy(calSelectedDay)} · ${pl(list.length, 'recuerdo', 'recuerdos')}`;
-      $('#calDayBody').innerHTML = `<div class="gal-grid">${list.map((it, idx) => {
-        const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
-        const isCov = curCov === it.id;
-        return `<div class="gal-it" data-cd-it="${idx}" role="button" tabindex="0">
-          <img src="${esc(src)}" alt="" loading="lazy">
-          ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
-          ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
-          ${list.length > 1 ? `<button type="button" class="g-pin ${isCov ? 'on' : ''}" data-pin-day="${esc(it.id)}" title="Poner como portada de este día">📌</button>` : ''}
+
+      // Group items of this day by tarjeta/hito
+      const grpMap = new Map();
+      list.forEach(it => {
+        const hid = it.hitoId || '_sin_hito';
+        if (!grpMap.has(hid)) grpMap.set(hid, { hitoId: hid, hito: st.hitos.find(x => x.id === hid) || null, items: [] });
+        grpMap.get(hid).items.push(it);
+      });
+      const groups = [...grpMap.values()];
+
+      $('#calDayBody').innerHTML = groups.map(g => {
+        const tit = g.hito ? g.hito.titulo : 'Sin tarjeta';
+        const amb = g.hito && g.hito.ambito === 'privado' ? ' 🔒' : '';
+        return `<div class="cal-grp" data-cal-hito="${esc(g.hitoId)}">
+          <div class="cal-grp-head">
+            <span class="cal-grp-tit">📍 ${esc(tit)}${amb} <span class="small">(${g.items.length})</span></span>
+            ${g.hito ? `<button type="button" class="btn sm sec" data-cal-to-exp="${esc(g.hitoId)}">🗺️ Ver en explorar</button>` : ''}
+          </div>
+          <div class="gal-grid">${g.items.map(it => {
+            const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
+            const isCov = curCov === it.id;
+            return `<div class="gal-it" data-cd-id="${esc(it.id)}" role="button" tabindex="0">
+              <img src="${esc(src)}" alt="" loading="lazy">
+              ${it.ambito === 'privado' ? '<span class="g-priv">🔒</span>' : ''}
+              ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
+              ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+              ${list.length > 1 ? `<button type="button" class="g-pin ${isCov ? 'on' : ''}" data-pin-day="${esc(it.id)}" title="Poner como portada de este día">📌</button>` : ''}
+            </div>`;
+          }).join('')}</div>
         </div>`;
-      }).join('')}</div>`;
+      }).join('');
+
+      $$('#calDayBody [data-cal-to-exp]').forEach(btn => {
+        btn.onclick = () => jumpToExplorarHito(btn.dataset.calToExp);
+      });
       $$('#calDayBody [data-pin-day]').forEach(btn => {
         btn.onclick = ev => {
           ev.stopPropagation();
@@ -999,12 +1602,432 @@ nav.tabs button[data-apps]{color:var(--blue)}
           toast('Portada del día actualizada 📌');
         };
       });
-      $$('#calDayBody [data-cd-it]').forEach(b => b.onclick = () => openLightbox(list, Number(b.dataset.cdIt)));
+      $$('#calDayBody [data-cd-id]').forEach(el => {
+        el.onclick = () => {
+          const idx = list.findIndex(x => x.id === el.dataset.cdId);
+          if (idx >= 0) openLightbox(list, idx);
+        };
+      });
     } else {
       $('#calDayTitle').textContent = 'Selecciona un día con foto';
-      $('#calDayBody').innerHTML = '<div class="small">Toca cualquier día con miniatura para ampliar sus recuerdos aquí debajo.</div>';
+      $('#calDayBody').innerHTML = '<div class="small">Toca cualquier día con miniatura para ver sus recuerdos agrupados por tarjeta.</div>';
     }
   }
+
+  // ---------- MODAL: CREAR / EDITAR TARJETA (HITO) ----------
+  let hmEditId = null, hmScope = 'pareja', hmStops = [], hmOnSaved = null;
+
+  function renderHmStops() {
+    $('#hmStopsChips').innerHTML = hmStops.length
+      ? hmStops.map((s, i) => `<span class="ed-chip">📍 ${esc(s.nombre)}${typeof s.lat === 'number' ? ' ✓' : ''}<button type="button" data-hm-del-stop="${i}" aria-label="Quitar parada">✕</button></span>`).join('')
+      : '<span class="small">Sin paradas adicionales.</span>';
+    $$('#hmStopsChips [data-hm-del-stop]').forEach(b => b.onclick = () => { hmStops.splice(Number(b.dataset.hmDelStop), 1); renderHmStops(); });
+  }
+
+  function openHitoModal(h, opts) {
+    opts = opts || {};
+    hmEditId = h ? h.id : null;
+    hmOnSaved = typeof opts.onSaved === 'function' ? opts.onSaved : null;
+    hmScope = (h && h.ambito) || opts.ambito || (scopeFilter === 'privado' ? 'privado' : 'pareja');
+    hmStops = h && Array.isArray(h.stops) ? h.stops.map(s => Object.assign({}, s)) : [];
+    const today = new Date().toISOString().slice(0, 10);
+    $('#hmTitle').textContent = h ? '✏️ Editar tarjeta' : '+ Nueva tarjeta';
+    $('#hmTit').value = (h && h.titulo) || opts.titulo || '';
+    $('#hmIni').value = (h && h.inicio) || opts.inicio || today;
+    $('#hmFin').value = (h && h.fin) || opts.fin || (h && h.inicio) || opts.inicio || today;
+    $('#hmLugar').value = (h && h.lugar) || '';
+    $('#hmLat').value = (h && typeof h.lat === 'number') ? String(h.lat) : '';
+    $('#hmLon').value = (h && typeof h.lon === 'number') ? String(h.lon) : '';
+    $('#hmStopNom').value = '';
+    $('#hmStopCoords').value = '';
+    $$('#hmScopePills [data-hm-scope]').forEach(b => b.classList.toggle('on', b.dataset.hmScope === hmScope));
+    $('#hmSave').textContent = hmOnSaved ? 'Guardar y volver' : 'Guardar tarjeta';
+    $('#hmDelete').hidden = !h || !!hmOnSaved;
+    renderHmStops();
+    $('#hitoModal').hidden = false;
+    setTimeout(() => $('#hmTit').focus(), 40);
+  }
+
+  function closeHitoModal() { $('#hitoModal').hidden = true; hmOnSaved = null; }
+  $('#hmClose').onclick = closeHitoModal;
+  $('#hmCancel').onclick = closeHitoModal;
+  $('#hitoModal').addEventListener('click', e => { if (e.target === $('#hitoModal')) closeHitoModal(); });
+  $$('#hmScopePills [data-hm-scope]').forEach(b => b.onclick = () => {
+    hmScope = b.dataset.hmScope;
+    $$('#hmScopePills [data-hm-scope]').forEach(x => x.classList.toggle('on', x.dataset.hmScope === hmScope));
+  });
+  // Smart coordinate paste: if user pastes "41.6488, -0.8891" into Lat, auto-split into Lat & Lon
+  $('#hmLat').addEventListener('input', () => {
+    const v = $('#hmLat').value;
+    if (v.includes(',')) {
+      const parts = v.split(',').map(x => x.trim());
+      if (parts.length === 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+        $('#hmLat').value = parts[0];
+        $('#hmLon').value = parts[1];
+      }
+    }
+  });
+  $('#hmStopAdd').onclick = () => {
+    const nom = ($('#hmStopNom').value || '').trim();
+    if (!nom) return;
+    let lat = null, lon = null;
+    const rawC = ($('#hmStopCoords').value || '').trim();
+    if (rawC) {
+      const ps = rawC.split(/[,\s]+/).filter(Boolean);
+      if (ps.length >= 2) { lat = parseCoord(ps[0]); lon = parseCoord(ps[1]); }
+    }
+    hmStops.push(lat != null && lon != null ? { nombre: nom, lat, lon } : { nombre: nom });
+    $('#hmStopNom').value = '';
+    $('#hmStopCoords').value = '';
+    renderHmStops();
+  };
+  $('#hmSave').onclick = () => {
+    const titulo = ($('#hmTit').value || '').trim();
+    if (!titulo) { toast('Escribe un nombre para la tarjeta'); $('#hmTit').focus(); return; }
+    const inicio = ($('#hmIni').value || '').trim() || new Date().toISOString().slice(0, 10);
+    const fin = ($('#hmFin').value || '').trim() || inicio;
+    const lugar = ($('#hmLugar').value || '').trim() || titulo;
+    const lat = parseCoord($('#hmLat').value);
+    const lon = parseCoord($('#hmLon').value);
+    const stops = hmStops.length ? hmStops : (lat != null && lon != null ? [{ nombre: lugar, lat, lon }] : []);
+
+    let savedObj;
+    if (hmEditId) {
+      savedObj = st.hitos.find(x => x.id === hmEditId);
+      if (savedObj) {
+        Object.assign(savedObj, { titulo, inicio, fin: fin < inicio ? inicio : fin, lugar, ambito: hmScope, stops });
+        if (lat != null && lon != null) { savedObj.lat = lat; savedObj.lon = lon; }
+        else { delete savedObj.lat; delete savedObj.lon; }
+      }
+    } else {
+      savedObj = {
+        id: nid('h'), titulo, inicio, fin: fin < inicio ? inicio : fin, lugar, ambito: hmScope, stops
+      };
+      if (lat != null && lon != null) { savedObj.lat = lat; savedObj.lon = lon; }
+      st.hitos.push(savedObj);
+    }
+    st.hitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+    saveLocal(); syncFirestore(true);
+    const cb = hmOnSaved;
+    closeHitoModal();
+    if (cb && savedObj) {
+      cb(savedObj);
+    } else if (savedObj) {
+      activeHitoId = savedObj.id;
+      if (yearFilter !== 'ALL' && savedObj.inicio.slice(0, 4) !== yearFilter) yearFilter = 'ALL';
+      if (scopeFilter !== 'all' && savedObj.ambito !== scopeFilter) scopeFilter = 'all';
+      renderAll();
+      toast(hmEditId ? 'Tarjeta actualizada ✔' : 'Tarjeta creada ✔');
+    }
+  };
+  $('#hmDelete').onclick = async () => {
+    const h = st.hitos.find(x => x.id === hmEditId);
+    if (!h) return;
+    const nIts = st.items.filter(x => x.hitoId === h.id).length;
+    if (nIts > 0) {
+      toast(`Mueve o quita antes sus ${pl(nIts, 'recuerdo', 'recuerdos')}`);
+      return;
+    }
+    const ok = await (C && C.dlg ? C.dlg({ titulo: 'Eliminar tarjeta', texto: `¿Eliminar la tarjeta vacía «${h.titulo}»?`, ok: 'Eliminar', peligro: true }) : Promise.resolve(true));
+    if (!ok) return;
+    st.hitos = st.hitos.filter(x => x.id !== h.id);
+    if (activeHitoId === h.id) activeHitoId = null;
+    saveLocal(); syncFirestore(true);
+    closeHitoModal();
+    renderAll();
+    toast('Tarjeta eliminada');
+  };
+
+  // ---------- MODAL: EDITAR RECUERDO INDIVIDUAL ----------
+  let imEditItemId = null;
+  let imHitoMc = null, mmHitoMc = null;
+
+  function hitoMatchItems() {
+    return st.hitos.map(h => ({
+      id: h.id,
+      nombre: h.titulo,
+      sub: (h.inicio ? fdmy(h.inicio) : '') + (h.ambito === 'privado' ? ' 🔒' : '')
+    }));
+  }
+
+  function renderSubQuickChips(containerSel, inputSel, hitoId) {
+    const box = $(containerSel);
+    const inp = $(inputSel);
+    const h = st.hitos.find(x => x.id === hitoId);
+    const names = [];
+    const seen = new Set();
+    if (h && Array.isArray(h.stops)) h.stops.forEach(s => { if (s && s.nombre && !seen.has(s.nombre)) { seen.add(s.nombre); names.push(s.nombre); } });
+    st.items.filter(x => x.hitoId === hitoId && x.sublugar).forEach(x => { if (!seen.has(x.sublugar)) { seen.add(x.sublugar); names.push(x.sublugar); } });
+    box.innerHTML = names.map(n => `<button type="button" class="q-chip${inp.value.trim() === n ? ' on' : ''}" data-qsub="${esc(n)}">📍 ${esc(n)}</button>`).join('');
+    box.querySelectorAll('[data-qsub]').forEach(b => b.onclick = () => {
+      inp.value = b.dataset.qsub;
+      renderSubQuickChips(containerSel, inputSel, hitoId);
+    });
+  }
+
+  function ensureMatchcodes() {
+    if (C && C.matchcode && !imHitoMc) {
+      imHitoMc = C.matchcode($('#imHito'), {
+        objeto: true,
+        getItems: hitoMatchItems,
+        labelNuevo: '+ Crear tarjeta nueva…',
+        onSelect: it => renderSubQuickChips('#imSubChips', '#imSub', it.id),
+        onCreate: txt => openHitoModal(null, {
+          titulo: txt,
+          inicio: $('#imFecha').value || undefined,
+          onSaved: newH => {
+            if (imHitoMc) imHitoMc.setVal(newH.id);
+            renderSubQuickChips('#imSubChips', '#imSub', newH.id);
+            toast('Tarjeta creada y seleccionada ✔');
+          }
+        })
+      });
+    }
+    if (C && C.matchcode && !mmHitoMc) {
+      mmHitoMc = C.matchcode($('#mmHito'), {
+        objeto: true,
+        getItems: hitoMatchItems,
+        onSelect: it => renderSubQuickChips('#mmSubChips', '#mmSubEx', it.id)
+      });
+    }
+  }
+
+  function openItemModal(it) {
+    if (!it) return;
+    ensureMatchcodes();
+    imEditItemId = it.id;
+    $('#imFecha').value = String(it.fecha || '').slice(0, 10);
+    if (imHitoMc) imHitoMc.setVal(it.hitoId || '');
+    else { $('#imHito').dataset.val = it.hitoId || ''; $('#imHito').value = (st.hitos.find(x => x.id === it.hitoId) || {}).titulo || ''; }
+    $('#imSub').value = it.sublugar || '';
+    $('#imNota').value = it.nota || '';
+    renderSubQuickChips('#imSubChips', '#imSub', it.hitoId || '');
+    $('#itemModal').hidden = false;
+  }
+  function closeItemModal() { $('#itemModal').hidden = true; imEditItemId = null; }
+  $('#imClose').onclick = closeItemModal;
+  $('#imCancel').onclick = closeItemModal;
+  $('#itemModal').addEventListener('click', e => { if (e.target === $('#itemModal')) closeItemModal(); });
+  $('#imSave').onclick = () => {
+    const real = st.items.find(x => x.id === imEditItemId);
+    if (!real) return closeItemModal();
+    const nuevaFecha = ($('#imFecha').value || '').trim();
+    const nuevoHitoId = $('#imHito').dataset.val || real.hitoId;
+    const nuevoSub = ($('#imSub').value || '').trim();
+    const nuevaNota = ($('#imNota').value || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(nuevaFecha)) real.fecha = nuevaFecha;
+    if (nuevoHitoId) {
+      real.hitoId = nuevoHitoId;
+      const destH = st.hitos.find(x => x.id === nuevoHitoId);
+      if (destH) {
+        if (nuevoSub && !(destH.stops || []).some(s => s.nombre.toLowerCase() === nuevoSub.toLowerCase())) {
+          destH.stops = (destH.stops || []).concat([{ nombre: nuevoSub, lat: destH.lat, lon: destH.lon }]);
+        }
+        if (real.fecha) {
+          if (!destH.inicio || real.fecha < destH.inicio) destH.inicio = real.fecha;
+          if (!destH.fin || real.fecha > destH.fin) destH.fin = real.fecha;
+        }
+      }
+    }
+    if (nuevoSub) real.sublugar = nuevoSub; else delete real.sublugar;
+    real.nota = nuevaNota;
+    // Sync currently open lightbox item reference too
+    const lbIt = lbItems[lbIdx];
+    if (lbIt && lbIt.id === real.id) Object.assign(lbIt, real);
+    saveLocal(); syncFirestore(true);
+    closeItemModal();
+    if (!$('#lightbox').hidden) renderLightbox();
+    renderAll();
+    toast('Recuerdo actualizado ✔');
+  };
+
+  // ---------- MODAL: MOVER EN LOTE / DIVIDIR VIAJE ----------
+  let mmItemIds = [], mmSrcHito = null, mmMode = 'existing';
+
+  function setMmMode(mode) {
+    mmMode = mode;
+    $$('#mmModePills [data-mm-mode]').forEach(b => b.classList.toggle('on', b.dataset.mmMode === mode));
+    $('#mmExistingBox').hidden = mode !== 'existing';
+    $('#mmNewBox').hidden = mode !== 'new';
+    $('#mmConfirm').textContent = mode === 'new' ? 'Crear tarjeta y mover' : `Mover ${pl(mmItemIds.length, 'recuerdo', 'recuerdos')}`;
+  }
+  $$('#mmModePills [data-mm-mode]').forEach(b => b.onclick = () => setMmMode(b.dataset.mmMode));
+
+  function openMoveModal(ids, srcHito) {
+    ensureMatchcodes();
+    mmItemIds = ids.slice();
+    mmSrcHito = srcHito;
+    const chosen = st.items.filter(x => mmItemIds.includes(x.id));
+    const dates = chosen.map(x => String(x.fecha || '').slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    $('#mmTitle').textContent = `📦 Mover ${pl(ids.length, 'recuerdo', 'recuerdos')}`;
+    const otherH = st.hitos.find(x => x.id !== (srcHito && srcHito.id));
+    if (mmHitoMc) mmHitoMc.setVal(otherH ? otherH.id : (srcHito ? srcHito.id : ''));
+    $('#mmSubEx').value = '';
+    renderSubQuickChips('#mmSubChips', '#mmSubEx', otherH ? otherH.id : '');
+    $('#mmNewTit').value = '';
+    $('#mmNewIni').value = dates[0] || (srcHito && srcHito.inicio) || new Date().toISOString().slice(0, 10);
+    $('#mmNewFin').value = dates[dates.length - 1] || dates[0] || (srcHito && srcHito.fin) || new Date().toISOString().slice(0, 10);
+    $('#mmNewLugar').value = '';
+    $('#mmNewLat').value = (srcHito && typeof srcHito.lat === 'number') ? String(srcHito.lat) : '';
+    $('#mmNewLon').value = (srcHito && typeof srcHito.lon === 'number') ? String(srcHito.lon) : '';
+    setMmMode('existing');
+    $('#moveModal').hidden = false;
+  }
+  function closeMoveModal() { $('#moveModal').hidden = true; }
+  $('#mmClose').onclick = closeMoveModal;
+  $('#mmCancel').onclick = closeMoveModal;
+  $('#moveModal').addEventListener('click', e => { if (e.target === $('#moveModal')) closeMoveModal(); });
+  $('#mmConfirm').onclick = () => {
+    let destH = null;
+    let forcedSub = '';
+    if (mmMode === 'new') {
+      const tit = ($('#mmNewTit').value || '').trim();
+      if (!tit) { toast('Escribe el nombre de la nueva tarjeta'); $('#mmNewTit').focus(); return; }
+      const ini = ($('#mmNewIni').value || '').trim() || new Date().toISOString().slice(0, 10);
+      const fin = ($('#mmNewFin').value || '').trim() || ini;
+      const lugar = ($('#mmNewLugar').value || '').trim() || tit;
+      const lat = parseCoord($('#mmNewLat').value);
+      const lon = parseCoord($('#mmNewLon').value);
+      destH = {
+        id: nid('h'), titulo: tit, inicio: ini, fin: fin < ini ? ini : fin, lugar,
+        ambito: (mmSrcHito && mmSrcHito.ambito) || 'pareja',
+        stops: lat != null && lon != null ? [{ nombre: lugar, lat, lon }] : []
+      };
+      if (lat != null && lon != null) { destH.lat = lat; destH.lon = lon; }
+      st.hitos.push(destH);
+      st.hitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+    } else {
+      const destId = $('#mmHito').dataset.val || '';
+      destH = st.hitos.find(x => x.id === destId);
+      if (!destH) { toast('Elige una tarjeta destino'); return; }
+      forcedSub = ($('#mmSubEx').value || '').trim();
+    }
+
+    const idSet = new Set(mmItemIds);
+    st.items.forEach(it => {
+      if (!idSet.has(it.id)) return;
+      it.hitoId = destH.id;
+      if (forcedSub) it.sublugar = forcedSub;
+      if (it.fecha) {
+        if (!destH.inicio || it.fecha < destH.inicio) destH.inicio = it.fecha;
+        if (!destH.fin || it.fecha > destH.fin) destH.fin = it.fecha;
+      }
+    });
+    if (forcedSub && !(destH.stops || []).some(s => s.nombre.toLowerCase() === forcedSub.toLowerCase())) {
+      destH.stops = (destH.stops || []).concat([{ nombre: forcedSub, lat: destH.lat, lon: destH.lon }]);
+    }
+    saveLocal(); syncFirestore(true);
+    selectMode = false; selectedIds.clear();
+    activeHitoId = destH.id;
+    activeSublugar = null;
+    closeMoveModal();
+    renderAll();
+    toast(`${pl(mmItemIds.length, 'recuerdo movido', 'recuerdos movidos')} a «${destH.titulo}» 📦`);
+  };
+
+  // ---------- SHARED DELETION WITH BANDEJA 🔔 ----------
+  async function requestDeleteItems(items, hitoCtx) {
+    if (!items || !items.length) return false;
+    const yo = miRolActual();
+    const nomYo = yo === 'kike' ? 'Kike' : 'Inés';
+    const nomOtro = yo === 'kike' ? 'Inés' : 'Kike';
+    const privItems = items.filter(x => x.ambito === 'privado');
+    const parItems = items.filter(x => x.ambito !== 'privado');
+    const nTot = items.length;
+
+    let texto = '';
+    if (parItems.length && !privItems.length) {
+      texto = nTot === 1
+        ? `Es un recuerdo de 💑 Pareja. Se ocultará para ti y le llegará un aviso en la Bandeja 🔔 a ${nomOtro} para elegir «Borrar del todo» o «Guardar solo para mí».`
+        : `Son ${parItems.length} recuerdos de 💑 Pareja. Se ocultarán para ti y le llegará un aviso en la Bandeja 🔔 a ${nomOtro} para elegir «Borrar del todo» o «Guardar solo para mí».`;
+    } else if (privItems.length && !parItems.length) {
+      texto = nTot === 1 ? '¿Borrar este recuerdo privado? No se podrá deshacer.' : `¿Borrar estos ${privItems.length} recuerdos privados? No se podrá deshacer.`;
+    } else {
+      texto = `Se borrarán ${privItems.length} privados y se enviará aviso en Bandeja 🔔 a ${nomOtro} por ${pl(parItems.length, 'recuerdo de pareja', 'recuerdos de pareja')}.`;
+    }
+    const ok = await (C && C.dlg ? C.dlg({
+      titulo: nTot === 1 ? '🗑️ Quitar recuerdo' : `🗑️ Quitar ${nTot} recuerdos`,
+      texto, ok: 'Quitar', peligro: true
+    }) : Promise.resolve(true));
+    if (!ok) return false;
+
+    const hardRemove = [];
+    const softPartnerIds = [];
+
+    privItems.forEach(it => hardRemove.push(it.id));
+    parItems.forEach(it => {
+      if (it.pendienteBorrado && it.pendienteBorrado.por && it.pendienteBorrado.por !== yo) {
+        hardRemove.push(it.id);
+      } else {
+        it.pendienteBorrado = { por: yo, ts: Date.now() };
+        softPartnerIds.push(it.id);
+      }
+    });
+
+    if (hardRemove.length) {
+      const rmSet = new Set(hardRemove);
+      st.items = st.items.filter(x => !rmSet.has(x.id));
+      cleanPortadasFor(hardRemove);
+    }
+    if (softPartnerIds.length) {
+      cleanPortadasFor(softPartnerIds);
+      const h = hitoCtx || st.hitos.find(x => x.id === parItems[0].hitoId);
+      const hTit = h ? h.titulo : 'Recuerdos';
+      const msg = softPartnerIds.length === 1
+        ? `${nomYo} ha quitado una foto de «${hTit}» (${fdmy(parItems[0].fecha)}).`
+        : `${nomYo} ha quitado ${softPartnerIds.length} recuerdos de «${hTit}».`;
+      if (C && C.avisarPareja) {
+        C.avisarPareja({
+          modulo: 'recuerdos',
+          titulo: softPartnerIds.length === 1 ? 'Recuerdos · foto quitada' : 'Recuerdos · recuerdos quitados',
+          mensaje: msg,
+          accion: 'rec_borrado',
+          datos: { itemIds: softPartnerIds, hitoId: h ? h.id : '', hitoTitulo: hTit }
+        });
+      }
+    }
+
+    saveLocal();
+    syncFirestore(true);
+    toast(softPartnerIds.length ? `Quitado · aviso enviado a ${nomOtro} 🔔` : 'Recuerdo borrado 🗑️');
+    return true;
+  }
+
+  // Handle partner's decision coming from Bandeja 🔔 (menu.js)
+  window.addEventListener('va-rec-borrado-resuelto', ev => {
+    const d = ev && ev.detail;
+    if (!d || !d.av) return;
+    d.handled = true;
+    const av = d.av;
+    const ids = (av.datos && Array.isArray(av.datos.itemIds)) ? av.datos.itemIds : (av.datos && av.datos.itemId ? [av.datos.itemId] : []);
+    if (!ids.length) return;
+    const idSet = new Set(ids);
+    if (d.accion === 'borrar') {
+      st.items = st.items.filter(x => !idSet.has(x.id));
+      cleanPortadasFor(ids);
+      saveLocal(); syncFirestore(true); renderAll();
+      toast('Borrado definitivamente 🗑️');
+    } else if (d.accion === 'privado') {
+      st.items.forEach(it => {
+        if (!idSet.has(it.id)) return;
+        const srcH = st.hitos.find(h => h.id === it.hitoId);
+        if (srcH && srcH.ambito !== 'privado') {
+          const pid = srcH.id + '-priv';
+          let privH = st.hitos.find(h => h.id === pid);
+          if (!privH) {
+            privH = Object.assign({}, srcH, { id: pid, ambito: 'privado' });
+            st.hitos.push(privH);
+          }
+          it.hitoId = pid;
+        }
+        it.ambito = 'privado';
+        delete it.pendienteBorrado;
+      });
+      st.hitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+      saveLocal(); syncFirestore(true); renderAll();
+      toast('Guardado solo para ti en Privado 🔒');
+    }
+  });
 
   // ---------- LIGHTBOX ----------
   function openLightbox(items, idx) {
@@ -1014,11 +2037,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
     renderLightbox();
   }
 
+  function closeLightbox() {
+    $('#lightbox').hidden = true;
+    $('#lbMedia').innerHTML = '';
+  }
+
   function renderLightbox() {
     const it = lbItems[lbIdx];
-    if (!it) { $('#lightbox').hidden = true; return; }
+    if (!it) { closeLightbox(); return; }
     const h = st.hitos.find(x => x.id === it.hitoId);
-    $('#lbTitle').textContent = (h ? h.titulo : 'Recuerdo') + (it.ambito === 'privado' ? ' · 🔒' : '');
+    const subTag = it.sublugar ? ` · 📍 ${it.sublugar}` : '';
+    $('#lbTitle').textContent = (h ? h.titulo : 'Recuerdo') + subTag + (it.ambito === 'privado' ? ' · 🔒' : '');
     $('#lbSub').textContent = `${fdmy(it.fecha)} · ${lbIdx + 1}/${lbItems.length}`;
     $('#lbFav').textContent = it.fav ? '❤️' : '🤍';
     $('#lbFav').classList.toggle('fav-on', !!it.fav);
@@ -1046,7 +2075,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lbNext').hidden = lbIdx >= lbItems.length - 1;
   }
 
-  $('#lbClose').onclick = () => { $('#lightbox').hidden = true; $('#lbMedia').innerHTML = ''; };
+  $('#lbClose').onclick = closeLightbox;
+  $('#lbStage').addEventListener('click', e => { if (e.target === $('#lbStage') || e.target === $('#lbMedia')) closeLightbox(); });
   $('#lbPrev').onclick = () => { if (lbIdx > 0) { lbIdx--; renderLightbox(); } };
   $('#lbNext').onclick = () => { if (lbIdx < lbItems.length - 1) { lbIdx++; renderLightbox(); } };
   $('#lbFav').onclick = () => {
@@ -1055,11 +2085,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
     it.fav = !it.fav;
     const real = st.items.find(x => x.id === it.id);
     if (real) real.fav = it.fav;
-    saveLocal();
-    syncFirestore(true);
-    renderLightbox();
-    renderAll();
+    saveLocal(); syncFirestore(true);
+    renderLightbox(); renderAll();
     toast(it.fav ? 'Añadida a favoritas ❤️' : 'Quitada de favoritas');
+  };
+  $('#lbBtnEdit').onclick = () => {
+    const it = lbItems[lbIdx];
+    const real = it && st.items.find(x => x.id === it.id);
+    if (real) openItemModal(real);
   };
   $('#lbBtnDayCov').onclick = () => {
     const it = lbItems[lbIdx];
@@ -1093,14 +2126,42 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const real = st.items.find(x => x.id === it.id);
     if (real) real.oculto = it.oculto;
     saveLocal(); syncFirestore(true);
-    if (it.oculto && !showHiddenSession) {
-      $('#lightbox').hidden = true; $('#lbMedia').innerHTML = '';
-    } else {
-      renderLightbox();
-    }
+    if (it.oculto && !showHiddenSession) closeLightbox();
+    else renderLightbox();
     renderAll();
     toast(it.oculto ? 'Marcada como oculta (no saldrá por defecto) 🫣' : 'Visible de nuevo');
   };
+  $('#lbBtnDel').onclick = async () => {
+    const it = lbItems[lbIdx];
+    const real = it && st.items.find(x => x.id === it.id);
+    if (!real) return;
+    const h = st.hitos.find(x => x.id === real.hitoId);
+    const ok = await requestDeleteItems([real], h);
+    if (!ok) return;
+    lbItems.splice(lbIdx, 1);
+    if (lbIdx >= lbItems.length) lbIdx = lbItems.length - 1;
+    if (lbItems.length) renderLightbox(); else closeLightbox();
+    renderAll();
+  };
+
+  // ---------- KEYBOARD SHORTCUTS (PC: Escape + Arrows) ----------
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('vaDlg')) return; // let VAComun.dlg handle its own Escape
+    if (e.key === 'Escape') {
+      if (!$('#pinModal').hidden) { closePinModal(false); e.preventDefault(); return; }
+      if (!$('#hitoModal').hidden) { closeHitoModal(); e.preventDefault(); return; }
+      if (!$('#moveModal').hidden) { closeMoveModal(); e.preventDefault(); return; }
+      if (!$('#itemModal').hidden) { closeItemModal(); e.preventDefault(); return; }
+      if (!$('#lightbox').hidden) { closeLightbox(); e.preventDefault(); return; }
+      if (selectMode) { selectMode = false; selectedIds.clear(); renderAll(); e.preventDefault(); return; }
+    }
+    if (!$('#lightbox').hidden && $('#itemModal').hidden && $('#hitoModal').hidden && $('#pinModal').hidden) {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft' && lbIdx > 0) { lbIdx--; renderLightbox(); e.preventDefault(); }
+      else if (e.key === 'ArrowRight' && lbIdx < lbItems.length - 1) { lbIdx++; renderLightbox(); e.preventDefault(); }
+    }
+  });
 
   // ---------- TABS & CONTROLS ----------
   function setTab(tab) {
@@ -1115,7 +2176,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 60);
     }
     else if (tab === 'calendario') renderCalendario();
-    else if (tab === 'ajustes') { renderSyncInfo(); updateThumbCacheInfo(); }
+    else if (tab === 'ajustes') { renderSyncInfo(); updateThumbCacheInfo(); syncHiddenUi(); }
   }
 
   function renderAll() {
@@ -1126,13 +2187,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   $$('nav.tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; renderExplorar(true); });
-  $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; renderExplorar(true); };
+  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; activeSublugar = null; renderExplorar(true); });
+  $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; activeSublugar = null; renderExplorar(true); };
+  $('#btnShowHidden').onclick = () => toggleHiddenSession(!showHiddenSession);
+  $('#btnNewHito').onclick = () => openHitoModal(null);
 
-  $('#btnMapAll').onclick = () => {
-    mapShowAll = !mapShowAll;
-    renderExplorar(true);
-  };
+  $('#btnMapAll').onclick = () => { mapShowAll = !mapShowAll; renderExplorar(true); };
   $('#btnMapExpand').onclick = () => {
     const sh = $('#mapShell');
     const big = sh.classList.toggle('big');
@@ -1140,10 +2200,24 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 240);
   };
   $('#chkShowHidden').onchange = () => {
-    showHiddenSession = $('#chkShowHidden').checked;
-    activeHitoId = null;
+    const want = $('#chkShowHidden').checked;
+    // Revert checkbox immediately until auth succeeds
+    $('#chkShowHidden').checked = showHiddenSession;
+    toggleHiddenSession(want);
+  };
+  $('#btnResetAuth').onclick = async () => {
+    const ok = await (C && C.dlg ? C.dlg({
+      titulo: 'Restablecer huella / PIN',
+      texto: 'Se borrará la huella o el PIN guardados en este dispositivo para el botón 🫣. La próxima vez que lo pulses podrás configurarlo de nuevo.',
+      ok: 'Restablecer', peligro: true
+    }) : Promise.resolve(true));
+    if (!ok) return;
+    localStorage.removeItem(WA_CRED_KEY);
+    localStorage.removeItem(PIN_HASH_KEY);
+    showHiddenSession = false;
+    syncHiddenUi();
     renderAll();
-    toast(showHiddenSession ? 'Mostrando ocultos solo en esta sesión' : 'Ocultos escondidos de nuevo');
+    toast('Acceso discreto restablecido en este dispositivo');
   };
 
   $('#tlPrev').onclick = () => {
@@ -1165,8 +2239,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   $('#btnSaveWorker').onclick = () => {
     st.workerUrl = $('#inpMediaWorker').value.trim().replace(/\/+$/, '');
     mediaToken = null;
-    saveLocal();
-    syncFirestore(true);
+    saveLocal(); syncFirestore(true);
     toast(st.workerUrl ? 'URL guardada' : 'URL borrada');
   };
   $('#btnTestWorker').onclick = async () => {
@@ -1216,19 +2289,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
   $('#btnLoadDemo').onclick = () => {
     st = buildDemoState();
     saveLocal();
-    activeHitoId = null;
+    activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
     renderAll();
     toast('Demo de Recuerdos cargada');
   };
   $('#btnClearTest').onclick = () => {
-    st = { demo: false, workerUrl: st.workerUrl || '', resumenes: [], hitos: [], items: [], ts: Date.now() };
+    st = { demo: false, workerUrl: st.workerUrl || '', portadas: { dias: {}, anios: {} }, resumenes: [], hitos: [], items: [], ts: Date.now() };
     saveLocal();
-    activeHitoId = null;
+    activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
     renderAll();
     toast('Datos de Test vaciados');
   };
 
-  // Init (if served from local Tinder preview /preview-app/, load real live votes directly!)
+  // Init (local preview /preview-app/ loads live Tinder votes directly)
   if (location.pathname.startsWith('/preview-app')) {
     $('#testbar').hidden = false;
     $('#testbar').textContent = 'VISTA PREVIA REAL CON TUS FOTOS VOTADAS (local · aún sin subir a R2)';
@@ -1238,8 +2311,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       st = Object.assign({ workerUrl: '', portadas: savedPort }, d);
       st.portadas ||= { dias: {}, anios: {} };
       st.portadas.dias ||= {}; st.portadas.anios ||= {};
-      const origSave = saveLocal;
-      // Also persist cover tweaks during local preview
       curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
       renderAll();
     }).catch(() => renderInicio());
