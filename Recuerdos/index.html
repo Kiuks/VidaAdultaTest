@@ -297,7 +297,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
         <div class="small" id="r2QuotaTxt">Sin conexión al Worker R2 configurada todavía.</div>
         <div class="quota-bar"><i id="r2QuotaFill" style="width:0%"></i></div>
       </div>
-      <button type="button" class="btn red" id="btnPurgeTestR2" hidden>Limpiar archivos de Test en R2</button>
+      <div class="two" style="margin-top:6px">
+        <button type="button" class="btn sec" id="btnImportCat">📥 Importar catálogo JSON</button>
+        <button type="button" class="btn red" id="btnPurgeTestR2" hidden>Limpiar Test en R2</button>
+      </div>
+      <input type="file" id="fileImportCat" accept=".json,application/json" hidden>
     </div>
 
     <div class="card">
@@ -2269,6 +2273,42 @@ nav.tabs button[data-apps]{color:var(--blue)}
       toast('Worker activo ✔');
     } catch (e) {
       toast('No se pudo conectar al Worker');
+    }
+  };
+  $('#btnImportCat').onclick = () => $('#fileImportCat').click();
+  $('#fileImportCat').onchange = async ev => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || !Array.isArray(data.hitos) || !Array.isArray(data.items)) {
+        toast('El archivo no es un catalogo_recuerdos.json válido');
+        return;
+      }
+      const envTxt = esTest ? 'Test' : 'Producción';
+      const ok = await (C && C.dlg ? C.dlg({
+        titulo: `📥 Importar catálogo (${envTxt})`,
+        texto: `Se cargarán ${pl(data.items.length, 'recuerdo', 'recuerdos')} en ${pl(data.hitos.length, 'tarjeta', 'tarjetas')} y se sincronizarán con Firestore (${envTxt}).`,
+        ok: 'Importar y sincronizar'
+      }) : Promise.resolve(true));
+      if (!ok) return;
+      st.demo = false;
+      if (data.workerUrl) { st.workerUrl = String(data.workerUrl).trim().replace(/\/+$/, ''); mediaToken = null; }
+      if (Array.isArray(data.resumenes) && data.resumenes.length) st.resumenes = data.resumenes;
+      if (data.portadas && typeof data.portadas === 'object') {
+        st.portadas = { dias: Object.assign({}, data.portadas.dias || {}), anios: Object.assign({}, data.portadas.anios || {}) };
+      }
+      st.hitos = data.hitos.slice().sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
+      st.items = data.items.slice();
+      activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
+      saveLocal();
+      await syncFirestore(true);
+      await ensureMediaToken();
+      renderAll();
+      toast(`Catálogo importado (${data.items.length} recuerdos) ✔`);
+    } catch (e) {
+      toast('Error leyendo el archivo JSON');
     }
   };
   $('#btnPurgeTestR2').onclick = async () => {
