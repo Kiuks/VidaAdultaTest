@@ -66,8 +66,10 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .map-shell.big{height:62vh;min-height:360px}
 #recMap{width:100%;height:100%;z-index:1}
 .map-top{position:absolute;top:8px;left:8px;right:8px;z-index:400;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
-.map-pill{pointer-events:auto;background:rgba(15,23,42,.82);color:#fff;backdrop-filter:blur(6px);padding:5px 10px;border-radius:99px;font-size:.78rem;font-weight:700;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.map-btn{pointer-events:auto;border:0;background:rgba(255,255,255,.94);color:var(--blue);border-radius:99px;padding:5px 10px;font-size:.76rem;font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0003}
+.map-pill{pointer-events:auto;background:rgba(15,23,42,.82);color:#fff;backdrop-filter:blur(6px);padding:5px 10px;border-radius:99px;font-size:.78rem;font-weight:700;max-width:54%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-btns{display:flex;gap:5px;pointer-events:auto}
+.map-btn{pointer-events:auto;border:0;background:rgba(255,255,255,.94);color:var(--blue);border-radius:99px;padding:5px 9px;font-size:.74rem;font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0003}
+.map-btn.on{background:var(--blue);color:#fff}
 
 /* Offline SVG fallback map */
 .svg-map{width:100%;height:100%;display:block;background:linear-gradient(180deg,#d7e8f7,#e8f1f8)}
@@ -96,6 +98,11 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .gal-it .g-fav{position:absolute;top:5px;right:5px;font-size:13px;filter:drop-shadow(0 1px 2px #000a)}
 .gal-it .g-vid{position:absolute;bottom:5px;left:5px;background:rgba(15,23,42,.8);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px}
 .gal-it .g-priv{position:absolute;top:5px;left:5px;background:rgba(109,40,217,.85);color:#fff;font-size:10px;padding:1px 5px;border-radius:6px}
+.gal-it .g-pin{position:absolute;bottom:5px;right:5px;z-index:3;border:0;background:rgba(15,23,42,.78);color:#fff;font-size:11px;border-radius:7px;padding:3px 6px;cursor:pointer}
+.gal-it .g-pin.on{background:var(--coral)}
+.lb-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.lb-act{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;padding:5px 10px;font-size:.76rem;font-weight:600;cursor:pointer}
+.lb-act.on{background:var(--coral);border-color:var(--coral)}
 
 /* Calendar with real photo thumbnails inside day cells */
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -188,7 +195,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <div id="recMap"></div>
       <div class="map-top">
         <span class="map-pill" id="mapActivePill">🗺️ Mapa</span>
-        <button type="button" class="map-btn" id="btnMapExpand">⤢ Ampliar</button>
+        <div class="map-btns">
+          <button type="button" class="map-btn" id="btnMapAll" title="Mostrar todos los hitos en el mapa">🌐 Todos</button>
+          <button type="button" class="map-btn" id="btnMapExpand">⤢ Ampliar</button>
+        </div>
       </div>
     </div>
 
@@ -243,6 +253,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
 
     <div class="card">
+      <h2><span>Visibilidad en esta sesión</span></h2>
+      <label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;font-size:.9rem">
+        <input type="checkbox" id="chkShowHidden" style="width:19px;height:19px;accent-color:var(--blue)">
+        <span>Mostrar recuerdos marcados como ocultos (solo esta sesión)</span>
+      </label>
+      <p class="small" style="margin:6px 0 0">Al entrar o recargar la app siempre vuelve a apagado, para poder enseñar Recuerdos con total tranquilidad.</p>
+    </div>
+
+    <div class="card">
       <h2><span>Caché offline de miniaturas</span></h2>
       <p class="small" id="thumbCacheInfo">Calculando caché local…</p>
       <button type="button" class="btn sec" id="btnClearThumbs">Vaciar caché local de miniaturas</button>
@@ -274,7 +293,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
     <div id="lbMedia" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div>
     <button type="button" class="lb-arrow next" id="lbNext" aria-label="Siguiente">▶</button>
   </div>
-  <div class="lb-foot" id="lbFoot"></div>
+  <div class="lb-foot">
+    <div id="lbFoot"></div>
+    <div class="lb-acts">
+      <button type="button" class="lb-act" id="lbBtnDayCov">📌 Portada del día</button>
+      <button type="button" class="lb-act" id="lbBtnYearCov">🖼️ Portada del año</button>
+      <button type="button" class="lb-act" id="lbBtnInicio">⭐ En Inicio</button>
+      <button type="button" class="lb-act" id="lbBtnOculto">🫣 Ocultar</button>
+    </div>
+  </div>
 </div>
 
 <nav class="tabs">
@@ -344,11 +371,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
       { id: 'it-9', hitoId: 'h-2026-levante', fecha: '2026-08-01', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Atardecer en el Delta del Ebro', demoUrl: demoArt('Deltebre', '1 Ago 2026', '#9a3412', '#fb923c', '🌅') },
       { id: 'it-10', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', fav: true, nota: 'Les Grands Buffets y canal', demoUrl: demoArt('Narbonne', '5 Sep 2026', '#4c1d95', '#a855f7', '🍷') },
       { id: 'it-11', hitoId: 'h-2026-lalarri', fecha: '2026-11-01', tipo: 'img', ambito: 'pareja', fav: false, nota: 'Otoño en Pineta', demoUrl: demoArt('Lalarri', '1 Nov 2026', '#713f12', '#ca8a04', '🍂') },
-      { id: 'it-12', hitoId: 'h-2026-priv', fecha: '2026-10-18', tipo: 'img', ambito: 'privado', fav: false, nota: 'Solo visible en tu cuenta', demoUrl: demoArt('Recuerdo privado', '18 Oct 2026', '#4c1d95', '#7c3aed', '🔒') }
+      { id: 'it-12', hitoId: 'h-2026-priv', fecha: '2026-10-18', tipo: 'img', ambito: 'privado', fav: false, nota: 'Solo visible en tu cuenta', demoUrl: demoArt('Recuerdo privado', '18 Oct 2026', '#4c1d95', '#7c3aed', '🔒') },
+      { id: 'it-13', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', oculto: true, fav: false, nota: 'Recuerdo discreto (oculto por defecto)', demoUrl: demoArt('Discreto', '5 Sep 2026', '#334155', '#0f172a', '🫣') }
     ];
     return {
       demo: true,
       workerUrl: '',
+      portadas: { dias: {}, anios: {} },
       resumenes: [
         { year: '2026', titulo: 'Resumen 2026 · Inés y Kike', duracion: '2:05', r2Key: '', demo: true },
         { year: '2025', titulo: 'Resumen 2025 · Goodbye 2025', duracion: '0:52', r2Key: '', demo: true }
@@ -372,6 +401,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   let st = loadLocal();
+  if (!st.portadas || typeof st.portadas !== 'object') st.portadas = { dias: {}, anios: {} };
+  st.portadas.dias ||= {};
+  st.portadas.anios ||= {};
+  let showHiddenSession = false; // ALWAYS false on every page load for discrete safety!
+  let mapShowAll = false; // Default clean map: only prev -> current -> next
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
   let scopeFilter = 'all'; // 'all' | 'pareja' | 'privado'
@@ -385,6 +419,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   function saveLocal() {
     st.ts = Date.now();
+    if (location.pathname.startsWith('/preview-app')) {
+      try { localStorage.setItem('va-rec-preview-portadas', JSON.stringify(st.portadas || { dias: {}, anios: {} })); } catch (e) {}
+      return;
+    }
     const raw = JSON.stringify(st);
     if (C && C.guardarSeguro) C.guardarSeguro(KEY, raw);
     else { try { localStorage.setItem(KEY, raw); } catch (e) {} }
@@ -498,6 +536,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
           const md = mPar.data();
           if (md.workerUrl) st.workerUrl = md.workerUrl;
           if (Array.isArray(md.resumenes) && md.resumenes.length) st.resumenes = md.resumenes;
+          if (md.portadas && typeof md.portadas === 'object') {
+            st.portadas = { dias: Object.assign({}, md.portadas.dias || {}), anios: Object.assign({}, md.portadas.anios || {}) };
+          }
         }
         if (hasCloudData) {
           const parH = (hPar && hPar.exists() && Array.isArray(hPar.data().list)) ? hPar.data().list.map(x => Object.assign({}, x, { ambito: 'pareja' })) : [];
@@ -513,11 +554,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
         }
       } else {
         // Save workerUrl & favorites back to Firestore
-        if (st.workerUrl) {
-          await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
-            workerUrl: st.workerUrl, resumenes: st.resumenes || [], ts: Date.now()
-          }, { merge: true }).catch(() => {});
-        }
+        await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
+          workerUrl: st.workerUrl || '', resumenes: st.resumenes || [], portadas: st.portadas || { dias: {}, anios: {} }, ts: Date.now()
+        }, { merge: true }).catch(() => {});
         if (!st.demo) {
           const parI = st.items.filter(x => x.ambito !== 'privado');
           const privI = st.items.filter(x => x.ambito === 'privado');
@@ -545,15 +584,23 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   // ---------- Filtering helpers ----------
+  function isItemVisible(it) {
+    if (!showHiddenSession && it && it.oculto) return false;
+    return true;
+  }
+
+  function getVisibleItemsAll() {
+    return st.items.filter(isItemVisible);
+  }
+
   function getYears() {
     const set = new Set();
-    st.hitos.forEach(h => { const y = String(h.inicio || '').slice(0, 4); if (y) set.add(y); });
-    st.items.forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (y) set.add(y); });
+    getVisibleItemsAll().forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (y) set.add(y); });
     return [...set].sort().reverse();
   }
 
   function getFilteredItems() {
-    return st.items.filter(it => {
+    return getVisibleItemsAll().filter(it => {
       if (scopeFilter !== 'all' && (it.ambito || 'pareja') !== scopeFilter) return false;
       if (yearFilter !== 'ALL' && String(it.fecha || '').slice(0, 4) !== yearFilter) return false;
       if (onlyFav && !it.fav) return false;
@@ -567,7 +614,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return st.hitos.filter(h => {
       if (scopeFilter !== 'all' && (h.ambito || 'pareja') !== scopeFilter) return false;
       if (yearFilter !== 'ALL' && String(h.inicio || '').slice(0, 4) !== yearFilter) return false;
-      if (onlyFav && !byH.has(h.id)) return false;
+      if (!byH.has(h.id)) return false;
       return true;
     }).sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
   }
@@ -601,10 +648,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
 
     const yrs = getYears();
+    const visAll = getVisibleItemsAll();
     $('#yearCards').innerHTML = yrs.length ? yrs.map(y => {
-      const hs = st.hitos.filter(h => String(h.inicio || '').slice(0, 4) === y);
-      const its = st.items.filter(i => String(i.fecha || '').slice(0, 4) === y);
-      const cover = its.find(i => i.fav && i.tipo === 'img') || its.find(i => i.tipo === 'img') || its[0];
+      const its = visAll.filter(i => String(i.fecha || '').slice(0, 4) === y);
+      const hIds = new Set(its.map(i => i.hitoId));
+      const hs = st.hitos.filter(h => hIds.has(h.id));
+      const customId = st.portadas && st.portadas.anios && st.portadas.anios[y];
+      const cover = (customId && its.find(i => i.id === customId))
+        || its.find(i => i.enInicio && i.tipo === 'img')
+        || its.find(i => i.fav && i.tipo === 'img')
+        || its.find(i => i.tipo === 'img')
+        || its[0];
       const coverSrc = cover ? mediaUrlFor(cover.thumbKey || cover.r2Key, cover.thumbUrl || cover.demoUrl) : '';
       const places = hs.map(h => h.lugar || h.titulo).slice(0, 3).join(' · ');
       return `<button type="button" class="y-card" data-jump-y="${esc(y)}">
@@ -621,8 +675,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
       setTab('explorar');
     });
 
-    const favPool = st.items.filter(i => i.fav).slice(0, 9);
-    const destPool = favPool.length ? favPool : st.items.slice(0, 9);
+    const curated = visAll.filter(i => i.enInicio);
+    const favPool = curated.length ? curated.slice(0, 9) : visAll.filter(i => i.fav).slice(0, 9);
+    const destPool = favPool.length ? favPool : visAll.slice(0, 9);
     $('#destCard').hidden = !destPool.length;
     $('#destGrid').innerHTML = destPool.map((it, idx) => {
       const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
@@ -704,8 +759,22 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('.svg-pin').forEach(g => g.onclick = () => selectHito(g.dataset.mapH, true));
   }
 
+  function getMapSubset(hitos, active) {
+    if (mapShowAll || !active || hitos.length <= 3) return hitos;
+    const idx = hitos.findIndex(h => h.id === active.id);
+    if (idx < 0) return hitos.slice(0, 3);
+    const out = [];
+    if (idx > 0) out.push(hitos[idx - 1]);
+    out.push(hitos[idx]);
+    if (idx < hitos.length - 1) out.push(hitos[idx + 1]);
+    return out;
+  }
+
   function updateMap(hitos, active, fly) {
     initMapIfNeeded();
+    const shown = getMapSubset(hitos, active);
+    $('#btnMapAll').classList.toggle('on', mapShowAll);
+    $('#btnMapAll').textContent = mapShowAll ? '📍 Vecinos' : '🌐 Todos';
     if (active) {
       const ym = active.inicio ? `${MES_C[Math.max(0, Number(active.inicio.slice(5, 7)) - 1)]} ${active.inicio.slice(0, 4)}` : '';
       $('#mapActivePill').textContent = `📍 ${active.lugar || active.titulo}${ym ? ' · ' + ym : ''}`;
@@ -714,12 +783,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
 
     if (mapMode === 'svg') {
-      renderSvgFallbackMap(hitos, active);
+      renderSvgFallbackMap(shown, active);
       return;
     }
     mapLayer.clearLayers();
     const coords = [];
-    hitos.forEach(h => {
+    shown.forEach(h => {
       if (typeof h.lat !== 'number' || typeof h.lon !== 'number') return;
       coords.push([h.lat, h.lon]);
       const isAct = active && h.id === active.id;
@@ -729,12 +798,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
         color: '#fff',
         weight: 2.5,
         fillColor: color,
-        fillOpacity: 0.95
+        fillOpacity: isAct ? 1 : 0.72
       }).addTo(mapLayer);
       m.bindTooltip(h.titulo, { direction: 'top', offset: [0, -8] });
       m.on('click', () => selectHito(h.id, true));
 
-      // Draw multi-stop sub-route for active milestone
       if (isAct && Array.isArray(h.stops) && h.stops.length > 1) {
         const sPts = h.stops.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').map(s => [s.lat, s.lon]);
         if (sPts.length > 1) {
@@ -747,10 +815,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
       }
     });
     if (coords.length > 1) {
-      window.L.polyline(coords, { color: '#0c3a6d', weight: 2, opacity: 0.35, dashArray: '6 6' }).addTo(mapLayer);
+      window.L.polyline(coords, { color: '#0c3a6d', weight: 2.5, opacity: 0.55, dashArray: '7 7' }).addTo(mapLayer);
     }
     if (fly && active) {
-      if (Array.isArray(active.stops) && active.stops.length > 1) {
+      if (mapShowAll && coords.length > 1) {
+        map.flyToBounds(coords, { padding: [32, 32], maxZoom: 8, duration: 0.65 });
+      } else if (Array.isArray(active.stops) && active.stops.length > 1) {
         const b = active.stops.filter(s => typeof s.lat === 'number').map(s => [s.lat, s.lon]);
         if (b.length > 1) map.flyToBounds(b, { padding: [36, 36], maxZoom: 9, duration: 0.7 });
       } else if (typeof active.lat === 'number' && typeof active.lon === 'number') {
@@ -851,13 +921,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   // ---------- TAB 3: CALENDARIO ----------
   function renderCalendario() {
+    const visItems = getVisibleItemsAll();
     const yrs = getYears();
     if (yrs.length && !yrs.includes(String(calYear))) calYear = Number(yrs[0]);
-    if (!calTouched && st.items.length) {
+    if (!calTouched && visItems.length) {
       const ymCur = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
-      const hasCur = st.items.some(i => String(i.fecha || '').startsWith(ymCur));
+      const hasCur = visItems.some(i => String(i.fecha || '').startsWith(ymCur));
       if (!hasCur) {
-        const latest = st.items.map(i => String(i.fecha || '').slice(0, 7)).filter(Boolean).sort().pop();
+        const latest = visItems.map(i => String(i.fecha || '').slice(0, 7)).filter(Boolean).sort().pop();
         if (latest && /^\d{4}-\d{2}$/.test(latest)) {
           calYear = Number(latest.slice(0, 4));
           calMonth = Number(latest.slice(5, 7)) - 1;
@@ -871,7 +942,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
     $('#calTitle').textContent = `${MESES[calMonth]} ${calYear}`;
     const byDay = {};
-    st.items.forEach(it => {
+    visItems.forEach(it => {
       const d = String(it.fecha || '').slice(0, 10);
       if (d) (byDay[d] = byDay[d] || []).push(it);
     });
@@ -886,7 +957,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const list = byDay[iso] || [];
       const cls = ['cal-day', list.length ? 'has' : '', calSelectedDay === iso ? 'sel' : ''].filter(Boolean).join(' ');
       if (list.length) {
-        const rep = list.find(x => x.fav && x.tipo === 'img') || list.find(x => x.tipo === 'img') || list[0];
+        const customDayId = st.portadas && st.portadas.dias && st.portadas.dias[iso];
+        const rep = (customDayId && list.find(x => x.id === customDayId))
+          || list.find(x => x.fav && x.tipo === 'img')
+          || list.find(x => x.tipo === 'img')
+          || list[0];
         const tsrc = mediaUrlFor(rep.thumbKey || rep.r2Key, rep.thumbUrl || rep.demoUrl);
         html += `<button type="button" class="${cls}" data-day="${iso}">
           ${tsrc ? `<img src="${esc(tsrc)}" alt="" loading="lazy">` : ''}
@@ -902,15 +977,28 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
     if (calSelectedDay && byDay[calSelectedDay]) {
       const list = byDay[calSelectedDay];
+      const curCov = st.portadas && st.portadas.dias && st.portadas.dias[calSelectedDay];
       $('#calDayTitle').textContent = `${fdmy(calSelectedDay)} · ${pl(list.length, 'recuerdo', 'recuerdos')}`;
       $('#calDayBody').innerHTML = `<div class="gal-grid">${list.map((it, idx) => {
         const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
-        return `<button type="button" class="gal-it" data-cd-it="${idx}">
+        const isCov = curCov === it.id;
+        return `<div class="gal-it" data-cd-it="${idx}" role="button" tabindex="0">
           <img src="${esc(src)}" alt="" loading="lazy">
           ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
           ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
-        </button>`;
+          ${list.length > 1 ? `<button type="button" class="g-pin ${isCov ? 'on' : ''}" data-pin-day="${esc(it.id)}" title="Poner como portada de este día">📌</button>` : ''}
+        </div>`;
       }).join('')}</div>`;
+      $$('#calDayBody [data-pin-day]').forEach(btn => {
+        btn.onclick = ev => {
+          ev.stopPropagation();
+          st.portadas.dias[calSelectedDay] = btn.dataset.pinDay;
+          saveLocal();
+          syncFirestore(true);
+          renderCalendario();
+          toast('Portada del día actualizada 📌');
+        };
+      });
       $$('#calDayBody [data-cd-it]').forEach(b => b.onclick = () => openLightbox(list, Number(b.dataset.cdIt)));
     } else {
       $('#calDayTitle').textContent = 'Selecciona un día con foto';
@@ -946,6 +1034,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
       $('#lbMedia').innerHTML = `<img src="${esc(fullSrc)}" alt="${esc(it.nota || '')}">`;
     }
     $('#lbFoot').textContent = it.nota || (h && h.lugar) || '';
+    const dIso = String(it.fecha || '').slice(0, 10);
+    const yIso = dIso.slice(0, 4);
+    $('#lbBtnDayCov').classList.toggle('on', !!(dIso && st.portadas.dias[dIso] === it.id));
+    $('#lbBtnYearCov').textContent = `🖼️ Portada ${yIso || 'año'}`;
+    $('#lbBtnYearCov').classList.toggle('on', !!(yIso && st.portadas.anios[yIso] === it.id));
+    $('#lbBtnInicio').classList.toggle('on', !!it.enInicio);
+    $('#lbBtnOculto').textContent = it.oculto ? '👁️ Mostrar siempre' : '🫣 Ocultar';
+    $('#lbBtnOculto').classList.toggle('on', !!it.oculto);
     $('#lbPrev').hidden = lbIdx <= 0;
     $('#lbNext').hidden = lbIdx >= lbItems.length - 1;
   }
@@ -964,6 +1060,46 @@ nav.tabs button[data-apps]{color:var(--blue)}
     renderLightbox();
     renderAll();
     toast(it.fav ? 'Añadida a favoritas ❤️' : 'Quitada de favoritas');
+  };
+  $('#lbBtnDayCov').onclick = () => {
+    const it = lbItems[lbIdx];
+    const dIso = it && String(it.fecha || '').slice(0, 10);
+    if (!dIso) return;
+    st.portadas.dias[dIso] = it.id;
+    saveLocal(); syncFirestore(true); renderLightbox(); renderAll();
+    toast('Portada del día ' + fdmy(dIso) + ' guardada 📌');
+  };
+  $('#lbBtnYearCov').onclick = () => {
+    const it = lbItems[lbIdx];
+    const yIso = it && String(it.fecha || '').slice(0, 4);
+    if (!yIso) return;
+    st.portadas.anios[yIso] = it.id;
+    saveLocal(); syncFirestore(true); renderLightbox(); renderAll();
+    toast('Portada de ' + yIso + ' guardada 🖼️');
+  };
+  $('#lbBtnInicio').onclick = () => {
+    const it = lbItems[lbIdx];
+    if (!it) return;
+    it.enInicio = !it.enInicio;
+    const real = st.items.find(x => x.id === it.id);
+    if (real) real.enInicio = it.enInicio;
+    saveLocal(); syncFirestore(true); renderLightbox(); renderAll();
+    toast(it.enInicio ? 'Añadida a Destacados de Inicio ⭐' : 'Quitada de Destacados de Inicio');
+  };
+  $('#lbBtnOculto').onclick = () => {
+    const it = lbItems[lbIdx];
+    if (!it) return;
+    it.oculto = !it.oculto;
+    const real = st.items.find(x => x.id === it.id);
+    if (real) real.oculto = it.oculto;
+    saveLocal(); syncFirestore(true);
+    if (it.oculto && !showHiddenSession) {
+      $('#lightbox').hidden = true; $('#lbMedia').innerHTML = '';
+    } else {
+      renderLightbox();
+    }
+    renderAll();
+    toast(it.oculto ? 'Marcada como oculta (no saldrá por defecto) 🫣' : 'Visible de nuevo');
   };
 
   // ---------- TABS & CONTROLS ----------
@@ -993,11 +1129,21 @@ nav.tabs button[data-apps]{color:var(--blue)}
   $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; renderExplorar(true); });
   $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; renderExplorar(true); };
 
+  $('#btnMapAll').onclick = () => {
+    mapShowAll = !mapShowAll;
+    renderExplorar(true);
+  };
   $('#btnMapExpand').onclick = () => {
     const sh = $('#mapShell');
     const big = sh.classList.toggle('big');
     $('#btnMapExpand').textContent = big ? '⤡ Minimapa' : '⤢ Ampliar';
     if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 240);
+  };
+  $('#chkShowHidden').onchange = () => {
+    showHiddenSession = $('#chkShowHidden').checked;
+    activeHitoId = null;
+    renderAll();
+    toast(showHiddenSession ? 'Mostrando ocultos solo en esta sesión' : 'Ocultos escondidos de nuevo');
   };
 
   $('#tlPrev').onclick = () => {
@@ -1087,7 +1233,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#testbar').hidden = false;
     $('#testbar').textContent = 'VISTA PREVIA REAL CON TUS FOTOS VOTADAS (local · aún sin subir a R2)';
     fetch('/api/recuerdos_live').then(r => r.json()).then(d => {
-      st = Object.assign({ workerUrl: '' }, d);
+      let savedPort = { dias: {}, anios: {} };
+      try { const prev = JSON.parse(localStorage.getItem('va-rec-preview-portadas') || 'null'); if (prev) savedPort = prev; } catch (e) {}
+      st = Object.assign({ workerUrl: '', portadas: savedPort }, d);
+      st.portadas ||= { dias: {}, anios: {} };
+      st.portadas.dias ||= {}; st.portadas.anios ||= {};
+      const origSave = saveLocal;
+      // Also persist cover tweaks during local preview
       curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
       renderAll();
     }).catch(() => renderInicio());
