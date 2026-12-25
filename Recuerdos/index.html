@@ -47,22 +47,18 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .badge.priv{background:#f3e8ff;color:var(--priv)}
 .badge.demo{background:#fff3cd;color:#8a5200}
 
-/* Inicio: Video hero + KPIs + Year cards */
+/* Inicio: Video hero + Visual Year Cover Cards + Highlights Mosaic */
 .hero-vid{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(145deg,#0c2444,#174d8a 55%,#7c2d68);color:#fff;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end}
 .hero-vid video{width:100%;max-height:460px;display:block;background:#000}
 .hero-poster{padding:22px 16px 18px;display:flex;flex-direction:column;gap:8px}
 .hero-play{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid #fff;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
-.kpi{background:#f6f9fc;border-radius:11px;padding:9px 4px;text-align:center;min-width:0}
-.kpi b{display:block;font-size:1.1rem;color:var(--blue);font-variant-numeric:tabular-nums}
-.kpi span{display:block;font-size:.7rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.y-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;margin-top:6px}
-.y-card{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fafcff;cursor:pointer;text-align:left;transition:transform .1s,border-color .15s}
-.y-card:active{transform:scale(.98)}
-.y-card:hover{border-color:var(--blue)}
-.y-card .yc-yr{font-size:1.15rem;font-weight:800;color:var(--blue)}
-.y-card .yc-sub{font-size:.78rem;color:var(--sub);margin-top:2px}
-.y-card .yc-places{font-size:.74rem;color:var(--ink);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.y-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px;margin-top:4px}
+.y-card{position:relative;aspect-ratio:4/3;border:0;border-radius:13px;overflow:hidden;background:linear-gradient(135deg,#0c3a6d,#1d4ed8);cursor:pointer;text-align:left;padding:0;color:#fff;box-shadow:0 2px 6px #0002;transition:transform .12s}
+.y-card:active{transform:scale(.97)}
+.y-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.y-card .yc-ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,18,30,.08) 20%,rgba(10,18,30,.78) 100%);display:flex;flex-direction:column;justify-content:flex-end;padding:10px}
+.y-card .yc-yr{font-size:1.25rem;font-weight:800;line-height:1.1;text-shadow:0 1px 4px #0008}
+.y-card .yc-places{font-size:.74rem;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Explorar: Synchronized Map + Horizontal Timeline */
 .map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease}
@@ -101,16 +97,19 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .gal-it .g-vid{position:absolute;bottom:5px;left:5px;background:rgba(15,23,42,.8);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px}
 .gal-it .g-priv{position:absolute;top:5px;left:5px;background:rgba(109,40,217,.85);color:#fff;font-size:10px;padding:1px 5px;border-radius:6px}
 
-/* Calendar (consistent with Ahorros/Tareas) */
+/* Calendar with real photo thumbnails inside day cells */
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .cal-head h3{margin:0;font-size:1rem;color:var(--blue);text-transform:capitalize}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .cal-dow{font-size:.72rem;font-weight:700;color:var(--sub);padding:4px 0}
-.cal-day{aspect-ratio:1/1;border-radius:10px;border:1px solid transparent;background:#f6f9fc;color:var(--ink);font-size:.82rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;position:relative;padding:0}
+.cal-day{aspect-ratio:1/1;border-radius:10px;border:1px solid transparent;background:#f6f9fc;color:var(--ink);font-size:.8rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;position:relative;padding:0;overflow:hidden}
 .cal-day.empty{background:transparent}
-.cal-day.has{background:#e4effc;color:var(--blue);border-color:#b8d3f4;cursor:pointer}
-.cal-day.has.sel{background:var(--blue);color:#fff;border-color:var(--blue)}
-.cal-day .cd-cnt{font-size:.64rem;font-weight:700;opacity:.85;line-height:1;margin-top:1px}
+.cal-day.has{background:#dbeafe;color:#fff;border:2px solid #93c5fd;cursor:pointer}
+.cal-day.has.sel{border-color:var(--coral);box-shadow:0 0 0 2px rgba(225,29,72,.35)}
+.cal-day img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cal-day .cd-num{position:relative;z-index:2;line-height:1}
+.cal-day.has .cd-num{position:absolute;top:3px;left:4px;font-size:.7rem;font-weight:800;color:#fff;text-shadow:0 1px 3px #000c;background:rgba(15,23,42,.5);border-radius:5px;padding:1px 4px}
+.cal-day .cd-cnt{position:absolute;bottom:2px;right:3px;z-index:2;font-size:.62rem;font-weight:800;color:#fff;background:rgba(12,58,109,.86);border-radius:5px;padding:1px 4px;line-height:1.1}
 
 /* Quota meter */
 .quota-bar{height:10px;background:#e6ecf4;border-radius:99px;overflow:hidden;margin:6px 0}
@@ -165,13 +164,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
 
     <div class="card">
-      <h2><span>Resumen</span><span class="badge demo" id="demoTag" hidden>Demo Test</span></h2>
-      <div class="kpis" id="kpiGrid"></div>
+      <h2><span>Años</span><span class="badge demo" id="demoTag" hidden>Demo Test</span></h2>
+      <div class="y-cards" id="yearCards"></div>
     </div>
 
-    <div class="card">
-      <h2><span>Por año</span></h2>
-      <div class="y-cards" id="yearCards"></div>
+    <div class="card" id="destCard">
+      <h2><span>Destacados ❤️</span></h2>
+      <div class="gal-grid" id="destGrid"></div>
     </div>
   </section>
 
@@ -584,7 +583,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('#resYearPills button').forEach(b => b.onclick = () => { curResYear = b.dataset.ry; renderInicio(); });
 
     const curR = resList.find(r => r.year === curResYear);
-    const vidUrl = curR && curR.r2Key ? mediaUrlFor(curR.r2Key) : '';
+    const vidUrl = curR ? (curR.localUrl || (curR.r2Key ? mediaUrlFor(curR.r2Key) : '')) : '';
     if (curR && vidUrl) {
       $('#heroVidBox').innerHTML = `<video controls playsinline preload="metadata" src="${esc(vidUrl)}"></video>`;
     } else if (curR) {
@@ -601,28 +600,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
       $('#heroVidBox').innerHTML = `<div class="hero-poster"><div style="font-weight:700">Aún no hay vídeo resumen cargado</div><div style="font-size:.82rem;opacity:.85">Aquí aparecerá vuestro vídeo del año en portada.</div></div>`;
     }
 
-    const lugaresUnicos = new Set();
-    st.hitos.forEach(h => {
-      if (h.stops && h.stops.length) h.stops.forEach(s => lugaresUnicos.add(s.nombre));
-      else if (h.lugar) lugaresUnicos.add(h.lugar);
-    });
-    const favs = st.items.filter(x => x.fav).length;
-    $('#kpiGrid').innerHTML = `
-      <div class="kpi"><b>${st.hitos.length}</b><span>${st.hitos.length === 1 ? 'Hito' : 'Hitos'}</span></div>
-      <div class="kpi"><b>${lugaresUnicos.size}</b><span>${lugaresUnicos.size === 1 ? 'Lugar' : 'Lugares'}</span></div>
-      <div class="kpi"><b>${st.items.length}</b><span>${st.items.length === 1 ? 'Recuerdo' : 'Recuerdos'}</span></div>
-      <div class="kpi"><b>${favs}</b><span>${favs === 1 ? 'Favorita' : 'Favoritas'}</span></div>
-    `;
-
     const yrs = getYears();
     $('#yearCards').innerHTML = yrs.length ? yrs.map(y => {
       const hs = st.hitos.filter(h => String(h.inicio || '').slice(0, 4) === y);
       const its = st.items.filter(i => String(i.fecha || '').slice(0, 4) === y);
+      const cover = its.find(i => i.fav && i.tipo === 'img') || its.find(i => i.tipo === 'img') || its[0];
+      const coverSrc = cover ? mediaUrlFor(cover.thumbKey || cover.r2Key, cover.thumbUrl || cover.demoUrl) : '';
       const places = hs.map(h => h.lugar || h.titulo).slice(0, 3).join(' · ');
       return `<button type="button" class="y-card" data-jump-y="${esc(y)}">
-        <div class="yc-yr">${esc(y)}</div>
-        <div class="yc-sub">${pl(hs.length, 'hito', 'hitos')} · ${pl(its.length, 'recuerdo', 'recuerdos')}</div>
-        <div class="yc-places">${esc(places || 'Explorar')}</div>
+        ${coverSrc ? `<img src="${esc(coverSrc)}" alt="${esc(y)}" loading="lazy">` : ''}
+        <div class="yc-ov">
+          <div class="yc-yr">${esc(y)}</div>
+          <div class="yc-places">${esc(places || 'Explorar')}</div>
+        </div>
       </button>`;
     }).join('') : '<div class="small">Sin recuerdos todavía.</div>';
 
@@ -630,6 +620,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
       yearFilter = b.dataset.jumpY;
       setTab('explorar');
     });
+
+    const favPool = st.items.filter(i => i.fav).slice(0, 9);
+    const destPool = favPool.length ? favPool : st.items.slice(0, 9);
+    $('#destCard').hidden = !destPool.length;
+    $('#destGrid').innerHTML = destPool.map((it, idx) => {
+      const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
+      return `<button type="button" class="gal-it" data-dest-it="${idx}">
+        <img src="${esc(src)}" alt="${esc(it.nota || '')}" loading="lazy">
+        ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
+        ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+      </button>`;
+    }).join('');
+    $$('[data-dest-it]').forEach(b => b.onclick = () => openLightbox(destPool, Number(b.dataset.destIt)));
   }
 
   // ---------- TAB 2: EXPLORAR (MAPA LEAFLET + TIMELINE HORIZONTAL) ----------
@@ -812,7 +815,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       ? `<div class="stops-row">${h.stops.map((s, idx) => `<button type="button" class="stop-chip" data-stop-idx="${idx}">📍 ${esc(s.nombre)}</button>`).join('')}</div>`
       : '';
     const gridHtml = its.length ? `<div class="gal-grid">${its.map((it, idx) => {
-      const src = mediaUrlFor(it.thumbKey || it.r2Key, it.demoUrl);
+      const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
       if (src && !src.startsWith('data:')) cacheThumb(src);
       return `<button type="button" class="gal-it" data-open-it="${idx}">
         <img src="${esc(src)}" alt="${esc(it.nota || h.titulo)}" loading="lazy">
@@ -882,7 +885,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const list = byDay[iso] || [];
       const cls = ['cal-day', list.length ? 'has' : '', calSelectedDay === iso ? 'sel' : ''].filter(Boolean).join(' ');
-      html += `<button type="button" class="${cls}" ${list.length ? `data-day="${iso}"` : 'disabled'}><span>${d}</span>${list.length ? `<span class="cd-cnt">${list.length}</span>` : ''}</button>`;
+      if (list.length) {
+        const rep = list.find(x => x.fav && x.tipo === 'img') || list.find(x => x.tipo === 'img') || list[0];
+        const tsrc = mediaUrlFor(rep.thumbKey || rep.r2Key, rep.thumbUrl || rep.demoUrl);
+        html += `<button type="button" class="${cls}" data-day="${iso}">
+          ${tsrc ? `<img src="${esc(tsrc)}" alt="" loading="lazy">` : ''}
+          <span class="cd-num">${d}</span>
+          ${list.length > 1 ? `<span class="cd-cnt">+${list.length - 1}</span>` : ''}
+        </button>`;
+      } else {
+        html += `<button type="button" class="${cls}" disabled><span class="cd-num">${d}</span></button>`;
+      }
     }
     $('#calGrid').innerHTML = html;
     $$('#calGrid [data-day]').forEach(b => b.onclick = () => { calSelectedDay = b.dataset.day; renderCalendario(); });
@@ -891,7 +904,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const list = byDay[calSelectedDay];
       $('#calDayTitle').textContent = `${fdmy(calSelectedDay)} · ${pl(list.length, 'recuerdo', 'recuerdos')}`;
       $('#calDayBody').innerHTML = `<div class="gal-grid">${list.map((it, idx) => {
-        const src = mediaUrlFor(it.thumbKey || it.r2Key, it.demoUrl);
+        const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
         return `<button type="button" class="gal-it" data-cd-it="${idx}">
           <img src="${esc(src)}" alt="" loading="lazy">
           ${it.fav ? '<span class="g-fav">❤️</span>' : ''}
@@ -900,8 +913,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       }).join('')}</div>`;
       $$('#calDayBody [data-cd-it]').forEach(b => b.onclick = () => openLightbox(list, Number(b.dataset.cdIt)));
     } else {
-      $('#calDayTitle').textContent = 'Selecciona un día marcado';
-      $('#calDayBody').innerHTML = '<div class="small">Los días en azul tienen recuerdos guardados.</div>';
+      $('#calDayTitle').textContent = 'Selecciona un día con foto';
+      $('#calDayBody').innerHTML = '<div class="small">Toca cualquier día con miniatura para ampliar sus recuerdos aquí debajo.</div>';
     }
   }
 
@@ -922,8 +935,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lbFav').textContent = it.fav ? '❤️' : '🤍';
     $('#lbFav').classList.toggle('fav-on', !!it.fav);
     const fullSrc = mediaUrlFor(it.r2Key, it.demoUrl);
-    if (it.tipo === 'vid' && it.r2Key && fullSrc && !fullSrc.startsWith('data:')) {
-      $('#lbMedia').innerHTML = `<video controls playsinline autoplay src="${esc(fullSrc)}"></video>`;
+    if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
+      $('#lbMedia').innerHTML = `<video id="lbVidEl" controls playsinline autoplay src="${esc(fullSrc)}"></video>`;
+      const ve = $('#lbVidEl');
+      if (ve && !it.fullVid && typeof it.clipStart === 'number') {
+        ve.onloadedmetadata = () => { ve.currentTime = it.clipStart; };
+        ve.ontimeupdate = () => { if (ve.currentTime >= it.clipStart + (it.clipDur || 3)) { ve.pause(); ve.currentTime = it.clipStart; } };
+      }
     } else {
       $('#lbMedia').innerHTML = `<img src="${esc(fullSrc)}" alt="${esc(it.nota || '')}">`;
     }
@@ -1064,10 +1082,20 @@ nav.tabs button[data-apps]{color:var(--blue)}
     toast('Datos de Test vaciados');
   };
 
-  // Init
-  renderInicio();
-  if (C && C.on) C.on(() => { renderSyncInfo(); syncFirestore(false); });
-  setTimeout(() => syncFirestore(false), 600);
+  // Init (if served from local Tinder preview /preview-app/, load real live votes directly!)
+  if (location.pathname.startsWith('/preview-app')) {
+    $('#testbar').hidden = false;
+    $('#testbar').textContent = 'VISTA PREVIA REAL CON TUS FOTOS VOTADAS (local · aún sin subir a R2)';
+    fetch('/api/recuerdos_live').then(r => r.json()).then(d => {
+      st = Object.assign({ workerUrl: '' }, d);
+      curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
+      renderAll();
+    }).catch(() => renderInicio());
+  } else {
+    renderInicio();
+    if (C && C.on) C.on(() => { renderSyncInfo(); syncFirestore(false); });
+    setTimeout(() => syncFirestore(false), 600);
+  }
 })();
 </script>
 </body>
