@@ -319,6 +319,18 @@
 
   // ---------- [K 13-12, Paso 4] COM_BANDEJA (notificaciones recibidas para revisar en lote, en nube) ----------
   const nidB = () => 'bn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const ingestaBandejaId = docId => {
+    const limpio = String(docId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+    return limpio ? 'bn-ing-' + limpio : '';
+  };
+  const normRawNotif = (app, raw) => norm(app) + '|' + String(raw || '').replace(/[\u00a0\u202f\s]+/g, ' ').trim().toLowerCase();
+  const tieneSaldoRaw = raw => /\bsaldo\s+(?:de|en|del\s+pocket)\s+(?:eur|usd)\s*:\s*[\d.,]+/i.test(String(raw || '').replace(/[\u00a0\u202f]/g, ' '));
+  function ingestaYaProcesada(docId) {
+    if (!docId) return null;
+    const detId = ingestaBandejaId(docId);
+    if (detId && st.bandeja && st.bandeja[detId]) return st.bandeja[detId];
+    return Object.values(st.bandeja || {}).find(x => x && (x.ingestaId === docId || (Array.isArray(x.ingestaIds) && x.ingestaIds.includes(docId)))) || null;
+  }
   const hoyIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   function numNotif(t) {
     t = String(t || '').replace(/\s/g, '');
@@ -496,13 +508,48 @@
     return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: bCbGen, pago, fecha, regla: false };
   }
   function recibirEnBandeja(raw, extra) {
+    const ingestaId = extra && extra.ingestaId ? String(extra.ingestaId).trim() : '';
+    const tsIng = extra && Number(extra.tsIngesta) > 0 ? Number(extra.tsIngesta) : 0;
+    // [K 25-12, #88] 1) Idempotencia exacta por documentId de ingesta (navegación abortada, doble pestaña o reintento)
+    if (ingestaId) {
+      const yaDoc = ingestaYaProcesada(ingestaId);
+      if (yaDoc) return yaDoc;
+    }
     let fechaF = '';
-    if (extra && Number(extra.tsIngesta) > 0) {
-      const d = new Date(Number(extra.tsIngesta));
+    if (tsIng > 0) {
+      const d = new Date(tsIng);
       if (!isNaN(d.getTime())) fechaF = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
     const o = parseNotif(raw, fechaF);
-    if (o.estado === 'descartada') return upsertBandeja(o);
+    const metaIng = Object.assign(
+      {},
+      ingestaId ? { id: ingestaBandejaId(ingestaId), ingestaId, ingestaIds: [ingestaId] } : {},
+      tsIng > 0 ? { tsIngesta: tsIng } : {}
+    );
+    // [K 25-12, #88] 2) Deduplicación segura de aviso repetido con distinto documentId (MacroDroid/Android):
+    // - Con saldo resultante en el texto (p. ej. Revolut "Saldo de EUR: 183,13 €"): mismo día + mismo app+raw = mismo pago seguro → colapsar.
+    // - Sin saldo en el texto (p. ej. Pluxee/Wallet): solo eco inmediato <= 10 s con mismo app+raw → colapsar; más allá, conservar como posible duplicado sin marcar.
+    const sig = normRawNotif(o.app, o.raw);
+    const conSaldo = tieneSaldoRaw(o.raw);
+    const refTs = tsIng || Date.now();
+    const repetido = Object.values(st.bandeja || {}).find(x => {
+      if (!x || x.borrado || normRawNotif(x.app, x.raw) !== sig) return false;
+      if (conSaldo) return x.fecha === o.fecha;
+      const xTs = Number(x.tsIngesta) || Number(x.ts) || 0;
+      return Math.abs(refTs - xTs) <= 10000;
+    });
+    if (repetido) {
+      if (ingestaId) {
+        const prevIds = Array.isArray(repetido.ingestaIds) ? repetido.ingestaIds : (repetido.ingestaId ? [repetido.ingestaId] : []);
+        if (!prevIds.includes(ingestaId)) {
+          repetido.ingestaIds = prevIds.concat(ingestaId).slice(-10);
+          st.pend['bn:' + repetido.id] = 1;
+          guardar(); programar();
+        }
+      }
+      return repetido;
+    }
+    if (o.estado === 'descartada') return upsertBandeja(Object.assign({}, o, metaIng));
     // [Q8] Emparejar traspaso entre bolsas: 2 notificaciones opuestas del mismo importe (±0,01 €), ±2 días y bolsas distintas → 1 fila Traspaso
     if (o.modulo === 'ahorros' && o.importe > 0 && o.bolsaId && (o.tipo === 'gasto' || o.tipo === 'ingreso')) {
       const f0 = new Date(o.fecha + 'T12:00:00').getTime();
@@ -517,14 +564,17 @@
         const destId = o.tipo === 'ingreso' ? o.bolsaId : par.bolsaId;
         const nomOri = (get(oriId) && get(oriId).nombre) || 'Bolsa';
         const nomDest = (get(destId) && get(destId).nombre) || 'Bolsa';
+        const prevIds = Array.isArray(par.ingestaIds) ? par.ingestaIds : (par.ingestaId ? [par.ingestaId] : []);
+        const ingIds = ingestaId && !prevIds.includes(ingestaId) ? prevIds.concat(ingestaId) : prevIds;
         return upsertBandeja(Object.assign({}, par, {
           tipo: 'traspaso', bolsaId: oriId, bolsaDestinoId: destId,
           concepto: `Traspaso ${nomOri} → ${nomDest}`,
-          raw: `${par.raw || ''} // ${o.raw || ''}`.trim(), emparejado: true
+          raw: `${par.raw || ''} // ${o.raw || ''}`.trim(), emparejado: true,
+          ...(ingIds.length ? { ingestaIds: ingIds } : {})
         }));
       }
     }
-    return upsertBandeja(Object.assign({ estado: 'pendiente' }, o));
+    return upsertBandeja(Object.assign({ estado: 'pendiente' }, o, metaIng));
   }
   function migrarNotifRaras() {
     const k = P + 'va-notif-raras';
@@ -1220,17 +1270,22 @@
       }
       if (!docs.length) return 0;
       docs.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
-      const ids = [], modsNuevos = new Set();
+      const ids = [], bnPendKeys = [], modsNuevos = new Set();
       docs.forEach(d => {
         if (d.raw) {
-          const b = recibirEnBandeja(d.raw, { tsIngesta: d.ts });
-          if (b && b.estado === 'pendiente') modsNuevos.add(String(b.modulo || 'ahorros').toLowerCase());
+          const yaEstaba = !!(d.id && ingestaYaProcesada(d.id));
+          const b = recibirEnBandeja(d.raw, { ingestaId: d.id, tsIngesta: d.ts });
+          if (b && b.id) {
+            const k = 'bn:' + b.id;
+            if (st.pend[k] && !bnPendKeys.includes(k)) bnPendKeys.push(k);
+            if (!yaEstaba && b.estado === 'pendiente') modsNuevos.add(String(b.modulo || 'ahorros').toLowerCase());
+          }
         }
         if (d.id) ids.push(d.id);
       });
       if (modsNuevos.size) modsNuevos.forEach(m => notificarPropias(m));
-      await subir();
-      const falloSubida = !!nube.error || Object.keys(st.pend).some(k => k.startsWith('bn:'));
+      if (bnPendKeys.length) await subir();
+      const falloSubida = !!nube.error || bnPendKeys.some(k => !!st.pend[k]);
       if (ids.length && !falloSubida) {
         if (M.mock) {
           if (M.mock.borrarIngesta) await M.mock.borrarIngesta(u, ids);

@@ -238,14 +238,31 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     const v = Number(n) || 0;
     return v > 0 ? v.toFixed(8).replace(/\.?0+$/, '').replace('.', ',') : '';
   };
-  function dupAhorros(it) {
-    if (it.modulo !== 'ahorros' || !(it.importe > 0) || it.tipo === 'traspaso') return null;
+  function dupAhorros(it, otrosPend) {
+    if (it.modulo !== 'ahorros' || !(it.importe > 0)) return null;
     try {
-      const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
-      const cp = JSON.parse(localStorage.getItem(P + 'va-ahorros-compartidos') || 'null');
-      const movs = (ah && Array.isArray(ah.movs) ? ah.movs : []).concat(cp && Array.isArray(cp.list) ? cp.list : []);
       const f0 = new Date((it.fecha || new Date().toISOString().slice(0, 10)) + 'T12:00:00').getTime();
-      return movs.find(m => m && m.tipo === it.tipo && Math.abs((Number(m.importe) || 0) - it.importe) <= 1 && Math.abs((new Date((m.fecha || '2000-01-01') + 'T12:00:00').getTime() - f0) / 864e5) <= 2) || null;
+      const coincide = m => m && !m.borrado && m.tipo === it.tipo
+        && Math.abs((Number(m.importe) || 0) - it.importe) <= 1
+        && Math.abs((new Date((m.fecha || '2000-01-01') + 'T12:00:00').getTime() - f0) / 864e5) <= 2;
+      if (it.tipo !== 'traspaso') {
+        const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
+        const cp = JSON.parse(localStorage.getItem(P + 'va-ahorros-compartidos') || 'null');
+        const movs = (ah && Array.isArray(ah.movs) ? ah.movs : []).concat(cp && Array.isArray(cp.list) ? cp.list : []);
+        const hitMov = movs.find(coincide);
+        if (hitMov) return hitMov;
+      }
+      // [K 25-12, #88] También detectar posibles duplicados contra otras filas pendientes más antiguas de la propia Bandeja
+      if (Array.isArray(otrosPend) && otrosPend.length > 1) {
+        const tsIt = Number(it.tsIngesta) || Number(it.ts) || 0;
+        const hitBn = otrosPend.find(x => {
+          if (!x || x.id === it.id || x.modulo !== 'ahorros' || !coincide(x)) return false;
+          const tsX = Number(x.tsIngesta) || Number(x.ts) || 0;
+          return tsX < tsIt || (tsX === tsIt && String(x.id).localeCompare(String(it.id)) < 0);
+        });
+        if (hitBn) return { concepto: (hitBn.concepto || 'Bandeja') + ' · en Bandeja', enBandeja: true };
+      }
+      return null;
     } catch (e) { return null; }
   }
   function pintarBandeja() {
@@ -306,7 +323,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         const esStaking = esInv && it.origen === 'staking';
         const esDivAuto = esInv && it.origen === 'dividendo_auto';
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
-        const dup = !esInv ? dupAhorros(it) : null;
+        const dup = !esInv ? dupAhorros(it, pendProp) : null;
         const chk = esStaking ? (!modOculto && Number(it.cantidad) > 0) : (!modOculto && !dup && (Number(it.importe) > 0));
         const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
         const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
