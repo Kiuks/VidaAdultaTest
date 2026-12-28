@@ -42,9 +42,13 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .pill.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .pill.priv.on{background:var(--priv);border-color:var(--priv)}
 .pill.fav.on{background:var(--coral);border-color:var(--coral)}
-.pill.disc{margin-left:auto;padding:5px 9px;font-size:.92rem;border-color:transparent;background:transparent;opacity:.62}
+.pill.disc{padding:5px 9px;font-size:.92rem;border-color:transparent;background:transparent;opacity:.62}
 .pill.disc:hover{opacity:1;background:#eef2f7}
 .pill.disc.on{opacity:1;background:#1e293b;color:#fff;border-color:#1e293b}
+.pill.badges-tog{margin-left:auto;padding:5px 9px;font-size:.9rem;border-color:transparent;background:transparent;opacity:.62}
+.pill.badges-tog:hover{opacity:1;background:#eef2f7}
+.pill.badges-tog.on{opacity:1;background:var(--blue);color:#fff;border-color:var(--blue)}
+.gm-ic{display:inline-block;vertical-align:-3px;flex:none}
 .badge{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;border-radius:6px;padding:2px 7px;background:#eef2f7;color:var(--blue)}
 .badge.par{background:#e6f4ea;color:var(--ok)}
 .badge.priv{background:#f3e8ff;color:var(--priv)}
@@ -130,9 +134,16 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .lb-ic.pend-on{background:var(--gold);border-color:#fcd34d}
 .lb-ic.danger{border-color:rgba(248,113,113,.55);background:rgba(220,38,38,.28);color:#fecaca}
 .lb-meta-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px}
-.lb-ubic-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:99px;border:1px solid rgba(147,197,253,.45);background:rgba(30,58,138,.45);color:#e0f2fe;font-size:.8rem;font-weight:700;text-decoration:none;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb-ubic-btn:hover{background:rgba(37,99,235,.62)}
+.lb-ubic-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;font-size:.8rem;font-weight:700;text-decoration:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-ubic-btn:hover{background:rgba(255,255,255,.24)}
 .lb-sp-inp{width:92px!important;padding:6px 24px 6px 10px!important;border-radius:99px!important;border:1px solid rgba(255,255,255,.32)!important;background-color:rgba(255,255,255,.14)!important;color:#fff!important;font-size:.8rem!important;font-weight:700!important;cursor:pointer;text-align:center}
+.lb-fs-btn{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:6px 10px;font-size:.82rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.lb-bg.lb-fs{background:#000}
+.lb-bg.lb-fs .lb-top,.lb-bg.lb-fs .lb-foot,.lb-bg.lb-fs .lb-arrow{display:none!important}
+.lb-bg.lb-fs .lb-stage{padding:0}
+.lb-bg.lb-fs .lb-stage img,.lb-bg.lb-fs .lb-stage video{border-radius:0;width:100%;height:100%;max-width:100vw;max-height:100vh}
+.lb-exit-fs{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:1130;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.62);color:#fff;font-size:18px;cursor:pointer;display:none;align-items:center;justify-content:center}
+.lb-bg.lb-fs .lb-exit-fs{display:inline-flex}
 .maps-link{color:#93c5fd;text-decoration:underline;cursor:pointer;font-weight:600}
 .maps-link-lt{color:var(--blue2);text-decoration:underline;cursor:pointer;font-weight:600}
 .geo-wrap{position:relative}
@@ -270,6 +281,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="pill" data-scope="pareja">💑 Pareja</button>
       <button type="button" class="pill priv" data-scope="privado">🔒 Míos</button>
       <button type="button" class="pill fav" id="btnOnlyFav">❤️ Favoritas</button>
+      <button type="button" class="pill badges-tog" id="btnShowBadges" aria-label="Ver características en miniaturas" title="Ver características (candados, ubicación, vídeo)">🏷️</button>
       <button type="button" class="pill disc" id="btnShowHidden" aria-label="Modo discreto" title="Modo discreto">🫣</button>
     </div>
     <div class="exp-year-row">
@@ -357,6 +369,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
         <span>Mostrar recuerdos ocultos (protegido con huella/PIN, solo esta sesión)</span>
       </label>
       <label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;font-size:.86rem;margin-top:10px">
+        <input type="checkbox" id="chkShowBadges" style="width:18px;height:18px;accent-color:var(--blue)">
+        <span>🏷️ Ver características en miniaturas (candado 🔒, ubicación 📍, vídeo ▶)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;font-size:.86rem;margin-top:10px">
         <input type="checkbox" id="chkForcePin" style="width:18px;height:18px;accent-color:var(--blue)">
         <span>Usar PIN directo en este dispositivo (sin biometría, ideal para PC)</span>
       </label>
@@ -383,6 +399,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
 <!-- LIGHTBOX MODAL (semitransparente encima de la pantalla previa y de Bandeja 🔔) -->
 <div id="lightbox" class="lb-bg" hidden>
+  <button type="button" class="lb-exit-fs" id="lbExitFs" aria-label="Salir de pantalla completa" title="Reducir">⤡</button>
   <div class="lb-top">
     <div class="lb-info">
       <div class="lb-tit" id="lbTitle">—</div>
@@ -400,6 +417,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     <div class="lb-meta-row" id="lbMetaRow">
       <a id="lbUbicBtn" class="lb-ubic-btn" target="_blank" rel="noopener" hidden></a>
       <input type="text" id="lbSpeedInp" class="lb-sp-inp" readonly aria-label="Velocidad del vídeo" title="Velocidad de reproducción" hidden>
+      <button type="button" class="lb-fs-btn" id="lbBtnFs" aria-label="Ampliar pantalla" title="Ampliar pantalla (sin aviso del navegador)">⛶</button>
     </div>
     <div class="lb-ic-bar" id="lbIconBar">
       <button type="button" class="lb-ic" id="lbBtnShare" aria-label="Compartir en otra app" title="Compartir (WhatsApp, Instagram, etc.)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
@@ -431,6 +449,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <div class="geo-row">
         <input type="text" id="hmLugar" placeholder="Ej. La Mongie o pega URL Google Maps" autocomplete="off">
         <button type="button" class="btn sm sec" id="hmGeoSearch" title="Buscar coordenadas">🔍</button>
+        <a class="btn sm sec" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none" title="Abrir Google Maps"><svg class="gm-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg></a>
       </div>
       <div class="geo-res" id="hmGeoRes" hidden></div>
     </div>
@@ -474,7 +493,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <div class="geo-row">
         <input type="text" id="imSub" placeholder="Ej. Finca La Alquería o pega URL Google Maps" autocomplete="off">
         <button type="button" class="btn sm sec" id="imGeoSearch" title="Buscar coordenadas">🔍</button>
-        <a class="btn sm sec" id="imOpenMaps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none" title="Abrir Google Maps para copiar enlace">🗺️</a>
+        <a class="btn sm sec" id="imOpenMaps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none" title="Abrir Google Maps para copiar enlace"><svg class="gm-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg></a>
       </div>
       <div class="geo-res" id="imGeoRes" hidden></div>
     </div>
@@ -568,7 +587,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
     <p class="small" style="margin:0 0 8px">Busca un sitio o ábrelo en Google Maps y pega su enlace aquí (rellena nombre y coordenadas). También puedes escribir un lugar manual.</p>
     <div style="display:flex;gap:6px;margin-bottom:8px">
-      <a class="btn sm" id="buOpenMaps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none;flex:1;justify-content:center">🗺️ Buscar en Google Maps ↗</a>
+      <a class="btn sm" id="buOpenMaps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none;flex:1;justify-content:center"><svg class="gm-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg> Buscar en Google Maps ↗</a>
     </div>
     <label class="f" for="buNom">Lugar o enlace de Google Maps (o nombre manual)</label>
     <div class="geo-wrap">
@@ -673,6 +692,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const WA_CRED_KEY = P + 'va-rec-wa-cred';
   const PIN_HASH_KEY = P + 'va-rec-pin-hash';
   const PREFER_PIN_KEY = P + 'va-rec-prefer-pin';
+  const SHOW_BADGES_KEY = P + 'va-rec-show-badges';
+  const GMAPS_SVG = '<svg class="gm-ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>';
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -872,6 +893,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   let st = loadLocal();
   let showHiddenSession = false; // ALWAYS false on every page load for discrete safety
+  let showBadges = localStorage.getItem(SHOW_BADGES_KEY) === '1'; // Default false: clean thumbnails (only ❤️)
   let mapShowAll = false; // Default clean map: only prev -> current -> next
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
@@ -1200,6 +1222,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
           const md = mPar.data();
           if (md.workerUrl) st.workerUrl = md.workerUrl;
           if (Array.isArray(md.resumenes) && md.resumenes.length) st.resumenes = md.resumenes;
+          if (Array.isArray(md.seedFavsInes)) st.seedFavsInes = md.seedFavsInes.slice();
         }
         if (pendSnap && pendSnap.exists()) {
           const pd = pendSnap.data() || {};
@@ -1209,10 +1232,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
           st.pendientes = {};
           st.rechazados = {};
         }
+        let seededInesFavs = false;
         if (prefsSnap && prefsSnap.exists()) {
           const pr = prefsSnap.data() || {};
           st.favs = Object.assign({}, pr.favs || {});
           st.itemHito = Object.assign({}, pr.itemHito || {});
+        } else if (miRolActual() === 'ines' && Array.isArray(st.seedFavsInes) && st.seedFavsInes.length) {
+          st.favs = {};
+          st.seedFavsInes.forEach(id => { if (id) st.favs[id] = true; });
+          seededInesFavs = true;
         }
         if (hasCloudData) {
           const [parRes, privRes] = await Promise.all([
@@ -1272,7 +1300,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
           st.hitos = userHitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
           st.items = [...parRes.items, ...cleanPriv];
           saveLocal();
-          if (needPushBack) syncFirestore(true);
+          if (needPushBack || seededInesFavs) syncFirestore(true);
           await ensureMediaToken();
           renderAll();
         } else if (!st.demo && st.workerUrl) {
@@ -1299,6 +1327,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
             safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
               workerUrl: st.workerUrl || '',
               resumenes: st.resumenes || [],
+              ...(Array.isArray(st.seedFavsInes) ? { seedFavsInes: st.seedFavsInes } : {}),
               itemBuckets: parBuckets,
               ts: now
             }, 'meta pareja'),
@@ -1609,6 +1638,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
   function syncHiddenUi() {
     $('#btnShowHidden').classList.toggle('on', showHiddenSession);
     if ($('#chkShowHidden')) $('#chkShowHidden').checked = showHiddenSession;
+    if ($('#btnShowBadges')) $('#btnShowBadges').classList.toggle('on', showBadges);
+    if ($('#chkShowBadges')) $('#chkShowBadges').checked = showBadges;
     if ($('#chkForcePin')) $('#chkForcePin').checked = localStorage.getItem(PREFER_PIN_KEY) === '1';
   }
 
@@ -1653,7 +1684,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const curR = resList.find(r => r.year === curResYear);
     const vidUrl = curR ? (curR.localUrl || (curR.r2Key ? mediaUrlFor(curR.r2Key) : '')) : '';
     if (curR && vidUrl) {
-      $('#heroVidBox').innerHTML = `<video controls playsinline preload="metadata" src="${esc(vidUrl)}"></video>`;
+      $('#heroVidBox').innerHTML = `<video controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture playsinline preload="metadata" src="${esc(vidUrl)}"></video>`;
     } else if (curR) {
       $('#heroVidBox').innerHTML = `
         <div class="hero-poster">
@@ -1716,7 +1747,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
         return `<button type="button" class="gal-it" data-daymem-it="${idx}">
           <img src="${esc(src)}" alt="${esc(it.nota || pickH.titulo)}" loading="lazy">
           ${isFav(it) ? '<span class="g-fav">❤️</span>' : ''}
-          ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+          ${showBadges && it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
         </button>`;
       }).join('');
       $$('[data-daymem-it]').forEach(b => b.onclick = () => openLightbox(dayShow, Number(b.dataset.daymemIt)));
@@ -1742,7 +1773,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       return `<button type="button" class="gal-it" data-dest-it="${idx}">
         <img src="${esc(src)}" alt="${esc(it.nota || '')}" loading="lazy">
         <span class="g-fav">❤️</span>
-        ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+        ${showBadges && it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
       </button>`;
     }).join('');
     $$('[data-dest-it]').forEach(b => b.onclick = () => openLightbox(destPool, Number(b.dataset.destIt)));
@@ -2013,14 +2044,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (src && !src.startsWith('data:')) cacheThumb(src);
       const isSel = selectMode && selectedIds.has(it.id);
       const amb = effectiveAmbito(it);
+      const ubNom = itemUbicName(it);
       const badgeLeft = selectMode
         ? `<span class="g-chk">${isSel ? '✓' : ''}</span>`
-        : (it.sharePending ? '<span class="g-pend" title="Pendiente de aceptar">⏳</span>' : (amb === 'privado' ? '<span class="g-priv">🔒</span>' : ''));
+        : (showBadges ? (it.sharePending ? '<span class="g-pend" title="Pendiente de aceptar">⏳</span>' : (amb === 'privado' ? '<span class="g-priv">🔒</span>' : '')) : '');
       return `<button type="button" class="gal-it${selectMode ? ' sel-mode' : ''}${isSel ? ' selected' : ''}" data-item-id="${esc(it.id)}">
         <img src="${esc(src)}" alt="${esc(it.nota || h.titulo)}" loading="lazy">
         ${badgeLeft}
         ${isFav(it) ? '<span class="g-fav">❤️</span>' : ''}
-        ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+        ${showBadges && it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+        ${showBadges && ubNom && it.tipo !== 'vid' ? `<span class="g-sub">📍 ${esc(ubNom)}</span>` : ''}
       </button>`;
     }).join('')}</div>`;
   }
@@ -2113,7 +2146,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
 
     const lugarHtml = hMapsUrl
-      ? `<a class="maps-link-lt" href="${esc(hMapsUrl)}" target="_blank" rel="noopener">📍 ${esc(h.lugar || 'Ver mapa')} ↗</a>`
+      ? `<a class="maps-link-lt" href="${esc(hMapsUrl)}" target="_blank" rel="noopener">${GMAPS_SVG} ${esc(h.lugar || 'Ver mapa')}</a>`
       : `📍 ${esc(h.lugar || 'Sin lugar')}`;
 
     $('#hitoDetailCard').innerHTML = `
@@ -2329,9 +2362,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
             const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
             return `<div class="gal-it" data-cd-id="${esc(it.id)}" role="button" tabindex="0">
               <img src="${esc(src)}" alt="" loading="lazy">
-              ${effectiveAmbito(it) === 'privado' ? '<span class="g-priv">🔒</span>' : ''}
+              ${showBadges && effectiveAmbito(it) === 'privado' ? '<span class="g-priv">🔒</span>' : ''}
               ${isFav(it) ? '<span class="g-fav">❤️</span>' : ''}
-              ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+              ${showBadges && it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
             </div>`;
           }).join('')}</div>
         </div>`;
@@ -3734,6 +3767,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   function closeLightbox() {
+    $('#lightbox').classList.remove('lb-fs');
     $('#lightbox').hidden = true;
     $('#lbMedia').innerHTML = '';
     lbPreviewOnly = false;
@@ -3751,13 +3785,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lbTitle').textContent = (h ? h.titulo : (it.hitoTitulo || 'Recuerdo')) + (amb === 'privado' ? ' · 🔒' : ' · 💑');
     $('#lbSub').textContent = `${fdmy(it.fecha)} · ${lbIdx + 1}/${lbItems.length}`;
 
-    // Bottom location pill (with text, linked to Google Maps) + video speed matchcode
+    // Bottom location pill (Google Maps SVG icon + text) + video speed matchcode + in-app fullscreen toggle (no Chrome banner / no 3-dots)
     const ubBtn = $('#lbUbicBtn');
     const ubLabel = (ub && ub.nombre) || (h && h.lugar) || '';
     const ubUrl = ubLabel ? mapsUrlFor(ub, h) : '';
     if (ubLabel && ubUrl) {
       ubBtn.href = ubUrl;
-      ubBtn.textContent = `📍 ${ubLabel} ↗`;
+      ubBtn.innerHTML = `${GMAPS_SVG} <span>${esc(ubLabel)}</span>`;
       ubBtn.hidden = false;
     } else {
       ubBtn.hidden = true;
@@ -3774,11 +3808,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (lbSpeedMc) lbSpeedMc.setVal(spKey);
       else { spInp.dataset.val = spKey; spInp.value = `⚡ ${spKey.replace('.', ',')}×`; }
     }
-    $('#lbMetaRow').hidden = ubBtn.hidden && spInp.hidden;
+    const fsBtn = $('#lbBtnFs');
+    if (fsBtn) fsBtn.hidden = lbPreviewOnly;
+    $('#lbMetaRow').hidden = ubBtn.hidden && spInp.hidden && (!fsBtn || fsBtn.hidden);
     $('#lbIconBar').hidden = lbPreviewOnly;
 
     if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
-      $('#lbMedia').innerHTML = `<video id="lbVidEl" controls playsinline autoplay src="${esc(fullSrc)}"></video>`;
+      $('#lbMedia').innerHTML = `<video id="lbVidEl" controls controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline autoplay src="${esc(fullSrc)}"></video>`;
       const ve = $('#lbVidEl');
       if (ve) {
         ve.playbackRate = sp;
@@ -3824,7 +3860,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   $('#lbClose').onclick = closeLightbox;
-  $('#lbStage').addEventListener('click', e => { if (e.target === $('#lbStage') || e.target === $('#lbMedia')) closeLightbox(); });
+  $('#lbBtnFs').onclick = () => $('#lightbox').classList.toggle('lb-fs');
+  $('#lbExitFs').onclick = () => $('#lightbox').classList.remove('lb-fs');
+  $('#lbStage').addEventListener('click', e => {
+    if (e.target === $('#lbStage') || e.target === $('#lbMedia')) {
+      if ($('#lightbox').classList.contains('lb-fs')) $('#lightbox').classList.remove('lb-fs');
+      else closeLightbox();
+    }
+  });
   $('#lbPrev').onclick = () => { if (lbIdx > 0) { lbIdx--; renderLightbox(); } };
   $('#lbNext').onclick = () => { if (lbIdx < lbItems.length - 1) { lbIdx++; renderLightbox(); } };
 
@@ -3988,7 +4031,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (!$('#uploadModal').hidden) { closeUploadModal(); e.preventDefault(); return; }
       if (!$('#moveModal').hidden) { closeMoveModal(); e.preventDefault(); return; }
       if (!$('#itemModal').hidden) { closeItemModal(); e.preventDefault(); return; }
-      if (!$('#lightbox').hidden) { closeLightbox(); e.preventDefault(); return; }
+      if (!$('#lightbox').hidden) {
+        if ($('#lightbox').classList.contains('lb-fs')) { $('#lightbox').classList.remove('lb-fs'); e.preventDefault(); return; }
+        closeLightbox(); e.preventDefault(); return;
+      }
       if (selectMode) { selectMode = false; selectedIds.clear(); renderAll(); e.preventDefault(); return; }
     }
     if (!$('#lightbox').hidden && $('#itemModal').hidden && $('#hitoModal').hidden && $('#pinModal').hidden && $('#uploadModal').hidden) {
@@ -4025,6 +4071,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
   $$('nav.tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
   $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; activeSublugar = null; renderExplorar(true); });
   $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; activeSublugar = null; renderExplorar(true); };
+  function setShowBadges(on) {
+    showBadges = !!on;
+    if (showBadges) localStorage.setItem(SHOW_BADGES_KEY, '1');
+    else localStorage.removeItem(SHOW_BADGES_KEY);
+    syncHiddenUi();
+    renderAll();
+    toast(showBadges ? 'Mostrando características en miniaturas 🏷️' : 'Miniaturas limpias (solo ❤️)');
+  }
+  $('#btnShowBadges').onclick = () => setShowBadges(!showBadges);
   $('#btnShowHidden').onclick = () => toggleHiddenSession(!showHiddenSession);
   $('#btnUploadOpen').onclick = () => openUploadModal(st.hitos.find(x => x.id === activeHitoId) || null);
   $('#btnNewHito').onclick = () => openHitoModal(null);
@@ -4041,6 +4096,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#chkShowHidden').checked = showHiddenSession;
     toggleHiddenSession(want);
   };
+  $('#chkShowBadges').onchange = () => setShowBadges($('#chkShowBadges').checked);
   $('#chkForcePin').onchange = () => {
     if ($('#chkForcePin').checked) localStorage.setItem(PREFER_PIN_KEY, '1');
     else localStorage.removeItem(PREFER_PIN_KEY);
@@ -4142,6 +4198,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       st.demo = false;
       if (data.workerUrl) { st.workerUrl = String(data.workerUrl).trim().replace(/\/+$/, ''); mediaToken = null; }
       if (Array.isArray(data.resumenes) && data.resumenes.length) st.resumenes = data.resumenes;
+      if (Array.isArray(data.seedFavsInes)) st.seedFavsInes = data.seedFavsInes.slice();
       st.favs = {}; // Recuerdos v2: reiniciar favoritas a 0 por defecto
       st.itemHito = {};
       st.pendientes = {};
