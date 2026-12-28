@@ -68,8 +68,14 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .y-card .yc-places{font-size:.74rem;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Explorar: Synchronized Map + Horizontal Timeline */
-.exp-year-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
-.exp-year-row .pills{margin-bottom:0;flex:1}
+.exp-year-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px}
+.yr-rail{flex:none;width:52px;height:72px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
+.yr-rail::-webkit-scrollbar{display:none}
+.yr-btn{flex:none;scroll-snap-align:center;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:8px;padding:3px 2px;font-size:.7rem;font-weight:700;cursor:pointer;line-height:1.2;text-align:center}
+.yr-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tl-loose-dot{flex:none;align-self:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;border:2px solid #cbd5e1;background:#fff;color:var(--blue);font-size:.68rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;transition:transform .12s,border-color .15s,background .15s}
+.tl-loose-dot:hover{border-color:var(--coral);transform:scale(1.1)}
+.tl-loose-dot.on{background:var(--coral);border-color:var(--coral);color:#fff;transform:scale(1.12)}
 .map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease;height:240px}
 .map-shell.big{height:62vh;min-height:360px}
 #recMap{width:100%;height:100%;z-index:1}
@@ -285,7 +291,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="pill disc" id="btnShowHidden" aria-label="Modo discreto" title="Modo discreto">🫣</button>
     </div>
     <div class="exp-year-row">
-      <div class="pills" id="expYearPills"></div>
       <div style="display:flex;gap:6px;flex:none">
         <button type="button" class="btn sm" id="btnUploadOpen">➕ Subir</button>
         <button type="button" class="btn sm sec" id="btnNewHito">+ Tarjeta</button>
@@ -304,6 +309,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
 
     <div class="tl-bar">
+      <div class="yr-rail" id="expYearRail" aria-label="Navegar por años"></div>
       <button type="button" class="tl-nav" id="tlPrev" aria-label="Hito anterior">◀</button>
       <div class="tl-track" id="tlTrack"></div>
       <button type="button" class="tl-nav" id="tlNext" aria-label="Hito siguiente">▶</button>
@@ -848,7 +854,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       { id: 'it-11', hitoId: 'h-2026-lalarri', fecha: '2026-11-01', tipo: 'img', ambito: 'pareja', ubicacion: { nombre: 'Llanos de Lalarri', lat: 42.6717, lon: 0.1047 }, nota: 'Otoño en Pineta', demoUrl: demoArt('Lalarri', '1 Nov 2026', '#713f12', '#ca8a04', '🍂') },
       { id: 'it-12', hitoId: 'h-2026-priv', fecha: '2026-10-18', tipo: 'img', ambito: 'privado', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Solo visible en tu cuenta', demoUrl: demoArt('Recuerdo privado', '18 Oct 2026', '#4c1d95', '#7c3aed', '🔒') },
       { id: 'it-12b', hitoId: 'h-2026-priv', fecha: '2026-11-01', tipo: 'img', ambito: 'privado', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Ensayo noche 1 Nov (2 tarjetas en el mismo día)', demoUrl: demoArt('Guitarra 1 Nov', '1 Nov 2026', '#581c87', '#9333ea', '🎸') },
-      { id: 'it-13', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', oculto: true, ubicacion: { nombre: 'Narbonne', lat: 43.1843, lon: 3.0031 }, nota: 'Recuerdo discreto (oculto por defecto)', demoUrl: demoArt('Discreto', '5 Sep 2026', '#334155', '#0f172a', '🫣') }
+      { id: 'it-13', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', oculto: true, ubicacion: { nombre: 'Narbonne', lat: 43.1843, lon: 3.0031 }, nota: 'Recuerdo discreto (oculto por defecto)', demoUrl: demoArt('Discreto', '5 Sep 2026', '#334155', '#0f172a', '🫣') },
+      { id: 'it-14', hitoId: '__sueltas__', suelta: true, fecha: '2026-06-15', tipo: 'img', ambito: 'pareja', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Foto suelta de prueba entre tarjetas', demoUrl: demoArt('Foto suelta', '15 Jun 2026', '#be185d', '#f472b6', '✨') }
     ];
     return {
       demo: true,
@@ -901,7 +908,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let yearFilter = 'ALL';
   let onlyFav = false;
   let favShuffleSeed = 0;
+  const LOOSE_HID = '__sueltas__';
   let activeHitoId = null;
+  let activeLooseKey = null;
+  let lastLooseSlots = [];
   let activeSublugar = null;
   const collapsedSubs = new Set();
   let selectMode = false;
@@ -1482,10 +1492,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
     });
   }
 
+  function isLooseItem(it) {
+    if (!it) return false;
+    const hid = effectiveHitoId(it);
+    return !!(it.suelta || hid === LOOSE_HID || !hid);
+  }
+
   function getFilteredHitos() {
     const its = getFilteredItems();
-    const byH = new Set(its.map(x => effectiveHitoId(x)));
+    const byH = new Set(its.filter(x => !isLooseItem(x)).map(x => effectiveHitoId(x)));
     return st.hitos.filter(h => {
+      if (!h || h.id === LOOSE_HID) return false;
       if (byH.has(h.id)) return true;
       if (yearFilter !== 'ALL' && String(h.inicio || '').slice(0, 4) !== yearFilter) return false;
       // Empty cards are own/private by default: show in 'all' and 'privado', not in 'pareja' or 'onlyFav'
@@ -1864,9 +1881,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
   }
 
-  function renderSvgFallbackMap(hitos, active) {
+  function renderSvgFallbackMap(hitos, active, looseActiveSlot) {
     const activeStops = active ? getEffectiveStops(active).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number') : [];
     const pts = [];
+    if (looseActiveSlot && Array.isArray(looseActiveSlot.items)) {
+      looseActiveSlot.items.forEach(it => {
+        const ub = getItemUbic(it);
+        if (ub && typeof ub.lat === 'number' && typeof ub.lon === 'number') {
+          pts.push({ kind: 'loose', item: it, lat: ub.lat, lon: ub.lon, label: ub.nombre || 'Foto suelta' });
+        }
+      });
+    }
     hitos.forEach(h => {
       if (active && h.id === active.id && activeStops.length > 1) {
         activeStops.forEach(s => pts.push({ kind: 'stop', hito: h, stop: s, lat: s.lat, lon: s.lon, label: s.nombre }));
@@ -1882,10 +1907,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const py = lat => 210 - ((lat - minLat) / Math.max(0.1, maxLat - minLat)) * 180;
     const linePts = pts.map(p => `${px(p.lon).toFixed(1)},${py(p.lat).toFixed(1)}`).join(' ');
     const circles = pts.map((p, idx) => {
-      const isAct = active && p.hito.id === active.id;
+      const isAct = (p.kind === 'loose') || (active && p.hito && p.hito.id === active.id);
       const isStopSel = p.kind === 'stop' && activeSublugar === p.stop.nombre;
       const x = px(p.lon), y = py(p.lat);
-      const fill = isStopSel ? '#f59e0b' : (isAct ? '#e11d48' : (isHitoPareja(p.hito.id) ? '#0c3a6d' : '#6d28d9'));
+      const fill = isStopSel ? '#f59e0b' : (isAct ? '#e11d48' : (p.hito && isHitoPareja(p.hito.id) ? '#0c3a6d' : '#6d28d9'));
       return `<g class="svg-pin" data-svg-idx="${idx}">
         ${isAct ? `<circle cx="${x}" cy="${y}" r="13" fill="#e11d4833"/>` : ''}
         <circle cx="${x}" cy="${y}" r="${isStopSel ? 8 : (isAct ? 7 : 5)}" fill="${fill}" stroke="#fff" stroke-width="2"/>
@@ -1899,7 +1924,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('.svg-pin').forEach(g => g.onclick = () => {
       const p = pts[Number(g.dataset.svgIdx)];
       if (!p) return;
-      if (p.kind === 'stop') selectStopOnMap(p.hito, p.stop, hitos);
+      if (p.kind === 'loose') openLightbox([p.item], 0);
+      else if (p.kind === 'stop') selectStopOnMap(p.hito, p.stop, hitos);
       else selectHito(p.hito.id, true);
     });
   }
@@ -1915,12 +1941,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return out;
   }
 
-  function updateMap(hitos, active, fly) {
+  function updateMap(hitos, active, fly, looseActiveSlot) {
     initMapIfNeeded();
     const shown = getMapSubset(hitos, active);
     $('#btnMapAll').classList.toggle('on', mapShowAll);
     $('#btnMapAll').textContent = mapShowAll ? '📍 Vecinos' : '🌐 Todos';
-    if (active) {
+    if (looseActiveSlot) {
+      const firstUb = looseActiveSlot.items.map(it => getItemUbic(it)).find(u => u && u.nombre);
+      $('#mapActivePill').textContent = `✨ ${firstUb ? firstUb.nombre : 'Fotos sueltas'} · ${pl(looseActiveSlot.items.length, 'foto', 'fotos')}`;
+    } else if (active) {
       const ym = active.inicio ? `${MES_C[Math.max(0, Number(active.inicio.slice(5, 7)) - 1)]} ${active.inicio.slice(0, 4)}` : '';
       $('#mapActivePill').textContent = `📍 ${activeSublugar || active.lugar || active.titulo}${ym ? ' · ' + ym : ''}`;
     } else {
@@ -1928,15 +1957,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
 
     if (mapMode === 'svg') {
-      renderSvgFallbackMap(shown, active);
+      renderSvgFallbackMap(shown, active, looseActiveSlot);
       return;
     }
     mapLayer.clearLayers();
     const coords = [];
-    const activeStops = active ? getEffectiveStops(active).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number') : [];
+    const activeStops = (!looseActiveSlot && active) ? getEffectiveStops(active).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number') : [];
 
     shown.forEach(h => {
-      const isAct = active && h.id === active.id;
+      const isAct = !looseActiveSlot && active && h.id === active.id;
       if (typeof h.lat === 'number' && typeof h.lon === 'number') coords.push([h.lat, h.lon]);
 
       // When active has multiple stops with coordinates, draw the individual stop pins instead of a shadowing center marker
@@ -1961,70 +1990,184 @@ nav.tabs button[data-apps]{color:var(--blue)}
         m.on('click', () => selectHito(h.id, true));
       }
     });
+
+    // Plot visible loose photos with coordinates (when active loose slot or mapShowAll)
+    const looseToPlot = looseActiveSlot
+      ? looseActiveSlot.items
+      : (mapShowAll ? getFilteredItems().filter(x => isLooseItem(x)) : []);
+    const looseCoords = [];
+    looseToPlot.forEach(it => {
+      const ub = getItemUbic(it);
+      if (ub && typeof ub.lat === 'number' && typeof ub.lon === 'number') {
+        looseCoords.push([ub.lat, ub.lon]);
+        const lm = window.L.circleMarker([ub.lat, ub.lon], {
+          radius: looseActiveSlot ? 9 : 5, color: '#fff', weight: 2, fillColor: '#e11d48', fillOpacity: 0.95
+        }).addTo(mapLayer);
+        lm.bindTooltip(`✨ ${ub.nombre || 'Foto suelta'}`, { direction: 'top', offset: [0, -7] });
+        lm.on('click', () => openLightbox(looseToPlot, looseToPlot.indexOf(it)));
+        lm.bringToFront();
+      }
+    });
+
     if (coords.length > 1) {
       window.L.polyline(coords, { color: '#0c3a6d', weight: 2.5, opacity: 0.55, dashArray: '7 7' }).addTo(mapLayer);
     }
-    if (fly && active) {
-      const selStop = activeSublugar ? activeStops.find(s => s.nombre === activeSublugar) : null;
-      if (selStop) {
-        map.flyTo([selStop.lat, selStop.lon], 11, { duration: 0.6 });
-      } else if (mapShowAll && coords.length > 1) {
-        map.flyToBounds(coords, { padding: [32, 32], maxZoom: 8, duration: 0.65 });
-      } else if (activeStops.length > 1) {
-        map.flyToBounds(activeStops.map(s => [s.lat, s.lon]), { padding: [36, 36], maxZoom: 9, duration: 0.7 });
-      } else if (typeof active.lat === 'number' && typeof active.lon === 'number') {
-        map.flyTo([active.lat, active.lon], 8, { duration: 0.7 });
+    if (fly) {
+      if (looseActiveSlot && looseCoords.length) {
+        if (looseCoords.length > 1) map.flyToBounds(looseCoords, { padding: [36, 36], maxZoom: 10, duration: 0.6 });
+        else map.flyTo(looseCoords[0], 10, { duration: 0.6 });
+      } else if (active) {
+        const selStop = activeSublugar ? activeStops.find(s => s.nombre === activeSublugar) : null;
+        if (selStop) {
+          map.flyTo([selStop.lat, selStop.lon], 11, { duration: 0.6 });
+        } else if (mapShowAll && coords.length > 1) {
+          map.flyToBounds(coords, { padding: [32, 32], maxZoom: 8, duration: 0.65 });
+        } else if (activeStops.length > 1) {
+          map.flyToBounds(activeStops.map(s => [s.lat, s.lon]), { padding: [36, 36], maxZoom: 9, duration: 0.7 });
+        } else if (typeof active.lat === 'number' && typeof active.lon === 'number') {
+          map.flyTo([active.lat, active.lon], 8, { duration: 0.7 });
+        }
       }
     }
   }
 
+  function buildLooseSlots(hitos, looseItems) {
+    const slots = [];
+    if (!looseItems.length) return slots;
+    const buckets = new Map();
+    const put = (slotIdx, it) => {
+      if (!buckets.has(slotIdx)) buckets.set(slotIdx, []);
+      buckets.get(slotIdx).push(it);
+    };
+    looseItems.forEach(it => {
+      const f = it.fecha || '';
+      if (!hitos.length) { put(0, it); return; }
+      let placed = false;
+      for (let i = 0; i < hitos.length; i++) {
+        if (f < (hitos[i].inicio || '')) { put(i, it); placed = true; break; }
+      }
+      if (!placed) put(hitos.length, it);
+    });
+    for (const [slotIdx, items] of buckets.entries()) {
+      items.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+      const firstF = items[0].fecha || '';
+      const mo = firstF.length >= 7 ? MES_C[Math.max(0, Number(firstF.slice(5, 7)) - 1)] : '';
+      slots.push({ key: 'loose-' + slotIdx, slotIdx, items, label: mo || 'Sueltas' });
+    }
+    return slots;
+  }
+
+  function renderLooseDetail(slot) {
+    const its = slot.items || [];
+    const firstF = its[0] ? its[0].fecha : '';
+    const lastF = its[its.length - 1] ? its[its.length - 1].fecha : '';
+    const rango = firstF && lastF && firstF !== lastF ? `${fdmy(firstF)} – ${fdmy(lastF)}` : (firstF ? fdmy(firstF) : 'Sin fecha');
+    const fakeH = { id: LOOSE_HID, titulo: 'Fotos sueltas' };
+    $('#hitoDetailCard').innerHTML = `
+      <div class="hito-head">
+        <div>
+          <h3>✨ Fotos sueltas</h3>
+          <div class="small">📅 ${esc(rango)} · ${pl(its.length, 'recuerdo suelto', 'recuerdos sueltos')}</div>
+        </div>
+        <span class="badge par">✨ Sueltas</span>
+      </div>
+      ${renderGalleryGrid(its, fakeH)}
+    `;
+    $$('#hitoDetailCard .gal-it').forEach(btn => {
+      btn.onclick = () => {
+        const idx = its.findIndex(x => x.id === btn.dataset.itemId);
+        openLightbox(its, Math.max(0, idx));
+      };
+    });
+  }
+
   function renderExplorar(flyMap) {
     const yrs = getYears();
-    $('#expYearPills').innerHTML = `<button type="button" class="pill ${yearFilter === 'ALL' ? 'on' : ''}" data-ey="ALL">Todos los años</button>` +
-      yrs.map(y => `<button type="button" class="pill ${yearFilter === y ? 'on' : ''}" data-ey="${esc(y)}">${esc(y)}</button>`).join('');
-    $$('#expYearPills button').forEach(b => b.onclick = () => { yearFilter = b.dataset.ey; activeSublugar = null; renderExplorar(true); });
+    const yrRail = $('#expYearRail');
+    if (yrRail) {
+      yrRail.innerHTML = yrs.map(y => `<button type="button" class="yr-btn ${yearFilter === y ? 'on' : ''}" data-ey="${esc(y)}">${esc(y)}</button>`).join('') +
+        `<button type="button" class="yr-btn ${yearFilter === 'ALL' ? 'on' : ''}" data-ey="ALL">Todo</button>`;
+      yrRail.querySelectorAll('button').forEach(b => b.onclick = () => {
+        yearFilter = b.dataset.ey;
+        activeSublugar = null;
+        activeLooseKey = null;
+        renderExplorar(true);
+      });
+      const onYr = yrRail.querySelector('.yr-btn.on');
+      if (onYr) onYr.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
 
     $$('#scopePills [data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === scopeFilter));
     $('#btnOnlyFav').classList.toggle('on', onlyFav);
     syncHiddenUi();
 
     const hitos = getFilteredHitos();
-    if (!hitos.length) {
+    const filteredAll = getFilteredItems();
+    const looseItems = filteredAll.filter(x => isLooseItem(x)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const looseSlots = buildLooseSlots(hitos, looseItems);
+    lastLooseSlots = looseSlots;
+    const slotByPos = new Map(looseSlots.map(s => [s.slotIdx, s]));
+
+    if (!hitos.length && !looseSlots.length) {
       activeHitoId = null;
+      activeLooseKey = null;
       selectMode = false; selectedIds.clear();
       $('#tlTrack').innerHTML = '<div class="small" style="padding:14px">Sin tarjetas en este filtro.</div>';
       $('#hitoDetailCard').innerHTML = '<div class="small">Prueba a quitar algún filtro arriba o pulsa <b>+ Tarjeta</b> para crear una nueva.</div>';
-      updateMap([], null, false);
+      updateMap([], null, false, null);
       return;
     }
-    if (!activeHitoId || !hitos.some(h => h.id === activeHitoId)) {
+
+    if (hitos.length && (!activeHitoId || !hitos.some(h => h.id === activeHitoId))) {
       activeHitoId = hitos[hitos.length - 1].id;
       activeSublugar = null;
       selectMode = false; selectedIds.clear();
     }
-    const active = hitos.find(h => h.id === activeHitoId) || hitos[0];
+    if (activeLooseKey && !looseSlots.some(s => s.key === activeLooseKey)) {
+      activeLooseKey = null;
+    }
+    if (!hitos.length && looseSlots.length) {
+      activeLooseKey = looseSlots[0].key;
+    }
+    const active = hitos.find(h => h.id === activeHitoId) || hitos[0] || null;
+    const activeLooseSlot = activeLooseKey ? looseSlots.find(s => s.key === activeLooseKey) : null;
 
-    const filteredAll = getFilteredItems();
-    $('#tlTrack').innerHTML = hitos.map(h => {
-      const ym = h.inicio ? `${MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)]} ${h.inicio.slice(0, 4)}` : 's/f';
-      const cnt = filteredAll.filter(x => effectiveHitoId(x) === h.id).length;
+    const dotHtml = s => `<button type="button" class="tl-loose-dot ${activeLooseSlot && activeLooseSlot.key === s.key ? 'on' : ''}" data-loose-key="${esc(s.key)}" title="${esc(pl(s.items.length, 'foto suelta', 'fotos sueltas') + ' · ' + s.label)}">•${s.items.length > 1 ? s.items.length : ''}</button>`;
+
+    const trackParts = [];
+    if (slotByPos.has(0)) trackParts.push(dotHtml(slotByPos.get(0)));
+    hitos.forEach((h, i) => {
+      const ym = h.inicio ? MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)] : 's/f';
+      const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
       const esPar = isHitoPareja(h.id);
-      return `<button type="button" class="tl-card ${h.id === active.id ? 'on' : ''}" data-hid="${esc(h.id)}">
+      const isOn = !activeLooseSlot && active && h.id === active.id;
+      trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}">
         <div class="tl-dt"><span>${esc(ym)}</span><span>${esPar ? '💑' : '🔒'} ${cnt}</span></div>
         <div class="tl-tit">${esc(h.titulo)}</div>
         <div class="tl-pl">📍 ${esc(h.lugar || 'Sin lugar')}</div>
-      </button>`;
-    }).join('');
+      </button>`);
+      if (slotByPos.has(i + 1)) trackParts.push(dotHtml(slotByPos.get(i + 1)));
+    });
+    $('#tlTrack').innerHTML = trackParts.join('');
     $$('#tlTrack .tl-card').forEach(el => el.onclick = () => selectHito(el.dataset.hid, false));
+    $$('#tlTrack .tl-loose-dot').forEach(el => el.onclick = () => {
+      activeLooseKey = el.dataset.looseKey;
+      selectMode = false; selectedIds.clear();
+      renderExplorar(true);
+    });
 
-    const actEl = $(`#tlTrack .tl-card[data-hid="${CSS.escape(active.id)}"]`);
+    const actEl = activeLooseSlot
+      ? $(`#tlTrack .tl-loose-dot[data-loose-key="${CSS.escape(activeLooseSlot.key)}"]`)
+      : (active ? $(`#tlTrack .tl-card[data-hid="${CSS.escape(active.id)}"]`) : null);
     if (actEl) actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
 
-    updateMap(hitos, active, flyMap !== false);
-    renderHitoDetail(active);
+    updateMap(hitos, active, flyMap !== false, activeLooseSlot);
+    if (activeLooseSlot) renderLooseDetail(activeLooseSlot);
+    else if (active) renderHitoDetail(active);
   }
 
   function selectHito(hitoId, scrollCard) {
+    activeLooseKey = null;
     if (activeHitoId !== hitoId) {
       activeSublugar = null;
       selectMode = false;
@@ -2529,11 +2672,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let imHitoMc = null, mmHitoMc = null, upHitoMc = null, phHitoMc = null;
 
   function hitoMatchItems() {
-    return st.hitos.map(h => ({
+    return st.hitos.filter(h => h && h.id !== LOOSE_HID).map(h => ({
       id: h.id,
       nombre: h.titulo,
       sub: (h.inicio ? fdmy(h.inicio) : '') + (isHitoPareja(h.id) ? ' 💑' : ' 🔒')
-    }));
+    })).concat([{ id: LOOSE_HID, nombre: '✨ Foto suelta (sin tarjeta)', sub: 'Punto pequeño clicable entre tarjetas' }]);
   }
 
   function renderSubQuickChips(containerSel, inputSel, hitoId, latSel, lonSel) {
@@ -2650,6 +2793,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const nuevaNota = ($('#imNota').value || '').trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(nuevaFecha)) real.fecha = nuevaFecha;
     if (nuevoHitoId) {
+      if (nuevoHitoId === LOOSE_HID) real.suelta = true;
+      else delete real.suelta;
       if (effectiveAmbito(real) === 'pareja') {
         st.itemHito ||= {};
         st.itemHito[real.id] = nuevoHitoId;
@@ -2745,8 +2890,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
       st.hitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
     } else {
       const destId = $('#mmHito').dataset.val || '';
-      destH = st.hitos.find(x => x.id === destId);
-      if (!destH) { toast('Elige una tarjeta destino'); return; }
+      if (destId === LOOSE_HID) {
+        destH = { id: LOOSE_HID, titulo: '✨ Fotos sueltas', _isLoose: true };
+      } else {
+        destH = st.hitos.find(x => x.id === destId);
+        if (!destH) { toast('Elige una tarjeta destino'); return; }
+      }
       forcedSub = ($('#mmSubEx').value || '').trim();
     }
 
@@ -2754,6 +2903,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     st.itemHito ||= {};
     st.items.forEach(it => {
       if (!idSet.has(it.id)) return;
+      if (destH._isLoose) it.suelta = true;
+      else delete it.suelta;
       if (effectiveAmbito(it) === 'pareja') {
         st.itemHito[it.id] = destH.id;
       } else {
@@ -2763,17 +2914,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
         it.sublugar = forcedSub;
         it.ubicacion = { nombre: forcedSub, ...(typeof destH.lat === 'number' ? { lat: destH.lat, lon: destH.lon } : {}) };
       }
-      if (it.fecha) {
+      if (!destH._isLoose && it.fecha) {
         if (!destH.inicio || it.fecha < destH.inicio) destH.inicio = it.fecha;
         if (!destH.fin || it.fecha > destH.fin) destH.fin = it.fecha;
       }
     });
-    if (forcedSub && !(destH.stops || []).some(s => s.nombre.toLowerCase() === forcedSub.toLowerCase())) {
+    if (!destH._isLoose && forcedSub && !(destH.stops || []).some(s => s.nombre.toLowerCase() === forcedSub.toLowerCase())) {
       destH.stops = (destH.stops || []).concat([{ nombre: forcedSub, ...(typeof destH.lat === 'number' ? { lat: destH.lat, lon: destH.lon } : {}) }]);
     }
     saveLocal(); syncFirestore(true);
     selectMode = false; selectedIds.clear();
-    activeHitoId = destH.id;
+    if (!destH._isLoose) activeHitoId = destH.id;
     activeSublugar = null;
     closeMoveModal();
     renderAll();
@@ -3006,8 +3157,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (upBusy) return;
     if (!upSelectedFiles.length) return toast('Elige primero alguna foto o vídeo');
     let hitoId = $('#upHito').dataset.val || '';
-    let destH = st.hitos.find(x => x.id === hitoId);
-    if (!destH) {
+    const isLooseUp = hitoId === LOOSE_HID;
+    let destH = isLooseUp ? null : st.hitos.find(x => x.id === hitoId);
+    if (!isLooseUp && !destH) {
       const today = new Date().toISOString().slice(0, 10);
       const nom = ($('#upHito').value || '').trim() || 'Mis recuerdos';
       destH = { id: nid('h'), titulo: nom, inicio: today, fin: today, lugar: ($('#upUbic').value || '').trim() || nom, stops: [] };
@@ -3081,8 +3233,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
           const upBasePref = upScope === 'pareja'
             ? `${r2EnvPref()}pareja/pendiente/${uid}/`
             : `${r2EnvPref()}privado/${uid}/`;
-          r2Key = `${upBasePref}${yr}/${destH.id}/${itemId}.${ext}`;
-          thumbKey = thBlob ? `${upBasePref}${yr}/${destH.id}/${itemId}_th.webp` : '';
+          const upFolder = isLooseUp ? 'sueltas' : destH.id;
+          r2Key = `${upBasePref}${yr}/${upFolder}/${itemId}.${ext}`;
+          thumbKey = thBlob ? `${upBasePref}${yr}/${upFolder}/${itemId}_th.webp` : '';
           setProg(((i + 0.4) / upSelectedFiles.length) * 100, `Subiendo ${i + 1}/${upSelectedFiles.length} a R2…`);
           const r1 = await uploadR2Blob(r2Key, hdBlob, ctype);
           if (!r1.ok) {
@@ -3102,7 +3255,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
         const newIt = {
           id: itemId,
-          hitoId: destH.id,
+          hitoId: isLooseUp ? LOOSE_HID : destH.id,
+          ...(isLooseUp ? { suelta: true } : {}),
           fecha: fDate,
           tipo: isVid ? 'vid' : 'img',
           ambito: 'privado',
@@ -3113,19 +3267,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
         };
         st.items.push(newIt);
         created.push(newIt);
-        if (fDate) {
+        if (destH && fDate) {
           if (!destH.inicio || fDate < destH.inicio) destH.inicio = fDate;
           if (!destH.fin || fDate > destH.fin) destH.fin = fDate;
         }
       }
-      if (ubObj && !(destH.stops || []).some(s => s.nombre.toLowerCase() === ubObj.nombre.toLowerCase())) {
+      if (destH && ubObj && !(destH.stops || []).some(s => s.nombre.toLowerCase() === ubObj.nombre.toLowerCase())) {
         destH.stops = (destH.stops || []).concat([ubObj]);
       }
       setProg(100, quotaHit ? '⛔ Límite seguro de 9 GB alcanzado' : `¡Subidos ${pl(created.length, 'recuerdo', 'recuerdos')}!`);
       st.hitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
       saveLocal();
       if (created.length && upScope === 'pareja') {
-        await proposeItemsToPareja(created, destH, true);
+        await proposeItemsToPareja(created, destH || { id: LOOSE_HID, titulo: 'Fotos sueltas', lugar: ubNom || '' }, true);
       } else if (created.length) {
         syncFirestore(true);
       }
@@ -3137,7 +3291,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       $('#upConfirm').disabled = false;
       closeUploadModal();
       if (created.length) {
-        activeHitoId = destH.id;
+        if (destH) activeHitoId = destH.id;
         renderAll();
         toast(quotaHit
           ? `Subidos ${created.length} · parado por límite seguro de 9 GB ⛔`
@@ -4119,11 +4273,25 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   $('#tlPrev').onclick = () => {
     const hitos = getFilteredHitos();
+    if (!hitos.length) return;
+    if (activeLooseKey) {
+      const slot = lastLooseSlots.find(s => s.key === activeLooseKey);
+      const prevIdx = slot ? Math.max(0, slot.slotIdx - 1) : 0;
+      selectHito(hitos[Math.min(prevIdx, hitos.length - 1)].id, true);
+      return;
+    }
     const idx = hitos.findIndex(h => h.id === activeHitoId);
     if (idx > 0) selectHito(hitos[idx - 1].id, true);
   };
   $('#tlNext').onclick = () => {
     const hitos = getFilteredHitos();
+    if (!hitos.length) return;
+    if (activeLooseKey) {
+      const slot = lastLooseSlots.find(s => s.key === activeLooseKey);
+      const nextIdx = slot ? Math.min(hitos.length - 1, slot.slotIdx) : hitos.length - 1;
+      selectHito(hitos[nextIdx].id, true);
+      return;
+    }
     const idx = hitos.findIndex(h => h.id === activeHitoId);
     if (idx >= 0 && idx < hitos.length - 1) selectHito(hitos[idx + 1].id, true);
   };
@@ -4199,7 +4367,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (data.workerUrl) { st.workerUrl = String(data.workerUrl).trim().replace(/\/+$/, ''); mediaToken = null; }
       if (Array.isArray(data.resumenes) && data.resumenes.length) st.resumenes = data.resumenes;
       if (Array.isArray(data.seedFavsInes)) st.seedFavsInes = data.seedFavsInes.slice();
-      st.favs = {}; // Recuerdos v2: reiniciar favoritas a 0 por defecto
+      st.favs = (data.favs && typeof data.favs === 'object' && !Array.isArray(data.favs)) ? Object.assign({}, data.favs) : {};
       st.itemHito = {};
       st.pendientes = {};
       st.rechazados = {};
