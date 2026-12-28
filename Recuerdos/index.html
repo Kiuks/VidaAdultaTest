@@ -1242,9 +1242,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
           const pr = prefsSnap.data() || {};
           st.favs = Object.assign({}, pr.favs || {});
           st.itemHito = Object.assign({}, pr.itemHito || {});
+          st.seededFavs = !!pr.seededFavs;
+          if (miRolActual() === 'ines' && !pr.seededFavs && !Object.keys(st.favs).length && Array.isArray(st.seedFavsInes) && st.seedFavsInes.length) {
+            st.seedFavsInes.forEach(id => { if (id) st.favs[id] = true; });
+            st.seededFavs = true;
+            seededInesFavs = true;
+          }
         } else if (miRolActual() === 'ines' && Array.isArray(st.seedFavsInes) && st.seedFavsInes.length) {
           st.favs = {};
           st.seedFavsInes.forEach(id => { if (id) st.favs[id] = true; });
+          st.seededFavs = true;
           seededInesFavs = true;
         }
         if (hasCloudData) {
@@ -1347,6 +1354,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
             fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'prefs'), {
               favs: st.favs || {},
               itemHito: st.itemHito || {},
+              ...(st.seededFavs ? { seededFavs: true } : {}),
               ts: now
             }).catch(e => errs.push(`prefs usuario: ${(e && e.message) || e}`))
           ];
@@ -1488,7 +1496,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   function isLooseItem(it) {
     if (!it) return false;
-    const hid = effectiveHitoId(it);
+    const customHid = st.itemHito && st.itemHito[it.id];
+    if (customHid) return customHid === LOOSE_HID;
+    const hid = it.hitoId || '';
     return !!(it.suelta || hid === LOOSE_HID || !hid);
   }
 
@@ -2047,12 +2057,83 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return slots;
   }
 
+  function buildSelBarHtml() {
+    if (!selectMode) return '';
+    const selItems = st.items.filter(it => selectedIds.has(it.id));
+    const hasPrivSel = selItems.some(it => effectiveAmbito(it) === 'privado' && !it.sharePending);
+    const hasParSel = selItems.some(it => effectiveAmbito(it) === 'pareja');
+    return `<div class="sel-bar" id="selBatchBar">
+      <div class="sel-bar-top">
+        <span>☑️ ${pl(selectedIds.size, 'seleccionado', 'seleccionados')}</span>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn sm sec" id="btnSelAll">Todas</button>
+          <button type="button" class="btn sm sec" id="btnSelNone">Ninguna</button>
+          <button type="button" class="btn sm sec" id="btnSelExit">✕</button>
+        </div>
+      </div>
+      <div class="sel-bar-acts">
+        <button type="button" class="btn sm" id="btnBatchMove">📦 Mover</button>
+        ${hasPrivSel ? '<button type="button" class="btn sm sec" id="btnBatchToPareja">💑 En pareja</button>' : ''}
+        ${hasParSel ? '<button type="button" class="btn sm sec" id="btnBatchToPropio">🔒 Propio</button>' : ''}
+        <button type="button" class="btn sm sec" id="btnBatchSub">📍 Ubicación</button>
+        <button type="button" class="btn sm sec" id="btnBatchHide">🫣 Ocultar</button>
+        <button type="button" class="btn sm red" id="btnBatchDel">🗑️ Quitar</button>
+      </div>
+    </div>`;
+  }
+
+  function wireSelBar(visIts, ctxHito, onReRender) {
+    if (!selectMode) return;
+    $('#btnSelAll').onclick = () => { visIts.forEach(x => selectedIds.add(x.id)); onReRender(); };
+    $('#btnSelNone').onclick = () => { selectedIds.clear(); onReRender(); };
+    $('#btnSelExit').onclick = () => { selectMode = false; selectedIds.clear(); onReRender(); };
+    $('#btnBatchMove').onclick = () => {
+      if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+      openMoveModal([...selectedIds], ctxHito);
+    };
+    const btnToPar = $('#btnBatchToPareja');
+    if (btnToPar) btnToPar.onclick = async () => {
+      const chosen = st.items.filter(it => selectedIds.has(it.id) && effectiveAmbito(it) === 'privado' && !it.sharePending);
+      if (!chosen.length) return toast('No hay recuerdos propios marcados');
+      const ok = await proposeItemsToPareja(chosen, ctxHito);
+      if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
+    };
+    const btnToPriv = $('#btnBatchToPropio');
+    if (btnToPriv) btnToPriv.onclick = async () => {
+      const chosen = st.items.filter(it => selectedIds.has(it.id) && effectiveAmbito(it) === 'pareja');
+      if (!chosen.length) return toast('No hay recuerdos en pareja marcados');
+      const ok = await makeItemsPrivate(chosen, ctxHito, false);
+      if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
+    };
+    $('#btnBatchSub').onclick = () => {
+      if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+      openBatchUbicModal([...selectedIds], ctxHito);
+    };
+    $('#btnBatchHide').onclick = () => {
+      if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+      const chosen = st.items.filter(it => selectedIds.has(it.id));
+      const allHidden = chosen.every(x => x.oculto);
+      chosen.forEach(x => { x.oculto = !allHidden; });
+      saveLocal(); syncFirestore(true);
+      selectMode = false; selectedIds.clear();
+      renderAll();
+      toast(allHidden ? 'Recuerdos visibles de nuevo' : 'Recuerdos marcados como ocultos 🫣');
+    };
+    $('#btnBatchDel').onclick = async () => {
+      if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+      const chosen = st.items.filter(it => selectedIds.has(it.id));
+      const ok = await requestDeleteItems(chosen, ctxHito);
+      if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
+    };
+  }
+
   function renderLooseDetail(slot) {
     const its = slot.items || [];
     const firstF = its[0] ? its[0].fecha : '';
     const lastF = its[its.length - 1] ? its[its.length - 1].fecha : '';
     const rango = firstF && lastF && firstF !== lastF ? `${fdmy(firstF)} – ${fdmy(lastF)}` : (firstF ? fdmy(firstF) : 'Sin fecha');
     const fakeH = { id: LOOSE_HID, titulo: 'Fotos sueltas' };
+    const selBarHtml = buildSelBarHtml();
     $('#hitoDetailCard').innerHTML = `
       <div class="hito-head">
         <div>
@@ -2061,14 +2142,32 @@ nav.tabs button[data-apps]{color:var(--blue)}
         </div>
         <span class="badge par">✨ Sueltas</span>
       </div>
+      <div class="hito-acts">
+        <button type="button" class="btn sm" id="btnLooseUpload">➕ Subir aquí</button>
+        <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
+      </div>
+      ${selBarHtml}
       ${renderGalleryGrid(its, fakeH)}
     `;
+    $('#btnLooseUpload').onclick = () => openUploadModal(fakeH);
+    $('#btnToggleSelect').onclick = () => {
+      selectMode = !selectMode;
+      if (!selectMode) selectedIds.clear();
+      renderLooseDetail(slot);
+    };
     $$('#hitoDetailCard .gal-it').forEach(btn => {
       btn.onclick = () => {
-        const idx = its.findIndex(x => x.id === btn.dataset.itemId);
-        openLightbox(its, Math.max(0, idx));
+        const id = btn.dataset.itemId;
+        if (selectMode) {
+          if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+          renderLooseDetail(slot);
+        } else {
+          const idx = its.findIndex(x => x.id === id);
+          openLightbox(its, Math.max(0, idx));
+        }
       };
     });
+    wireSelBar(its, fakeH, () => renderLooseDetail(slot));
   }
 
   function renderExplorar(flyMap) {
@@ -2218,27 +2317,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>` : '';
 
     // Selection batch bar (contextual: En pareja / Propio depend on selected items)
-    const selItems = selectMode ? st.items.filter(it => selectedIds.has(it.id)) : [];
-    const hasPrivSel = selItems.some(it => effectiveAmbito(it) === 'privado' && !it.sharePending);
-    const hasParSel = selItems.some(it => effectiveAmbito(it) === 'pareja');
-    const selBarHtml = selectMode ? `<div class="sel-bar" id="selBatchBar">
-      <div class="sel-bar-top">
-        <span>☑️ ${pl(selectedIds.size, 'seleccionado', 'seleccionados')}</span>
-        <div style="display:flex;gap:5px">
-          <button type="button" class="btn sm sec" id="btnSelAll">Todas</button>
-          <button type="button" class="btn sm sec" id="btnSelNone">Ninguna</button>
-          <button type="button" class="btn sm sec" id="btnSelExit">✕</button>
-        </div>
-      </div>
-      <div class="sel-bar-acts">
-        <button type="button" class="btn sm" id="btnBatchMove">📦 Mover</button>
-        ${hasPrivSel ? '<button type="button" class="btn sm sec" id="btnBatchToPareja">💑 En pareja</button>' : ''}
-        ${hasParSel ? '<button type="button" class="btn sm sec" id="btnBatchToPropio">🔒 Propio</button>' : ''}
-        <button type="button" class="btn sm sec" id="btnBatchSub">📍 Ubicación</button>
-        <button type="button" class="btn sm sec" id="btnBatchHide">🫣 Ocultar</button>
-        <button type="button" class="btn sm red" id="btnBatchDel">🗑️ Quitar</button>
-      </div>
-    </div>` : '';
+    const selBarHtml = buildSelBarHtml();
 
     // Build visible list & 2-level grouped HTML
     const visIts = activeSublugar ? itsAll.filter(x => itemUbicName(x) === activeSublugar) : itsAll;
@@ -2363,49 +2442,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     });
 
     // Wire batch bar buttons
-    if (selectMode) {
-      $('#btnSelAll').onclick = () => { visIts.forEach(x => selectedIds.add(x.id)); renderHitoDetail(h); };
-      $('#btnSelNone').onclick = () => { selectedIds.clear(); renderHitoDetail(h); };
-      $('#btnSelExit').onclick = () => { selectMode = false; selectedIds.clear(); renderHitoDetail(h); };
-      $('#btnBatchMove').onclick = () => {
-        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
-        openMoveModal([...selectedIds], h);
-      };
-      const btnToPar = $('#btnBatchToPareja');
-      if (btnToPar) btnToPar.onclick = async () => {
-        const chosen = st.items.filter(it => selectedIds.has(it.id) && effectiveAmbito(it) === 'privado' && !it.sharePending);
-        if (!chosen.length) return toast('No hay recuerdos propios marcados');
-        const ok = await proposeItemsToPareja(chosen, h);
-        if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
-      };
-      const btnToPriv = $('#btnBatchToPropio');
-      if (btnToPriv) btnToPriv.onclick = async () => {
-        const chosen = st.items.filter(it => selectedIds.has(it.id) && effectiveAmbito(it) === 'pareja');
-        if (!chosen.length) return toast('No hay recuerdos en pareja marcados');
-        const ok = await makeItemsPrivate(chosen, h, false);
-        if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
-      };
-      $('#btnBatchSub').onclick = () => {
-        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
-        openBatchUbicModal([...selectedIds], h);
-      };
-      $('#btnBatchHide').onclick = () => {
-        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
-        const chosen = st.items.filter(it => selectedIds.has(it.id));
-        const allHidden = chosen.every(x => x.oculto);
-        chosen.forEach(x => { x.oculto = !allHidden; });
-        saveLocal(); syncFirestore(true);
-        selectMode = false; selectedIds.clear();
-        renderAll();
-        toast(allHidden ? 'Recuerdos visibles de nuevo' : 'Recuerdos marcados como ocultos 🫣');
-      };
-      $('#btnBatchDel').onclick = async () => {
-        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
-        const chosen = st.items.filter(it => selectedIds.has(it.id));
-        const ok = await requestDeleteItems(chosen, h);
-        if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
-      };
-    }
+    wireSelBar(visIts, h, () => renderHitoDetail(h));
   }
 
   // ---------- TAB 3: CALENDARIO (bidireccional + agrupación por tarjeta en el día) ----------
@@ -2930,7 +2967,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
     saveLocal(); syncFirestore(true);
     selectMode = false; selectedIds.clear();
-    if (!destH._isLoose) activeHitoId = destH.id;
+    if (!destH._isLoose) { activeHitoId = destH.id; activeLooseKey = null; }
     activeSublugar = null;
     closeMoveModal();
     renderAll();
