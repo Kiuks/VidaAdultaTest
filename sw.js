@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'va-shell-v14';
+const CACHE_VERSION = 'va-shell-v15';
 const SHELL_PATHS = [
   './',
   './index.html',

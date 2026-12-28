@@ -701,20 +701,45 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   // ---------- Firestore sync (shared pareja + private user) ----------
   let fbReady = null;
+  async function initFb() {
+    if (!fbReady) {
+      const { getApps, initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+      const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+      const app = getApps().length ? getApps()[0] : initializeApp(C.firebaseConfig);
+      fbReady = { db: fs.getFirestore(app), fs };
+    }
+    return fbReady;
+  }
+
+  async function clearCloudTestRecuerdos() {
+    if (!esTest) return { ok: false, err: 'solo-test' };
+    const u = C && C.nube && C.nube.user;
+    if (!u || !C || !C.firebaseConfig) return { ok: false, err: 'sin-sesion' };
+    try {
+      const { db, fs } = await initFb();
+      const docs = [
+        fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'meta'),
+        fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'hitos'),
+        fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'items'),
+        fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'meta'),
+        fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'hitos'),
+        fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'items')
+      ];
+      await Promise.all(docs.map(d => fs.deleteDoc(d).catch(() => {})));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, err: (e && e.message) || 'error-borrado' };
+    }
+  }
+
   async function syncFirestore(pushOnly) {
     const u = C && C.nube && C.nube.user;
     if (!u || !C || !C.firebaseConfig) {
       renderSyncInfo();
-      return;
+      return { ok: false, err: 'sin-sesion' };
     }
     try {
-      if (!fbReady) {
-        const { getApps, initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-        const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-        const app = getApps().length ? getApps()[0] : initializeApp(C.firebaseConfig);
-        fbReady = { db: fs.getFirestore(app), fs };
-      }
-      const { db, fs } = fbReady;
+      const { db, fs } = await initFb();
       const compCol = esTest ? 'test_compartidos' : 'compartidos';
       const userCol = esTest ? 'test_usuarios' : 'usuarios';
 
@@ -747,27 +772,40 @@ nav.tabs button[data-apps]{color:var(--blue)}
           saveLocal();
           await ensureMediaToken();
           renderAll();
+        } else if (!st.demo && st.workerUrl) {
+          await ensureMediaToken();
+          renderAll();
         }
+        renderSyncInfo();
+        return { ok: true, hasCloudData };
       } else {
-        await fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
+        const errs = [];
+        const safeSet = (ref, data, label) => fs.setDoc(ref, data, { merge: true }).catch(e => {
+          errs.push(`${label}: ${(e && e.message) || e}`);
+        });
+        await safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
           workerUrl: st.workerUrl || '', resumenes: st.resumenes || [], portadas: st.portadas || { dias: {}, anios: {} }, ts: Date.now()
-        }, { merge: true }).catch(() => {});
+        }, 'meta');
         if (!st.demo) {
           const parH = st.hitos.filter(x => x.ambito !== 'privado');
           const privH = st.hitos.filter(x => x.ambito === 'privado');
           const parI = st.items.filter(x => x.ambito !== 'privado');
           const privI = st.items.filter(x => x.ambito === 'privado');
           await Promise.all([
-            fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos'), { list: parH, ts: Date.now() }, { merge: true }).catch(() => {}),
-            fs.setDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items'), { list: parI, ts: Date.now() }, { merge: true }).catch(() => {}),
-            fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos'), { list: privH, ts: Date.now() }, { merge: true }).catch(() => {}),
-            fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items'), { list: privI, ts: Date.now() }, { merge: true }).catch(() => {})
+            safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos'), { list: parH, ts: Date.now() }, 'hitos pareja'),
+            safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items'), { list: parI, ts: Date.now() }, 'items pareja'),
+            safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos'), { list: privH, ts: Date.now() }, 'hitos privados'),
+            safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'items'), { list: privI, ts: Date.now() }, 'items privados')
           ]);
         }
+        const errMsg = errs.length ? errs.join(' · ') : '';
+        renderSyncInfo(errMsg);
+        return { ok: !errs.length, err: errMsg };
       }
-      renderSyncInfo();
     } catch (e) {
-      renderSyncInfo(e && e.message);
+      const msg = (e && e.message) || String(e);
+      renderSyncInfo(msg);
+      return { ok: false, err: msg };
     }
   }
 
@@ -2337,10 +2375,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
       st.items = data.items.slice();
       activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
       saveLocal();
-      await syncFirestore(true);
+      const syncRes = await syncFirestore(true);
       await ensureMediaToken();
       renderAll();
-      toast(`Catálogo importado (${data.items.length} recuerdos) ✔`);
+      if (syncRes && syncRes.ok) {
+        toast(`Catálogo importado y sincronizado (${data.items.length} recuerdos) ✔`);
+      } else if (syncRes && syncRes.err === 'sin-sesion') {
+        toast(`Importado en local (${data.items.length}); inicia sesión con Google para subirlo a la nube`);
+      } else {
+        toast(`Importado en local, pero falló la subida a Firestore: ${(syncRes && syncRes.err) || 'error'}`);
+      }
     } catch (e) {
       toast('Error leyendo el archivo JSON');
     }
@@ -2360,14 +2404,32 @@ nav.tabs button[data-apps]{color:var(--blue)}
     updateThumbCacheInfo();
     toast('Caché de miniaturas vaciada');
   };
-  $('#btnLoadDemo').onclick = () => {
+  $('#btnLoadDemo').onclick = async () => {
+    if (esTest && !st.demo && st.items.length && C && C.nube && C.nube.user) {
+      const ok = await (C.dlg ? C.dlg({
+        titulo: 'Cargar demo en Test',
+        texto: 'Se limpiarán los datos de Recuerdos en Firestore Test y se cargará la demo ligera (14 recuerdos de ejemplo, 0 MB en R2).',
+        ok: 'Cargar demo'
+      }) : Promise.resolve(true));
+      if (!ok) return;
+      await clearCloudTestRecuerdos();
+    }
     st = buildDemoState();
     saveLocal();
     activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
     renderAll();
     toast('Demo de Recuerdos cargada');
   };
-  $('#btnClearTest').onclick = () => {
+  $('#btnClearTest').onclick = async () => {
+    if (esTest && C && C.nube && C.nube.user && st.items.length && !st.demo) {
+      const ok = await (C.dlg ? C.dlg({
+        titulo: 'Vaciar Recuerdos de Test',
+        texto: 'Se borrarán los recuerdos en local y en Firestore Test (los archivos de R2 se limpian aparte con «Limpiar Test en R2»).',
+        ok: 'Vaciar Test'
+      }) : Promise.resolve(true));
+      if (!ok) return;
+      await clearCloudTestRecuerdos();
+    }
     st = { demo: false, workerUrl: st.workerUrl || '', portadas: { dias: {}, anios: {} }, resumenes: [], hitos: [], items: [], ts: Date.now() };
     saveLocal();
     activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
