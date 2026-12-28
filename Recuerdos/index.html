@@ -357,6 +357,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="lb-act" data-lb-sp="3">3×</button>
     </div>
     <div class="lb-acts">
+      <button type="button" class="lb-act" id="lbBtnDl">⬇️ Descargar</button>
       <button type="button" class="lb-act" id="lbBtnEdit">✏️ Editar</button>
       <button type="button" class="lb-act" id="lbBtnDayCov">📌 Portada del día</button>
       <button type="button" class="lb-act" id="lbBtnYearCov">🖼️ Portada del año</button>
@@ -625,14 +626,58 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   // ---------- Media URL & signed token (Cloudflare R2 Worker) ----------
+  const SAFE_QUOTA_BYTES = 9 * 1024 * 1024 * 1024; // 9 GB seguro bajo los 10 GB gratis de Cloudflare R2
+
+  async function getFbIdToken() {
+    if (C && typeof C.getAuthIdToken === 'function') {
+      const t = await C.getAuthIdToken();
+      if (t) return t;
+    }
+    const u = C && C.nube && C.nube.user;
+    if (u && typeof u.getIdToken === 'function') {
+      try { return await u.getIdToken(); } catch (e) {}
+    }
+    return null;
+  }
+
+  async function fetchR2Stats(baseUrl) {
+    const base = (baseUrl || st.workerUrl || '').replace(/\/+$/, '');
+    if (!base) return null;
+    const tok = await getFbIdToken();
+    if (!tok) return null;
+    try {
+      const res = await fetch(base + '/stats', { headers: { 'Authorization': 'Bearer ' + tok } });
+      if (!res.ok) return null;
+      const s = await res.json();
+      return s && s.ok ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function renderR2Quota(s) {
+    if (!s || !s.ok) return;
+    const safeLim = Number(s.safeLimitBytes) || SAFE_QUOTA_BYTES;
+    const usedGB = (s.totalBytes / (1024 ** 3)).toFixed(2);
+    const limGB = (safeLim / (1024 ** 3)).toFixed(0);
+    const pct = Math.min(100, (s.totalBytes / safeLim) * 100);
+    const bloqueado = s.totalBytes >= safeLim;
+    const txtEl = $('#r2QuotaTxt');
+    const fillEl = $('#r2QuotaFill');
+    if (txtEl) {
+      txtEl.textContent = `${bloqueado ? '⛔ Límite seguro alcanzado · ' : ''}Usado: ${usedGB} GB / ${limGB} GB seguro (10 GB gratis R2 · ${pl(s.count, 'archivo', 'archivos')} · Pareja ${(s.parejaBytes / (1024 ** 2)).toFixed(0)} MB · Privado ${(s.privadoBytes / (1024 ** 2)).toFixed(0)} MB · Test ${(s.testBytes / (1024 ** 2)).toFixed(0)} MB)`;
+    }
+    if (fillEl) {
+      fillEl.style.width = pct.toFixed(1) + '%';
+      fillEl.style.background = bloqueado ? 'var(--red)' : (pct >= 80 ? '#e67e22' : '');
+    }
+  }
+
   async function ensureMediaToken() {
     const base = (st.workerUrl || '').replace(/\/+$/, '');
     if (!base) return null;
     if (mediaToken && mediaTokenExp > Date.now() / 1000 + 120) return mediaToken;
-    const u = C && C.nube && C.nube.user;
-    if (!u || typeof u.getIdToken !== 'function') return null;
+    const idTok = await getFbIdToken();
+    if (!idTok) return null;
     try {
-      const idTok = await u.getIdToken();
       const res = await fetch(base + '/sign', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + idTok, 'Content-Type': 'application/json' }
@@ -699,8 +744,27 @@ nav.tabs button[data-apps]{color:var(--blue)}
     } catch (e) { el.textContent = 'Caché offline lista.'; }
   }
 
-  // ---------- Firestore sync (shared pareja + private user) ----------
+  // ---------- Firestore sync (shared pareja + private user, items partidos por año items_YYYY) ----------
   let fbReady = null;
+  let syncingCloud = false;
+  let knownBucketsPar = [];
+  let knownBucketsPriv = [];
+
+  function itemBucketKey(it) {
+    const y = String((it && it.fecha) || '').slice(0, 4);
+    return /^\d{4}$/.test(y) ? y : 'otros';
+  }
+
+  function groupItemsByBucket(items) {
+    const map = {};
+    (items || []).forEach(it => {
+      const b = itemBucketKey(it);
+      if (!map[b]) map[b] = [];
+      map[b].push(it);
+    });
+    return map;
+  }
+
   async function initFb() {
     if (!fbReady) {
       const { getApps, initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
@@ -711,12 +775,41 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return fbReady;
   }
 
+  async function readScopedItems(db, fs, colBase, parentId, metaSnap, ambito) {
+    const buckets = (metaSnap && metaSnap.exists() && Array.isArray(metaSnap.data().itemBuckets))
+      ? metaSnap.data().itemBuckets.filter(Boolean)
+      : null;
+    if (buckets !== null) {
+      const snaps = await Promise.all(
+        buckets.map(b => fs.getDoc(fs.doc(db, colBase, parentId, 'recuerdos', 'items_' + b)).catch(() => null))
+      );
+      const out = [];
+      snaps.forEach(s => {
+        if (s && s.exists() && Array.isArray(s.data().list)) {
+          s.data().list.forEach(x => out.push(Object.assign({}, x, { ambito })));
+        }
+      });
+      return { items: out, buckets, legacy: false };
+    }
+    const leg = await fs.getDoc(fs.doc(db, colBase, parentId, 'recuerdos', 'items')).catch(() => null);
+    const out = (leg && leg.exists() && Array.isArray(leg.data().list))
+      ? leg.data().list.map(x => Object.assign({}, x, { ambito }))
+      : [];
+    return { items: out, buckets: [], legacy: !!(leg && leg.exists()) };
+  }
+
   async function clearCloudTestRecuerdos() {
     if (!esTest) return { ok: false, err: 'solo-test' };
     const u = C && C.nube && C.nube.user;
     if (!u || !C || !C.firebaseConfig) return { ok: false, err: 'sin-sesion' };
     try {
       const { db, fs } = await initFb();
+      const [mPar, mPriv] = await Promise.all([
+        fs.getDoc(fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'meta')).catch(() => null),
+        fs.getDoc(fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'meta')).catch(() => null)
+      ]);
+      const parB = new Set([...knownBucketsPar, ...((mPar && mPar.exists() && Array.isArray(mPar.data().itemBuckets)) ? mPar.data().itemBuckets : [])]);
+      const privB = new Set([...knownBucketsPriv, ...((mPriv && mPriv.exists() && Array.isArray(mPriv.data().itemBuckets)) ? mPriv.data().itemBuckets : [])]);
       const docs = [
         fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'meta'),
         fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'hitos'),
@@ -725,7 +818,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
         fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'hitos'),
         fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'items')
       ];
+      parB.forEach(b => docs.push(fs.doc(db, 'test_compartidos', 'pareja', 'recuerdos', 'items_' + b)));
+      privB.forEach(b => docs.push(fs.doc(db, 'test_usuarios', u.uid, 'recuerdos', 'items_' + b)));
       await Promise.all(docs.map(d => fs.deleteDoc(d).catch(() => {})));
+      knownBucketsPar = [];
+      knownBucketsPriv = [];
       return { ok: true };
     } catch (e) {
       return { ok: false, err: (e && e.message) || 'error-borrado' };
@@ -738,19 +835,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
       renderSyncInfo();
       return { ok: false, err: 'sin-sesion' };
     }
+    if (!pushOnly && syncingCloud) return { ok: true, skipped: true };
+    if (!pushOnly) syncingCloud = true;
     try {
       const { db, fs } = await initFb();
       const compCol = esTest ? 'test_compartidos' : 'compartidos';
       const userCol = esTest ? 'test_usuarios' : 'usuarios';
 
       if (!pushOnly) {
-        const [mPar, hPar, iPar, mPriv, hPriv, iPriv] = await Promise.all([
+        const [mPar, hPar, mPriv, hPriv] = await Promise.all([
           fs.getDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta')).catch(() => null),
           fs.getDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos')).catch(() => null),
-          fs.getDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items')).catch(() => null),
           fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'meta')).catch(() => null),
-          fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos')).catch(() => null),
-          fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items')).catch(() => null)
+          fs.getDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos')).catch(() => null)
         ]);
         const hasCloudData = (hPar && hPar.exists()) || (hPriv && hPriv.exists());
         if (mPar && mPar.exists()) {
@@ -762,13 +859,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
           }
         }
         if (hasCloudData) {
+          const [parRes, privRes] = await Promise.all([
+            readScopedItems(db, fs, compCol, 'pareja', mPar, 'pareja'),
+            readScopedItems(db, fs, userCol, u.uid, mPriv, 'privado')
+          ]);
+          knownBucketsPar = parRes.buckets;
+          knownBucketsPriv = privRes.buckets;
           const parH = (hPar && hPar.exists() && Array.isArray(hPar.data().list)) ? hPar.data().list.map(x => Object.assign({}, x, { ambito: 'pareja' })) : [];
           const privH = (hPriv && hPriv.exists() && Array.isArray(hPriv.data().list)) ? hPriv.data().list.map(x => Object.assign({}, x, { ambito: 'privado' })) : [];
-          const parI = (iPar && iPar.exists() && Array.isArray(iPar.data().list)) ? iPar.data().list.map(x => Object.assign({}, x, { ambito: 'pareja' })) : [];
-          const privI = (iPriv && iPriv.exists() && Array.isArray(iPriv.data().list)) ? iPriv.data().list.map(x => Object.assign({}, x, { ambito: 'privado' })) : [];
           st.demo = false;
           st.hitos = [...parH, ...privH].sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
-          st.items = [...parI, ...privI];
+          st.items = [...parRes.items, ...privRes.items];
           saveLocal();
           await ensureMediaToken();
           renderAll();
@@ -783,20 +884,52 @@ nav.tabs button[data-apps]{color:var(--blue)}
         const safeSet = (ref, data, label) => fs.setDoc(ref, data, { merge: true }).catch(e => {
           errs.push(`${label}: ${(e && e.message) || e}`);
         });
-        await safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
-          workerUrl: st.workerUrl || '', resumenes: st.resumenes || [], portadas: st.portadas || { dias: {}, anios: {} }, ts: Date.now()
-        }, 'meta');
+        const now = Date.now();
         if (!st.demo) {
           const parH = st.hitos.filter(x => x.ambito !== 'privado');
           const privH = st.hitos.filter(x => x.ambito === 'privado');
           const parI = st.items.filter(x => x.ambito !== 'privado');
           const privI = st.items.filter(x => x.ambito === 'privado');
-          await Promise.all([
-            safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos'), { list: parH, ts: Date.now() }, 'hitos pareja'),
-            safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items'), { list: parI, ts: Date.now() }, 'items pareja'),
-            safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos'), { list: privH, ts: Date.now() }, 'hitos privados'),
-            safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'items'), { list: privI, ts: Date.now() }, 'items privados')
-          ]);
+          const parMap = groupItemsByBucket(parI);
+          const privMap = groupItemsByBucket(privI);
+          const parBuckets = Object.keys(parMap).sort();
+          const privBuckets = Object.keys(privMap).sort();
+          const writes = [
+            safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
+              workerUrl: st.workerUrl || '',
+              resumenes: st.resumenes || [],
+              portadas: st.portadas || { dias: {}, anios: {} },
+              itemBuckets: parBuckets,
+              ts: now
+            }, 'meta pareja'),
+            safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'hitos'), { list: parH, ts: now }, 'hitos pareja'),
+            safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'meta'), { itemBuckets: privBuckets, ts: now }, 'meta privado'),
+            safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'hitos'), { list: privH, ts: now }, 'hitos privados')
+          ];
+          parBuckets.forEach(b => {
+            writes.push(safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items_' + b), { list: parMap[b], ts: now }, 'items_' + b + ' pareja'));
+          });
+          privBuckets.forEach(b => {
+            writes.push(safeSet(fs.doc(db, userCol, u.uid, 'recuerdos', 'items_' + b), { list: privMap[b], ts: now }, 'items_' + b + ' privado'));
+          });
+          // Limpiar cubos vacíos y documento legado único `items` si existía
+          knownBucketsPar.filter(b => !parMap[b]).forEach(b => {
+            writes.push(fs.deleteDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items_' + b)).catch(() => {}));
+          });
+          knownBucketsPriv.filter(b => !privMap[b]).forEach(b => {
+            writes.push(fs.deleteDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items_' + b)).catch(() => {}));
+          });
+          writes.push(fs.deleteDoc(fs.doc(db, compCol, 'pareja', 'recuerdos', 'items')).catch(() => {}));
+          writes.push(fs.deleteDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'items')).catch(() => {}));
+          await Promise.all(writes);
+          if (!errs.length) {
+            knownBucketsPar = parBuckets;
+            knownBucketsPriv = privBuckets;
+          }
+        } else {
+          await safeSet(fs.doc(db, compCol, 'pareja', 'recuerdos', 'meta'), {
+            workerUrl: st.workerUrl || '', resumenes: st.resumenes || [], portadas: st.portadas || { dias: {}, anios: {} }, ts: now
+          }, 'meta');
         }
         const errMsg = errs.length ? errs.join(' · ') : '';
         renderSyncInfo(errMsg);
@@ -806,6 +939,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const msg = (e && e.message) || String(e);
       renderSyncInfo(msg);
       return { ok: false, err: msg };
+    } finally {
+      if (!pushOnly) syncingCloud = false;
     }
   }
 
@@ -2150,6 +2285,30 @@ nav.tabs button[data-apps]{color:var(--blue)}
     renderLightbox(); renderAll();
     toast(it.fav ? 'Añadida a favoritas ❤️' : 'Quitada de favoritas');
   };
+  $('#lbBtnDl').onclick = async () => {
+    const it = lbItems[lbIdx];
+    if (!it) return;
+    const url = mediaUrlFor(it.r2Key, it.demoUrl);
+    if (!url) { toast('Sin archivo descargable'); return; }
+    const ext = it.tipo === 'vid' ? 'mp4' : (url.startsWith('data:image/svg') ? 'svg' : 'webp');
+    const fname = `recuerdo_${String(it.fecha || 'sin-fecha').slice(0, 10)}_${it.id}.${ext}`;
+    try {
+      toast('Preparando descarga…');
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('http-' + res.status);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+    } catch (e) {
+      window.open(url, '_blank', 'noopener');
+    }
+  };
   $('#lbBtnEdit').onclick = () => {
     const it = lbItems[lbIdx];
     const real = it && st.items.find(x => x.id === it.id);
@@ -2326,20 +2485,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
     try {
       const h = await (await fetch(base + '/health')).json();
       if (!h.ok) return toast('El Worker respondió error');
-      const u = C && C.nube && C.nube.user;
-      if (u && typeof u.getIdToken === 'function') {
-        const tok = await u.getIdToken();
-        const s = await (await fetch(base + '/stats', { headers: { 'Authorization': 'Bearer ' + tok } })).json();
-        if (s.ok) {
-          const usedGB = (s.totalBytes / (1024 ** 3)).toFixed(2);
-          const pct = Math.min(100, (s.totalBytes / s.quotaBytes) * 100);
-          $('#r2QuotaTxt').textContent = `Usado: ${usedGB} GB / 10,00 GB (${pl(s.count, 'archivo', 'archivos')} · Pareja ${(s.parejaBytes / (1024 ** 2)).toFixed(0)} MB · Privado ${(s.privadoBytes / (1024 ** 2)).toFixed(0)} MB · Test ${(s.testBytes / (1024 ** 2)).toFixed(0)} MB)`;
-          $('#r2QuotaFill').style.width = pct.toFixed(1) + '%';
-          await ensureMediaToken();
-          renderAll();
-          toast('Worker R2 conectado ✔');
-          return;
-        }
+      const s = await fetchR2Stats(base);
+      if (s && s.ok) {
+        renderR2Quota(s);
+        await ensureMediaToken();
+        renderAll();
+        toast('Worker R2 conectado ✔');
+        return;
       }
       $('#r2QuotaTxt').textContent = 'Worker activo (/health OK). Inicia sesión con Google para medir cuota.';
       toast('Worker activo ✔');
@@ -2357,6 +2509,22 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (!data || !Array.isArray(data.hitos) || !Array.isArray(data.items)) {
         toast('El archivo no es un catalogo_recuerdos.json válido');
         return;
+      }
+      const targetWorker = (data.workerUrl || st.workerUrl || '').trim().replace(/\/+$/, '');
+      if (Number(data.total_bytes || 0) >= SAFE_QUOTA_BYTES) {
+        toast('⛔ Bloqueado: el catálogo supera el límite seguro de 9 GB en R2');
+        return;
+      }
+      if (targetWorker) {
+        const s = await fetchR2Stats(targetWorker);
+        if (s && s.ok) {
+          renderR2Quota(s);
+          const safeLim = Number(s.safeLimitBytes) || SAFE_QUOTA_BYTES;
+          if (s.totalBytes >= safeLim) {
+            toast('⛔ Bloqueado: el bucket R2 ha alcanzado el límite seguro de 9 GB');
+            return;
+          }
+        }
       }
       const envTxt = esTest ? 'Test' : 'Producción';
       const ok = await (C && C.dlg ? C.dlg({
@@ -2391,10 +2559,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
   };
   $('#btnPurgeTestR2').onclick = async () => {
     const base = (st.workerUrl || '').replace(/\/+$/, '');
-    const u = C && C.nube && C.nube.user;
-    if (!base || !u) return toast('Conecta el Worker e inicia sesión primero');
+    const tok = await getFbIdToken();
+    if (!base || !tok) return toast('Conecta el Worker e inicia sesión primero');
     try {
-      const tok = await u.getIdToken();
       const r = await (await fetch(base + '/purge-test', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok } })).json();
       toast(r.ok ? `Borrados ${pl(r.deleted, 'archivo', 'archivos')} de Test en R2` : 'No autorizado');
     } catch (e) { toast('Error al limpiar Test en R2'); }
@@ -2452,8 +2619,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }).catch(() => renderInicio());
   } else {
     renderInicio();
-    if (C && C.on) C.on(() => { renderSyncInfo(); syncFirestore(false); });
-    setTimeout(() => syncFirestore(false), 600);
+    const onAuthOrSync = () => {
+      renderSyncInfo();
+      if (C && C.nube && C.nube.user) {
+        syncFirestore(false).then(async () => {
+          if (!st.demo && st.workerUrl) {
+            const s = await fetchR2Stats(st.workerUrl);
+            if (s) renderR2Quota(s);
+          }
+        });
+      }
+    };
+    if (C && typeof C.onCambio === 'function') C.onCambio(onAuthOrSync);
+    setTimeout(onAuthOrSync, 600);
   }
 })();
 </script>

@@ -2139,6 +2139,7 @@
 
   window.VAComun = {
     esTest, P, ROLES, norm, liberarEspacioLocal, guardarSeguro,
+    firebaseConfig: FIREBASE_CONFIG, getAuthIdToken,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
     plataformas, cuentas, esBolsaExenta, w8benVigente, w8benEstado, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
