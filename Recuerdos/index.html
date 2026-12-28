@@ -344,11 +344,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
 
     <div class="card">
-      <h2><span>Notificaciones</span></h2>
-      <div id="recNotifBox" class="small">Cargando preferencias…</div>
-    </div>
-
-    <div class="card">
       <h2><span>Almacenamiento Cloudflare R2</span></h2>
       <p class="small" style="margin-top:0">Guarda tus fotos y vídeos optimizados en tu bucket privado de Cloudflare R2 (10 GB gratis). Al guardar la URL se sincroniza con tu pareja.</p>
       <label class="f" for="inpMediaWorker">URL del Worker de media (`vidaadulta-media`)</label>
@@ -1408,7 +1403,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
     const inp = $('#inpMediaWorker');
     if (inp && document.activeElement !== inp) inp.value = st.workerUrl || '';
-    if (C && C.pintarAjustesNotif && $('#recNotifBox')) C.pintarAjustesNotif($('#recNotifBox'), 'recuerdos');
   }
 
   // ---------- Filtering & per-user helpers (Recuerdos v2) ----------
@@ -4390,9 +4384,21 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const base = (st.workerUrl || '').replace(/\/+$/, '');
     const tok = await getFbIdToken();
     if (!base || !tok) return toast('Conecta el Worker e inicia sesión primero');
+    const ok = await (C && C.dlg ? C.dlg({
+      titulo: '🗑️ Limpiar archivos de Test en R2',
+      texto: 'Esto borrará TODAS las fotos y vídeos subidos bajo test/ en Cloudflare R2 (no afecta a Producción). Si solo quieres vaciar el catálogo de Firestore para reimportar un JSON, usa «Vaciar Test» abajo.',
+      ok: 'Borrar archivos de R2 (Test)', peligro: true
+    }) : Promise.resolve(true));
+    if (!ok) return;
     try {
       const r = await (await fetch(base + '/purge-test', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok } })).json();
-      toast(r.ok ? `Borrados ${pl(r.deleted, 'archivo', 'archivos')} de Test en R2` : 'No autorizado');
+      if (r.ok) {
+        const s = await fetchR2Stats(base);
+        if (s && s.ok) renderR2Quota(s);
+        toast(`Borrados ${pl(r.deleted, 'archivo', 'archivos')} de Test en R2`);
+      } else {
+        toast('No autorizado');
+      }
     } catch (e) { toast('Error al limpiar Test en R2'); }
   };
   $('#btnClearThumbs').onclick = async () => {
