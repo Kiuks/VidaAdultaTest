@@ -2672,11 +2672,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let imHitoMc = null, mmHitoMc = null, upHitoMc = null, phHitoMc = null;
 
   function hitoMatchItems() {
-    return st.hitos.filter(h => h && h.id !== LOOSE_HID).map(h => ({
-      id: h.id,
-      nombre: h.titulo,
-      sub: (h.inicio ? fdmy(h.inicio) : '') + (isHitoPareja(h.id) ? ' 💑' : ' 🔒')
-    })).concat([{ id: LOOSE_HID, nombre: '✨ Foto suelta (sin tarjeta)', sub: 'Punto pequeño clicable entre tarjetas' }]);
+    return st.hitos.filter(h => h && h.id !== LOOSE_HID).map(h => {
+      const yr = String(h.inicio || '').slice(0, 4);
+      const nomConAnio = /^\d{4}$/.test(yr) ? `${h.titulo} (${yr})` : h.titulo;
+      return {
+        id: h.id,
+        nombre: nomConAnio,
+        sub: (h.inicio ? fdmy(h.inicio) : '') + (isHitoPareja(h.id) ? ' 💑' : ' 🔒')
+      };
+    }).concat([{ id: LOOSE_HID, nombre: '✨ Foto suelta (sin tarjeta)', sub: 'Punto pequeño clicable entre tarjetas' }]);
   }
 
   function renderSubQuickChips(containerSel, inputSel, hitoId, latSel, lonSel) {
@@ -2701,7 +2705,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       imHitoMc = C.matchcode($('#imHito'), {
         objeto: true,
         getItems: hitoMatchItems,
-        labelNuevo: '+ Crear tarjeta nueva…',
+        labelNuevo: '+ Nueva tarjeta…',
         onSelect: it => renderSubQuickChips('#imSubChips', '#imSub', it.id, '#imLat', '#imLon'),
         onCreate: txt => openHitoModal(null, {
           titulo: txt,
@@ -2718,14 +2722,23 @@ nav.tabs button[data-apps]{color:var(--blue)}
       mmHitoMc = C.matchcode($('#mmHito'), {
         objeto: true,
         getItems: hitoMatchItems,
-        onSelect: it => renderSubQuickChips('#mmSubChips', '#mmSubEx', it.id)
+        labelNuevo: '+ Nueva tarjeta…',
+        onSelect: it => renderSubQuickChips('#mmSubChips', '#mmSubEx', it.id),
+        onCreate: txt => openHitoModal(null, {
+          titulo: txt,
+          onSaved: newH => {
+            if (mmHitoMc) mmHitoMc.setVal(newH.id);
+            renderSubQuickChips('#mmSubChips', '#mmSubEx', newH.id);
+            toast('Tarjeta creada y seleccionada ✔');
+          }
+        })
       });
     }
     if (C && C.matchcode && !upHitoMc) {
       upHitoMc = C.matchcode($('#upHito'), {
         objeto: true,
         getItems: hitoMatchItems,
-        labelNuevo: '+ Crear tarjeta nueva…',
+        labelNuevo: '+ Nueva tarjeta…',
         onCreate: txt => openHitoModal(null, {
           titulo: txt,
           inicio: $('#upFecha').value || undefined,
@@ -2740,7 +2753,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       phHitoMc = C.matchcode($('#phHito'), {
         objeto: true,
         getItems: hitoMatchItems,
-        labelNuevo: '+ Crear tarjeta nueva…',
+        labelNuevo: '+ Nueva tarjeta…',
         onCreate: txt => openHitoModal(null, {
           titulo: txt,
           onSaved: newH => {
