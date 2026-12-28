@@ -253,11 +253,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <div class="hero-vid" id="heroVidBox"></div>
     </div>
 
-    <div class="card">
-      <h2><span>Años</span><span class="badge demo" id="demoTag" hidden>Demo Test</span></h2>
-      <div class="y-cards" id="yearCards"></div>
-    </div>
-
     <div class="card" id="dayMemCard" hidden>
       <div class="card-h-act">
         <h2><span id="dayMemTitle">✨ Recuerdo del día</span></h2>
@@ -277,6 +272,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       </div>
       <div class="gal-grid" id="destGrid"></div>
       <div class="small" id="destEmpty" hidden>Todavía no tienes favoritas. Toca ❤️ en cualquier foto o vídeo para destacar tus momentos aquí.</div>
+    </div>
+
+    <div class="card">
+      <h2><span>Años</span><span class="badge demo" id="demoTag" hidden>Demo Test</span></h2>
+      <div class="y-cards" id="yearCards"></div>
     </div>
   </section>
 
@@ -1850,13 +1850,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (!h) return [];
     const list = [];
     const seen = new Set();
-    (h.stops || []).forEach(s => {
-      if (s && s.nombre && !seen.has(s.nombre)) {
-        seen.add(s.nombre);
-        list.push(Object.assign({}, s));
-      }
-    });
-    getFilteredItems().filter(x => effectiveHitoId(x) === h.id).forEach(it => {
+    getFilteredItems().filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).forEach(it => {
       const ub = getItemUbic(it, h);
       if (ub && ub.nombre && !seen.has(ub.nombre)) {
         seen.add(ub.nombre);
@@ -1864,6 +1858,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
       }
     });
     return list;
+  }
+
+  function getHitoPlaceSummary(h, stopsOpt) {
+    const stops = Array.isArray(stopsOpt) ? stopsOpt : getEffectiveStops(h);
+    if (!stops.length) return '';
+    if (stops.length === 1) return stops[0].nombre;
+    if (h && h.zona) return h.zona;
+    if (h && h.lugar && h.lugar.trim() && h.lugar.trim().toLowerCase() !== (h.titulo || '').trim().toLowerCase()) {
+      return h.lugar.trim();
+    }
+    return stops.slice(0, 2).map(s => s.nombre).join(' · ') + (stops.length > 2 ? ` · +${stops.length - 2}` : '');
   }
 
   function selectStopOnMap(h, stopObj, hitos) {
@@ -1875,14 +1880,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
         map.flyTo([stopObj.lat, stopObj.lon], 11, { duration: 0.55 });
       } else {
         const b = getEffectiveStops(h).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').map(s => [s.lat, s.lon]);
-        if (b.length > 1) map.flyToBounds(b, { padding: [36, 36], maxZoom: 9, duration: 0.6 });
-        else if (typeof h.lat === 'number' && typeof h.lon === 'number') map.flyTo([h.lat, h.lon], 8, { duration: 0.6 });
+        if (b.length > 1) map.flyToBounds(b, { padding: [36, 36], maxZoom: 10, duration: 0.6 });
+        else if (b.length === 1) map.flyTo(b[0], 10, { duration: 0.6 });
       }
     }
   }
 
   function renderSvgFallbackMap(hitos, active, looseActiveSlot) {
-    const activeStops = active ? getEffectiveStops(active).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number') : [];
     const pts = [];
     if (looseActiveSlot && Array.isArray(looseActiveSlot.items)) {
       looseActiveSlot.items.forEach(it => {
@@ -1891,21 +1895,23 @@ nav.tabs button[data-apps]{color:var(--blue)}
           pts.push({ kind: 'loose', item: it, lat: ub.lat, lon: ub.lon, label: ub.nombre || 'Foto suelta' });
         }
       });
+    } else if (mapShowAll) {
+      hitos.forEach(h => {
+        getEffectiveStops(h).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').forEach(s => {
+          pts.push({ kind: active && h.id === active.id ? 'stop' : 'hito', hito: h, stop: s, lat: s.lat, lon: s.lon, label: s.nombre });
+        });
+      });
+    } else if (active) {
+      getEffectiveStops(active).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').forEach(s => {
+        pts.push({ kind: 'stop', hito: active, stop: s, lat: s.lat, lon: s.lon, label: s.nombre });
+      });
     }
-    hitos.forEach(h => {
-      if (active && h.id === active.id && activeStops.length > 1) {
-        activeStops.forEach(s => pts.push({ kind: 'stop', hito: h, stop: s, lat: s.lat, lon: s.lon, label: s.nombre }));
-      } else if (typeof h.lat === 'number' && typeof h.lon === 'number') {
-        pts.push({ kind: 'hito', hito: h, lat: h.lat, lon: h.lon, label: h.lugar || h.titulo });
-      }
-    });
-    if (!pts.length) { $('#recMap').innerHTML = '<div class="small" style="padding:20px;text-align:center">Sin coordenadas</div>'; return; }
+    if (!pts.length) { $('#recMap').innerHTML = '<div class="small" style="padding:20px;text-align:center">Sin ubicaciones informadas en este recuerdo</div>'; return; }
     const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
-    const minLat = Math.min(...lats) - 1.5, maxLat = Math.max(...lats) + 1.5;
-    const minLon = Math.min(...lons) - 2, maxLon = Math.max(...lons) + 2;
-    const px = lon => 30 + ((lon - minLon) / Math.max(0.1, maxLon - minLon)) * 540;
-    const py = lat => 210 - ((lat - minLat) / Math.max(0.1, maxLat - minLat)) * 180;
-    const linePts = pts.map(p => `${px(p.lon).toFixed(1)},${py(p.lat).toFixed(1)}`).join(' ');
+    const minLat = Math.min(...lats) - 0.8, maxLat = Math.max(...lats) + 0.8;
+    const minLon = Math.min(...lons) - 1.0, maxLon = Math.max(...lons) + 1.0;
+    const px = lon => 30 + ((lon - minLon) / Math.max(0.05, maxLon - minLon)) * 540;
+    const py = lat => 210 - ((lat - minLat) / Math.max(0.05, maxLat - minLat)) * 180;
     const circles = pts.map((p, idx) => {
       const isAct = (p.kind === 'loose') || (active && p.hito && p.hito.id === active.id);
       const isStopSel = p.kind === 'stop' && activeSublugar === p.stop.nombre;
@@ -1918,7 +1924,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       </g>`;
     }).join('');
     $('#recMap').innerHTML = `<svg class="svg-map" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice">
-      <polyline points="${linePts}" fill="none" stroke="#0c3a6d55" stroke-width="2.5" stroke-dasharray="6 5"/>
       ${circles}
     </svg>`;
     $$('.svg-pin').forEach(g => g.onclick = () => {
@@ -1930,66 +1935,60 @@ nav.tabs button[data-apps]{color:var(--blue)}
     });
   }
 
-  function getMapSubset(hitos, active) {
-    if (mapShowAll || !active || hitos.length <= 3) return hitos;
-    const idx = hitos.findIndex(h => h.id === active.id);
-    if (idx < 0) return hitos.slice(0, 3);
-    const out = [];
-    if (idx > 0) out.push(hitos[idx - 1]);
-    out.push(hitos[idx]);
-    if (idx < hitos.length - 1) out.push(hitos[idx + 1]);
-    return out;
-  }
-
   function updateMap(hitos, active, fly, looseActiveSlot) {
     initMapIfNeeded();
-    const shown = getMapSubset(hitos, active);
     $('#btnMapAll').classList.toggle('on', mapShowAll);
-    $('#btnMapAll').textContent = mapShowAll ? '📍 Vecinos' : '🌐 Todos';
+    $('#btnMapAll').textContent = mapShowAll ? '📍 Solo esta' : '🌐 Todos';
+    const activeStopsAll = (!looseActiveSlot && active) ? getEffectiveStops(active) : [];
+    const activeStops = activeStopsAll.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number');
     if (looseActiveSlot) {
       const firstUb = looseActiveSlot.items.map(it => getItemUbic(it)).find(u => u && u.nombre);
       $('#mapActivePill').textContent = `✨ ${firstUb ? firstUb.nombre : 'Fotos sueltas'} · ${pl(looseActiveSlot.items.length, 'foto', 'fotos')}`;
     } else if (active) {
+      const sumPlace = activeSublugar || getHitoPlaceSummary(active, activeStopsAll) || active.titulo;
       const ym = active.inicio ? `${MES_C[Math.max(0, Number(active.inicio.slice(5, 7)) - 1)]} ${active.inicio.slice(0, 4)}` : '';
-      $('#mapActivePill').textContent = `📍 ${activeSublugar || active.lugar || active.titulo}${ym ? ' · ' + ym : ''}`;
+      $('#mapActivePill').textContent = `📍 ${sumPlace}${ym ? ' · ' + ym : ''}`;
     } else {
       $('#mapActivePill').textContent = '🗺️ Sin hitos en este filtro';
     }
 
     if (mapMode === 'svg') {
-      renderSvgFallbackMap(shown, active, looseActiveSlot);
+      renderSvgFallbackMap(hitos, active, looseActiveSlot);
       return;
     }
     mapLayer.clearLayers();
-    const coords = [];
-    const activeStops = (!looseActiveSlot && active) ? getEffectiveStops(active).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number') : [];
+    const allCoords = [];
 
-    shown.forEach(h => {
-      const isAct = !looseActiveSlot && active && h.id === active.id;
-      if (typeof h.lat === 'number' && typeof h.lon === 'number') coords.push([h.lat, h.lon]);
-
-      // When active has multiple stops with coordinates, draw the individual stop pins instead of a shadowing center marker
-      if (isAct && activeStops.length > 1) {
-        const sPts = activeStops.map(s => [s.lat, s.lon]);
-        window.L.polyline(sPts, { color: '#e11d48', weight: 3.5, opacity: 0.9 }).addTo(mapLayer);
-        activeStops.forEach(s => {
-          const isCurStop = activeSublugar && s.nombre === activeSublugar;
-          const sm = window.L.circleMarker([s.lat, s.lon], {
-            radius: isCurStop ? 10 : 7, color: '#fff', weight: 2.5, fillColor: isCurStop ? '#f59e0b' : '#e11d48', fillOpacity: 1
-          }).bindTooltip(s.nombre, { direction: 'top', offset: [0, -8] })
-            .on('click', () => selectStopOnMap(h, s, hitos))
-            .addTo(mapLayer);
-          sm.bringToFront();
+    if (mapShowAll && !looseActiveSlot) {
+      // Show all informed photo-derived stops of every visible card (no dashed connector line!)
+      hitos.forEach(h => {
+        const isAct = active && h.id === active.id;
+        const stps = getEffectiveStops(h).filter(s => typeof s.lat === 'number' && typeof s.lon === 'number');
+        stps.forEach(s => {
+          allCoords.push([s.lat, s.lon]);
+          const isCurStop = isAct && activeSublugar && s.nombre === activeSublugar;
+          const color = isCurStop ? '#f59e0b' : (isAct ? '#e11d48' : (isHitoPareja(h.id) ? '#0c3a6d' : '#6d28d9'));
+          const m = window.L.circleMarker([s.lat, s.lon], {
+            radius: isCurStop ? 10 : (isAct ? 8 : 6), color: '#fff', weight: 2, fillColor: color, fillOpacity: isAct ? 1 : 0.78
+          }).addTo(mapLayer);
+          m.bindTooltip(stps.length > 1 ? `${h.titulo} · ${s.nombre}` : `${h.titulo} (${s.nombre})`, { direction: 'top', offset: [0, -8] });
+          m.on('click', () => isAct ? selectStopOnMap(h, s, hitos) : selectHito(h.id, true));
+          if (isAct) m.bringToFront();
         });
-      } else if (typeof h.lat === 'number' && typeof h.lon === 'number') {
-        const color = isAct ? '#e11d48' : (isHitoPareja(h.id) ? '#0c3a6d' : '#6d28d9');
-        const m = window.L.circleMarker([h.lat, h.lon], {
-          radius: isAct ? 9 : 6, color: '#fff', weight: 2.5, fillColor: color, fillOpacity: isAct ? 1 : 0.72
-        }).addTo(mapLayer);
-        m.bindTooltip(h.titulo, { direction: 'top', offset: [0, -8] });
-        m.on('click', () => selectHito(h.id, true));
-      }
-    });
+      });
+    } else if (!looseActiveSlot && active && activeStops.length) {
+      // Default: show ONLY the active card's photo locations (0 neighbor cards, 0 dashed line!)
+      activeStops.forEach(s => {
+        allCoords.push([s.lat, s.lon]);
+        const isCurStop = activeSublugar && s.nombre === activeSublugar;
+        const sm = window.L.circleMarker([s.lat, s.lon], {
+          radius: isCurStop ? 10 : 8, color: '#fff', weight: 2.5, fillColor: isCurStop ? '#f59e0b' : '#e11d48', fillOpacity: 1
+        }).bindTooltip(s.nombre, { direction: 'top', offset: [0, -8] })
+          .on('click', () => selectStopOnMap(active, s, hitos))
+          .addTo(mapLayer);
+        sm.bringToFront();
+      });
+    }
 
     // Plot visible loose photos with coordinates (when active loose slot or mapShowAll)
     const looseToPlot = looseActiveSlot
@@ -2009,9 +2008,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       }
     });
 
-    if (coords.length > 1) {
-      window.L.polyline(coords, { color: '#0c3a6d', weight: 2.5, opacity: 0.55, dashArray: '7 7' }).addTo(mapLayer);
-    }
     if (fly) {
       if (looseActiveSlot && looseCoords.length) {
         if (looseCoords.length > 1) map.flyToBounds(looseCoords, { padding: [36, 36], maxZoom: 10, duration: 0.6 });
@@ -2020,12 +2016,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
         const selStop = activeSublugar ? activeStops.find(s => s.nombre === activeSublugar) : null;
         if (selStop) {
           map.flyTo([selStop.lat, selStop.lon], 11, { duration: 0.6 });
-        } else if (mapShowAll && coords.length > 1) {
-          map.flyToBounds(coords, { padding: [32, 32], maxZoom: 8, duration: 0.65 });
+        } else if (mapShowAll && allCoords.length > 1) {
+          map.flyToBounds(allCoords, { padding: [32, 32], maxZoom: 8, duration: 0.65 });
         } else if (activeStops.length > 1) {
-          map.flyToBounds(activeStops.map(s => [s.lat, s.lon]), { padding: [36, 36], maxZoom: 9, duration: 0.7 });
-        } else if (typeof active.lat === 'number' && typeof active.lon === 'number') {
-          map.flyTo([active.lat, active.lon], 8, { duration: 0.7 });
+          map.flyToBounds(activeStops.map(s => [s.lat, s.lon]), { padding: [36, 36], maxZoom: 10, duration: 0.7 });
+        } else if (activeStops.length === 1) {
+          map.flyTo([activeStops[0].lat, activeStops[0].lon], 10, { duration: 0.7 });
         }
       }
     }
@@ -2141,10 +2137,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
       const esPar = isHitoPareja(h.id);
       const isOn = !activeLooseSlot && active && h.id === active.id;
+      const sumPlace = getHitoPlaceSummary(h);
       trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}">
         <div class="tl-dt"><span>${esc(ym)}</span><span>${esPar ? '💑' : '🔒'} ${cnt}</span></div>
         <div class="tl-tit">${esc(h.titulo)}</div>
-        <div class="tl-pl">📍 ${esc(h.lugar || 'Sin lugar')}</div>
+        <div class="tl-pl">${sumPlace ? '📍 ' + esc(sumPlace) : 'Sin ubicación'}</div>
       </button>`);
       if (slotByPos.has(i + 1)) trackParts.push(dotHtml(slotByPos.get(i + 1)));
     });
@@ -2205,7 +2202,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const itsAll = getFilteredItems().filter(x => effectiveHitoId(x) === h.id).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
     const rango = h.inicio === h.fin || !h.fin ? fdmy(h.inicio) : `${fdmy(h.inicio)} – ${fdmy(h.fin)}`;
     const esPar = isHitoPareja(h.id);
-    const hMapsUrl = mapsUrlFor(null, h);
 
     // Build Level-2 sub-places list from h.stops + item.ubicacion / sublugar values
     const effStops = getEffectiveStops(h);
@@ -2288,9 +2284,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
       bodyHtml = renderGalleryGrid(visIts, h, !activeSublugar);
     }
 
-    const lugarHtml = hMapsUrl
-      ? `<a class="maps-link-lt" href="${esc(hMapsUrl)}" target="_blank" rel="noopener">${GMAPS_SVG} ${esc(h.lugar || 'Ver mapa')}</a>`
-      : `📍 ${esc(h.lugar || 'Sin lugar')}`;
+    const sumPlaceH = getHitoPlaceSummary(h, effStops);
+    const firstCoordStop = effStops.find(s => typeof s.lat === 'number' && typeof s.lon === 'number');
+    const hMapsUrl = firstCoordStop ? mapsUrlFor(firstCoordStop, null) : (sumPlaceH ? mapsUrlFor({ nombre: sumPlaceH }, null) : '');
+    const lugarHtml = sumPlaceH
+      ? (hMapsUrl ? `<a class="maps-link-lt" href="${esc(hMapsUrl)}" target="_blank" rel="noopener">${GMAPS_SVG} ${esc(sumPlaceH)}</a>` : `📍 ${esc(sumPlaceH)}`)
+      : 'Sin ubicación';
 
     $('#hitoDetailCard').innerHTML = `
       <div class="hito-head">
@@ -4285,28 +4284,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
   };
 
   $('#tlPrev').onclick = () => {
-    const hitos = getFilteredHitos();
-    if (!hitos.length) return;
-    if (activeLooseKey) {
-      const slot = lastLooseSlots.find(s => s.key === activeLooseKey);
-      const prevIdx = slot ? Math.max(0, slot.slotIdx - 1) : 0;
-      selectHito(hitos[Math.min(prevIdx, hitos.length - 1)].id, true);
-      return;
-    }
-    const idx = hitos.findIndex(h => h.id === activeHitoId);
-    if (idx > 0) selectHito(hitos[idx - 1].id, true);
+    const tr = $('#tlTrack');
+    if (tr) tr.scrollBy({ left: -528, behavior: 'smooth' });
   };
   $('#tlNext').onclick = () => {
-    const hitos = getFilteredHitos();
-    if (!hitos.length) return;
-    if (activeLooseKey) {
-      const slot = lastLooseSlots.find(s => s.key === activeLooseKey);
-      const nextIdx = slot ? Math.min(hitos.length - 1, slot.slotIdx) : hitos.length - 1;
-      selectHito(hitos[nextIdx].id, true);
-      return;
-    }
-    const idx = hitos.findIndex(h => h.id === activeHitoId);
-    if (idx >= 0 && idx < hitos.length - 1) selectHito(hitos[idx + 1].id, true);
+    const tr = $('#tlTrack');
+    if (tr) tr.scrollBy({ left: 528, behavior: 'smooth' });
   };
 
   $('#calPrev').onclick = () => { calTouched = true; calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } calSelectedDay = null; renderCalendario(); };
