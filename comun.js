@@ -1077,7 +1077,8 @@
   function marcarAvisosModuloLeidos(modulo) {
     const m = String(modulo || '').toLowerCase();
     const yo = rolActual();
-    const pendAv = avisosPareja(false).filter(a => (!m || String(a.modulo || '').toLowerCase() === m) && a.accion !== 'rec_borrado');
+    const REC_ACCIONES = ['rec_borrado', 'rec_quitado', 'rec_tarjeta_quitada', 'rec_compartir'];
+    const pendAv = avisosPareja(false).filter(a => (!m || String(a.modulo || '').toLowerCase() === m) && !REC_ACCIONES.includes(a.accion));
     if (!pendAv.length) return 0;
     const now = Date.now();
     pendAv.forEach((a, i) => {

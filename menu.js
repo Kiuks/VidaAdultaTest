@@ -126,9 +126,15 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 #vaBandeja .bn-av .bn-av-txt b{display:block;color:#0c3a6d;font-size:13px}
 #vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;white-space:nowrap;flex:none}
 #vaBandeja .bn-av-acts{display:flex;gap:8px;flex-wrap:wrap}
-#vaBandeja .bn-av-acts button{flex:1;min-width:130px;border:0;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+#vaBandeja .bn-av-acts button{flex:1;min-width:120px;border:0;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
 #vaBandeja .bn-av-del{background:#fdecee;color:#b3261e}
 #vaBandeja .bn-av-keep{background:#0c3a6d;color:#fff}
+#vaBandeja .bn-av-sec{background:#eef2f7;color:#0c3a6d}
+#vaBandeja .bn-av-thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+#vaBandeja .bn-av-th{position:relative;width:58px;height:58px;border-radius:9px;overflow:hidden;border:1px solid #cbd8e8;background:#e5ecf4;padding:0;cursor:pointer;flex:none}
+#vaBandeja .bn-av-th img{width:100%;height:100%;object-fit:cover;display:block}
+#vaBandeja .bn-av-th .bn-th-vid{position:absolute;bottom:2px;left:2px;background:rgba(15,23,42,.82);color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:4px}
+#vaBandeja .bn-av-th .bn-th-more{position:absolute;inset:0;background:rgba(15,23,42,.62);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
 #vaToastAv{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);background:#0c3a6d;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(12,24,42,.32);font:600 13.5px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:1350;cursor:pointer;display:none}
 #vaToastAv.on{display:block}
 #vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
@@ -298,14 +304,55 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negsProp.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
     }
     if (avsProp.length) {
+      const REC_ACC = ['rec_borrado', 'rec_quitado', 'rec_tarjeta_quitada', 'rec_compartir'];
+      const recThumbsHtml = av => {
+        const items = (av.datos && Array.isArray(av.datos.items)) ? av.datos.items : [];
+        if (!items.length) return '';
+        const show = items.slice(0, 4);
+        const extra = items.length - show.length;
+        return `<div class="bn-av-thumbs">${show.map((it, i) => {
+          const url = typeof window.vaRecMediaUrl === 'function'
+            ? window.vaRecMediaUrl(it.thumbKey || it.r2Key, it.demoUrl || '')
+            : (it.demoUrl || '');
+          const isLastMore = extra > 0 && i === show.length - 1;
+          return `<button type="button" class="bn-av-th" data-av-preview-id="${escM(av.id)}" data-av-preview-idx="${i}" title="Ver en grande">
+            ${url ? `<img src="${escM(url)}" alt="" loading="lazy">` : '<span style="font-size:20px">🖼️</span>'}
+            ${it.tipo === 'vid' ? '<span class="bn-th-vid">▶</span>' : ''}
+            ${isLastMore ? `<span class="bn-th-more">+${extra + 1}</span>` : ''}
+          </button>`;
+        }).join('')}</div>`;
+      };
       html += avsProp.map(av => {
         const meta = APP_META[modDe(av)] || { icono: '🔔' };
-        if (av.accion === 'rec_borrado') {
+        const thHtml = recThumbsHtml(av);
+        if (av.accion === 'rec_compartir') {
+          const hSug = (av.datos && av.datos.hitoTitulo) ? av.datos.hitoTitulo : '';
+          return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}" data-av-rec="1">
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos · compartir')}</b>${escM(av.mensaje || '')}${hSug ? `<div style="font-size:12px;color:#52647a;margin-top:2px">Tarjeta sugerida: <b>${escM(hSug)}</b></div>` : ''}</div>
+            ${thHtml}
+            <div class="bn-av-acts">
+              <button type="button" class="bn-av-keep" data-av-rec-act="aceptar_pareja" data-av-rec-id="${escM(av.id)}">💑 Aceptar en pareja</button>
+              <button type="button" class="bn-av-sec" data-av-rec-act="aceptar_pareja_otra" data-av-rec-id="${escM(av.id)}">📁 Otra tarjeta</button>
+              <button type="button" class="bn-av-del" data-av-rec-act="rechazar_pareja" data-av-rec-id="${escM(av.id)}">✕ Rechazar</button>
+            </div>
+          </div>`;
+        }
+        if (av.accion === 'rec_borrado' || av.accion === 'rec_quitado' || av.accion === 'rec_tarjeta_quitada') {
           return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}" data-av-rec="1">
             <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos')}</b>${escM(av.mensaje || '')}</div>
+            ${thHtml}
             <div class="bn-av-acts">
+              <button type="button" class="bn-av-keep" data-av-rec-act="privado" data-av-rec-id="${escM(av.id)}">🔒 Mantener como propia</button>
               <button type="button" class="bn-av-del" data-av-rec-act="borrar" data-av-rec-id="${escM(av.id)}">🗑️ Borrar del todo</button>
-              <button type="button" class="bn-av-keep" data-av-rec-act="privado" data-av-rec-id="${escM(av.id)}">👤 Guardar solo para mí</button>
+            </div>
+          </div>`;
+        }
+        if (av.accion === 'rec_rechazado') {
+          return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}">
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos')}</b>${escM(av.mensaje || '')}</div>
+            ${thHtml}
+            <div class="bn-av-acts">
+              <button type="button" class="bn-av-keep" data-av-ok="${escM(av.id)}">✓ Entendido</button>
             </div>
           </div>`;
         }
@@ -314,7 +361,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           <button type="button" class="bn-av-ok" data-av-ok="${escM(av.id)}">✓ Visto</button>
         </div>`;
       }).join('');
-      const avsNormales = avsProp.filter(a => a.accion !== 'rec_borrado');
+      const avsNormales = avsProp.filter(a => !REC_ACC.includes(a.accion));
       if (avsNormales.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
     }
     if (pendProp.length) {
@@ -425,14 +472,25 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
       };
     });
+    bnEl.querySelectorAll('[data-av-preview-id]').forEach(b => {
+      b.onclick = () => {
+        const avId = b.dataset.avPreviewId;
+        const idx = Number(b.dataset.avPreviewIdx) || 0;
+        const av = C && C.avisosPareja ? C.avisosPareja(false).find(a => a.id === avId) : null;
+        if (av && av.datos && Array.isArray(av.datos.items) && av.datos.items.length) {
+          window.dispatchEvent(new CustomEvent('va-rec-preview', { detail: { av, items: av.datos.items, idx } }));
+        }
+      };
+    });
     bnEl.querySelectorAll('[data-av-rec-act]').forEach(b => {
       b.onclick = () => {
         const avId = b.dataset.avRecId;
         const accion = b.dataset.avRecAct;
         const av = C && C.avisosPareja ? C.avisosPareja(false).find(a => a.id === avId) : null;
         if (av) {
-          const detail = { av, accion, handled: false };
+          const detail = { av, accion, handled: false, deferRead: false };
           window.dispatchEvent(new CustomEvent('va-rec-borrado-resuelto', { detail }));
+          if (detail.deferRead) return;
           if (!detail.handled) {
             try {
               const rk = P + 'va-recuerdos-v1';
@@ -445,16 +503,9 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
                   ids.forEach(iid => {
                     const it = rSt.items.find(x => x.id === iid);
                     if (!it) return;
-                    const srcH = (rSt.hitos || []).find(h => h.id === it.hitoId);
-                    if (srcH && srcH.ambito !== 'privado') {
-                      const pid = srcH.id + '-priv';
-                      if (!rSt.hitos.some(h => h.id === pid)) {
-                        rSt.hitos.push(Object.assign({}, srcH, { id: pid, ambito: 'privado' }));
-                      }
-                      it.hitoId = pid;
-                    }
                     it.ambito = 'privado';
                     delete it.pendienteBorrado;
+                    delete it.soloPara;
                   });
                 }
                 rSt.ts = Date.now();
@@ -630,6 +681,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (document.querySelector('#lightbox:not([hidden]), .modal-bg:not([hidden]), #vaDlg')) return;
     if (bnEl.classList.contains('on')) bnEl.classList.remove('on');
     else if (m.classList.contains('on')) m.classList.remove('on');
   });
