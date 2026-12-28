@@ -129,6 +129,10 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .lb-ic.priv-on{background:var(--priv);border-color:#c4b5fd}
 .lb-ic.pend-on{background:var(--gold);border-color:#fcd34d}
 .lb-ic.danger{border-color:rgba(248,113,113,.55);background:rgba(220,38,38,.28);color:#fecaca}
+.lb-meta-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.lb-ubic-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:99px;border:1px solid rgba(147,197,253,.45);background:rgba(30,58,138,.45);color:#e0f2fe;font-size:.8rem;font-weight:700;text-decoration:none;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-ubic-btn:hover{background:rgba(37,99,235,.62)}
+.lb-sp-inp{width:92px!important;padding:6px 24px 6px 10px!important;border-radius:99px!important;border:1px solid rgba(255,255,255,.32)!important;background-color:rgba(255,255,255,.14)!important;color:#fff!important;font-size:.8rem!important;font-weight:700!important;cursor:pointer;text-align:center}
 .maps-link{color:#93c5fd;text-decoration:underline;cursor:pointer;font-weight:600}
 .maps-link-lt{color:var(--blue2);text-decoration:underline;cursor:pointer;font-weight:600}
 .geo-wrap{position:relative}
@@ -393,20 +397,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
   </div>
   <div class="lb-foot">
     <div id="lbFoot"></div>
-    <div class="lb-acts" id="lbSpeedBar" hidden style="margin-top:6px">
-      <span style="font-size:.75rem;opacity:.82;align-self:center">⚡ Velocidad:</span>
-      <button type="button" class="lb-act" data-lb-sp="1">1×</button>
-      <button type="button" class="lb-act" data-lb-sp="1.5">1,5×</button>
-      <button type="button" class="lb-act" data-lb-sp="2">2×</button>
-      <button type="button" class="lb-act" data-lb-sp="2.5">2,5×</button>
-      <button type="button" class="lb-act" data-lb-sp="3">3×</button>
+    <div class="lb-meta-row" id="lbMetaRow">
+      <a id="lbUbicBtn" class="lb-ubic-btn" target="_blank" rel="noopener" hidden></a>
+      <input type="text" id="lbSpeedInp" class="lb-sp-inp" readonly aria-label="Velocidad del vídeo" title="Velocidad de reproducción" hidden>
     </div>
     <div class="lb-ic-bar" id="lbIconBar">
-      <button type="button" class="lb-ic" id="lbBtnShare" aria-label="Compartir" title="Compartir (WhatsApp, Instagram, etc.)">📤</button>
+      <button type="button" class="lb-ic" id="lbBtnShare" aria-label="Compartir en otra app" title="Compartir (WhatsApp, Instagram, etc.)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
       <button type="button" class="lb-ic" id="lbBtnDl" aria-label="Descargar" title="Descargar">⬇️</button>
       <button type="button" class="lb-ic" id="lbBtnEdit" aria-label="Editar" title="Editar">✏️</button>
       <button type="button" class="lb-ic" id="lbFav" aria-label="Favorita" title="Favorita ❤️">🤍</button>
-      <button type="button" class="lb-ic" id="lbBtnScope" aria-label="Pareja o propio" title="Cambiar entre Pareja y Propio">🔒</button>
+      <button type="button" class="lb-ic" id="lbBtnScope" aria-label="En pareja o Propio" title="Cambiar entre En pareja y Propio">🔒</button>
       <button type="button" class="lb-ic" id="lbBtnOculto" aria-label="Ocultar" title="Ocultar / mostrar siempre">🫣</button>
       <button type="button" class="lb-ic danger" id="lbBtnDel" aria-label="Borrar" title="Borrar">🗑️</button>
     </div>
@@ -469,11 +469,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     <input type="date" id="imFecha">
     <label class="f" for="imHito">Tu tarjeta (solo cambia tu clasificación)</label>
     <input type="text" id="imHito" placeholder="Buscar o crear tarjeta…" autocomplete="off">
-    <label class="f" for="imSub">Ubicación (busca lugar, elige parada o pega URL Google Maps)</label>
+    <label class="f" for="imSub">Ubicación (busca, abre Google Maps o escribe manual)</label>
     <div class="geo-wrap">
       <div class="geo-row">
-        <input type="text" id="imSub" placeholder="Ej. Pasarelas de Beceite o pega URL Maps" autocomplete="off">
+        <input type="text" id="imSub" placeholder="Ej. Finca La Alquería o pega URL Google Maps" autocomplete="off">
         <button type="button" class="btn sm sec" id="imGeoSearch" title="Buscar coordenadas">🔍</button>
+        <a class="btn sm sec" id="imOpenMaps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none" title="Abrir Google Maps para copiar enlace">🗺️</a>
       </div>
       <div class="geo-res" id="imGeoRes" hidden></div>
     </div>
@@ -554,6 +555,37 @@ nav.tabs button[data-apps]{color:var(--blue)}
     <div class="two" style="margin-top:12px">
       <button type="button" class="btn sec" id="phCancel">Cancelar</button>
       <button type="button" class="btn" id="phConfirm">💑 Aceptar aquí</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ASIGNAR UBICACIÓN EN LOTE (GOOGLE MAPS / BUSCADOR + MANUAL) -->
+<div id="batchUbicModal" class="modal-bg top" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true">
+    <div class="modal-cab">
+      <h3 id="buTitle">📍 Ubicación</h3>
+      <button type="button" class="modal-x" id="buClose" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="small" style="margin:0 0 8px">Busca un sitio o ábrelo en Google Maps y pega su enlace aquí (rellena nombre y coordenadas). También puedes escribir un lugar manual.</p>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <a class="btn sm" id="buOpenMaps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none;flex:1;justify-content:center">🗺️ Buscar en Google Maps ↗</a>
+    </div>
+    <label class="f" for="buNom">Lugar o enlace de Google Maps (o nombre manual)</label>
+    <div class="geo-wrap">
+      <div class="geo-row">
+        <input type="text" id="buNom" placeholder="Busca aquí, pega URL Google Maps o escribe manual" autocomplete="off">
+        <button type="button" class="btn sm sec" id="buGeoSearch" title="Buscar coordenadas">🔍</button>
+      </div>
+      <div class="geo-res" id="buGeoRes" hidden></div>
+    </div>
+    <div class="quick-chips" id="buQuickChips"></div>
+    <div class="grid2">
+      <div><label class="f" for="buLat">Latitud (opcional)</label><input type="text" inputmode="decimal" id="buLat" placeholder="Ej. 41.6488"></div>
+      <div><label class="f" for="buLon">Longitud (opcional)</label><input type="text" inputmode="decimal" id="buLon" placeholder="Ej. -0.8891"></div>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <button type="button" class="btn sec" id="buCancel">Cancelar</button>
+      <button type="button" class="btn" id="buSave">Aplicar ubicación</button>
     </div>
   </div>
 </div>
@@ -1975,13 +2007,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
   }
 
-  function renderGalleryGrid(items, h, showSubBadge) {
+  function renderGalleryGrid(items, h) {
     return `<div class="gal-grid">${items.map(it => {
       const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
       if (src && !src.startsWith('data:')) cacheThumb(src);
       const isSel = selectMode && selectedIds.has(it.id);
       const amb = effectiveAmbito(it);
-      const ubNom = itemUbicName(it);
       const badgeLeft = selectMode
         ? `<span class="g-chk">${isSel ? '✓' : ''}</span>`
         : (it.sharePending ? '<span class="g-pend" title="Pendiente de aceptar">⏳</span>' : (amb === 'privado' ? '<span class="g-priv">🔒</span>' : ''));
@@ -1990,7 +2021,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
         ${badgeLeft}
         ${isFav(it) ? '<span class="g-fav">❤️</span>' : ''}
         ${it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
-        ${showSubBadge && ubNom && it.tipo !== 'vid' ? `<span class="g-sub">📍 ${esc(ubNom)}</span>` : ''}
       </button>`;
     }).join('')}</div>`;
   }
@@ -2006,9 +2036,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const stopOrder = effStops.map(s => s.nombre);
     const seenStops = new Set(stopOrder);
     const hasSubData = itsAll.some(it => !!itemUbicName(it));
-    const showLevel2Bar = stopOrder.length > 1 || hasSubData;
+    // Omit redundant "Todos" + single location filter bar when ALL photos share the exact same 1 location
+    const ubSet = new Set(itsAll.map(it => itemUbicName(it)));
+    const allSameSingleUbic = itsAll.length > 0 && ubSet.size === 1 && !ubSet.has('') && stopOrder.length <= 1;
+    const showLevel2Bar = !allSameSingleUbic && (stopOrder.length > 1 || hasSubData);
 
-    if (activeSublugar && !seenStops.has(activeSublugar)) activeSublugar = null;
+    if (activeSublugar && (!showLevel2Bar || !seenStops.has(activeSublugar))) activeSublugar = null;
 
     const stopsHtml = showLevel2Bar ? `<div class="stops-row" id="hitoStopsRow">
       <button type="button" class="stop-chip ${!activeSublugar ? 'on' : ''}" data-sub-filter="">🌐 Todos (${itsAll.length})</button>
@@ -2018,7 +2051,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
       }).join('')}
     </div>` : '';
 
-    // Selection batch bar
+    // Selection batch bar (contextual: En pareja / Propio depend on selected items)
+    const selItems = selectMode ? st.items.filter(it => selectedIds.has(it.id)) : [];
+    const hasPrivSel = selItems.some(it => effectiveAmbito(it) === 'privado' && !it.sharePending);
+    const hasParSel = selItems.some(it => effectiveAmbito(it) === 'pareja');
     const selBarHtml = selectMode ? `<div class="sel-bar" id="selBatchBar">
       <div class="sel-bar-top">
         <span>☑️ ${pl(selectedIds.size, 'seleccionado', 'seleccionados')}</span>
@@ -2029,8 +2065,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
         </div>
       </div>
       <div class="sel-bar-acts">
-        <button type="button" class="btn sm" id="btnBatchMove">📦 Mover / Dividir</button>
-        <button type="button" class="btn sm sec" id="btnBatchShare">💑 Compartir</button>
+        <button type="button" class="btn sm" id="btnBatchMove">📦 Mover</button>
+        ${hasPrivSel ? '<button type="button" class="btn sm sec" id="btnBatchToPareja">💑 En pareja</button>' : ''}
+        ${hasParSel ? '<button type="button" class="btn sm sec" id="btnBatchToPropio">🔒 Propio</button>' : ''}
         <button type="button" class="btn sm sec" id="btnBatchSub">📍 Ubicación</button>
         <button type="button" class="btn sm sec" id="btnBatchHide">🫣 Ocultar</button>
         <button type="button" class="btn sm red" id="btnBatchDel">🗑️ Quitar</button>
@@ -2165,41 +2202,23 @@ nav.tabs button[data-apps]{color:var(--blue)}
         if (!selectedIds.size) return toast('Marca primero algún recuerdo');
         openMoveModal([...selectedIds], h);
       };
-      $('#btnBatchShare').onclick = async () => {
-        if (!selectedIds.size) return toast('Marca primero algún recuerdo');
+      const btnToPar = $('#btnBatchToPareja');
+      if (btnToPar) btnToPar.onclick = async () => {
         const chosen = st.items.filter(it => selectedIds.has(it.id) && effectiveAmbito(it) === 'privado' && !it.sharePending);
-        if (!chosen.length) return toast('Los recuerdos marcados ya están en pareja o pendientes');
+        if (!chosen.length) return toast('No hay recuerdos propios marcados');
         const ok = await proposeItemsToPareja(chosen, h);
         if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
       };
-      $('#btnBatchSub').onclick = async () => {
+      const btnToPriv = $('#btnBatchToPropio');
+      if (btnToPriv) btnToPriv.onclick = async () => {
+        const chosen = st.items.filter(it => selectedIds.has(it.id) && effectiveAmbito(it) === 'pareja');
+        if (!chosen.length) return toast('No hay recuerdos en pareja marcados');
+        const ok = await makeItemsPrivate(chosen, h, false);
+        if (ok) { selectMode = false; selectedIds.clear(); renderAll(); }
+      };
+      $('#btnBatchSub').onclick = () => {
         if (!selectedIds.size) return toast('Marca primero algún recuerdo');
-        const sug = stopOrder.length ? 'Paradas existentes: ' + stopOrder.join(', ') : 'Ej. Calpe, Valencia…';
-        const val = await (C && C.dlg ? C.dlg({
-          titulo: `📍 Ubicación (${selectedIds.size})`,
-          texto: sug,
-          campo: { valor: activeSublugar || '', placeholder: 'Nombre del lugar / parada' },
-          ok: 'Aplicar'
-        }) : Promise.resolve(null));
-        if (val == null) return;
-        const clean = String(val).trim();
-        const matchStop = effStops.find(s => s.nombre.toLowerCase() === clean.toLowerCase());
-        const ub = clean ? {
-          nombre: clean,
-          ...(matchStop && typeof matchStop.lat === 'number' ? { lat: matchStop.lat, lon: matchStop.lon } : (typeof h.lat === 'number' ? { lat: h.lat, lon: h.lon } : {}))
-        } : null;
-        st.items.forEach(it => {
-          if (!selectedIds.has(it.id)) return;
-          if (ub) { it.ubicacion = Object.assign({}, ub); it.sublugar = clean; }
-          else { delete it.ubicacion; delete it.sublugar; }
-        });
-        if (clean && !(h.stops || []).some(s => s.nombre.toLowerCase() === clean.toLowerCase())) {
-          h.stops = (h.stops || []).concat([ub]);
-        }
-        saveLocal(); syncFirestore(true);
-        selectMode = false; selectedIds.clear();
-        renderAll();
-        toast(clean ? `Ubicación «${clean}» asignada 📍` : 'Ubicación limpiada');
+        openBatchUbicModal([...selectedIds], h);
       };
       $('#btnBatchHide').onclick = () => {
         if (!selectedIds.size) return toast('Marca primero algún recuerdo');
@@ -2728,6 +2747,80 @@ nav.tabs button[data-apps]{color:var(--blue)}
     toast(`${pl(mmItemIds.length, 'recuerdo movido', 'recuerdos movidos')} a «${destH.titulo}» 📦`);
   };
 
+  // ---------- MODAL: ASIGNAR UBICACIÓN EN LOTE (GOOGLE MAPS + NOMINATIM + MANUAL) ----------
+  let buItemIds = [], buHito = null;
+  wireGeoSearch('#buNom', '#buGeoSearch', '#buGeoRes', p => {
+    $('#buLat').value = String(p.lat);
+    $('#buLon').value = String(p.lon);
+  });
+  $('#buLat').addEventListener('input', () => {
+    const p = parseMapsOrCoords($('#buLat').value);
+    if (p) { $('#buLat').value = String(p.lat); $('#buLon').value = String(p.lon); }
+  });
+  function updateBuMapsHref() {
+    const q = ($('#buNom').value || '').trim();
+    $('#buOpenMaps').href = q && !/^https?:\/\//i.test(q)
+      ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)
+      : 'https://www.google.com/maps';
+  }
+  $('#buNom').addEventListener('input', updateBuMapsHref);
+
+  function openBatchUbicModal(ids, h) {
+    buItemIds = ids.slice();
+    buHito = h;
+    $('#buTitle').textContent = `📍 Ubicación (${pl(ids.length, 'recuerdo', 'recuerdos')})`;
+    $('#buNom').value = activeSublugar || '';
+    const matchSt = activeSublugar && h ? getEffectiveStops(h).find(s => s.nombre === activeSublugar) : null;
+    $('#buLat').value = (matchSt && typeof matchSt.lat === 'number') ? String(matchSt.lat) : '';
+    $('#buLon').value = (matchSt && typeof matchSt.lon === 'number') ? String(matchSt.lon) : '';
+    $('#buGeoRes').hidden = true;
+    renderSubQuickChips('#buQuickChips', '#buNom', h ? h.id : '', '#buLat', '#buLon');
+    updateBuMapsHref();
+    $('#batchUbicModal').hidden = false;
+    setTimeout(() => $('#buNom').focus(), 40);
+  }
+  function closeBatchUbicModal() { $('#batchUbicModal').hidden = true; buItemIds = []; buHito = null; }
+  $('#buClose').onclick = closeBatchUbicModal;
+  $('#buCancel').onclick = closeBatchUbicModal;
+  $('#batchUbicModal').addEventListener('click', e => { if (e.target === $('#batchUbicModal')) closeBatchUbicModal(); });
+  $('#buSave').onclick = () => {
+    const rawNom = ($('#buNom').value || '').trim();
+    const parsed = parseMapsOrCoords(rawNom);
+    const clean = parsed ? (parsed.nombre || `${parsed.lat}, ${parsed.lon}`) : rawNom;
+    const lat = parsed ? parsed.lat : parseCoord($('#buLat').value);
+    const lon = parsed ? parsed.lon : parseCoord($('#buLon').value);
+    const h = buHito;
+    const matchStop = (h && clean) ? getEffectiveStops(h).find(s => s.nombre.toLowerCase() === clean.toLowerCase()) : null;
+    const finalLat = lat != null ? lat : (matchStop && typeof matchStop.lat === 'number' ? matchStop.lat : null);
+    const finalLon = lon != null ? lon : (matchStop && typeof matchStop.lon === 'number' ? matchStop.lon : null);
+    const ub = (clean || (finalLat != null && finalLon != null))
+      ? { nombre: clean || `${finalLat}, ${finalLon}`, ...(finalLat != null && finalLon != null ? { lat: finalLat, lon: finalLon } : {}) }
+      : null;
+    const idSet = new Set(buItemIds);
+    st.items.forEach(it => {
+      if (!idSet.has(it.id)) return;
+      if (ub) { it.ubicacion = Object.assign({}, ub); it.sublugar = ub.nombre; }
+      else { delete it.ubicacion; delete it.sublugar; }
+    });
+    if (h && ub) {
+      const idxS = (h.stops || []).findIndex(s => s.nombre.toLowerCase() === ub.nombre.toLowerCase());
+      if (idxS >= 0) {
+        if (typeof ub.lat === 'number') h.stops[idxS] = Object.assign({}, h.stops[idxS], ub);
+      } else {
+        h.stops = (h.stops || []).concat([ub]);
+      }
+      if (typeof ub.lat === 'number' && typeof h.lat !== 'number') {
+        h.lat = ub.lat; h.lon = ub.lon;
+        if (!h.lugar || h.lugar === h.titulo) h.lugar = ub.nombre;
+      }
+    }
+    saveLocal(); syncFirestore(true);
+    selectMode = false; selectedIds.clear();
+    closeBatchUbicModal();
+    renderAll();
+    toast(ub ? `Ubicación «${ub.nombre}» asignada 📍` : 'Ubicación limpiada');
+  };
+
   // ---------- MODAL: SUBIDA DIRECTA DESDE MÓVIL / PC (➕ Subir, WebP HD + miniatura + tope 9 GB) ----------
   let upSelectedFiles = [], upScope = 'privado', upBusy = false;
 
@@ -2951,8 +3044,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
         let r2Key = '', thumbKey = '', demoUrl = '', thumbUrl = '';
         if (useCloudR2) {
-          r2Key = `${r2EnvPref()}privado/${uid}/${yr}/${destH.id}/${itemId}.${ext}`;
-          thumbKey = thBlob ? `${r2EnvPref()}privado/${uid}/${yr}/${destH.id}/${itemId}_th.webp` : '';
+          // If uploading straight to pareja, store directly in pareja/pendiente/{uid}/ (avoids redundant immediate R2 move!)
+          const upBasePref = upScope === 'pareja'
+            ? `${r2EnvPref()}pareja/pendiente/${uid}/`
+            : `${r2EnvPref()}privado/${uid}/`;
+          r2Key = `${upBasePref}${yr}/${destH.id}/${itemId}.${ext}`;
+          thumbKey = thBlob ? `${upBasePref}${yr}/${destH.id}/${itemId}_th.webp` : '';
           setProg(((i + 0.4) / upSelectedFiles.length) * 100, `Subiendo ${i + 1}/${upSelectedFiles.length} a R2…`);
           const r1 = await uploadR2Blob(r2Key, hdBlob, ctype);
           if (!r1.ok) {
@@ -3046,7 +3143,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const n = items.length;
     if (!skipConfirm) {
       const ok = await (C && C.dlg ? C.dlg({
-        titulo: n === 1 ? '💑 Compartir en pareja' : `💑 Compartir ${n} recuerdos en pareja`,
+        titulo: n === 1 ? '💑 Pasar a En pareja' : `💑 Pasar ${n} recuerdos a En pareja`,
         texto: n === 1
           ? `Le llegará a ${nomOtro} en su Bandeja 🔔 con vista previa para Aceptar en pareja o Rechazar (si rechaza, vuelve a ser solo tuya).`
           : `Le llegará a ${nomOtro} en su Bandeja 🔔 agrupados por tarjeta para Aceptar en pareja o Rechazar.`,
@@ -3071,7 +3168,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const origTh = it.thumbKey || '';
       const pendR2 = origR2 ? r2PendingKey(origR2, uid) : '';
       const pendTh = origTh ? r2PendingKey(origTh, uid) : '';
-      origMap[it.id] = { origR2, origTh, pendR2, pendTh };
+      const backPrivR2 = origR2 ? r2PrivateKey(origR2, uid) : '';
+      const backPrivTh = origTh ? r2PrivateKey(origTh, uid) : '';
+      origMap[it.id] = { origR2: backPrivR2, origTh: backPrivTh, pendR2, pendTh };
       if (origR2 && pendR2 && origR2 !== pendR2) movePairs.push({ from: origR2, to: pendR2 });
       if (origTh && pendTh && origTh !== pendTh) movePairs.push({ from: origTh, to: pendTh });
     });
@@ -3079,7 +3178,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (movePairs.length) {
       const mv = await moveR2Keys(movePairs);
       if (!mv.ok && !mv.skipped) {
-        toast('No se pudo mover el archivo en R2 para compartir');
+        const det = (mv.data && mv.data.error) || mv.err || (mv.status ? 'HTTP ' + mv.status : 'error');
+        toast(`No se pudo mover el archivo en R2 (${det})`);
         return false;
       }
     }
@@ -3166,7 +3266,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (it.r2Key && sR2 && it.r2Key !== sR2) movePairs.push({ from: it.r2Key, to: sR2 });
       if (it.thumbKey && sTh && it.thumbKey !== sTh) movePairs.push({ from: it.thumbKey, to: sTh });
     });
-    if (movePairs.length) await moveR2Keys(movePairs);
+    if (movePairs.length) {
+      const mv = await moveR2Keys(movePairs);
+      if (!mv.ok && !mv.skipped) {
+        const det = (mv.data && mv.data.error) || mv.err || (mv.status ? 'HTTP ' + mv.status : 'error');
+        toast(`No se pudo mover el archivo en R2 (${det})`);
+        return false;
+      }
+    }
 
     // Group notifications by card
     const byHito = new Map();
@@ -3210,6 +3317,104 @@ nav.tabs button[data-apps]{color:var(--blue)}
     syncFirestore(true);
     toast(`Quitado · ahora es propia de ${nomOtro} 🔔`);
     return true;
+  }
+
+  // En pareja -> Propio (te lo quedas como 🔒 Propio en tu galería y el otro lo recibe como propio suyo + aviso Bandeja 🔔)
+  async function makeItemsPrivate(parItems, hitoCtx, skipConfirm) {
+    if (!parItems || !parItems.length) return false;
+    const yo = miRolActual();
+    const otro = otroRolDe(yo);
+    const nomYo = nomRol(yo), nomOtro = nomRol(otro);
+    const n = parItems.length;
+    if (!skipConfirm) {
+      const ok = await (C && C.dlg ? C.dlg({
+        titulo: n === 1 ? '🔒 Pasar a Propio' : `🔒 Pasar ${n} recuerdos a Propios`,
+        texto: n === 1
+          ? `Se quedará solo en tus recuerdos propios 🔒 y ${nomOtro} también lo conservará como propio suyo con un aviso en su Bandeja 🔔 (mantener o borrar).`
+          : `Se quedarán solo en tus recuerdos propios 🔒 y ${nomOtro} también los conservará como propios suyos con un aviso en su Bandeja 🔔.`,
+        ok: 'Pasar a Propio'
+      }) : Promise.resolve(true));
+      if (!ok) return false;
+    }
+
+    const uid = (C && C.nube && C.nube.user && C.nube.user.uid) || ('uid-' + yo);
+    const movePairs = [];
+    const keyMap = {};
+    parItems.forEach(it => {
+      const myR2 = it.r2Key ? r2PrivateKey(it.r2Key, uid) : '';
+      const myTh = it.thumbKey ? r2PrivateKey(it.thumbKey, uid) : '';
+      const sR2 = it.r2Key ? r2SoloKey(it.r2Key, otro) : '';
+      const sTh = it.thumbKey ? r2SoloKey(it.thumbKey, otro) : '';
+      keyMap[it.id] = { myR2, myTh, sR2, sTh };
+      if (it.r2Key && myR2 && it.r2Key !== myR2) movePairs.push({ from: it.r2Key, to: myR2, copy: true });
+      if (it.thumbKey && myTh && it.thumbKey !== myTh) movePairs.push({ from: it.thumbKey, to: myTh, copy: true });
+      if (it.r2Key && sR2 && it.r2Key !== sR2) movePairs.push({ from: it.r2Key, to: sR2 });
+      if (it.thumbKey && sTh && it.thumbKey !== sTh) movePairs.push({ from: it.thumbKey, to: sTh });
+    });
+    if (movePairs.length) {
+      const mv = await moveR2Keys(movePairs);
+      if (!mv.ok && !mv.skipped) {
+        const det = (mv.data && mv.data.error) || mv.err || (mv.status ? 'HTTP ' + mv.status : 'error');
+        toast(`No se pudo pasar a propio en R2 (${det})`);
+        return false;
+      }
+    }
+
+    const byHito = new Map();
+    const myClones = [];
+    parItems.forEach(it => {
+      const km = keyMap[it.id];
+      const hid = effectiveHitoId(it) || (hitoCtx && hitoCtx.id) || '_sin_hito';
+      const wasFav = isFav(it);
+      // Create my independent private copy (stays in my card)
+      const myCopy = Object.assign({}, it, {
+        id: nid('it'),
+        hitoId: hid,
+        ambito: 'privado',
+        ...(km.myR2 ? { r2Key: km.myR2 } : {}),
+        ...(km.myTh ? { thumbKey: km.myTh } : {})
+      });
+      delete myCopy.soloPara;
+      delete myCopy.quitadoPor;
+      delete myCopy.sharePending;
+      st.items.push(myCopy);
+      myClones.push({ origId: it.id, clone: myCopy });
+      if (wasFav) { setFav(myCopy.id, true); setFav(it.id, false); }
+
+      // Mark shared record as soloPara partner (visible as own private to partner from minute 1)
+      if (km.sR2) it.r2Key = km.sR2;
+      if (km.sTh) it.thumbKey = km.sTh;
+      it.soloPara = otro;
+      it.quitadoPor = yo;
+      if (!byHito.has(hid)) byHito.set(hid, []);
+      byHito.get(hid).push(it);
+    });
+
+    for (const [hid, grp] of byHito.entries()) {
+      const h = st.hitos.find(x => x.id === hid) || hitoCtx || null;
+      const hTit = h ? h.titulo : 'Recuerdos';
+      const msg = grp.length === 1
+        ? `${nomYo} ha pasado ${grp[0].tipo === 'vid' ? 'un vídeo' : 'una foto'} de «${hTit}» a propio. Ahora también es solo tuya 🔒.`
+        : `${nomYo} ha pasado ${grp.length} recuerdos de «${hTit}» a propios. Ahora son solo tuyos 🔒.`;
+      if (C && C.avisarPareja) {
+        C.avisarPareja({
+          modulo: 'recuerdos',
+          titulo: grp.length === 1 ? 'Recuerdos · pasado a propio' : `Recuerdos · ${grp.length} pasados a propios`,
+          mensaje: msg,
+          accion: 'rec_quitado',
+          datos: {
+            itemIds: grp.map(x => x.id),
+            items: grp.map(makeAvisoThumbSnap),
+            hitoId: h ? h.id : '',
+            hitoTitulo: hTit
+          }
+        });
+      }
+    }
+    saveLocal();
+    syncFirestore(true);
+    toast(`Pasado a Propio 🔒 · aviso enviado a ${nomOtro} 🔔`);
+    return myClones;
   }
 
   async function requestDeleteItems(items, hitoCtx) {
@@ -3319,7 +3524,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (s.r2Key && fR2 && s.r2Key !== fR2) movePairs.push({ from: s.r2Key, to: fR2 });
       if (s.thumbKey && fTh && s.thumbKey !== fTh) movePairs.push({ from: s.thumbKey, to: fTh });
     });
-    if (movePairs.length) await moveR2Keys(movePairs);
+    if (movePairs.length) {
+      const mv = await moveR2Keys(movePairs);
+      if (!mv.ok && !mv.skipped) {
+        const det = (mv.data && mv.data.error) || mv.err || (mv.status ? 'HTTP ' + mv.status : 'error');
+        toast(`No se pudo mover el archivo en R2 (${det})`);
+        return false;
+      }
+    }
 
     st.itemHito ||= {};
     st.pendientes ||= {};
@@ -3384,7 +3596,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
         delete localIt.sharePending;
       }
     });
-    if (movePairs.length) await moveR2Keys(movePairs);
+    if (movePairs.length) {
+      const mv = await moveR2Keys(movePairs);
+      if (!mv.ok && !mv.skipped) {
+        const det = (mv.data && mv.data.error) || mv.err || (mv.status ? 'HTTP ' + mv.status : 'error');
+        toast(`No se pudo mover el archivo en R2 (${det})`);
+        return false;
+      }
+    }
 
     const hTit = datos.hitoTitulo || 'Recuerdos';
     if (C && C.avisarPareja) {
@@ -3459,13 +3678,53 @@ nav.tabs button[data-apps]{color:var(--blue)}
         delete it.quitadoPor;
         delete it.pendienteBorrado;
       });
-      if (movePairs.length) await moveR2Keys(movePairs);
+      if (movePairs.length) {
+      const mv = await moveR2Keys(movePairs);
+      if (!mv.ok && !mv.skipped) {
+        const det = (mv.data && mv.data.error) || mv.err || (mv.status ? 'HTTP ' + mv.status : 'error');
+        toast(`No se pudo mover el archivo en R2 (${det})`);
+        return false;
+      }
+    }
       saveLocal(); syncFirestore(true); renderAll();
       toast('Mantenido solo para ti 🔒');
     }
   });
 
-  // ---------- LIGHTBOX (SOLO ICONOS + COMPARTIR NATIVO WebP→JPEG + GOOGLE MAPS) ----------
+  // ---------- LIGHTBOX (SOLO ICONOS + COMPARTIR NATIVO WebP→JPEG + UBICACIÓN ABAJO + VELOCIDAD MATCHCODE) ----------
+  const VID_SPEEDS = [
+    { id: '0.25', nombre: '⚡ 0,25×' },
+    { id: '0.5', nombre: '⚡ 0,5×' },
+    { id: '0.75', nombre: '⚡ 0,75×' },
+    { id: '1', nombre: '⚡ 1×' },
+    { id: '1.5', nombre: '⚡ 1,5×' },
+    { id: '2', nombre: '⚡ 2×' },
+    { id: '2.5', nombre: '⚡ 2,5×' },
+    { id: '3', nombre: '⚡ 3×' },
+    { id: '5', nombre: '⚡ 5×' }
+  ];
+  let lbSpeedMc = null;
+  function ensureSpeedMatchcode() {
+    if (lbSpeedMc || !C || !C.matchcode) return;
+    lbSpeedMc = C.matchcode($('#lbSpeedInp'), {
+      objeto: true,
+      soloElegir: true,
+      getItems: () => VID_SPEEDS,
+      onSelect: sel => {
+        const it = lbItems[lbIdx];
+        if (!it || it.tipo !== 'vid') return;
+        const sp = Number(sel.id) || 1;
+        it.speed = sp;
+        const real = st.items.find(x => x.id === it.id);
+        if (real) real.speed = sp;
+        const ve = $('#lbVidEl');
+        if (ve) ve.playbackRate = sp;
+        saveLocal(); syncFirestore(true);
+        toast(`Velocidad del vídeo: ${String(sp).replace('.', ',')}× ⚡`);
+      }
+    });
+  }
+
   function openLightbox(items, idx, opts) {
     lbItems = items;
     lbIdx = idx;
@@ -3490,20 +3749,34 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const favOn = isFav(it);
 
     $('#lbTitle').textContent = (h ? h.titulo : (it.hitoTitulo || 'Recuerdo')) + (amb === 'privado' ? ' · 🔒' : ' · 💑');
-    const ubUrl = ub ? mapsUrlFor(ub, h) : '';
-    const ubLink = ub && ub.nombre
-      ? ` · <a class="maps-link" href="${esc(ubUrl)}" target="_blank" rel="noopener">📍 ${esc(ub.nombre)} ↗</a>`
-      : '';
-    $('#lbSub').innerHTML = `${esc(fdmy(it.fecha))} · ${lbIdx + 1}/${lbItems.length}${ubLink}`;
+    $('#lbSub').textContent = `${fdmy(it.fecha)} · ${lbIdx + 1}/${lbItems.length}`;
+
+    // Bottom location pill (with text, linked to Google Maps) + video speed matchcode
+    const ubBtn = $('#lbUbicBtn');
+    const ubLabel = (ub && ub.nombre) || (h && h.lugar) || '';
+    const ubUrl = ubLabel ? mapsUrlFor(ub, h) : '';
+    if (ubLabel && ubUrl) {
+      ubBtn.href = ubUrl;
+      ubBtn.textContent = `📍 ${ubLabel} ↗`;
+      ubBtn.hidden = false;
+    } else {
+      ubBtn.hidden = true;
+    }
 
     const fullSrc = mediaUrlFor(it.r2Key, it.demoUrl);
     const sp = Number(it.speed) || 1;
-    $('#lbSpeedBar').hidden = lbPreviewOnly || it.tipo !== 'vid';
+    const spInp = $('#lbSpeedInp');
+    const showSp = !lbPreviewOnly && it.tipo === 'vid';
+    spInp.hidden = !showSp;
+    if (showSp) {
+      ensureSpeedMatchcode();
+      const spKey = String(VID_SPEEDS.find(x => Math.abs(Number(x.id) - sp) < 0.02)?.id || '1');
+      if (lbSpeedMc) lbSpeedMc.setVal(spKey);
+      else { spInp.dataset.val = spKey; spInp.value = `⚡ ${spKey.replace('.', ',')}×`; }
+    }
+    $('#lbMetaRow').hidden = ubBtn.hidden && spInp.hidden;
     $('#lbIconBar').hidden = lbPreviewOnly;
 
-    if (it.tipo === 'vid' && !lbPreviewOnly) {
-      $$('#lbSpeedBar [data-lb-sp]').forEach(b => b.classList.toggle('on', Math.abs(Number(b.dataset.lbSp) - sp) < 0.05));
-    }
     if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
       $('#lbMedia').innerHTML = `<video id="lbVidEl" controls playsinline autoplay src="${esc(fullSrc)}"></video>`;
       const ve = $('#lbVidEl');
@@ -3534,11 +3807,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       scBtn.classList.add('pend-on');
     } else if (amb === 'pareja') {
       scBtn.textContent = '💑';
-      scBtn.title = 'En pareja (pulsa para dejar de compartir)';
+      scBtn.title = 'En pareja (pulsa para pasar a Propio 🔒)';
       scBtn.classList.add('par-on');
     } else {
       scBtn.textContent = '🔒';
-      scBtn.title = 'Solo tuya (pulsa para compartir en pareja)';
+      scBtn.title = 'Propio (pulsa para pasar a En pareja 💑)';
       scBtn.classList.add('priv-on');
     }
 
@@ -3669,31 +3942,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const ok = await proposeItemsToPareja([real], h, false);
       if (ok) { Object.assign(it, real); renderLightbox(); renderAll(); }
     } else {
-      const ok = await removeParejaItems([real], h, false);
-      if (ok) {
-        lbItems.splice(lbIdx, 1);
-        if (lbIdx >= lbItems.length) lbIdx = lbItems.length - 1;
-        if (lbItems.length) renderLightbox(); else closeLightbox();
+      const clones = await makeItemsPrivate([real], h, false);
+      if (clones && clones.length) {
+        lbItems[lbIdx] = clones[0].clone;
+        renderLightbox();
         renderAll();
       }
     }
   };
-
-  $$('#lbSpeedBar [data-lb-sp]').forEach(b => {
-    b.onclick = () => {
-      const it = lbItems[lbIdx];
-      if (!it || it.tipo !== 'vid') return;
-      const sp = Number(b.dataset.lbSp) || 1;
-      it.speed = sp;
-      const real = st.items.find(x => x.id === it.id);
-      if (real) real.speed = sp;
-      const ve = $('#lbVidEl');
-      if (ve) ve.playbackRate = sp;
-      $$('#lbSpeedBar [data-lb-sp]').forEach(x => x.classList.toggle('on', Math.abs(Number(x.dataset.lbSp) - sp) < 0.05));
-      saveLocal(); syncFirestore(true);
-      toast(`Velocidad del vídeo: ${sp}× ⚡`);
-    };
-  });
 
   $('#lbBtnOculto').onclick = () => {
     const it = lbItems[lbIdx];
@@ -3726,6 +3982,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (document.getElementById('vaDlg')) return;
     if (e.key === 'Escape') {
       if (!$('#pinModal').hidden) { closePinModal(false); e.preventDefault(); return; }
+      if (!$('#batchUbicModal').hidden) { closeBatchUbicModal(); e.preventDefault(); return; }
       if (!$('#pickHitoModal').hidden) { closePickHitoModal(); e.preventDefault(); return; }
       if (!$('#hitoModal').hidden) { closeHitoModal(); e.preventDefault(); return; }
       if (!$('#uploadModal').hidden) { closeUploadModal(); e.preventDefault(); return; }
