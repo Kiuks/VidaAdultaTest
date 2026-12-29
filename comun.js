@@ -2114,15 +2114,24 @@
   }
 
   // ---------- Reproductor de vídeo unificado VidaAdulta [K 29-12] ----------
-  // Todos los <video> de cualquier app pasan por aquí: sin menú 3 puntitos ni fullscreen nativo de Chrome (sin cartel kiuks.github.io).
+  // Todos los <video> de cualquier app pasan por aquí: sin menú 3 puntitos ni fullscreen nativo de Chrome (sin cartel kiuks.github.io),
+  // ocultando el icono [ ] gris nativo, permitiendo Cast/TV (sin noremoteplayback) y con ⛶ + doble clic.
+  function asegurarEstiloVideo() {
+    if (typeof document === 'undefined' || !document.head || document.getElementById('vaVidCss')) return;
+    const st = document.createElement('style');
+    st.id = 'vaVidCss';
+    st.textContent = 'video[controlsList*="nofullscreen"]::-webkit-media-controls-fullscreen-button{display:none!important}';
+    document.head.appendChild(st);
+  }
   function videoHtml(opts) {
+    asegurarEstiloVideo();
     opts = opts || {};
     const escAttr = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const attrs = [
       opts.id ? `id="${escAttr(opts.id)}"` : '',
       opts.cls ? `class="${escAttr(opts.cls)}"` : '',
       opts.controls === false ? '' : 'controls',
-      'controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"',
+      'controlsList="nodownload noplaybackrate nofullscreen"',
       'disablePictureInPicture',
       'playsinline',
       opts.autoplay ? 'autoplay' : '',
@@ -2143,23 +2152,33 @@
 
   function montarVideo(container, opts) {
     if (!container) return null;
+    asegurarEstiloVideo();
     opts = opts || {};
     const fsCls = opts.fsClass || 'hv-fs';
     salirVideoFs(container, fsCls);
     if (opts.fullscreen) {
       const btnId = opts.fsBtnId || 'vaVidBtnFs';
       const exitId = opts.fsExitId || 'vaVidExitFs';
+      const fsLabel = opts.fsLabel || '⛶ Ampliar';
       container.innerHTML = videoHtml(opts)
-        + `<button type="button" class="hv-fs-btn" id="${btnId}" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador">⛶</button>`
+        + `<button type="button" class="hv-fs-btn" id="${btnId}" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador (o doble clic en el vídeo)">${fsLabel}</button>`
         + `<button type="button" class="hv-exit-fs" id="${exitId}" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
       const bIn = container.querySelector('#' + btnId);
       const bOut = container.querySelector('#' + exitId);
-      if (bIn) bIn.onclick = () => { container.classList.add(fsCls); document.body.classList.add('va-vid-fs'); };
+      const vid = container.querySelector('video');
+      const entrarFs = () => { container.classList.add(fsCls); document.body.classList.add('va-vid-fs'); };
+      const toggleFs = () => {
+        if (container.classList.contains(fsCls)) salirVideoFs(container, fsCls);
+        else entrarFs();
+      };
+      if (bIn) bIn.onclick = entrarFs;
       if (bOut) bOut.onclick = () => salirVideoFs(container, fsCls);
+      if (vid) vid.addEventListener('dblclick', e => { e.preventDefault(); toggleFs(); });
+      return vid;
     } else {
       container.innerHTML = videoHtml(opts);
+      return container.querySelector('video');
     }
-    return container.querySelector('video');
   }
 
   // ---------- Pantalla de progreso mientras una orden de Test pasa por las apps [K 08-12, F9] ----------
