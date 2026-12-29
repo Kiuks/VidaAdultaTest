@@ -118,8 +118,27 @@ body.va-vid-fs{overflow:hidden}
 /* Milestone detail, 2-level sub-groups & multi-select */
 .hito-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
 .hito-head h3{margin:0;font-size:1.05rem;color:var(--blue)}
-.hito-acts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-.stops-row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}
+.hito-tools{margin:6px 0 10px}
+.hito-tools>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--blue);background:#eef4fc;border:1px solid #d5e2f2;border-radius:99px;padding:4px 11px;user-select:none}
+.hito-tools>summary::-webkit-details-marker{display:none}
+.hito-tools>summary::before{content:'▸';font-size:.78rem;display:inline-block;transition:transform .14s}
+.hito-tools[open]>summary::before{transform:rotate(90deg)}
+.hito-tools[open]>summary{margin-bottom:8px}
+.hito-acts{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.stops-row{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 6px}
+.yr-menu-pop{position:fixed;z-index:1080;width:min(310px,calc(100vw - 24px));max-height:min(62vh,420px);display:flex;flex-direction:column;background:#fff;border:1px solid #cbd8e8;border-radius:14px;box-shadow:0 12px 32px rgba(12,24,42,.24);overflow:hidden}
+.yr-menu-head{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f4f8fd;border-bottom:1px solid var(--line)}
+.yr-menu-yrs{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.yr-menu-yr{border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:99px;padding:3px 9px;font-size:.76rem;font-weight:700;cursor:pointer}
+.yr-menu-yr.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.yr-menu-close{border:0;background:#e6eef8;color:var(--blue);width:26px;height:26px;border-radius:50%;font-size:13px;font-weight:700;cursor:pointer;flex:none}
+.yr-menu-list{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px}
+.yr-menu-it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:#fff;border-radius:10px;padding:7px 9px;cursor:pointer;color:var(--ink)}
+.yr-menu-it:hover{background:#f3f7fc;border-color:#d5e2f2}
+.yr-menu-it.on{background:#fff5f7;border-color:var(--coral)}
+.yr-menu-mo{flex:none;width:30px;font-size:.72rem;font-weight:700;color:var(--sub)}
+.yr-menu-tit{flex:1;min-width:0;font-size:.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yr-menu-cnt{flex:none;font-size:.74rem;font-weight:700;color:var(--sub)}
 .stop-chip{border:1px solid #d5e2f2;background:#f4f8fd;color:var(--blue);border-radius:99px;padding:4px 10px;font-size:.76rem;font-weight:600;cursor:pointer}
 .stop-chip.on{background:var(--coral);color:#fff;border-color:var(--coral)}
 .sub-sec{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px;background:#fafcff}
@@ -438,6 +457,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
   </section>
 </main>
 
+<!-- MENÚ FLOTANTE DE TARJETAS POR AÑO (scroll vertical Explorar) -->
+<div id="yrMenuPop" class="yr-menu-pop" hidden></div>
+
 <!-- LIGHTBOX MODAL (semitransparente encima de la pantalla previa y de Bandeja 🔔) -->
 <div id="lightbox" class="lb-bg" hidden>
   <button type="button" class="lb-exit-fs" id="lbExitFs" aria-label="Salir de pantalla completa" title="Reducir">⤡</button>
@@ -736,6 +758,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const PREFER_PIN_KEY = P + 'va-rec-prefer-pin';
   const SHOW_BADGES_KEY = P + 'va-rec-show-badges';
   const MAP_COLLAPSED_KEY = P + 'va-rec-map-collapsed';
+  const HITO_TOOLS_COL_KEY = P + 'va-rec-hito-tools-collapsed';
   const DIRTY_KEY = P + 'va-rec-dirty';
   const GMAPS_SVG = '<svg class="gm-ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>';
   const $ = s => document.querySelector(s);
@@ -945,6 +968,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let showBadges = localStorage.getItem(SHOW_BADGES_KEY) === '1'; // Default false: clean thumbnails (only ❤️)
   let mapShowAll = false; // Default clean map: only prev -> current -> next
   let mapCollapsed = localStorage.getItem(MAP_COLLAPSED_KEY) === '1';
+  let hitoToolsCollapsed = localStorage.getItem(HITO_TOOLS_COL_KEY) === '1';
+  let yearMenuYr = null;
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
   let scopeFilter = 'all'; // 'all' | 'pareja' | 'privado'
@@ -2490,14 +2515,24 @@ nav.tabs button[data-apps]{color:var(--blue)}
         </div>
         <span class="badge par">✨ Sueltas</span>
       </div>
-      <div class="hito-acts">
-        <button type="button" class="btn sm" id="btnLooseUpload">➕ Subir aquí</button>
-        <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
-      </div>
-      ${filterChipsHtml}
+      <details class="hito-tools" id="hitoToolsDet"${hitoToolsCollapsed ? '' : ' open'}>
+        <summary>${showFilterChips ? 'Opciones y filtros' : 'Opciones'}${looseFilterMode === 'noUbic' ? ' · ⚠️ Sin ubicación' : ''}</summary>
+        <div class="hito-acts">
+          <button type="button" class="btn sm" id="btnLooseUpload">➕ Subir aquí</button>
+          <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
+        </div>
+        ${filterChipsHtml}
+      </details>
       ${selBarHtml}
       ${gridHtml}
     `;
+    if ($('#hitoToolsDet')) {
+      $('#hitoToolsDet').addEventListener('toggle', e => {
+        hitoToolsCollapsed = !e.target.open;
+        if (hitoToolsCollapsed) localStorage.setItem(HITO_TOOLS_COL_KEY, '1');
+        else localStorage.removeItem(HITO_TOOLS_COL_KEY);
+      });
+    }
     $('#btnLooseUpload').onclick = () => openUploadModal(fakeH);
     $('#btnToggleSelect').onclick = () => {
       selectMode = !selectMode;
@@ -2578,6 +2613,108 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return false;
   }
 
+  function closeYearMenu() {
+    yearMenuYr = null;
+    const pop = $('#yrMenuPop');
+    if (pop) pop.hidden = true;
+    const rail = $('#expYearRail');
+    if (rail) rail.querySelectorAll('.yr-btn').forEach(b => b.classList.remove('menu-open'));
+  }
+
+  function openYearMenu(yr, anchorEl) {
+    const targetYr = String(yr || '');
+    const pop = $('#yrMenuPop');
+    if (!pop || !targetYr) return;
+    yearMenuYr = targetYr;
+    const hitos = getFilteredHitos();
+    const filteredAll = getFilteredItems();
+    const looseItems = filteredAll.filter(x => isLooseItem(x)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const looseSlots = buildLooseSlots(hitos, looseItems);
+    const yrSet = new Set();
+    hitos.forEach(h => { const y = getCardYear(h); if (y) yrSet.add(y); });
+    looseItems.forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (/^\d{4}$/.test(y)) yrSet.add(y); });
+    const yrsAsc = [...yrSet].sort();
+
+    const yrHitos = hitos.filter(h => getCardYear(h) === targetYr);
+    const yrLooseSlots = looseSlots.filter(s => !s.isAll && (s.year === targetYr || s.items.some(it => String(it.fecha || '').slice(0, 4) === targetYr)));
+
+    const rowsHtml = [];
+    yrHitos.forEach(h => {
+      const ym = h.inicio ? MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)] : 's/f';
+      const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
+      const esPar = isHitoPareja(h.id);
+      const esOc = isHitoOculto(h.id);
+      const isAct = !activeLooseKey && activeHitoId === h.id;
+      rowsHtml.push(`<button type="button" class="yr-menu-it${isAct ? ' on' : ''}" data-ym-hid="${esc(h.id)}">
+        <span class="yr-menu-mo">${esc(ym)}</span>
+        <span class="yr-menu-tit">${esc(h.titulo)}</span>
+        <span class="yr-menu-cnt">${esOc ? '🫣 ' : ''}${esPar ? '💑' : '🔒'} ${cnt}</span>
+      </button>`);
+    });
+    if (onlyLoose || !yrHitos.length) {
+      yrLooseSlots.forEach(s => {
+        const isAct = activeLooseKey === s.key;
+        rowsHtml.push(`<button type="button" class="yr-menu-it${isAct ? ' on' : ''}" data-ym-loose="${esc(s.key)}">
+          <span class="yr-menu-mo">✨</span>
+          <span class="yr-menu-tit">${esc(s.year ? 'Fotos sueltas ' + s.year : 'Fotos sueltas')}</span>
+          <span class="yr-menu-cnt">${s.items.length}</span>
+        </button>`);
+      });
+    }
+
+    pop.innerHTML = `
+      <div class="yr-menu-head">
+        <div class="yr-menu-yrs">${yrsAsc.map(y => `<button type="button" class="yr-menu-yr${y === targetYr ? ' on' : ''}" data-ym-yr="${esc(y)}">${esc(y)}</button>`).join('')}</div>
+        <button type="button" class="yr-menu-close" id="yrMenuClose" aria-label="Cerrar menú">✕</button>
+      </div>
+      <div class="yr-menu-list">${rowsHtml.join('') || '<div class="small" style="padding:10px">Sin tarjetas en este año.</div>'}</div>
+    `;
+    pop.hidden = false;
+    const rail = $('#expYearRail');
+    if (rail) rail.querySelectorAll('.yr-btn').forEach(b => b.classList.toggle('menu-open', b.dataset.ey === targetYr));
+
+    // Position next to/below year rail inside viewport
+    const wrap = (anchorEl && anchorEl.closest('.yr-rail-wrap')) || $('.yr-rail-wrap') || anchorEl;
+    if (wrap) {
+      const r = wrap.getBoundingClientRect();
+      const pw = Math.min(310, window.innerWidth - 24);
+      let left = r.right + 8;
+      if (left + pw > window.innerWidth - 12) left = Math.max(12, window.innerWidth - pw - 12);
+      const ph = Math.min(pop.offsetHeight || 280, Math.floor(window.innerHeight * 0.62));
+      let top = r.top;
+      if (top + ph > window.innerHeight - 76) top = Math.max(12, window.innerHeight - 76 - ph);
+      pop.style.left = Math.round(left) + 'px';
+      pop.style.top = Math.round(top) + 'px';
+    }
+
+    $('#yrMenuClose').onclick = e => { e.stopPropagation(); closeYearMenu(); };
+    pop.querySelectorAll('[data-ym-yr]').forEach(b => {
+      b.onclick = e => { e.stopPropagation(); openYearMenu(b.dataset.ymYr, anchorEl); };
+      b.addEventListener('pointerenter', e => {
+        if (e.pointerType === 'mouse' && yearMenuYr && yearMenuYr !== b.dataset.ymYr) openYearMenu(b.dataset.ymYr, anchorEl);
+      });
+    });
+    pop.querySelectorAll('[data-ym-hid]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const hid = b.dataset.ymHid;
+        closeYearMenu();
+        selectHito(hid, true);
+      };
+    });
+    pop.querySelectorAll('[data-ym-loose]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const k = b.dataset.ymLoose;
+        closeYearMenu();
+        activeLooseKey = k;
+        looseFilterMode = 'all';
+        selectMode = false; selectedIds.clear();
+        renderExplorar(true);
+      };
+    });
+  }
+
   function renderExplorar(flyMap) {
     $$('#scopePills [data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === scopeFilter));
     $('#btnOnlyFav').classList.toggle('on', onlyFav);
@@ -2603,8 +2740,18 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (prevSig !== newSig) {
         yrRail.dataset.yrs = newSig;
         yrRail.innerHTML = yrsAsc.map(y => `<button type="button" class="yr-btn" data-ey="${esc(y)}">${esc(y)}</button>`).join('');
-        yrRail.querySelectorAll('.yr-btn').forEach(b => b.onclick = () => {
-          jumpToYearInExplorar(b.dataset.ey, false);
+        yrRail.querySelectorAll('.yr-btn').forEach(b => {
+          b.onclick = e => {
+            e.stopPropagation();
+            const yr = b.dataset.ey;
+            if (yearMenuYr === yr) closeYearMenu();
+            else openYearMenu(yr, b);
+          };
+          b.addEventListener('pointerenter', e => {
+            if (e.pointerType === 'mouse' && yearMenuYr && yearMenuYr !== b.dataset.ey) {
+              openYearMenu(b.dataset.ey, b);
+            }
+          });
         });
       }
     }
@@ -2836,16 +2983,28 @@ nav.tabs button[data-apps]{color:var(--blue)}
           <span class="badge ${esPar ? 'par' : 'priv'}">${esPar ? '💑 Pareja' : '🔒 Propia'}</span>
         </div>
       </div>
-      <div class="hito-acts">
-        <button type="button" class="btn sm" id="btnHitoUpload">➕ Subir aquí</button>
-        <button type="button" class="btn sm sec" id="btnHitoToCal">📅 Calendario</button>
-        <button type="button" class="btn sm sec" id="btnEditHito">✏️ Editar</button>
-        <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
-      </div>
-      ${stopsHtml}
+      <details class="hito-tools" id="hitoToolsDet"${hitoToolsCollapsed ? '' : ' open'}>
+        <summary>${showLevel2Bar ? 'Opciones y ubicaciones' : 'Opciones'}${activeSublugar ? ' · 📍 ' + esc(activeSublugar) : ''}</summary>
+        <div class="hito-acts">
+          <button type="button" class="btn sm" id="btnHitoUpload">➕ Subir aquí</button>
+          <button type="button" class="btn sm sec" id="btnHitoToCal">📅 Calendario</button>
+          <button type="button" class="btn sm sec" id="btnEditHito">✏️ Editar</button>
+          <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
+        </div>
+        ${stopsHtml}
+      </details>
       ${selBarHtml}
       ${bodyHtml}
     `;
+
+    // Wire collapsible tools toggle (persisted)
+    if ($('#hitoToolsDet')) {
+      $('#hitoToolsDet').addEventListener('toggle', e => {
+        hitoToolsCollapsed = !e.target.open;
+        if (hitoToolsCollapsed) localStorage.setItem(HITO_TOOLS_COL_KEY, '1');
+        else localStorage.removeItem(HITO_TOOLS_COL_KEY);
+      });
+    }
 
     // Wire header actions
     $('#btnHitoUpload').onclick = () => openUploadModal(h);
@@ -4759,6 +4918,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   document.addEventListener('keydown', e => {
     if (document.getElementById('vaDlg')) return;
     if (e.key === 'Escape') {
+      if (yearMenuYr) { closeYearMenu(); e.preventDefault(); return; }
       if (!$('#pinModal').hidden) { closePinModal(false); e.preventDefault(); return; }
       if (!$('#batchUbicModal').hidden) { closeBatchUbicModal(); e.preventDefault(); return; }
       if (!$('#pickHitoModal').hidden) { closePickHitoModal(); e.preventDefault(); return; }
@@ -4786,6 +4946,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   // ---------- TABS & CONTROLS ----------
   function setTab(tab) {
     const prevTab = curTab;
+    closeYearMenu();
     salirHeroFs();
     curTab = tab;
     ['inicio', 'explorar', 'calendario', 'ajustes'].forEach(t => {
@@ -4812,9 +4973,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   $$('nav.tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; activeLooseKey = null; activeSublugar = null; renderExplorar(true); });
-  $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; activeLooseKey = null; activeSublugar = null; renderExplorar(true); };
-  $('#btnOnlyLoose').onclick = () => { onlyLoose = !onlyLoose; looseFilterMode = 'all'; activeHitoId = null; activeLooseKey = null; activeSublugar = null; selectMode = false; selectedIds.clear(); renderExplorar(true); };
+  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { closeYearMenu(); scopeFilter = b.dataset.scope; activeHitoId = null; activeLooseKey = null; activeSublugar = null; renderExplorar(true); });
+  $('#btnOnlyFav').onclick = () => { closeYearMenu(); onlyFav = !onlyFav; activeHitoId = null; activeLooseKey = null; activeSublugar = null; renderExplorar(true); };
+  $('#btnOnlyLoose').onclick = () => { closeYearMenu(); onlyLoose = !onlyLoose; looseFilterMode = 'all'; activeHitoId = null; activeLooseKey = null; activeSublugar = null; selectMode = false; selectedIds.clear(); renderExplorar(true); };
+  document.addEventListener('click', e => {
+    if (!yearMenuYr) return;
+    if (e.target.closest('#yrMenuPop') || e.target.closest('#expYearRail')) return;
+    closeYearMenu();
+  });
   function setShowBadges(on) {
     showBadges = !!on;
     if (showBadges) localStorage.setItem(SHOW_BADGES_KEY, '1');
@@ -4889,7 +5055,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
         if (d < bestD) { bestD = d; best = b; }
       });
       if (best && best.dataset.ey && best.dataset.ey !== activeYearRail) {
-        jumpToYearInExplorar(best.dataset.ey, false);
+        if (yearMenuYr) openYearMenu(best.dataset.ey, best);
+        else jumpToYearInExplorar(best.dataset.ey, false);
       }
     }, 130);
   }, { passive: true });
