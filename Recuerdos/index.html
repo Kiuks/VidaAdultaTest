@@ -42,6 +42,7 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .pill.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .pill.priv.on{background:var(--priv);border-color:var(--priv)}
 .pill.fav.on{background:var(--coral);border-color:var(--coral)}
+.pill.loose.on{background:#0284c7;border-color:#0284c7}
 .pill.disc{padding:5px 9px;font-size:.92rem;border-color:transparent;background:transparent;opacity:.62}
 .pill.disc:hover{opacity:1;background:#eef2f7}
 .pill.disc.on{opacity:1;background:#1e293b;color:#fff;border-color:#1e293b}
@@ -314,6 +315,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="pill" data-scope="pareja">💑 Pareja</button>
       <button type="button" class="pill priv" data-scope="privado">🔒 Míos</button>
       <button type="button" class="pill fav" id="btnOnlyFav">❤️ Favoritas</button>
+      <button type="button" class="pill loose" id="btnOnlyLoose">✨ Sueltas</button>
       <button type="button" class="pill badges-tog" id="btnShowBadges" aria-label="Ver características en miniaturas" title="Ver características (candados, ubicación, vídeo)">🏷️</button>
       <button type="button" class="pill disc" id="btnShowHidden" aria-label="Modo discreto" title="Modo discreto">🫣</button>
     </div>
@@ -949,6 +951,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let yrRailProgrammatic = false, yrRailProgTm = null, yrRailScrollTm = null;
   let tlProgrammatic = false, tlProgTm = null, tlScrollTm = null;
   let onlyFav = false;
+  let onlyLoose = false;
+  let looseFilterMode = 'all'; // 'all' | 'noUbic'
   let favShuffleSeed = 0;
   const LOOSE_HID = '__sueltas__';
   let activeHitoId = null;
@@ -1701,6 +1705,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   function getFilteredHitos() {
+    if (onlyLoose) return [];
     const its = getFilteredItems();
     const byH = new Set(its.filter(x => !isLooseItem(x)).map(x => effectiveHitoId(x)));
     return st.hitos.filter(h => {
@@ -1959,6 +1964,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('[data-jump-y]').forEach(b => b.onclick = () => {
       pendingJumpYear = b.dataset.jumpY;
       onlyFav = false;
+      onlyLoose = false;
+      looseFilterMode = 'all';
       setTab('explorar');
     });
 
@@ -2029,6 +2036,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       pendingJumpYear = null;
       scopeFilter = 'all';
       onlyFav = true;
+      onlyLoose = false;
+      looseFilterMode = 'all';
       activeHitoId = null;
       activeSublugar = null;
       setTab('explorar');
@@ -2287,6 +2296,24 @@ nav.tabs button[data-apps]{color:var(--blue)}
   function buildLooseSlots(hitos, looseItems) {
     const slots = [];
     if (!looseItems.length) return slots;
+    if (onlyLoose) {
+      const sorted = looseItems.slice().sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+      const byYr = new Map();
+      sorted.forEach(it => {
+        const y = String(it.fecha || '').slice(0, 4);
+        const k = /^\d{4}$/.test(y) ? y : 'Sin fecha';
+        if (!byYr.has(k)) byYr.set(k, []);
+        byYr.get(k).push(it);
+      });
+      const yrs = [...byYr.keys()].sort();
+      slots.push({ key: 'loose-all', slotIdx: 0, items: sorted, label: 'Todas', year: '', isAll: true });
+      if (yrs.length > 1) {
+        yrs.forEach((yr, idx) => {
+          slots.push({ key: 'loose-yr-' + yr, slotIdx: idx + 1, items: byYr.get(yr), label: yr, year: /^\d{4}$/.test(yr) ? yr : '' });
+        });
+      }
+      return slots;
+    }
     const buckets = new Map();
     const put = (slotIdx, it) => {
       if (!buckets.has(slotIdx)) buckets.set(slotIdx, []);
@@ -2382,16 +2409,41 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   function renderLooseDetail(slot) {
     const its = slot.items || [];
-    const firstF = its[0] ? its[0].fecha : '';
-    const lastF = its[its.length - 1] ? its[its.length - 1].fecha : '';
+    const sinUbic = its.filter(x => !itemUbicName(x));
+    const showFilterChips = sinUbic.length > 0 && (sinUbic.length < its.length || onlyLoose);
+    if (looseFilterMode === 'noUbic' && !sinUbic.length) looseFilterMode = 'all';
+    const visIts = (looseFilterMode === 'noUbic' && sinUbic.length) ? sinUbic : its;
+    const firstF = visIts[0] ? visIts[0].fecha : '';
+    const lastF = visIts[visIts.length - 1] ? visIts[visIts.length - 1].fecha : '';
     const rango = firstF && lastF && firstF !== lastF ? `${fdmy(firstF)} – ${fdmy(lastF)}` : (firstF ? fdmy(firstF) : 'Sin fecha');
+    const titleTxt = slot.isAll ? '✨ Todas las fotos sueltas' : (slot.year ? `✨ Fotos sueltas · ${slot.year}` : '✨ Fotos sueltas');
     const fakeH = { id: LOOSE_HID, titulo: 'Fotos sueltas' };
     const selBarHtml = buildSelBarHtml();
+    const filterChipsHtml = showFilterChips ? `<div class="stops-row" id="looseFilterRow">
+      <button type="button" class="stop-chip ${looseFilterMode === 'all' ? 'on' : ''}" data-lf="all">🌐 Todas (${its.length})</button>
+      <button type="button" class="stop-chip ${looseFilterMode === 'noUbic' ? 'on' : ''}" data-lf="noUbic">⚠️ Sin ubicación (${sinUbic.length})</button>
+    </div>` : '';
+    const yrsMap = new Map();
+    visIts.forEach(it => {
+      const y = String(it.fecha || '').slice(0, 4);
+      const k = /^\d{4}$/.test(y) ? y : 'Sin fecha';
+      if (!yrsMap.has(k)) yrsMap.set(k, []);
+      yrsMap.get(k).push(it);
+    });
+    let gridHtml = '';
+    if (yrsMap.size >= 2) {
+      gridHtml = [...yrsMap.entries()].map(([yr, list]) => `<div class="sub-sec" data-loose-yr="${esc(yr)}">
+        <div class="sub-head"><span style="font-size:.84rem;font-weight:700;color:var(--blue)">📅 ${esc(yr)} <span class="sub-cnt">(${list.length})</span></span></div>
+        ${renderGalleryGrid(list, fakeH)}
+      </div>`).join('');
+    } else {
+      gridHtml = renderGalleryGrid(visIts, fakeH);
+    }
     $('#hitoDetailCard').innerHTML = `
       <div class="hito-head">
         <div>
-          <h3>✨ Fotos sueltas</h3>
-          <div class="small">📅 ${esc(rango)} · ${pl(its.length, 'recuerdo suelto', 'recuerdos sueltos')}</div>
+          <h3>${esc(titleTxt)}</h3>
+          <div class="small">📅 ${esc(rango)} · ${pl(visIts.length, 'recuerdo suelto', 'recuerdos sueltos')}${sinUbic.length && looseFilterMode === 'all' ? ` · ${pl(sinUbic.length, 'sin ubicación', 'sin ubicación')}` : ''}</div>
         </div>
         <span class="badge par">✨ Sueltas</span>
       </div>
@@ -2399,8 +2451,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
         <button type="button" class="btn sm" id="btnLooseUpload">➕ Subir aquí</button>
         <button type="button" class="btn sm ${selectMode ? '' : 'sec'}" id="btnToggleSelect">${selectMode ? '☑️ Listo' : '☑️ Seleccionar'}</button>
       </div>
+      ${filterChipsHtml}
       ${selBarHtml}
-      ${renderGalleryGrid(its, fakeH)}
+      ${gridHtml}
     `;
     $('#btnLooseUpload').onclick = () => openUploadModal(fakeH);
     $('#btnToggleSelect').onclick = () => {
@@ -2408,6 +2461,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (!selectMode) selectedIds.clear();
       renderLooseDetail(slot);
     };
+    $$('#looseFilterRow [data-lf]').forEach(btn => {
+      btn.onclick = () => {
+        looseFilterMode = btn.dataset.lf;
+        renderLooseDetail(slot);
+      };
+    });
     $$('#hitoDetailCard .gal-it').forEach(btn => {
       btn.onclick = () => {
         const id = btn.dataset.itemId;
@@ -2415,12 +2474,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
           if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
           renderLooseDetail(slot);
         } else {
-          const idx = its.findIndex(x => x.id === id);
-          openLightbox(its, Math.max(0, idx));
+          const idx = visIts.findIndex(x => x.id === id);
+          openLightbox(visIts, Math.max(0, idx));
         }
       };
     });
-    wireSelBar(its, fakeH, () => renderLooseDetail(slot));
+    wireSelBar(visIts, fakeH, () => renderLooseDetail(slot));
   }
 
   function getCardYear(h) {
@@ -2466,7 +2525,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
     const looseItems = getFilteredItems().filter(x => isLooseItem(x)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
     const slots = buildLooseSlots(hitos, looseItems);
-    const yrSlot = slots.find(s => s.items.some(it => String(it.fecha || '').slice(0, 4) === yr));
+    const yrSlot = slots.find(s => s.year === yr) || slots.find(s => !s.isAll && s.items.some(it => String(it.fecha || '').slice(0, 4) === yr)) || slots.find(s => s.items.some(it => String(it.fecha || '').slice(0, 4) === yr));
     if (yrSlot) {
       activeLooseKey = yrSlot.key;
       renderExplorar(true);
@@ -2479,6 +2538,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   function renderExplorar(flyMap) {
     $$('#scopePills [data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === scopeFilter));
     $('#btnOnlyFav').classList.toggle('on', onlyFav);
+    if ($('#btnOnlyLoose')) $('#btnOnlyLoose').classList.toggle('on', onlyLoose);
     syncHiddenUi();
 
     const hitos = getFilteredHitos();
@@ -2511,8 +2571,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       activeLooseKey = null;
       activeYearRail = null;
       selectMode = false; selectedIds.clear();
-      $('#tlTrack').innerHTML = '<div class="small" style="padding:14px">Sin tarjetas en este filtro.</div>';
-      $('#hitoDetailCard').innerHTML = '<div class="small">Prueba a quitar algún filtro arriba o pulsa <b>+ Tarjeta</b> para crear una nueva.</div>';
+      $('#tlTrack').innerHTML = `<div class="small" style="padding:14px">${onlyLoose ? 'Sin fotos sueltas en este filtro.' : 'Sin tarjetas en este filtro.'}</div>`;
+      $('#hitoDetailCard').innerHTML = `<div class="small">${onlyLoose ? 'Prueba a quitar algún filtro arriba o activa 🫣 si buscas fotos sueltas ocultas.' : 'Prueba a quitar algún filtro arriba o pulsa <b>+ Tarjeta</b> para crear una nueva.'}</div>`;
       updateMap([], null, false, null);
       return;
     }
@@ -2540,44 +2600,59 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (activeLooseKey && !looseSlots.some(s => s.key === activeLooseKey)) {
       activeLooseKey = null;
     }
-    if (!hitos.length && looseSlots.length) {
+    if (!hitos.length && looseSlots.length && !activeLooseKey) {
       activeLooseKey = looseSlots[0].key;
     }
     const active = hitos.find(h => h.id === activeHitoId) || hitos[0] || null;
     const activeLooseSlot = activeLooseKey ? looseSlots.find(s => s.key === activeLooseKey) : null;
 
     const dotHtml = s => {
-      const sy = (s.items[0] && String(s.items[0].fecha || '').slice(0, 4)) || '';
+      const sy = s.year || (s.items[0] && String(s.items[0].fecha || '').slice(0, 4)) || '';
       return `<button type="button" class="tl-loose-dot ${activeLooseSlot && activeLooseSlot.key === s.key ? 'on' : ''}" data-loose-key="${esc(s.key)}" data-yr="${esc(sy)}" title="${esc(pl(s.items.length, 'foto suelta', 'fotos sueltas') + ' · ' + s.label)}">•${s.items.length > 1 ? s.items.length : ''}</button>`;
     };
 
     const trackParts = [];
-    if (slotByPos.has(0)) trackParts.push(dotHtml(slotByPos.get(0)));
-    hitos.forEach((h, i) => {
-      const ym = h.inicio ? MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)] : 's/f';
-      const cardYr = getCardYear(h);
-      const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
-      const esPar = isHitoPareja(h.id);
-      const esOc = isHitoOculto(h.id);
-      const isOn = !activeLooseSlot && active && h.id === active.id;
-      const sumPlace = getHitoPlaceSummary(h);
-      trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}" data-yr="${esc(cardYr)}">
-        <div class="tl-dt"><span>${esc(ym)}</span><span>${esOc ? '🫣 ' : ''}${esPar ? '💑' : '🔒'} ${cnt}</span></div>
-        <div class="tl-tit">${esc(h.titulo)}</div>
-        <div class="tl-pl">${sumPlace ? '📍 ' + esc(sumPlace) : 'Sin ubicación'}</div>
-      </button>`);
-      if (slotByPos.has(i + 1)) trackParts.push(dotHtml(slotByPos.get(i + 1)));
-    });
+    if (onlyLoose) {
+      looseSlots.forEach(s => {
+        const sy = s.year || (s.items[0] && String(s.items[0].fecha || '').slice(0, 4)) || '';
+        const isOn = activeLooseSlot && activeLooseSlot.key === s.key;
+        const sinU = s.items.filter(x => !itemUbicName(x)).length;
+        const subTxt = sinU ? `⚠️ ${sinU} sin ubic.` : '📍 Todas ubicadas';
+        trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-loose-key="${esc(s.key)}" data-yr="${esc(sy)}">
+          <div class="tl-dt"><span>✨ ${esc(s.isAll ? 'Sueltas' : s.label)}</span><span>${s.items.length}</span></div>
+          <div class="tl-tit">${esc(s.isAll ? 'Todas las sueltas' : 'Sueltas ' + s.label)}</div>
+          <div class="tl-pl">${esc(subTxt)}</div>
+        </button>`);
+      });
+    } else {
+      if (slotByPos.has(0)) trackParts.push(dotHtml(slotByPos.get(0)));
+      hitos.forEach((h, i) => {
+        const ym = h.inicio ? MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)] : 's/f';
+        const cardYr = getCardYear(h);
+        const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
+        const esPar = isHitoPareja(h.id);
+        const esOc = isHitoOculto(h.id);
+        const isOn = !activeLooseSlot && active && h.id === active.id;
+        const sumPlace = getHitoPlaceSummary(h);
+        trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}" data-yr="${esc(cardYr)}">
+          <div class="tl-dt"><span>${esc(ym)}</span><span>${esOc ? '🫣 ' : ''}${esPar ? '💑' : '🔒'} ${cnt}</span></div>
+          <div class="tl-tit">${esc(h.titulo)}</div>
+          <div class="tl-pl">${sumPlace ? '📍 ' + esc(sumPlace) : 'Sin ubicación'}</div>
+        </button>`);
+        if (slotByPos.has(i + 1)) trackParts.push(dotHtml(slotByPos.get(i + 1)));
+      });
+    }
     $('#tlTrack').innerHTML = trackParts.join('');
-    $$('#tlTrack .tl-card').forEach(el => el.onclick = () => selectHito(el.dataset.hid, false));
-    $$('#tlTrack .tl-loose-dot').forEach(el => el.onclick = () => {
+    $$('#tlTrack .tl-card[data-hid]').forEach(el => el.onclick = () => selectHito(el.dataset.hid, false));
+    $$('#tlTrack [data-loose-key]').forEach(el => el.onclick = () => {
       activeLooseKey = el.dataset.looseKey;
+      looseFilterMode = 'all';
       selectMode = false; selectedIds.clear();
       renderExplorar(true);
     });
 
     const actEl = activeLooseSlot
-      ? $(`#tlTrack .tl-loose-dot[data-loose-key="${CSS.escape(activeLooseSlot.key)}"]`)
+      ? $(`#tlTrack [data-loose-key="${CSS.escape(activeLooseSlot.key)}"]`)
       : (active ? $(`#tlTrack .tl-card[data-hid="${CSS.escape(active.id)}"]`) : null);
     if (actEl) {
       tlProgrammatic = true;
@@ -2588,7 +2663,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
     // Sync vertical year scroll wheel to the active card / loose slot year automatically
     const curYr = activeLooseSlot
-      ? String((activeLooseSlot.items[0] && activeLooseSlot.items[0].fecha) || '').slice(0, 4)
+      ? (activeLooseSlot.year || String((activeLooseSlot.items[0] && activeLooseSlot.items[0].fecha) || '').slice(0, 4))
       : getCardYear(active);
     syncYearRailTo(curYr || yrsAsc[yrsAsc.length - 1], true);
 
@@ -2800,6 +2875,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (!h) return;
     scopeFilter = 'all';
     onlyFav = false;
+    onlyLoose = false;
+    looseFilterMode = 'all';
     activeSublugar = null;
     activeLooseKey = null;
     activeHitoId = hitoId;
@@ -4683,8 +4760,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   $$('nav.tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; activeSublugar = null; renderExplorar(true); });
-  $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; activeSublugar = null; renderExplorar(true); };
+  $$('#scopePills [data-scope]').forEach(b => b.onclick = () => { scopeFilter = b.dataset.scope; activeHitoId = null; activeLooseKey = null; activeSublugar = null; renderExplorar(true); });
+  $('#btnOnlyFav').onclick = () => { onlyFav = !onlyFav; activeHitoId = null; activeLooseKey = null; activeSublugar = null; renderExplorar(true); };
+  $('#btnOnlyLoose').onclick = () => { onlyLoose = !onlyLoose; looseFilterMode = 'all'; activeHitoId = null; activeLooseKey = null; activeSublugar = null; selectMode = false; selectedIds.clear(); renderExplorar(true); };
   function setShowBadges(on) {
     showBadges = !!on;
     if (showBadges) localStorage.setItem(SHOW_BADGES_KEY, '1');
@@ -4695,7 +4773,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
   $('#btnShowBadges').onclick = () => setShowBadges(!showBadges);
   $('#btnShowHidden').onclick = () => toggleHiddenSession(!showHiddenSession);
-  $('#btnUploadOpen').onclick = () => openUploadModal(st.hitos.find(x => x.id === activeHitoId) || null);
+  $('#btnUploadOpen').onclick = () => openUploadModal(activeLooseKey ? { id: LOOSE_HID, titulo: 'Fotos sueltas' } : (st.hitos.find(x => x.id === activeHitoId) || null));
   $('#btnNewHito').onclick = () => openHitoModal(null);
 
   $('#btnMapAll').onclick = () => { mapShowAll = !mapShowAll; renderExplorar(true); };
@@ -4788,6 +4866,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   $('#tlPrev').onclick = () => {
     const tr = $('#tlTrack');
+    if (onlyLoose && lastLooseSlots.length > 1) {
+      const idx = lastLooseSlots.findIndex(s => s.key === activeLooseKey);
+      if (idx > 0) { activeLooseKey = lastLooseSlots[idx - 1].key; looseFilterMode = 'all'; renderExplorar(true); }
+      return;
+    }
     const hitos = getFilteredHitos();
     const activeIdx = (!activeLooseKey && activeHitoId) ? hitos.findIndex(h => h.id === activeHitoId) : -1;
     const curYr = activeIdx >= 0 ? getCardYear(hitos[activeIdx]) : '';
@@ -4805,6 +4888,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
   };
   $('#tlNext').onclick = () => {
     const tr = $('#tlTrack');
+    if (onlyLoose && lastLooseSlots.length > 1) {
+      const idx = lastLooseSlots.findIndex(s => s.key === activeLooseKey);
+      if (idx >= 0 && idx < lastLooseSlots.length - 1) { activeLooseKey = lastLooseSlots[idx + 1].key; looseFilterMode = 'all'; renderExplorar(true); }
+      return;
+    }
     const hitos = getFilteredHitos();
     const activeIdx = (!activeLooseKey && activeHitoId) ? hitos.findIndex(h => h.id === activeHitoId) : -1;
     const curYr = activeIdx >= 0 ? getCardYear(hitos[activeIdx]) : '';
