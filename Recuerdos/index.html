@@ -69,10 +69,12 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 
 /* Explorar: Synchronized Map + Horizontal Timeline */
 .exp-year-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px}
-.yr-rail{flex:none;width:52px;height:72px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
+.yr-rail-wrap{flex:none;position:relative;width:54px;height:72px}
+.yr-rail-wrap::before{content:'';position:absolute;left:2px;right:2px;top:50%;height:26px;transform:translateY(-50%);border-radius:8px;border:1.5px solid var(--blue);background:rgba(12,58,109,.08);pointer-events:none;z-index:0}
+.yr-rail{position:relative;z-index:1;width:54px;height:72px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:23px 2px}
 .yr-rail::-webkit-scrollbar{display:none}
-.yr-btn{flex:none;scroll-snap-align:center;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:8px;padding:3px 2px;font-size:.7rem;font-weight:700;cursor:pointer;line-height:1.2;text-align:center}
-.yr-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.yr-btn{flex:none;height:26px;scroll-snap-align:center;border:0;background:transparent;color:var(--sub);border-radius:7px;padding:0 2px;font-size:.73rem;font-weight:700;cursor:pointer;line-height:26px;text-align:center;opacity:.55;transition:opacity .15s,color .15s,background .15s}
+.yr-btn.on{background:var(--blue);color:#fff;opacity:1}
 .tl-loose-dot{flex:none;align-self:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;border:2px solid #cbd5e1;background:#fff;color:var(--blue);font-size:.68rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;transition:transform .12s,border-color .15s,background .15s}
 .tl-loose-dot:hover{border-color:var(--coral);transform:scale(1.1)}
 .tl-loose-dot.on{background:var(--coral);border-color:var(--coral);color:#fff;transform:scale(1.12)}
@@ -317,7 +319,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
     </div>
 
     <div class="tl-bar">
-      <div class="yr-rail" id="expYearRail" aria-label="Navegar por años"></div>
+      <div class="yr-rail-wrap">
+        <div class="yr-rail" id="expYearRail" aria-label="Scroll vertical de años"></div>
+      </div>
       <button type="button" class="tl-nav" id="tlPrev" aria-label="Hito anterior">◀</button>
       <div class="tl-track" id="tlTrack"></div>
       <button type="button" class="tl-nav" id="tlNext" aria-label="Hito siguiente">▶</button>
@@ -915,7 +919,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
   let scopeFilter = 'all'; // 'all' | 'pareja' | 'privado'
-  let yearFilter = 'ALL';
+  let activeYearRail = null; // año actualmente centrado en el scroll vertical (no filtra el timeline)
+  let pendingJumpYear = null; // salto inicial al año elegido desde Inicio
+  let yrRailProgrammatic = false, yrRailProgTm = null, yrRailScrollTm = null;
+  let tlProgrammatic = false, tlProgTm = null, tlScrollTm = null;
   let onlyFav = false;
   let favShuffleSeed = 0;
   const LOOSE_HID = '__sueltas__';
@@ -1521,7 +1528,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
   function getFilteredItems() {
     return getVisibleItemsAll().filter(it => {
       if (scopeFilter !== 'all' && effectiveAmbito(it) !== scopeFilter) return false;
-      if (yearFilter !== 'ALL' && String(it.fecha || '').slice(0, 4) !== yearFilter) return false;
       if (onlyFav && !isFav(it)) return false;
       return true;
     });
@@ -1542,7 +1548,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (!h || h.id === LOOSE_HID) return false;
       if (!showHiddenSession && isHitoOculto(h.id)) return false;
       if (byH.has(h.id)) return true;
-      if (yearFilter !== 'ALL' && String(h.inicio || '').slice(0, 4) !== yearFilter) return false;
       // Truly empty cards (0 items at all, not cards whose items are all hidden) are own/private by default
       if (!onlyFav && scopeFilter !== 'pareja' && getAccessibleItemsOfHito(h.id).length === 0) return true;
       return false;
@@ -1749,7 +1754,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
           <div><button type="button" class="btn sm" style="background:#fff;color:var(--blue);margin-top:4px" id="btnHeroExplore">🗺️ Explorar recuerdos de ${esc(curR.year)}</button></div>
         </div>`;
       const be = $('#btnHeroExplore');
-      if (be) be.onclick = () => { yearFilter = curR.year; setTab('explorar'); };
+      if (be) be.onclick = () => { pendingJumpYear = curR.year; setTab('explorar'); };
     } else {
       $('#heroVidBox').innerHTML = `<div class="hero-poster"><div style="font-weight:700">Aún no hay vídeo resumen cargado</div><div style="font-size:.82rem;opacity:.85">Aquí aparecerá vuestro vídeo del año en portada.</div></div>`;
     }
@@ -1775,7 +1780,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }).join('') : '<div class="small">Sin recuerdos todavía.</div>';
 
     $$('[data-jump-y]').forEach(b => b.onclick = () => {
-      yearFilter = b.dataset.jumpY;
+      pendingJumpYear = b.dataset.jumpY;
       onlyFav = false;
       setTab('explorar');
     });
@@ -1834,7 +1839,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('[data-dest-it]').forEach(b => b.onclick = () => openLightbox(destPool, Number(b.dataset.destIt)));
     $('#btnFavShuffle').onclick = () => { favShuffleSeed++; renderInicio(); };
     $('#btnVerTodasFav').onclick = () => {
-      yearFilter = 'ALL';
+      pendingJumpYear = null;
       scopeFilter = 'all';
       onlyFav = true;
       activeHitoId = null;
@@ -2227,22 +2232,60 @@ nav.tabs button[data-apps]{color:var(--blue)}
     wireSelBar(its, fakeH, () => renderLooseDetail(slot));
   }
 
-  function renderExplorar(flyMap) {
-    const yrs = getYears();
-    const yrRail = $('#expYearRail');
-    if (yrRail) {
-      yrRail.innerHTML = yrs.map(y => `<button type="button" class="yr-btn ${yearFilter === y ? 'on' : ''}" data-ey="${esc(y)}">${esc(y)}</button>`).join('') +
-        `<button type="button" class="yr-btn ${yearFilter === 'ALL' ? 'on' : ''}" data-ey="ALL">Todo</button>`;
-      yrRail.querySelectorAll('button').forEach(b => b.onclick = () => {
-        yearFilter = b.dataset.ey;
-        activeSublugar = null;
-        activeLooseKey = null;
-        renderExplorar(true);
-      });
-      const onYr = yrRail.querySelector('.yr-btn.on');
-      if (onYr) onYr.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-    }
+  function getCardYear(h) {
+    return h && h.inicio && /^\d{4}/.test(h.inicio) ? h.inicio.slice(0, 4) : '';
+  }
 
+  function syncYearRailTo(yr, smooth) {
+    if (!yr) return;
+    activeYearRail = String(yr);
+    const yrRail = $('#expYearRail');
+    if (!yrRail) return;
+    let targetBtn = null;
+    yrRail.querySelectorAll('.yr-btn').forEach(b => {
+      const isOn = b.dataset.ey === activeYearRail;
+      b.classList.toggle('on', isOn);
+      if (isOn) targetBtn = b;
+    });
+    if (targetBtn) {
+      const desiredTop = Math.max(0, targetBtn.offsetTop - (yrRail.clientHeight - targetBtn.offsetHeight) / 2);
+      if (Math.abs(yrRail.scrollTop - desiredTop) > 1) {
+        yrRailProgrammatic = true;
+        clearTimeout(yrRailProgTm);
+        yrRail.scrollTo({ top: desiredTop, behavior: smooth ? 'smooth' : 'auto' });
+        yrRailProgTm = setTimeout(() => { yrRailProgrammatic = false; }, smooth ? 360 : 80);
+      }
+    }
+  }
+
+  function jumpToYearInExplorar(targetYr, pickEnd) {
+    const yr = String(targetYr || '');
+    if (!yr) return false;
+    const hitos = getFilteredHitos();
+    const yrHitos = hitos.filter(h => getCardYear(h) === yr);
+    activeSublugar = null;
+    selectMode = false;
+    selectedIds.clear();
+    if (yrHitos.length) {
+      const pick = pickEnd ? yrHitos[yrHitos.length - 1] : yrHitos[0];
+      activeHitoId = pick.id;
+      activeLooseKey = null;
+      renderExplorar(true);
+      return true;
+    }
+    const looseItems = getFilteredItems().filter(x => isLooseItem(x)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const slots = buildLooseSlots(hitos, looseItems);
+    const yrSlot = slots.find(s => s.items.some(it => String(it.fecha || '').slice(0, 4) === yr));
+    if (yrSlot) {
+      activeLooseKey = yrSlot.key;
+      renderExplorar(true);
+      return true;
+    }
+    syncYearRailTo(yr, true);
+    return false;
+  }
+
+  function renderExplorar(flyMap) {
     $$('#scopePills [data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === scopeFilter));
     $('#btnOnlyFav').classList.toggle('on', onlyFav);
     syncHiddenUi();
@@ -2254,14 +2297,48 @@ nav.tabs button[data-apps]{color:var(--blue)}
     lastLooseSlots = looseSlots;
     const slotByPos = new Map(looseSlots.map(s => [s.slotIdx, s]));
 
+    // Build chronological ascending years present in current scope/fav view (vertical scroll wheel, NO "Todo" filter)
+    const yrSet = new Set();
+    hitos.forEach(h => { const y = getCardYear(h); if (y) yrSet.add(y); });
+    looseItems.forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (/^\d{4}$/.test(y)) yrSet.add(y); });
+    const yrsAsc = [...yrSet].sort();
+    const yrRail = $('#expYearRail');
+    if (yrRail) {
+      const prevSig = yrRail.dataset.yrs || '';
+      const newSig = yrsAsc.join(',');
+      if (prevSig !== newSig) {
+        yrRail.dataset.yrs = newSig;
+        yrRail.innerHTML = yrsAsc.map(y => `<button type="button" class="yr-btn" data-ey="${esc(y)}">${esc(y)}</button>`).join('');
+        yrRail.querySelectorAll('.yr-btn').forEach(b => b.onclick = () => {
+          jumpToYearInExplorar(b.dataset.ey, false);
+        });
+      }
+    }
+
     if (!hitos.length && !looseSlots.length) {
       activeHitoId = null;
       activeLooseKey = null;
+      activeYearRail = null;
       selectMode = false; selectedIds.clear();
       $('#tlTrack').innerHTML = '<div class="small" style="padding:14px">Sin tarjetas en este filtro.</div>';
       $('#hitoDetailCard').innerHTML = '<div class="small">Prueba a quitar algún filtro arriba o pulsa <b>+ Tarjeta</b> para crear una nueva.</div>';
       updateMap([], null, false, null);
       return;
+    }
+
+    // Apply pending jump from Inicio › Años if requested
+    if (pendingJumpYear) {
+      const py = String(pendingJumpYear);
+      pendingJumpYear = null;
+      const pyHitos = hitos.filter(h => getCardYear(h) === py);
+      if (pyHitos.length) {
+        activeHitoId = pyHitos[0].id;
+        activeLooseKey = null;
+        activeSublugar = null;
+      } else {
+        const pySlot = looseSlots.find(s => s.items.some(it => String(it.fecha || '').slice(0, 4) === py));
+        if (pySlot) activeLooseKey = pySlot.key;
+      }
     }
 
     if (hitos.length && (!activeHitoId || !hitos.some(h => h.id === activeHitoId))) {
@@ -2278,18 +2355,22 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const active = hitos.find(h => h.id === activeHitoId) || hitos[0] || null;
     const activeLooseSlot = activeLooseKey ? looseSlots.find(s => s.key === activeLooseKey) : null;
 
-    const dotHtml = s => `<button type="button" class="tl-loose-dot ${activeLooseSlot && activeLooseSlot.key === s.key ? 'on' : ''}" data-loose-key="${esc(s.key)}" title="${esc(pl(s.items.length, 'foto suelta', 'fotos sueltas') + ' · ' + s.label)}">•${s.items.length > 1 ? s.items.length : ''}</button>`;
+    const dotHtml = s => {
+      const sy = (s.items[0] && String(s.items[0].fecha || '').slice(0, 4)) || '';
+      return `<button type="button" class="tl-loose-dot ${activeLooseSlot && activeLooseSlot.key === s.key ? 'on' : ''}" data-loose-key="${esc(s.key)}" data-yr="${esc(sy)}" title="${esc(pl(s.items.length, 'foto suelta', 'fotos sueltas') + ' · ' + s.label)}">•${s.items.length > 1 ? s.items.length : ''}</button>`;
+    };
 
     const trackParts = [];
     if (slotByPos.has(0)) trackParts.push(dotHtml(slotByPos.get(0)));
     hitos.forEach((h, i) => {
       const ym = h.inicio ? MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)] : 's/f';
+      const cardYr = getCardYear(h);
       const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
       const esPar = isHitoPareja(h.id);
       const esOc = isHitoOculto(h.id);
       const isOn = !activeLooseSlot && active && h.id === active.id;
       const sumPlace = getHitoPlaceSummary(h);
-      trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}">
+      trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}" data-yr="${esc(cardYr)}">
         <div class="tl-dt"><span>${esc(ym)}</span><span>${esOc ? '🫣 ' : ''}${esPar ? '💑' : '🔒'} ${cnt}</span></div>
         <div class="tl-tit">${esc(h.titulo)}</div>
         <div class="tl-pl">${sumPlace ? '📍 ' + esc(sumPlace) : 'Sin ubicación'}</div>
@@ -2307,7 +2388,18 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const actEl = activeLooseSlot
       ? $(`#tlTrack .tl-loose-dot[data-loose-key="${CSS.escape(activeLooseSlot.key)}"]`)
       : (active ? $(`#tlTrack .tl-card[data-hid="${CSS.escape(active.id)}"]`) : null);
-    if (actEl) actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (actEl) {
+      tlProgrammatic = true;
+      clearTimeout(tlProgTm);
+      actEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      tlProgTm = setTimeout(() => { tlProgrammatic = false; }, 380);
+    }
+
+    // Sync vertical year scroll wheel to the active card / loose slot year automatically
+    const curYr = activeLooseSlot
+      ? String((activeLooseSlot.items[0] && activeLooseSlot.items[0].fecha) || '').slice(0, 4)
+      : getCardYear(active);
+    syncYearRailTo(curYr || yrsAsc[yrsAsc.length - 1], true);
 
     updateMap(hitos, active, flyMap !== false, activeLooseSlot);
     if (activeLooseSlot) renderLooseDetail(activeLooseSlot);
@@ -2514,10 +2606,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
   function jumpToExplorarHito(hitoId) {
     const h = st.hitos.find(x => x.id === hitoId);
     if (!h) return;
-    if (yearFilter !== 'ALL' && h.inicio && h.inicio.slice(0, 4) !== yearFilter) yearFilter = 'ALL';
     scopeFilter = 'all';
     onlyFav = false;
     activeSublugar = null;
+    activeLooseKey = null;
     activeHitoId = hitoId;
     setTab('explorar');
   }
@@ -2754,7 +2846,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
       cb(savedObj);
     } else if (savedObj) {
       activeHitoId = savedObj.id;
-      if (yearFilter !== 'ALL' && savedObj.inicio.slice(0, 4) !== yearFilter) yearFilter = 'ALL';
       scopeFilter = 'all';
       renderAll();
       toast(hmEditId ? 'Tarjeta actualizada ✔' : 'Tarjeta creada ✔');
@@ -4441,86 +4532,86 @@ nav.tabs button[data-apps]{color:var(--blue)}
     toast('Acceso discreto restablecido en este dispositivo');
   };
 
-  function jumpYearFromTimeline(dir) {
-    // dir: +1 -> next chronological year (first card), -1 -> previous chronological year (last card)
-    if (yearFilter === 'ALL') return false;
-    const yrsAsc = getYears().slice().sort(); // ascending: ['2024', '2025', '2026']
-    const curYIdx = yrsAsc.indexOf(String(yearFilter));
-    const targetYIdx = curYIdx + dir;
-    if (curYIdx < 0 || targetYIdx < 0 || targetYIdx >= yrsAsc.length) {
-      toast(dir > 0 ? `Última tarjeta de ${yearFilter}` : `Primera tarjeta de ${yearFilter}`);
-      return false;
-    }
-    const targetYr = yrsAsc[targetYIdx];
-    yearFilter = targetYr;
-    activeSublugar = null;
-    activeLooseKey = null;
-    selectMode = false;
-    selectedIds.clear();
-    const nextHitos = getFilteredHitos();
-    const nextLoose = buildLooseSlots(nextHitos, getFilteredItems().filter(x => isLooseItem(x)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')));
-    if (nextHitos.length) {
-      activeHitoId = dir > 0 ? nextHitos[0].id : nextHitos[nextHitos.length - 1].id;
-    } else if (nextLoose.length) {
-      activeHitoId = null;
-      activeLooseKey = dir > 0 ? nextLoose[0].key : nextLoose[nextLoose.length - 1].key;
-    } else {
-      activeHitoId = null;
-    }
-    renderExplorar(true);
-    toast(dir > 0 ? `Año ${targetYr} →` : `← Año ${targetYr}`);
-    return true;
-  }
+  // Bidirectional scroll sync: vertical year wheel ↔ horizontal timeline cards
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => {
+    $('#expYearRail').addEventListener(ev, () => { yrRailProgrammatic = false; clearTimeout(yrRailProgTm); }, { passive: true });
+    $('#tlTrack').addEventListener(ev, () => { tlProgrammatic = false; clearTimeout(tlProgTm); }, { passive: true });
+  });
+  $('#expYearRail').addEventListener('scroll', () => {
+    if (yrRailProgrammatic) return;
+    clearTimeout(yrRailScrollTm);
+    yrRailScrollTm = setTimeout(() => {
+      if (yrRailProgrammatic) return;
+      const rail = $('#expYearRail');
+      if (!rail) return;
+      const midY = rail.scrollTop + rail.clientHeight / 2;
+      let best = null, bestD = Infinity;
+      rail.querySelectorAll('.yr-btn').forEach(b => {
+        const cy = b.offsetTop + b.offsetHeight / 2;
+        const d = Math.abs(cy - midY);
+        if (d < bestD) { bestD = d; best = b; }
+      });
+      if (best && best.dataset.ey && best.dataset.ey !== activeYearRail) {
+        jumpToYearInExplorar(best.dataset.ey, false);
+      }
+    }, 130);
+  }, { passive: true });
+
+  $('#tlTrack').addEventListener('scroll', () => {
+    if (tlProgrammatic) return;
+    clearTimeout(tlScrollTm);
+    tlScrollTm = setTimeout(() => {
+      if (tlProgrammatic) return;
+      const tr = $('#tlTrack');
+      if (!tr) return;
+      const midX = tr.scrollLeft + tr.clientWidth / 2;
+      let bestYr = null, bestD = Infinity;
+      tr.querySelectorAll('[data-yr]').forEach(el => {
+        const y = el.dataset.yr;
+        if (!y) return;
+        const cx = el.offsetLeft + el.offsetWidth / 2;
+        const d = Math.abs(cx - midX);
+        if (d < bestD) { bestD = d; bestYr = y; }
+      });
+      if (bestYr && bestYr !== activeYearRail) {
+        syncYearRailTo(bestYr, true);
+      }
+    }, 110);
+  }, { passive: true });
 
   $('#tlPrev').onclick = () => {
     const tr = $('#tlTrack');
     const hitos = getFilteredHitos();
     const activeIdx = (!activeLooseKey && activeHitoId) ? hitos.findIndex(h => h.id === activeHitoId) : -1;
-    const onFirstCard = (hitos.length > 0 && activeIdx === 0) || (!hitos.length && lastLooseSlots.length > 0 && activeLooseKey === lastLooseSlots[0].key);
-    const canScrollLeft = !!(tr && tr.scrollLeft > 8);
-    const isScrollable = !!(tr && tr.scrollWidth > tr.clientWidth + 8);
-    if (yearFilter !== 'ALL' && onFirstCard) {
-      jumpYearFromTimeline(-1);
+    const curYr = activeIdx >= 0 ? getCardYear(hitos[activeIdx]) : '';
+    const sameYr = curYr ? hitos.filter(h => getCardYear(h) === curYr) : [];
+    const onFirstOfYear = activeIdx >= 0 && sameYr.length > 0 && sameYr[0].id === hitos[activeIdx].id;
+    if (onFirstOfYear && activeIdx > 0) {
+      selectHito(hitos[activeIdx - 1].id, true);
       return;
     }
-    if (canScrollLeft) {
+    if (tr && tr.scrollLeft > 8) {
       tr.scrollBy({ left: -528, behavior: 'smooth' });
       return;
     }
-    if (yearFilter !== 'ALL' && isScrollable) {
-      jumpYearFromTimeline(-1);
-      return;
-    }
-    if (activeIdx > 0) {
-      selectHito(hitos[activeIdx - 1].id, true);
-    } else if (yearFilter !== 'ALL') {
-      jumpYearFromTimeline(-1);
-    }
+    if (activeIdx > 0) selectHito(hitos[activeIdx - 1].id, true);
   };
   $('#tlNext').onclick = () => {
     const tr = $('#tlTrack');
     const hitos = getFilteredHitos();
     const activeIdx = (!activeLooseKey && activeHitoId) ? hitos.findIndex(h => h.id === activeHitoId) : -1;
-    const onLastCard = (hitos.length > 0 && activeIdx === hitos.length - 1) || (!hitos.length && lastLooseSlots.length > 0 && activeLooseKey === lastLooseSlots[lastLooseSlots.length - 1].key);
-    const canScrollRight = !!(tr && (tr.scrollLeft + tr.clientWidth < tr.scrollWidth - 8));
-    const isScrollable = !!(tr && tr.scrollWidth > tr.clientWidth + 8);
-    if (yearFilter !== 'ALL' && onLastCard) {
-      jumpYearFromTimeline(1);
+    const curYr = activeIdx >= 0 ? getCardYear(hitos[activeIdx]) : '';
+    const sameYr = curYr ? hitos.filter(h => getCardYear(h) === curYr) : [];
+    const onLastOfYear = activeIdx >= 0 && sameYr.length > 0 && sameYr[sameYr.length - 1].id === hitos[activeIdx].id;
+    if (onLastOfYear && activeIdx < hitos.length - 1) {
+      selectHito(hitos[activeIdx + 1].id, true);
       return;
     }
-    if (canScrollRight) {
+    if (tr && (tr.scrollLeft + tr.clientWidth < tr.scrollWidth - 8)) {
       tr.scrollBy({ left: 528, behavior: 'smooth' });
       return;
     }
-    if (yearFilter !== 'ALL' && isScrollable) {
-      jumpYearFromTimeline(1);
-      return;
-    }
-    if (activeIdx >= 0 && activeIdx < hitos.length - 1) {
-      selectHito(hitos[activeIdx + 1].id, true);
-    } else if (yearFilter !== 'ALL') {
-      jumpYearFromTimeline(1);
-    }
+    if (activeIdx >= 0 && activeIdx < hitos.length - 1) selectHito(hitos[activeIdx + 1].id, true);
   };
 
   $('#calPrev').onclick = () => { calTouched = true; calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } calSelectedDay = null; renderCalendario(); };
