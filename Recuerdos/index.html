@@ -78,6 +78,10 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .tl-loose-dot.on{background:var(--coral);border-color:var(--coral);color:#fff;transform:scale(1.12)}
 .map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease;height:240px}
 .map-shell.big{height:62vh;min-height:360px}
+.map-shell.collapsed{height:40px!important;min-height:40px!important;background:#eef4fc;cursor:pointer}
+.map-shell.collapsed #recMap{display:none}
+.map-shell.collapsed .map-top{top:5px}
+.map-shell.collapsed #btnMapAll,.map-shell.collapsed #btnMapExpand{display:none}
 #recMap{width:100%;height:100%;z-index:1}
 .map-top{position:absolute;top:8px;left:8px;right:8px;z-index:400;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
 .map-pill{pointer-events:auto;background:rgba(15,23,42,.82);color:#fff;backdrop-filter:blur(6px);padding:5px 10px;border-radius:99px;font-size:.78rem;font-weight:700;max-width:54%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -185,6 +189,9 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .cal-grp:last-child{margin-bottom:0}
 .cal-grp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .cal-grp-tit{font-weight:700;font-size:.9rem;color:var(--blue)}
+.gal-it .g-daycov{position:absolute;bottom:5px;right:5px;z-index:4;border:1px solid rgba(255,255,255,.65);background:rgba(15,23,42,.72);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:2px}
+.gal-it .g-daycov.on{background:var(--coral);border-color:#fff}
+.lb-fs-btn.on{background:var(--coral);border-color:var(--coral)}
 
 /* Quota meter */
 .quota-bar{height:10px;background:#e6ecf4;border-radius:99px;overflow:hidden;margin:6px 0}
@@ -304,6 +311,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
         <div class="map-btns">
           <button type="button" class="map-btn" id="btnMapAll" title="Mostrar todos los hitos en el mapa">🌐 Todos</button>
           <button type="button" class="map-btn" id="btnMapExpand">⤢ Ampliar</button>
+          <button type="button" class="map-btn" id="btnMapCollapse" aria-expanded="true" title="Ocultar o desplegar mapa">▴ Ocultar</button>
         </div>
       </div>
     </div>
@@ -417,6 +425,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     <div id="lbFoot"></div>
     <div class="lb-meta-row" id="lbMetaRow">
       <a id="lbUbicBtn" class="lb-ubic-btn" target="_blank" rel="noopener" hidden></a>
+      <button type="button" class="lb-fs-btn" id="lbBtnDayCover" aria-label="Foto del día" title="Asignar como foto del día en Calendario" hidden>📅 Foto del día</button>
       <input type="text" id="lbSpeedInp" class="lb-sp-inp" readonly aria-label="Velocidad del vídeo" title="Velocidad de reproducción" hidden>
       <button type="button" class="lb-fs-btn" id="lbBtnFs" aria-label="Ampliar pantalla" title="Ampliar pantalla (sin aviso del navegador)">⛶</button>
     </div>
@@ -694,6 +703,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const PIN_HASH_KEY = P + 'va-rec-pin-hash';
   const PREFER_PIN_KEY = P + 'va-rec-prefer-pin';
   const SHOW_BADGES_KEY = P + 'va-rec-show-badges';
+  const MAP_COLLAPSED_KEY = P + 'va-rec-map-collapsed';
   const GMAPS_SVG = '<svg class="gm-ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>';
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
@@ -831,6 +841,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       { id: 'h-2026-valderrobres', titulo: 'Valderrobres', inicio: '2026-05-07', fin: '2026-05-10', lugar: 'Matarraña, Teruel', lat: 40.8750, lon: 0.1553, ambito: 'pareja', stops: [{ nombre: 'Valderrobres', lat: 40.8750, lon: 0.1553 }] },
       { id: 'h-2026-levante', titulo: 'Ruta Costa Blanca y Delta', inicio: '2026-07-26', fin: '2026-08-04', lugar: 'Calpe → Tarragona', lat: 39.4699, lon: -0.3763, ambito: 'pareja', stops: [{ nombre: 'Calpe', lat: 38.6447, lon: 0.0445 }, { nombre: 'Valencia', lat: 39.4699, lon: -0.3763 }, { nombre: 'Deltebre', lat: 40.7196, lon: 0.7086 }, { nombre: 'Tarragona', lat: 41.1189, lon: 1.2445 }] },
       { id: 'h-2026-narbonne', titulo: 'Narbonne', inicio: '2026-09-04', fin: '2026-09-05', lugar: 'Narbonne, Francia', lat: 43.1843, lon: 3.0031, ambito: 'pareja', stops: [{ nombre: 'Narbonne', lat: 43.1843, lon: 3.0031 }] },
+      { id: 'h-2026-discreto-solo', titulo: 'Momento discreto (solo ocultas)', inicio: '2026-09-12', fin: '2026-09-12', lugar: 'Zaragoza', lat: 41.6488, lon: -0.8891, ambito: 'pareja', stops: [{ nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }] },
       { id: 'h-2026-lalarri', titulo: 'Llanos de Lalarri', inicio: '2026-11-01', fin: '2026-11-01', lugar: 'Valle de Pineta', lat: 42.6717, lon: 0.1047, ambito: 'pareja', stops: [{ nombre: 'Llanos de Lalarri', lat: 42.6717, lon: 0.1047 }] },
       { id: 'h-2026-priv', titulo: 'Escapada guitarra (Privado)', inicio: '2026-10-18', fin: '2026-11-01', lugar: 'Zaragoza', lat: 41.6488, lon: -0.8891, ambito: 'privado', stops: [{ nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }] }
     ];
@@ -850,13 +861,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
       { id: 'it-12', hitoId: 'h-2026-priv', fecha: '2026-10-18', tipo: 'img', ambito: 'privado', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Solo visible en tu cuenta', demoUrl: demoArt('Recuerdo privado', '18 Oct 2026', '#4c1d95', '#7c3aed', '🔒') },
       { id: 'it-12b', hitoId: 'h-2026-priv', fecha: '2026-11-01', tipo: 'img', ambito: 'privado', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Ensayo noche 1 Nov (2 tarjetas en el mismo día)', demoUrl: demoArt('Guitarra 1 Nov', '1 Nov 2026', '#581c87', '#9333ea', '🎸') },
       { id: 'it-13', hitoId: 'h-2026-narbonne', fecha: '2026-09-05', tipo: 'img', ambito: 'pareja', oculto: true, ubicacion: { nombre: 'Narbonne', lat: 43.1843, lon: 3.0031 }, nota: 'Recuerdo discreto (oculto por defecto)', demoUrl: demoArt('Discreto', '5 Sep 2026', '#334155', '#0f172a', '🫣') },
-      { id: 'it-14', hitoId: '__sueltas__', suelta: true, fecha: '2026-06-15', tipo: 'img', ambito: 'pareja', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Foto suelta de prueba entre tarjetas', demoUrl: demoArt('Foto suelta', '15 Jun 2026', '#be185d', '#f472b6', '✨') }
+      { id: 'it-14', hitoId: '__sueltas__', suelta: true, fecha: '2026-06-15', tipo: 'img', ambito: 'pareja', ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Foto suelta de prueba entre tarjetas', demoUrl: demoArt('Foto suelta', '15 Jun 2026', '#be185d', '#f472b6', '✨') },
+      { id: 'it-15', hitoId: 'h-2026-discreto-solo', fecha: '2026-09-12', tipo: 'img', ambito: 'pareja', oculto: true, ubicacion: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Única foto oculta de tarjeta discreta', demoUrl: demoArt('Tarjeta oculta', '12 Sep 2026', '#1e293b', '#0f172a', '🫣') }
     ];
     return {
       demo: true,
       workerUrl: '',
       favs: {},
       itemHito: {},
+      dayCovers: {},
       pendientes: {},
       rechazados: {},
       resumenes: [
@@ -877,6 +890,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     s.resumenes = Array.isArray(s.resumenes) ? s.resumenes : [];
     if (!s.favs || typeof s.favs !== 'object') s.favs = {};
     if (!s.itemHito || typeof s.itemHito !== 'object') s.itemHito = {};
+    if (!s.dayCovers || typeof s.dayCovers !== 'object') s.dayCovers = {};
     if (!s.pendientes || typeof s.pendientes !== 'object') s.pendientes = {};
     if (!s.rechazados || typeof s.rechazados !== 'object') s.rechazados = {};
     return s;
@@ -897,6 +911,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let showHiddenSession = false; // ALWAYS false on every page load for discrete safety
   let showBadges = localStorage.getItem(SHOW_BADGES_KEY) === '1'; // Default false: clean thumbnails (only ❤️)
   let mapShowAll = false; // Default clean map: only prev -> current -> next
+  let mapCollapsed = localStorage.getItem(MAP_COLLAPSED_KEY) === '1';
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
   let scopeFilter = 'all'; // 'all' | 'pareja' | 'privado'
@@ -913,7 +928,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const selectedIds = new Set();
   let calYear = 2026, calMonth = new Date().getMonth(), calTouched = false;
   let calSelectedDay = null;
-  let lbItems = [], lbIdx = 0, lbPreviewOnly = false;
+  let lbItems = [], lbIdx = 0, lbPreviewOnly = false, lbCalDay = null, lbCalDayCount = 0;
   let mediaToken = null, mediaTokenExp = 0;
 
   function saveLocal() {
@@ -1242,6 +1257,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
           const pr = prefsSnap.data() || {};
           st.favs = Object.assign({}, pr.favs || {});
           st.itemHito = Object.assign({}, pr.itemHito || {});
+          st.dayCovers = Object.assign({}, pr.dayCovers || {});
           st.seededFavs = !!pr.seededFavs;
           if (miRolActual() === 'ines' && !pr.seededFavs && !Object.keys(st.favs).length && Array.isArray(st.seedFavsInes) && st.seedFavsInes.length) {
             st.seedFavsInes.forEach(id => { if (id) st.favs[id] = true; });
@@ -1354,6 +1370,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
             fs.setDoc(fs.doc(db, userCol, u.uid, 'recuerdos', 'prefs'), {
               favs: st.favs || {},
               itemHito: st.itemHito || {},
+              dayCovers: st.dayCovers || {},
               ...(st.seededFavs ? { seededFavs: true } : {}),
               ts: now
             }).catch(e => errs.push(`prefs usuario: ${(e && e.message) || e}`))
@@ -1475,11 +1492,27 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return getVisibleItemsAll().some(it => effectiveHitoId(it) === hitoId && effectiveAmbito(it) === 'pareja');
   }
 
+  function getAccessibleItemsOfHito(hitoId) {
+    const yo = miRolActual();
+    return st.items.filter(it => {
+      if (!it || effectiveHitoId(it) !== hitoId) return false;
+      if (it.soloPara && it.soloPara !== yo) return false;
+      if (it.pendienteBorrado && it.pendienteBorrado.por === yo) return false;
+      return true;
+    });
+  }
+
+  function isHitoOculto(hitoId) {
+    const all = getAccessibleItemsOfHito(hitoId);
+    return all.length > 0 && all.every(it => !!it.oculto);
+  }
+
   function getYears() {
     const set = new Set();
     getVisibleItemsAll().forEach(i => { const y = String(i.fecha || '').slice(0, 4); if (y) set.add(y); });
     st.hitos.forEach(h => {
-      const hasAnyItem = st.items.some(x => effectiveHitoId(x) === h.id && isItemVisible(x));
+      if (!showHiddenSession && isHitoOculto(h.id)) return;
+      const hasAnyItem = getAccessibleItemsOfHito(h.id).length > 0;
       if (!hasAnyItem && h.inicio && /^\d{4}/.test(h.inicio)) set.add(h.inicio.slice(0, 4));
     });
     return [...set].sort().reverse();
@@ -1507,10 +1540,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const byH = new Set(its.filter(x => !isLooseItem(x)).map(x => effectiveHitoId(x)));
     return st.hitos.filter(h => {
       if (!h || h.id === LOOSE_HID) return false;
+      if (!showHiddenSession && isHitoOculto(h.id)) return false;
       if (byH.has(h.id)) return true;
       if (yearFilter !== 'ALL' && String(h.inicio || '').slice(0, 4) !== yearFilter) return false;
-      // Empty cards are own/private by default: show in 'all' and 'privado', not in 'pareja' or 'onlyFav'
-      if (!onlyFav && scopeFilter !== 'pareja' && !getVisibleItemsAll().some(x => effectiveHitoId(x) === h.id)) return true;
+      // Truly empty cards (0 items at all, not cards whose items are all hidden) are own/private by default
+      if (!onlyFav && scopeFilter !== 'pareja' && getAccessibleItemsOfHito(h.id).length === 0) return true;
       return false;
     }).sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
   }
@@ -1939,8 +1973,29 @@ nav.tabs button[data-apps]{color:var(--blue)}
     });
   }
 
+  function syncMapCollapseUi() {
+    const sh = $('#mapShell');
+    const btn = $('#btnMapCollapse');
+    if (sh) sh.classList.toggle('collapsed', mapCollapsed);
+    if (btn) {
+      btn.textContent = mapCollapsed ? '▾ Mapa' : '▴ Ocultar';
+      btn.setAttribute('aria-expanded', mapCollapsed ? 'false' : 'true');
+    }
+  }
+
+  function setMapCollapsed(next, flyOnExpand) {
+    mapCollapsed = !!next;
+    if (mapCollapsed) localStorage.setItem(MAP_COLLAPSED_KEY, '1');
+    else localStorage.removeItem(MAP_COLLAPSED_KEY);
+    syncMapCollapseUi();
+    if (!mapCollapsed && curTab === 'explorar') {
+      renderExplorar(flyOnExpand !== false);
+      if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 240);
+    }
+  }
+
   function updateMap(hitos, active, fly, looseActiveSlot) {
-    initMapIfNeeded();
+    syncMapCollapseUi();
     $('#btnMapAll').classList.toggle('on', mapShowAll);
     $('#btnMapAll').textContent = mapShowAll ? '📍 Solo esta' : '🌐 Todos';
     const activeStopsAll = (!looseActiveSlot && active) ? getEffectiveStops(active) : [];
@@ -1955,6 +2010,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     } else {
       $('#mapActivePill').textContent = '🗺️ Sin hitos en este filtro';
     }
+    if (mapCollapsed) return;
+    initMapIfNeeded();
 
     if (mapMode === 'svg') {
       renderSvgFallbackMap(hitos, active, looseActiveSlot);
@@ -2229,10 +2286,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const ym = h.inicio ? MES_C[Math.max(0, Number(h.inicio.slice(5, 7)) - 1)] : 's/f';
       const cnt = filteredAll.filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).length;
       const esPar = isHitoPareja(h.id);
+      const esOc = isHitoOculto(h.id);
       const isOn = !activeLooseSlot && active && h.id === active.id;
       const sumPlace = getHitoPlaceSummary(h);
       trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}">
-        <div class="tl-dt"><span>${esc(ym)}</span><span>${esPar ? '💑' : '🔒'} ${cnt}</span></div>
+        <div class="tl-dt"><span>${esc(ym)}</span><span>${esOc ? '🫣 ' : ''}${esPar ? '💑' : '🔒'} ${cnt}</span></div>
         <div class="tl-tit">${esc(h.titulo)}</div>
         <div class="tl-pl">${sumPlace ? '📍 ' + esc(sumPlace) : 'Sin ubicación'}</div>
       </button>`);
@@ -2295,6 +2353,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const itsAll = getFilteredItems().filter(x => effectiveHitoId(x) === h.id).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
     const rango = h.inicio === h.fin || !h.fin ? fdmy(h.inicio) : `${fdmy(h.inicio)} – ${fdmy(h.fin)}`;
     const esPar = isHitoPareja(h.id);
+    const esOcH = isHitoOculto(h.id);
 
     // Build Level-2 sub-places list from h.stops + item.ubicacion / sublugar values
     const effStops = getEffectiveStops(h);
@@ -2370,7 +2429,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
           <h3>${esc(h.titulo)}</h3>
           <div class="small">📅 ${esc(rango)} · ${lugarHtml} · ${pl(itsAll.length, 'recuerdo', 'recuerdos')}</div>
         </div>
-        <span class="badge ${esPar ? 'par' : 'priv'}">${esPar ? '💑 Pareja' : '🔒 Propia'}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          ${esOcH ? '<span class="badge" style="background:#1e293b;color:#fff">🫣 Oculta</span>' : ''}
+          <span class="badge ${esPar ? 'par' : 'priv'}">${esPar ? '💑 Pareja' : '🔒 Propia'}</span>
+        </div>
       </div>
       <div class="hito-acts">
         <button type="button" class="btn sm" id="btnHitoUpload">➕ Subir aquí</button>
@@ -2423,7 +2485,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $$('#hitoDetailCard [data-fly-stop]').forEach(b => {
       b.onclick = () => {
         const s = effStops.find(x => x.nombre === b.dataset.flyStop && typeof x.lat === 'number');
-        if (s) selectStopOnMap(h, s, getFilteredHitos());
+        if (s) {
+          if (mapCollapsed) setMapCollapsed(false, false);
+          selectStopOnMap(h, s, getFilteredHitos());
+        }
       };
     });
 
@@ -2455,6 +2520,29 @@ nav.tabs button[data-apps]{color:var(--blue)}
     activeSublugar = null;
     activeHitoId = hitoId;
     setTab('explorar');
+  }
+
+  function getDayCoverItem(iso, list) {
+    if (!list || !list.length) return null;
+    const covId = st.dayCovers && st.dayCovers[iso];
+    if (covId) {
+      const hit = list.find(x => x.id === covId);
+      if (hit) return hit;
+    }
+    return list.find(x => isFav(x) && x.tipo === 'img')
+      || list.find(x => x.tipo === 'img')
+      || list[0];
+  }
+
+  function setDayCover(iso, itemId) {
+    if (!iso || !itemId) return;
+    st.dayCovers ||= {};
+    st.dayCovers[iso] = itemId;
+    saveLocal();
+    syncFirestore(true);
+    renderCalendario();
+    if (!$('#lightbox').hidden) renderLightbox();
+    toast('Foto del día actualizada 📅');
   }
 
   function renderCalendario() {
@@ -2494,10 +2582,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const list = byDay[iso] || [];
       const cls = ['cal-day', list.length ? 'has' : '', calSelectedDay === iso ? 'sel' : ''].filter(Boolean).join(' ');
       if (list.length) {
-        const rep = list.find(x => isFav(x) && x.tipo === 'img')
-          || list.find(x => x.tipo === 'img')
-          || list[0];
-        const tsrc = mediaUrlFor(rep.thumbKey || rep.r2Key, rep.thumbUrl || rep.demoUrl);
+        const rep = getDayCoverItem(iso, list);
+        const tsrc = rep ? mediaUrlFor(rep.thumbKey || rep.r2Key, rep.thumbUrl || rep.demoUrl) : '';
         html += `<button type="button" class="${cls}" data-day="${iso}">
           ${tsrc ? `<img src="${esc(tsrc)}" alt="" loading="lazy">` : ''}
           <span class="cd-num">${d}</span>
@@ -2522,22 +2608,28 @@ nav.tabs button[data-apps]{color:var(--blue)}
         grpMap.get(hid).items.push(it);
       });
       const groups = [...grpMap.values()];
+      const canPickDayCover = list.length > 1;
+      const curDayCov = getDayCoverItem(calSelectedDay, list);
+      const curDayCovId = curDayCov ? curDayCov.id : '';
 
-      $('#calDayBody').innerHTML = groups.map(g => {
+      $('#calDayBody').innerHTML = (canPickDayCover ? '<div class="small" style="margin-bottom:8px">Pulsa <b>📅</b> en una foto (o ábrela aquí) para elegir la <b>foto del día</b> en el calendario.</div>' : '') + groups.map(g => {
         const tit = g.hito ? g.hito.titulo : 'Sin tarjeta';
+        const ocMark = g.hito && isHitoOculto(g.hito.id) ? ' 🫣' : '';
         const amb = g.hito && !isHitoPareja(g.hito.id) ? ' 🔒' : '';
         return `<div class="cal-grp" data-cal-hito="${esc(g.hitoId)}">
           <div class="cal-grp-head">
-            <span class="cal-grp-tit">📍 ${esc(tit)}${amb} <span class="small">(${g.items.length})</span></span>
+            <span class="cal-grp-tit">📍 ${esc(tit)}${ocMark}${amb} <span class="small">(${g.items.length})</span></span>
             ${g.hito ? `<button type="button" class="btn sm sec" data-cal-to-exp="${esc(g.hitoId)}">🗺️ Ver en explorar</button>` : ''}
           </div>
           <div class="gal-grid">${g.items.map(it => {
             const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
+            const isDayCov = canPickDayCover && it.id === curDayCovId;
             return `<div class="gal-it" data-cd-id="${esc(it.id)}" role="button" tabindex="0">
               <img src="${esc(src)}" alt="" loading="lazy">
               ${showBadges && effectiveAmbito(it) === 'privado' ? '<span class="g-priv">🔒</span>' : ''}
               ${isFav(it) ? '<span class="g-fav">❤️</span>' : ''}
               ${showBadges && it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
+              ${canPickDayCover ? `<button type="button" class="g-daycov ${isDayCov ? 'on' : ''}" data-set-daycov="${esc(it.id)}" title="${isDayCov ? 'Foto del día actual' : 'Usar como foto del día'}">${isDayCov ? '📅 Portada' : '📅'}</button>` : ''}
             </div>`;
           }).join('')}</div>
         </div>`;
@@ -2546,10 +2638,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
       $$('#calDayBody [data-cal-to-exp]').forEach(btn => {
         btn.onclick = () => jumpToExplorarHito(btn.dataset.calToExp);
       });
+      $$('#calDayBody [data-set-daycov]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          setDayCover(calSelectedDay, btn.dataset.setDaycov);
+        };
+      });
       $$('#calDayBody [data-cd-id]').forEach(el => {
         el.onclick = () => {
           const idx = list.findIndex(x => x.id === el.dataset.cdId);
-          if (idx >= 0) openLightbox(list, idx);
+          if (idx >= 0) openLightbox(list, idx, { calDay: calSelectedDay, calDayCount: list.length });
         };
       });
     } else {
@@ -2702,13 +2800,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let imHitoMc = null, mmHitoMc = null, upHitoMc = null, phHitoMc = null;
 
   function hitoMatchItems() {
-    return st.hitos.filter(h => h && h.id !== LOOSE_HID).map(h => {
+    return st.hitos.filter(h => h && h.id !== LOOSE_HID && (showHiddenSession || !isHitoOculto(h.id))).map(h => {
       const yr = String(h.inicio || '').slice(0, 4);
       const nomConAnio = /^\d{4}$/.test(yr) ? `${h.titulo} (${yr})` : h.titulo;
+      const ocTag = isHitoOculto(h.id) ? ' 🫣' : '';
       return {
         id: h.id,
         nombre: nomConAnio,
-        sub: (h.inicio ? fdmy(h.inicio) : '') + (isHitoPareja(h.id) ? ' 💑' : ' 🔒')
+        sub: (h.inicio ? fdmy(h.inicio) : '') + ocTag + (isHitoPareja(h.id) ? ' 💑' : ' 🔒')
       };
     }).concat([{ id: LOOSE_HID, nombre: '✨ Foto suelta (sin tarjeta)', sub: 'Punto pequeño clicable entre tarjetas' }]);
   }
@@ -3959,6 +4058,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     lbItems = items;
     lbIdx = idx;
     lbPreviewOnly = !!(opts && opts.previewOnly);
+    lbCalDay = (opts && opts.calDay) ? String(opts.calDay) : null;
+    lbCalDayCount = (opts && Number(opts.calDayCount)) || 0;
     $('#lightbox').hidden = false;
     renderLightbox();
   }
@@ -3968,6 +4069,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lightbox').hidden = true;
     $('#lbMedia').innerHTML = '';
     lbPreviewOnly = false;
+    lbCalDay = null;
+    lbCalDayCount = 0;
   }
 
   function renderLightbox() {
@@ -4005,9 +4108,20 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (lbSpeedMc) lbSpeedMc.setVal(spKey);
       else { spInp.dataset.val = spKey; spInp.value = `⚡ ${spKey.replace('.', ',')}×`; }
     }
+    const dayCovBtn = $('#lbBtnDayCover');
+    const showDayCov = !lbPreviewOnly && !!lbCalDay && lbCalDayCount > 1;
+    if (dayCovBtn) {
+      dayCovBtn.hidden = !showDayCov;
+      if (showDayCov) {
+        const curCov = getDayCoverItem(lbCalDay, lbItems);
+        const isThisCov = !!(curCov && curCov.id === it.id);
+        dayCovBtn.classList.toggle('on', isThisCov);
+        dayCovBtn.textContent = isThisCov ? '📅 Foto del día ✔' : '📅 Foto del día';
+      }
+    }
     const fsBtn = $('#lbBtnFs');
     if (fsBtn) fsBtn.hidden = lbPreviewOnly;
-    $('#lbMetaRow').hidden = ubBtn.hidden && spInp.hidden && (!fsBtn || fsBtn.hidden);
+    $('#lbMetaRow').hidden = ubBtn.hidden && (!dayCovBtn || dayCovBtn.hidden) && spInp.hidden && (!fsBtn || fsBtn.hidden);
     $('#lbIconBar').hidden = lbPreviewOnly;
 
     if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
@@ -4057,6 +4171,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   $('#lbClose').onclick = closeLightbox;
+  $('#lbBtnDayCover').onclick = () => {
+    const it = lbItems[lbIdx];
+    if (!it || !lbCalDay || lbCalDayCount <= 1) return;
+    setDayCover(lbCalDay, it.id);
+  };
   $('#lbBtnFs').onclick = () => $('#lightbox').classList.toggle('lb-fs');
   $('#lbExitFs').onclick = () => $('#lightbox').classList.remove('lb-fs');
   $('#lbStage').addEventListener('click', e => {
@@ -4283,11 +4402,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   $('#btnMapAll').onclick = () => { mapShowAll = !mapShowAll; renderExplorar(true); };
   $('#btnMapExpand').onclick = () => {
+    if (mapCollapsed) setMapCollapsed(false, false);
     const sh = $('#mapShell');
     const big = sh.classList.toggle('big');
     $('#btnMapExpand').textContent = big ? '⤡ Minimapa' : '⤢ Ampliar';
     if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 240);
   };
+  $('#btnMapCollapse').onclick = e => {
+    e.stopPropagation();
+    setMapCollapsed(!mapCollapsed, true);
+  };
+  $('#mapShell').addEventListener('click', e => {
+    if (mapCollapsed && !e.target.closest('button')) setMapCollapsed(false, true);
+  });
   $('#chkShowHidden').onchange = () => {
     const want = $('#chkShowHidden').checked;
     $('#chkShowHidden').checked = showHiddenSession;
@@ -4314,13 +4441,86 @@ nav.tabs button[data-apps]{color:var(--blue)}
     toast('Acceso discreto restablecido en este dispositivo');
   };
 
+  function jumpYearFromTimeline(dir) {
+    // dir: +1 -> next chronological year (first card), -1 -> previous chronological year (last card)
+    if (yearFilter === 'ALL') return false;
+    const yrsAsc = getYears().slice().sort(); // ascending: ['2024', '2025', '2026']
+    const curYIdx = yrsAsc.indexOf(String(yearFilter));
+    const targetYIdx = curYIdx + dir;
+    if (curYIdx < 0 || targetYIdx < 0 || targetYIdx >= yrsAsc.length) {
+      toast(dir > 0 ? `Última tarjeta de ${yearFilter}` : `Primera tarjeta de ${yearFilter}`);
+      return false;
+    }
+    const targetYr = yrsAsc[targetYIdx];
+    yearFilter = targetYr;
+    activeSublugar = null;
+    activeLooseKey = null;
+    selectMode = false;
+    selectedIds.clear();
+    const nextHitos = getFilteredHitos();
+    const nextLoose = buildLooseSlots(nextHitos, getFilteredItems().filter(x => isLooseItem(x)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')));
+    if (nextHitos.length) {
+      activeHitoId = dir > 0 ? nextHitos[0].id : nextHitos[nextHitos.length - 1].id;
+    } else if (nextLoose.length) {
+      activeHitoId = null;
+      activeLooseKey = dir > 0 ? nextLoose[0].key : nextLoose[nextLoose.length - 1].key;
+    } else {
+      activeHitoId = null;
+    }
+    renderExplorar(true);
+    toast(dir > 0 ? `Año ${targetYr} →` : `← Año ${targetYr}`);
+    return true;
+  }
+
   $('#tlPrev').onclick = () => {
     const tr = $('#tlTrack');
-    if (tr) tr.scrollBy({ left: -528, behavior: 'smooth' });
+    const hitos = getFilteredHitos();
+    const activeIdx = (!activeLooseKey && activeHitoId) ? hitos.findIndex(h => h.id === activeHitoId) : -1;
+    const onFirstCard = (hitos.length > 0 && activeIdx === 0) || (!hitos.length && lastLooseSlots.length > 0 && activeLooseKey === lastLooseSlots[0].key);
+    const canScrollLeft = !!(tr && tr.scrollLeft > 8);
+    const isScrollable = !!(tr && tr.scrollWidth > tr.clientWidth + 8);
+    if (yearFilter !== 'ALL' && onFirstCard) {
+      jumpYearFromTimeline(-1);
+      return;
+    }
+    if (canScrollLeft) {
+      tr.scrollBy({ left: -528, behavior: 'smooth' });
+      return;
+    }
+    if (yearFilter !== 'ALL' && isScrollable) {
+      jumpYearFromTimeline(-1);
+      return;
+    }
+    if (activeIdx > 0) {
+      selectHito(hitos[activeIdx - 1].id, true);
+    } else if (yearFilter !== 'ALL') {
+      jumpYearFromTimeline(-1);
+    }
   };
   $('#tlNext').onclick = () => {
     const tr = $('#tlTrack');
-    if (tr) tr.scrollBy({ left: 528, behavior: 'smooth' });
+    const hitos = getFilteredHitos();
+    const activeIdx = (!activeLooseKey && activeHitoId) ? hitos.findIndex(h => h.id === activeHitoId) : -1;
+    const onLastCard = (hitos.length > 0 && activeIdx === hitos.length - 1) || (!hitos.length && lastLooseSlots.length > 0 && activeLooseKey === lastLooseSlots[lastLooseSlots.length - 1].key);
+    const canScrollRight = !!(tr && (tr.scrollLeft + tr.clientWidth < tr.scrollWidth - 8));
+    const isScrollable = !!(tr && tr.scrollWidth > tr.clientWidth + 8);
+    if (yearFilter !== 'ALL' && onLastCard) {
+      jumpYearFromTimeline(1);
+      return;
+    }
+    if (canScrollRight) {
+      tr.scrollBy({ left: 528, behavior: 'smooth' });
+      return;
+    }
+    if (yearFilter !== 'ALL' && isScrollable) {
+      jumpYearFromTimeline(1);
+      return;
+    }
+    if (activeIdx >= 0 && activeIdx < hitos.length - 1) {
+      selectHito(hitos[activeIdx + 1].id, true);
+    } else if (yearFilter !== 'ALL') {
+      jumpYearFromTimeline(1);
+    }
   };
 
   $('#calPrev').onclick = () => { calTouched = true; calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } calSelectedDay = null; renderCalendario(); };
@@ -4396,6 +4596,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (Array.isArray(data.seedFavsInes)) st.seedFavsInes = data.seedFavsInes.slice();
       st.favs = (data.favs && typeof data.favs === 'object' && !Array.isArray(data.favs)) ? Object.assign({}, data.favs) : {};
       st.itemHito = {};
+      st.dayCovers = st.dayCovers || {};
       st.pendientes = {};
       st.rechazados = {};
       st.hitos = data.hitos.slice().sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
@@ -4469,7 +4670,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (!ok) return;
       await clearCloudTestRecuerdos();
     }
-    st = normalizeState({ demo: false, workerUrl: st.workerUrl || '', favs: {}, itemHito: {}, pendientes: {}, rechazados: {}, resumenes: [], hitos: [], items: [], ts: Date.now() });
+    st = normalizeState({ demo: false, workerUrl: st.workerUrl || '', favs: {}, itemHito: {}, dayCovers: {}, pendientes: {}, rechazados: {}, resumenes: [], hitos: [], items: [], ts: Date.now() });
     saveLocal();
     activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
     renderAll();
