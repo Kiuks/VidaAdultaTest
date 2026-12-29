@@ -2113,6 +2113,49 @@
     return true;
   }
 
+  // ---------- Reproductor de vídeo unificado VidaAdulta [K 29-12] ----------
+  // Todos los <video> de cualquier app pasan por aquí: sin menú 3 puntitos ni fullscreen nativo de Chrome (sin cartel kiuks.github.io).
+  function videoHtml(opts) {
+    opts = opts || {};
+    const escAttr = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const attrs = [
+      opts.id ? `id="${escAttr(opts.id)}"` : '',
+      opts.cls ? `class="${escAttr(opts.cls)}"` : '',
+      'controls',
+      'controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"',
+      'disablePictureInPicture',
+      'playsinline',
+      opts.autoplay ? 'autoplay' : '',
+      opts.muted ? 'muted' : '',
+      opts.loop ? 'loop' : '',
+      opts.preload ? `preload="${escAttr(opts.preload)}"` : '',
+      opts.poster ? `poster="${escAttr(opts.poster)}"` : '',
+      opts.src ? `src="${escAttr(opts.src)}"` : ''
+    ].filter(Boolean).join(' ');
+    return `<video ${attrs}></video>`;
+  }
+
+  function montarVideo(container, opts) {
+    if (!container) return null;
+    opts = opts || {};
+    const fsCls = opts.fsClass || 'hv-fs';
+    container.classList.remove(fsCls);
+    if (opts.fullscreen) {
+      const btnId = opts.fsBtnId || 'vaVidBtnFs';
+      const exitId = opts.fsExitId || 'vaVidExitFs';
+      container.innerHTML = videoHtml(opts)
+        + `<button type="button" class="hv-fs-btn" id="${btnId}" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador">⛶</button>`
+        + `<button type="button" class="hv-exit-fs" id="${exitId}" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
+      const bIn = container.querySelector('#' + btnId);
+      const bOut = container.querySelector('#' + exitId);
+      if (bIn) bIn.onclick = () => container.classList.add(fsCls);
+      if (bOut) bOut.onclick = () => container.classList.remove(fsCls);
+    } else {
+      container.innerHTML = videoHtml(opts);
+    }
+    return container.querySelector('video');
+  }
+
   // ---------- Pantalla de progreso mientras una orden de Test pasa por las apps [K 08-12, F9] ----------
   const COLA_NOM = { copiar: 'Copiar de producción', demo: 'Cargar demo', vaciar: 'Vaciar', restaurar: 'Recuperar copia' };
   function colaVelo() {
@@ -2158,7 +2201,7 @@
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
-    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, abrirEnModulo, embebido, esEmbebido
+    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, videoHtml, montarVideo, abrirEnModulo, embebido, esEmbebido
   };
   try { liberarEspacioLocal(false); } catch (e) {}
   try { migrarNotifRaras(); } catch (e) {}

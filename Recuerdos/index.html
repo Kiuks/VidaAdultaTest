@@ -201,9 +201,21 @@ label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 .gal-it .g-daycov.on{background:var(--coral);border-color:#fff}
 .lb-fs-btn.on{background:var(--coral);border-color:var(--coral)}
 
-/* Quota meter */
+/* Quota meter + Heavy files collapsible */
 .quota-bar{height:10px;background:#e6ecf4;border-radius:99px;overflow:hidden;margin:6px 0}
 .quota-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#38bdf8);border-radius:99px;transition:width .3s}
+.heavy-det{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fafcff}
+.heavy-det>summary{cursor:pointer;font-weight:700;font-size:.86rem;color:var(--blue);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.heavy-det>summary::-webkit-details-marker{display:none}
+.heavy-det>summary::after{content:'▸';font-size:.9rem;color:var(--sub)}
+.heavy-det[open]>summary::after{content:'▾'}
+.heavy-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.heavy-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.heavy-th{width:46px;height:46px;border-radius:8px;object-fit:cover;background:#0f172a;flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.heavy-meta{flex:1;min-width:0}
+.heavy-tit{font-size:.82rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heavy-sub{font-size:.73rem;color:var(--sub);margin-top:1px}
+.heavy-sz{font-size:.8rem;font-weight:800;color:var(--blue);white-space:nowrap}
 
 /* Lightbox pop-up (semi-transparent OVER previous screen and OVER Bandeja 🔔) */
 .lb-bg{position:fixed;inset:0;background:rgba(10,18,30,.9);backdrop-filter:blur(4px);display:flex;flex-direction:column;z-index:1120;color:#fff}
@@ -374,6 +386,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
         <div class="small" id="r2QuotaTxt">Sin conexión al Worker R2 configurada todavía.</div>
         <div class="quota-bar"><i id="r2QuotaFill" style="width:0%"></i></div>
       </div>
+      <details class="heavy-det" id="recHeavyDet">
+        <summary><span>📦 Archivos más pesados</span><span class="small" id="recHeavyCount"></span></summary>
+        <div id="recHeavyBody" style="margin-top:8px">
+          <div class="small">Despliega para ver los archivos ordenados de mayor a menor tamaño y borrar si quieres liberar espacio.</div>
+        </div>
+      </details>
       <div class="two" style="margin-top:6px">
         <button type="button" class="btn sec" id="btnImportCat">📥 Importar catálogo JSON</button>
         <button type="button" class="btn red" id="btnPurgeTestR2" hidden>Limpiar Test en R2</button>
@@ -971,17 +989,116 @@ nav.tabs button[data-apps]{color:var(--blue)}
     return null;
   }
 
-  async function fetchR2Stats(baseUrl) {
+  async function fetchR2Stats(baseUrl, withDetails) {
     const base = (baseUrl || st.workerUrl || '').replace(/\/+$/, '');
     if (!base) return null;
     const tok = await getFbIdToken();
     if (!tok) return null;
     try {
-      const res = await fetch(base + '/stats', { headers: { 'Authorization': 'Bearer ' + tok } });
+      const qs = withDetails ? `?details=1&env=${esTest ? 'test' : 'prod'}` : '';
+      const res = await fetch(base + '/stats' + qs, { headers: { 'Authorization': 'Bearer ' + tok } });
       if (!res.ok) return null;
       const s = await res.json();
       return s && s.ok ? s : null;
     } catch (e) { return null; }
+  }
+
+  let heavyShowLimit = 30;
+  function fmtBytes(b) {
+    const n = Number(b) || 0;
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    return n + ' B';
+  }
+  async function renderHeavyFiles() {
+    const body = $('#recHeavyBody');
+    const cntEl = $('#recHeavyCount');
+    if (!body) return;
+    body.innerHTML = '<div class="small">Calculando archivos más pesados…</div>';
+    let entries = [];
+    const s = (!st.demo && st.workerUrl) ? await fetchR2Stats(st.workerUrl, true) : null;
+    if (s && s.ok) {
+      renderR2Quota(s);
+      if (Array.isArray(s.files)) {
+        const byKey = new Map();
+        st.items.forEach(it => { if (it && it.r2Key) byKey.set(it.r2Key, it); });
+        const resByKey = new Map();
+        (st.resumenes || []).forEach(r => { if (r && r.r2Key) resByKey.set(r.r2Key, r); });
+        s.files.forEach(f => {
+          const it = byKey.get(f.key);
+          if (it) {
+            if (it.oculto && !showHiddenSession) return;
+            entries.push({ kind: 'item', size: f.size, key: f.key, item: it });
+          } else if (resByKey.has(f.key)) {
+            entries.push({ kind: 'resumen', size: f.size, key: f.key, resumen: resByKey.get(f.key) });
+          }
+        });
+      }
+    }
+    if (!entries.length) {
+      // Fallback en modo Demo o sin Worker: usar item.size si existe
+      getVisibleItemsAll().filter(it => Number(it.size) > 0).forEach(it => {
+        entries.push({ kind: 'item', size: Number(it.size), key: it.r2Key || it.id, item: it });
+      });
+    }
+    entries.sort((a, b) => b.size - a.size);
+    if (cntEl) cntEl.textContent = entries.length ? pl(entries.length, 'archivo', 'archivos') : '';
+    if (!entries.length) {
+      body.innerHTML = '<div class="small">No hay datos de tamaño disponibles (conecta el Worker R2 e inicia sesión).</div>';
+      return;
+    }
+    const slice = entries.slice(0, heavyShowLimit);
+    const rowsHtml = slice.map(e => {
+      if (e.kind === 'resumen') {
+        const r = e.resumen;
+        return `<div class="heavy-row" data-heavy-key="${esc(e.key)}">
+          <div class="heavy-th">🎬</div>
+          <div class="heavy-meta">
+            <div class="heavy-tit">${esc(r.titulo || ('Resumen ' + r.year))}</div>
+            <div class="heavy-sub">Vídeo resumen ${esc(r.year)} · 💑 Pareja</div>
+          </div>
+          <div class="heavy-sz">${esc(fmtBytes(e.size))}</div>
+        </div>`;
+      }
+      const it = e.item;
+      const h = st.hitos.find(x => x.id === effectiveHitoId(it));
+      const thSrc = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
+      const amb = effectiveAmbito(it);
+      const tit = (h ? h.titulo : '✨ Foto suelta') + (it.sublugar ? ' · ' + it.sublugar : '');
+      return `<div class="heavy-row" data-heavy-id="${esc(it.id)}">
+        ${thSrc ? `<img class="heavy-th" src="${esc(thSrc)}" alt="" data-heavy-open="${esc(it.id)}" loading="lazy">` : `<div class="heavy-th" data-heavy-open="${esc(it.id)}">${it.tipo === 'vid' ? '🎬' : '🖼️'}</div>`}
+        <div class="heavy-meta">
+          <div class="heavy-tit">${it.tipo === 'vid' ? '🎬 ' : '🖼️ '}${esc(tit)}</div>
+          <div class="heavy-sub">${esc(fdmy(it.fecha))} · ${amb === 'privado' ? '🔒 Propio' : '💑 Pareja'}</div>
+        </div>
+        <div class="heavy-sz">${esc(fmtBytes(e.size))}</div>
+        <button type="button" class="btn sm red" data-heavy-del="${esc(it.id)}" title="Borrar este archivo">🗑️</button>
+      </div>`;
+    }).join('');
+    const moreHtml = entries.length > heavyShowLimit
+      ? `<button type="button" class="btn sm sec" id="btnHeavyMore" style="margin-top:8px">Ver más (${entries.length - heavyShowLimit} restantes)</button>`
+      : '';
+    body.innerHTML = `<div class="heavy-list">${rowsHtml}</div>${moreHtml}`;
+    body.querySelectorAll('[data-heavy-open]').forEach(el => {
+      el.onclick = () => {
+        const it = st.items.find(x => x.id === el.dataset.heavyOpen);
+        if (it) openLightbox([it], 0);
+      };
+    });
+    body.querySelectorAll('[data-heavy-del]').forEach(btn => {
+      btn.onclick = async () => {
+        const it = st.items.find(x => x.id === btn.dataset.heavyDel);
+        if (!it) return;
+        const h = st.hitos.find(x => x.id === effectiveHitoId(it));
+        const ok = await requestDeleteItems([it], h);
+        if (ok) {
+          renderAll();
+          await renderHeavyFiles();
+        }
+      };
+    });
+    const bm = $('#btnHeavyMore');
+    if (bm) bm.onclick = () => { heavyShowLimit += 30; renderHeavyFiles(); };
   }
 
   function renderR2Quota(s) {
@@ -1790,14 +1907,21 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const curR = resList.find(r => r.year === curResYear);
     const vidUrl = curR ? (curR.localUrl || (curR.r2Key ? mediaUrlFor(curR.r2Key) : '')) : '';
     if (curR && vidUrl) {
-      $('#heroVidBox').classList.remove('hv-fs');
-      $('#heroVidBox').innerHTML = `
-        <video id="heroVidEl" controls controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline preload="metadata" src="${esc(vidUrl)}"></video>
-        <button type="button" class="hv-fs-btn" id="heroBtnFs" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador">⛶</button>
-        <button type="button" class="hv-exit-fs" id="heroExitFs" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
-      const hFs = $('#heroBtnFs'), hEx = $('#heroExitFs');
-      if (hFs) hFs.onclick = () => $('#heroVidBox').classList.add('hv-fs');
-      if (hEx) hEx.onclick = () => $('#heroVidBox').classList.remove('hv-fs');
+      if (C && typeof C.montarVideo === 'function') {
+        C.montarVideo($('#heroVidBox'), {
+          id: 'heroVidEl', src: vidUrl, preload: 'metadata',
+          fullscreen: true, fsBtnId: 'heroBtnFs', fsExitId: 'heroExitFs', fsClass: 'hv-fs'
+        });
+      } else {
+        $('#heroVidBox').classList.remove('hv-fs');
+        $('#heroVidBox').innerHTML = `
+          <video id="heroVidEl" controls controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline preload="metadata" src="${esc(vidUrl)}"></video>
+          <button type="button" class="hv-fs-btn" id="heroBtnFs" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador">⛶</button>
+          <button type="button" class="hv-exit-fs" id="heroExitFs" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
+        const hFs = $('#heroBtnFs'), hEx = $('#heroExitFs');
+        if (hFs) hFs.onclick = () => $('#heroVidBox').classList.add('hv-fs');
+        if (hEx) hEx.onclick = () => $('#heroVidBox').classList.remove('hv-fs');
+      }
     } else if (curR) {
       $('#heroVidBox').innerHTML = `
         <div class="hero-poster">
@@ -1956,11 +2080,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (!h) return [];
     const list = [];
     const seen = new Set();
-    getFilteredItems().filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id).forEach(it => {
+    const sorted = getFilteredItems()
+      .filter(x => !isLooseItem(x) && effectiveHitoId(x) === h.id)
+      .slice()
+      .sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    sorted.forEach(it => {
       const ub = getItemUbic(it, h);
       if (ub && ub.nombre && !seen.has(ub.nombre)) {
         seen.add(ub.nombre);
-        list.push({ nombre: ub.nombre, lat: ub.lat, lon: ub.lon });
+        list.push({ nombre: ub.nombre, lat: ub.lat, lon: ub.lon, firstDate: it.fecha || '' });
       }
     });
     return list;
@@ -2542,10 +2670,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       const groups = [];
       stopOrder.forEach(sn => {
         const list = visIts.filter(x => itemUbicName(x) === sn);
-        if (list.length) groups.push({ key: sn, label: sn, items: list });
+        if (list.length) groups.push({ key: sn, label: sn, items: list, firstDate: list[0].fecha || '' });
       });
+      groups.sort((a, b) => (a.firstDate || '').localeCompare(b.firstDate || ''));
       const sinSub = visIts.filter(x => !itemUbicName(x));
-      if (sinSub.length) groups.push({ key: '__otros__', label: 'Sin ubicación asignada', items: sinSub });
+      if (sinSub.length) groups.push({ key: '__otros__', label: 'Sin ubicación asignada', items: sinSub, firstDate: '9999-99-99' });
 
       if (groups.length >= 2) {
         bodyHtml = groups.map(g => {
@@ -2932,6 +3061,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const ok = await (C && C.dlg ? C.dlg({ titulo: '🗑️ Eliminar tarjeta', texto: txt, ok: 'Eliminar', peligro: true }) : Promise.resolve(true));
     if (!ok) return;
 
+    const visBefore = getFilteredHitos();
+    const delIdx = visBefore.findIndex(x => x.id === h.id);
+    const nextH = delIdx > 0
+      ? visBefore[delIdx - 1]
+      : (delIdx >= 0 && delIdx + 1 < visBefore.length ? visBefore[delIdx + 1] : null);
+
     if (privIts.length) {
       const rmIds = new Set(privIts.map(x => x.id));
       await deleteR2Keys(privIts.flatMap(x => [x.r2Key, x.thumbKey]));
@@ -2942,7 +3077,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       await removeParejaItems(parIts, h, true, 'rec_tarjeta_quitada');
     }
     st.hitos = st.hitos.filter(x => x.id !== h.id);
-    if (activeHitoId === h.id) activeHitoId = null;
+    if (activeHitoId === h.id) {
+      activeHitoId = nextH ? nextH.id : null;
+      activeSublugar = null;
+      activeLooseKey = null;
+    }
     saveLocal(); syncFirestore(true);
     closeHitoModal();
     renderAll();
@@ -4279,8 +4418,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lbIconBar').hidden = lbPreviewOnly;
 
     if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
-      $('#lbMedia').innerHTML = `<video id="lbVidEl" controls controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline autoplay src="${esc(fullSrc)}"></video>`;
-      const ve = $('#lbVidEl');
+      const ve = (C && typeof C.montarVideo === 'function')
+        ? C.montarVideo($('#lbMedia'), { id: 'lbVidEl', src: fullSrc, autoplay: true })
+        : (($('#lbMedia').innerHTML = `<video id="lbVidEl" controls controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline autoplay src="${esc(fullSrc)}"></video>`), $('#lbVidEl'));
       if (ve) {
         ve.playbackRate = sp;
         ve.onloadedmetadata = () => {
@@ -4685,6 +4825,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
   $('#calNext').onclick = () => { calTouched = true; calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } calSelectedDay = null; renderCalendario(); };
 
   // Ajustes actions
+  if ($('#recHeavyDet')) {
+    $('#recHeavyDet').addEventListener('toggle', () => {
+      if ($('#recHeavyDet').open) { heavyShowLimit = 30; renderHeavyFiles(); }
+    });
+  }
   $('#btnSyncNow').onclick = () => syncFirestore(false).then(() => toast('Sincronización comprobada'));
   $('#btnSaveWorker').onclick = () => {
     st.workerUrl = $('#inpMediaWorker').value.trim().replace(/\/+$/, '');

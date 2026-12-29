@@ -4,8 +4,13 @@
 (function () {
   if (document.documentElement.classList.contains('va-emb')) return;
   const KEY = 'va-tema-navidad';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i) || [])[1] || '';
-  const base = actual ? '../navidad/' : 'navidad/';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
+  let base = actual ? '../navidad/' : 'navidad/';
+  try {
+    if (document.currentScript && document.currentScript.src) {
+      base = new URL('navidad/', document.currentScript.src).href;
+    }
+  } catch (e) {}
 
   function enTemporada() {
     const d = new Date(), m = d.getMonth(), day = d.getDate();
