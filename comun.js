@@ -2116,11 +2116,14 @@
   // ---------- Reproductor de vídeo unificado VidaAdulta [K 29-12] ----------
   // Todos los <video> de cualquier app pasan por aquí: sin menú 3 puntitos ni fullscreen nativo de Chrome (sin cartel kiuks.github.io),
   // ocultando el icono [ ] gris nativo, permitiendo Cast/TV (sin noremoteplayback) y con ⛶ + doble clic.
+  // En vídeos de Inicio (fullscreen:true), entra en Fullscreen API real (oculta barra navegación Android) y auto-oculta ⤡ tras 2,5 s.
   function asegurarEstiloVideo() {
     if (typeof document === 'undefined' || !document.head || document.getElementById('vaVidCss')) return;
     const st = document.createElement('style');
     st.id = 'vaVidCss';
-    st.textContent = 'video[controlsList*="nofullscreen"]::-webkit-media-controls-fullscreen-button{display:none!important}';
+    st.textContent = 'video[controlsList*="nofullscreen"]::-webkit-media-controls-fullscreen-button{display:none!important}'
+      + '.hv-exit-fs{transition:opacity .35s ease}'
+      + '.hv-fs-idle .hv-exit-fs{opacity:0!important;pointer-events:none!important}';
     document.head.appendChild(st);
   }
   function videoHtml(opts) {
@@ -2146,7 +2149,18 @@
 
   function salirVideoFs(container, fsClass) {
     const cls = fsClass || 'hv-fs';
-    if (container) container.classList.remove(cls);
+    if (container) {
+      if (container._vaFsIdleTimer) { clearTimeout(container._vaFsIdleTimer); container._vaFsIdleTimer = null; }
+      container.classList.remove(cls);
+      container.classList.remove('hv-fs-idle');
+      const curFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (curFs && (curFs === container || container.contains(curFs))) {
+        try {
+          const ex = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? document.webkitExitFullscreen() : null);
+          if (ex && typeof ex.catch === 'function') ex.catch(() => {});
+        } catch (e) {}
+      }
+    }
     document.body.classList.remove('va-vid-fs');
   }
 
@@ -2155,21 +2169,77 @@
     asegurarEstiloVideo();
     opts = opts || {};
     const fsCls = opts.fsClass || 'hv-fs';
+    if (container._vaFsCleanup) { try { container._vaFsCleanup(); } catch (e) {} container._vaFsCleanup = null; }
     salirVideoFs(container, fsCls);
     if (opts.fullscreen) {
       const btnId = opts.fsBtnId || 'vaVidBtnFs';
       const exitId = opts.fsExitId || 'vaVidExitFs';
       const fsLabel = opts.fsLabel || '⛶ Ampliar';
+      const idleMs = Number(opts.fsIdleMs) > 0 ? Number(opts.fsIdleMs) : 2500;
+      const useNativeFs = opts.nativeFullscreen !== false;
       container.innerHTML = videoHtml(opts)
-        + `<button type="button" class="hv-fs-btn" id="${btnId}" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador (o doble clic en el vídeo)">${fsLabel}</button>`
+        + `<button type="button" class="hv-fs-btn" id="${btnId}" aria-label="Pantalla completa" title="Pantalla completa real (o doble clic en el vídeo)">${fsLabel}</button>`
         + `<button type="button" class="hv-exit-fs" id="${exitId}" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
       const bIn = container.querySelector('#' + btnId);
       const bOut = container.querySelector('#' + exitId);
       const vid = container.querySelector('video');
-      const entrarFs = () => { container.classList.add(fsCls); document.body.classList.add('va-vid-fs'); };
+      let enteredNativeFs = false;
+      const resetIdle = () => {
+        if (!container.classList.contains(fsCls)) return;
+        container.classList.remove('hv-fs-idle');
+        if (container._vaFsIdleTimer) clearTimeout(container._vaFsIdleTimer);
+        container._vaFsIdleTimer = setTimeout(() => {
+          if (container.classList.contains(fsCls)) container.classList.add('hv-fs-idle');
+        }, idleMs);
+      };
+      const entrarFs = () => {
+        enteredNativeFs = false;
+        container.classList.add(fsCls);
+        document.body.classList.add('va-vid-fs');
+        resetIdle();
+        if (useNativeFs) {
+          const req = container.requestFullscreen || container.webkitRequestFullscreen;
+          if (typeof req === 'function') {
+            try {
+              const pr = req.call(container, { navigationUI: 'hide' });
+              if (pr && typeof pr.then === 'function') {
+                pr.then(() => { enteredNativeFs = true; resetIdle(); }).catch(() => {});
+              } else {
+                enteredNativeFs = true;
+              }
+            } catch (e) {}
+          }
+        }
+      };
       const toggleFs = () => {
         if (container.classList.contains(fsCls)) salirVideoFs(container, fsCls);
         else entrarFs();
+      };
+      const onFsChange = () => {
+        const curFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (curFs === container) {
+          enteredNativeFs = true;
+          container.classList.add(fsCls);
+          document.body.classList.add('va-vid-fs');
+          resetIdle();
+        } else if (enteredNativeFs && container.classList.contains(fsCls)) {
+          enteredNativeFs = false;
+          salirVideoFs(container, fsCls);
+        }
+      };
+      const onWake = () => resetIdle();
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange);
+      container.addEventListener('pointerdown', onWake, { passive: true });
+      container.addEventListener('pointermove', onWake, { passive: true });
+      container.addEventListener('touchstart', onWake, { passive: true });
+      container._vaFsCleanup = () => {
+        document.removeEventListener('fullscreenchange', onFsChange);
+        document.removeEventListener('webkitfullscreenchange', onFsChange);
+        container.removeEventListener('pointerdown', onWake);
+        container.removeEventListener('pointermove', onWake);
+        container.removeEventListener('touchstart', onWake);
+        if (container._vaFsIdleTimer) { clearTimeout(container._vaFsIdleTimer); container._vaFsIdleTimer = null; }
       };
       if (bIn) bIn.onclick = entrarFs;
       if (bOut) bOut.onclick = () => salirVideoFs(container, fsCls);
