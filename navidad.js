@@ -40,7 +40,11 @@ html.va-navidad:not(.va-emb){background:#8ba7cc}
 html.va-navidad:not(.va-emb) body{background:transparent!important}
 #vaNavBg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#8ba7cc url("${base}fondo.jpg?v=2") center bottom / cover no-repeat}
 #vaNieve{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none}
-body.chart-fs #vaNieve{display:none!important}
+body.chart-fs #vaNieve,body.va-vid-fs #vaNieve{display:none!important}
+html.va-navidad:not(.va-emb) body.va-vid-fs .card,
+html.va-navidad:not(.va-emb) .card:has(.hv-fs){
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
 html.va-navidad:not(.va-emb) header{
   background:linear-gradient(180deg,rgba(10,26,56,.34),rgba(10,26,56,.54)),url("${base}cabecera.jpg?v=2") center 28% / cover no-repeat!important;
   border-bottom:1px solid rgba(255,224,130,.42);

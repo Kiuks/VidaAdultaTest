@@ -2135,11 +2135,17 @@
     return `<video ${attrs}></video>`;
   }
 
+  function salirVideoFs(container, fsClass) {
+    const cls = fsClass || 'hv-fs';
+    if (container) container.classList.remove(cls);
+    document.body.classList.remove('va-vid-fs');
+  }
+
   function montarVideo(container, opts) {
     if (!container) return null;
     opts = opts || {};
     const fsCls = opts.fsClass || 'hv-fs';
-    container.classList.remove(fsCls);
+    salirVideoFs(container, fsCls);
     if (opts.fullscreen) {
       const btnId = opts.fsBtnId || 'vaVidBtnFs';
       const exitId = opts.fsExitId || 'vaVidExitFs';
@@ -2148,8 +2154,8 @@
         + `<button type="button" class="hv-exit-fs" id="${exitId}" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
       const bIn = container.querySelector('#' + btnId);
       const bOut = container.querySelector('#' + exitId);
-      if (bIn) bIn.onclick = () => container.classList.add(fsCls);
-      if (bOut) bOut.onclick = () => container.classList.remove(fsCls);
+      if (bIn) bIn.onclick = () => { container.classList.add(fsCls); document.body.classList.add('va-vid-fs'); };
+      if (bOut) bOut.onclick = () => salirVideoFs(container, fsCls);
     } else {
       container.innerHTML = videoHtml(opts);
     }
@@ -2201,7 +2207,7 @@
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
-    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, videoHtml, montarVideo, abrirEnModulo, embebido, esEmbebido
+    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, videoHtml, montarVideo, salirVideoFs, abrirEnModulo, embebido, esEmbebido
   };
   try { liberarEspacioLocal(false); } catch (e) {}
   try { migrarNotifRaras(); } catch (e) {}
