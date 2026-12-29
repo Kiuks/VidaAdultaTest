@@ -132,7 +132,8 @@ body.va-vid-fs{overflow:hidden}
 .sel-bar-acts{display:flex;gap:6px;flex-wrap:wrap}
 .gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .gal-it{aspect-ratio:1/1;border-radius:10px;overflow:hidden;position:relative;background:#e5ecf4;cursor:pointer;border:0;padding:0;display:block;width:100%}
-.gal-it img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-it img,.gal-it video{width:100%;height:100%;object-fit:cover;display:block}
+.gal-it video{pointer-events:none;background:#000}
 .gal-it.sel-mode img{opacity:.9}
 .gal-it.selected{outline:3px solid var(--coral);outline-offset:-3px}
 .gal-it .g-chk{position:absolute;top:5px;left:5px;z-index:4;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(15,23,42,.55);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -2050,13 +2051,29 @@ nav.tabs button[data-apps]{color:var(--blue)}
       favShuffleFresh = false;
     }
     $('#destGrid').innerHTML = destPool.map((it, idx) => {
-      const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
-      return `<button type="button" class="gal-it" data-dest-it="${idx}">
-        <img src="${esc(src)}" alt="${esc(it.nota || '')}" loading="lazy">
+      const thumbSrc = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
+      const vidFull = it.tipo === 'vid' ? mediaUrlFor(it.r2Key, it.demoUrl) : '';
+      const canVidThumb = !!(it.tipo === 'vid' && vidFull && (!vidFull.startsWith('data:') || vidFull.startsWith('data:video/')));
+      const mediaEl = canVidThumb
+        ? (C && typeof C.videoHtml === 'function'
+          ? C.videoHtml({ src: vidFull, poster: thumbSrc, controls: false, autoplay: true, muted: true, loop: true, preload: 'metadata' })
+          : `<video controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline autoplay muted loop preload="metadata" poster="${esc(thumbSrc)}" src="${esc(vidFull)}"></video>`)
+        : `<img src="${esc(thumbSrc)}" alt="${esc(it.nota || '')}" loading="lazy">`;
+      return `<button type="button" class="gal-it" data-dest-it="${idx}"${canVidThumb ? ' data-dest-vid="1"' : ''} aria-label="${esc(it.nota || (it.tipo === 'vid' ? 'Vídeo favorito' : 'Foto favorita'))}">
+        ${mediaEl}
         ${showBadges && it.tipo === 'vid' ? '<span class="g-vid">▶ VID</span>' : ''}
       </button>`;
     }).join('');
-    $$('[data-dest-it]').forEach(b => b.onclick = () => openLightbox(destPool, Number(b.dataset.destIt)));
+    $$('#destGrid video').forEach(v => {
+      v.muted = true;
+      v.defaultMuted = true;
+      const pr = v.play && v.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+    });
+    $$('[data-dest-it]').forEach(b => b.onclick = () => {
+      $$('#destGrid video').forEach(v => { try { v.pause(); } catch (e) {} });
+      openLightbox(destPool, Number(b.dataset.destIt));
+    });
     $('#btnFavShuffle').onclick = () => { bumpFavShuffle(); renderInicio(); };
     $('#btnVerTodasFav').onclick = () => {
       pendingJumpYear = null;
@@ -4467,6 +4484,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
     lbPreviewOnly = false;
     lbCalDay = null;
     lbCalDayCount = 0;
+    if (curTab === 'inicio') {
+      $$('#destGrid video').forEach(v => { const pr = v.play && v.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => {}); });
+    }
   }
 
   function renderLightbox() {
@@ -4520,12 +4540,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#lbMetaRow').hidden = ubBtn.hidden && (!dayCovBtn || dayCovBtn.hidden) && spInp.hidden && (!fsBtn || fsBtn.hidden);
     $('#lbIconBar').hidden = lbPreviewOnly;
 
-    if (it.tipo === 'vid' && fullSrc && !fullSrc.startsWith('data:')) {
+    if (it.tipo === 'vid' && fullSrc && (!fullSrc.startsWith('data:') || fullSrc.startsWith('data:video/'))) {
       const ve = (C && typeof C.montarVideo === 'function')
         ? C.montarVideo($('#lbMedia'), { id: 'lbVidEl', src: fullSrc, autoplay: true })
         : (($('#lbMedia').innerHTML = `<video id="lbVidEl" controls controlsList="nodownload noplaybackrate noremoteplayback nofullscreen" disablePictureInPicture playsinline autoplay src="${esc(fullSrc)}"></video>`), $('#lbVidEl'));
       if (ve) {
         ve.playbackRate = sp;
+        const pr = ve.play && ve.play();
+        if (pr && typeof pr.catch === 'function') pr.catch(() => {});
         ve.onloadedmetadata = () => {
           ve.playbackRate = Number(it.speed) || 1;
           if (!it.fullVid && typeof it.clipStart === 'number') ve.currentTime = it.clipStart;

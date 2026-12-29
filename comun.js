@@ -2121,7 +2121,7 @@
     const attrs = [
       opts.id ? `id="${escAttr(opts.id)}"` : '',
       opts.cls ? `class="${escAttr(opts.cls)}"` : '',
-      'controls',
+      opts.controls === false ? '' : 'controls',
       'controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"',
       'disablePictureInPicture',
       'playsinline',
