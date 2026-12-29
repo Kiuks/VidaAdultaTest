@@ -1824,9 +1824,19 @@ nav.tabs button[data-apps]{color:var(--blue)}
     let destPool = [];
     if (myFavs.length) {
       const rotSeed = hashStr('fav-rot-' + todayIso + '-' + favShuffleSeed);
-      const scored = myFavs.map(it => ({ it, k: hashStr(it.id + ':' + rotSeed) }));
-      scored.sort((a, b) => a.k - b.k);
-      destPool = scored.slice(0, 9).map(x => x.it);
+      const sortRot = arr => arr.map(it => ({ it, k: hashStr(it.id + ':' + rotSeed) })).sort((a, b) => a.k - b.k).map(x => x.it);
+      if (showHiddenSession) {
+        const hidFavs = sortRot(myFavs.filter(it => !!it.oculto));
+        const visFavs = sortRot(myFavs.filter(it => !it.oculto));
+        if (hidFavs.length && myFavs.length > 9) {
+          const takeHid = Math.min(hidFavs.length, 3);
+          destPool = sortRot([...hidFavs.slice(0, takeHid), ...visFavs.slice(0, 9 - takeHid)]);
+        } else {
+          destPool = sortRot(myFavs).slice(0, 9);
+        }
+      } else {
+        destPool = sortRot(myFavs).slice(0, 9);
+      }
     }
     $('#destGrid').innerHTML = destPool.map((it, idx) => {
       const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
