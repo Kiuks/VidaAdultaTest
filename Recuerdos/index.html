@@ -953,7 +953,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let onlyFav = false;
   let onlyLoose = false;
   let looseFilterMode = 'all'; // 'all' | 'noUbic'
-  let favShuffleSeed = 0;
+  let favShuffleSeed = Math.floor(Math.random() * 1e9);
+  let favShuffleFresh = false;
+  let lastDestSig = '';
+  let wasHiddenDoc = false;
+  function bumpFavShuffle() {
+    favShuffleSeed = ((Math.floor(Math.random() * 0x7fffffff) ^ ((favShuffleSeed + 0x9e3779b9) >>> 0)) >>> 0) + 1;
+    favShuffleFresh = true;
+  }
   const LOOSE_HID = '__sueltas__';
   let activeHitoId = null;
   let activeLooseKey = null;
@@ -2007,20 +2014,32 @@ nav.tabs button[data-apps]{color:var(--blue)}
     $('#destEmpty').hidden = myFavs.length > 0;
     let destPool = [];
     if (myFavs.length) {
-      const rotSeed = hashStr('fav-rot-' + todayIso + '-' + favShuffleSeed);
-      const sortRot = arr => arr.map(it => ({ it, k: hashStr(it.id + ':' + rotSeed) })).sort((a, b) => a.k - b.k).map(x => x.it);
-      if (showHiddenSession) {
-        const hidFavs = sortRot(myFavs.filter(it => !!it.oculto));
-        const visFavs = sortRot(myFavs.filter(it => !it.oculto));
-        if (hidFavs.length && myFavs.length > 9) {
-          const takeHid = Math.min(hidFavs.length, 3);
-          destPool = sortRot([...hidFavs.slice(0, takeHid), ...visFavs.slice(0, 9 - takeHid)]);
-        } else {
-          destPool = sortRot(myFavs).slice(0, 9);
+      const pickPool = seedVal => {
+        const rotSeed = hashStr('fav-rot-' + todayIso + '-' + seedVal);
+        const sortRot = arr => arr.map(it => ({ it, k: hashStr(it.id + ':' + rotSeed) })).sort((a, b) => a.k - b.k).map(x => x.it);
+        if (showHiddenSession) {
+          const hidFavs = sortRot(myFavs.filter(it => !!it.oculto));
+          const visFavs = sortRot(myFavs.filter(it => !it.oculto));
+          if (hidFavs.length && myFavs.length > 9) {
+            const takeHid = Math.min(hidFavs.length, 3);
+            return sortRot([...hidFavs.slice(0, takeHid), ...visFavs.slice(0, 9 - takeHid)]);
+          }
+          return sortRot(myFavs).slice(0, 9);
         }
-      } else {
-        destPool = sortRot(myFavs).slice(0, 9);
+        return sortRot(myFavs).slice(0, 9);
+      };
+      destPool = pickPool(favShuffleSeed);
+      if (favShuffleFresh && myFavs.length > 9 && lastDestSig) {
+        for (let tries = 0; tries < 6 && destPool.map(x => x.id).join(',') === lastDestSig; tries++) {
+          favShuffleSeed = ((favShuffleSeed + 2654435761) >>> 0);
+          destPool = pickPool(favShuffleSeed);
+        }
       }
+      favShuffleFresh = false;
+      lastDestSig = destPool.map(x => x.id).join(',');
+    } else {
+      lastDestSig = '';
+      favShuffleFresh = false;
     }
     $('#destGrid').innerHTML = destPool.map((it, idx) => {
       const src = mediaUrlFor(it.thumbKey || it.r2Key, it.thumbUrl || it.demoUrl);
@@ -2031,7 +2050,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       </button>`;
     }).join('');
     $$('[data-dest-it]').forEach(b => b.onclick = () => openLightbox(destPool, Number(b.dataset.destIt)));
-    $('#btnFavShuffle').onclick = () => { favShuffleSeed++; renderInicio(); };
+    $('#btnFavShuffle').onclick = () => { bumpFavShuffle(); renderInicio(); };
     $('#btnVerTodasFav').onclick = () => {
       pendingJumpYear = null;
       scopeFilter = 'all';
@@ -4737,13 +4756,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   // ---------- TABS & CONTROLS ----------
   function setTab(tab) {
+    const prevTab = curTab;
     if ($('#heroVidBox')) $('#heroVidBox').classList.remove('hv-fs');
     curTab = tab;
     ['inicio', 'explorar', 'calendario', 'ajustes'].forEach(t => {
       $(`#tab-${t}`).hidden = (t !== tab);
     });
     $$('nav.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    if (tab === 'inicio') renderInicio();
+    if (tab === 'inicio') {
+      if (prevTab !== 'inicio') bumpFavShuffle();
+      renderInicio();
+    }
     else if (tab === 'explorar') {
       renderExplorar(true);
       if (mapMode === 'leaflet' && map) setTimeout(() => map.invalidateSize(), 60);
@@ -5101,6 +5124,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (C && typeof C.onCambio === 'function') C.onCambio(onAuthOrSync);
     setTimeout(onAuthOrSync, 600);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      wasHiddenDoc = true;
+    } else if (document.visibilityState === 'visible' && wasHiddenDoc) {
+      wasHiddenDoc = false;
+      if (curTab === 'inicio') { bumpFavShuffle(); renderInicio(); }
+    }
+  });
 })();
 </script>
 </body>
