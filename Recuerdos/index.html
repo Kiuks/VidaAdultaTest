@@ -773,6 +773,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const MAP_COLLAPSED_KEY = P + 'va-rec-map-collapsed';
   const HITO_TOOLS_COL_KEY = P + 'va-rec-hito-tools-collapsed';
   const DIRTY_KEY = P + 'va-rec-dirty';
+  const DEFAULT_WORKER_URL = 'https://vidaadulta-media.kiuks-va.workers.dev';
   const GMAPS_SVG = '<svg class="gm-ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84L12 9V2z"/><path fill="#4285F4" d="M12 2v7l5.59 4.84C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><path fill="#FBBC04" d="M6.41 13.84C7.79 16.05 9.88 18.29 12 22V9l-5.59 4.84z"/><path fill="#34A853" d="M12 9v13c2.12-3.71 4.21-5.95 5.59-8.16L12 9z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>';
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
@@ -958,6 +959,149 @@ nav.tabs button[data-apps]{color:var(--blue)}
       resumenes: [
         { year: '2026', titulo: 'Resumen 2026 · Inés y Kike', duracion: '3:23', r2Key: '', demo: true },
         { year: '2025', titulo: 'Resumen 2025 · Goodbye 2025', duracion: '0:52', r2Key: '', demo: true }
+      ],
+      hitos,
+      items,
+      ts: Date.now()
+    };
+  }
+
+  function buildRichDemoState() {
+    const pad3 = n => String(n).padStart(3, '0');
+    const pad2 = n => String(n).padStart(2, '0');
+    const hitos = [
+      { id: 'dh-2024-lisboa', titulo: 'Lisboa y Sintra', inicio: '2024-05-10', fin: '2024-05-13', lugar: 'Lisboa, Portugal', zona: 'Lisboa y Sintra', lat: 38.7223, lon: -9.1393, ambito: 'pareja', stops: [{ nombre: 'Lisboa', lat: 38.7223, lon: -9.1393 }, { nombre: 'Sintra', lat: 38.7979, lon: -9.3906 }] },
+      { id: 'dh-2024-asturias', titulo: 'Ruta por Asturias', inicio: '2024-08-14', fin: '2024-08-19', lugar: 'Asturias', zona: 'Asturias', lat: 43.3619, lon: -5.8494, ambito: 'pareja', stops: [{ nombre: 'Llanes', lat: 43.4214, lon: -4.7549 }, { nombre: 'Cangas de Onís', lat: 43.3506, lon: -5.1282 }, { nombre: 'Cudillero', lat: 43.5631, lon: -6.1466 }] },
+      { id: 'dh-2024-sevilla', titulo: 'Escapada Sevilla', inicio: '2024-11-08', fin: '2024-11-10', lugar: 'Sevilla', lat: 37.3891, lon: -5.9845, ambito: 'pareja', stops: [{ nombre: 'Sevilla', lat: 37.3891, lon: -5.9845 }] },
+      { id: 'dh-2025-pirineo', titulo: 'Nieve en el Pirineo', inicio: '2025-01-24', fin: '2025-01-26', lugar: 'Formigal', lat: 42.7742, lon: -0.3638, ambito: 'pareja', stops: [{ nombre: 'Formigal', lat: 42.7742, lon: -0.3638 }, { nombre: 'Sallent de Gállego', lat: 42.7720, lon: -0.3324 }] },
+      { id: 'dh-2025-ordesa', titulo: 'Ordesa y Monte Perdido', inicio: '2025-04-18', fin: '2025-04-20', lugar: 'Ordesa', lat: 42.6525, lon: -0.0558, ambito: 'pareja', stops: [{ nombre: 'Torla-Ordesa', lat: 42.6278, lon: -0.1114 }, { nombre: 'Cola de Caballo', lat: 42.6525, lon: -0.0558 }] },
+      { id: 'dh-2025-roma', titulo: 'Roma en primavera', inicio: '2025-05-29', fin: '2025-06-02', lugar: 'Roma, Italia', lat: 41.9028, lon: 12.4964, ambito: 'pareja', stops: [{ nombre: 'Coliseo', lat: 41.8902, lon: 12.4922 }, { nombre: 'Trastevere', lat: 41.8897, lon: 12.4694 }] },
+      { id: 'dh-2025-menorca', titulo: 'Calas de Menorca', inicio: '2025-07-17', fin: '2025-07-22', lugar: 'Menorca', zona: 'Menorca', lat: 39.9496, lon: 4.1104, ambito: 'pareja', stops: [{ nombre: 'Ciutadella', lat: 40.0011, lon: 3.8414 }, { nombre: 'Cala Macarella', lat: 39.9383, lon: 3.9367 }, { nombre: 'Mahón', lat: 39.8885, lon: 4.2658 }] },
+      { id: 'dh-2025-sansec', titulo: 'Donostia y costa vasca', inicio: '2025-10-10', fin: '2025-10-12', lugar: 'San Sebastián', lat: 43.3183, lon: -1.9812, ambito: 'pareja', stops: [{ nombre: 'San Sebastián', lat: 43.3183, lon: -1.9812 }, { nombre: 'Getaria', lat: 43.3046, lon: -2.2039 }] },
+      { id: 'dh-2025-findeanio', titulo: 'Fin de año en Jaca', inicio: '2025-12-30', fin: '2026-01-02', lugar: 'Jaca', lat: 42.5700, lon: -0.5499, ambito: 'pareja', stops: [{ nombre: 'Jaca', lat: 42.5700, lon: -0.5499 }] },
+      { id: 'dh-2026-canarias', titulo: 'Islas Canarias', inicio: '2026-02-19', fin: '2026-02-24', lugar: 'Canarias', zona: 'Canarias', lat: 28.48, lon: -14.55, ambito: 'pareja', stops: [{ nombre: 'Maspalomas', lat: 27.7606, lon: -15.5860 }, { nombre: 'Timanfaya', lat: 29.0056, lon: -13.7486 }] },
+      { id: 'dh-2026-matarrana', titulo: 'Puente del Matarraña', inicio: '2026-04-30', fin: '2026-05-03', lugar: 'Matarraña', zona: 'Matarraña', lat: 40.8750, lon: 0.1553, ambito: 'pareja', stops: [{ nombre: 'Valderrobres', lat: 40.8750, lon: 0.1553 }, { nombre: 'Beceite', lat: 40.8319, lon: 0.1816 }] },
+      { id: 'dh-2026-costablanca', titulo: 'Ruta Costa Blanca y Delta', inicio: '2026-07-26', fin: '2026-08-03', lugar: 'Levante', zona: 'Costa Blanca y Delta', lat: 39.4699, lon: -0.3763, ambito: 'pareja', stops: [{ nombre: 'Calpe', lat: 38.6447, lon: 0.0445 }, { nombre: 'Valencia', lat: 39.4699, lon: -0.3763 }, { nombre: 'Deltebre', lat: 40.7196, lon: 0.7086 }] },
+      { id: 'dh-2026-discreto', titulo: 'Escapada discreta (oculta)', inicio: '2026-08-22', fin: '2026-08-23', lugar: 'Cala secreta', lat: 41.95, lon: 3.22, ambito: 'pareja', stops: [{ nombre: 'Cala secreta', lat: 41.95, lon: 3.22 }] },
+      { id: 'dh-2026-privado', titulo: 'Conciertos y guitarra (Solo mío)', inicio: '2026-09-18', fin: '2026-09-20', lugar: 'Zaragoza', lat: 41.6488, lon: -0.8891, ambito: 'privado', stops: [{ nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }] },
+      { id: 'dh-2026-pineta', titulo: 'Otoño en Pineta', inicio: '2026-10-31', fin: '2026-11-02', lugar: 'Valle de Pineta', lat: 42.6717, lon: 0.1047, ambito: 'pareja', stops: [{ nombre: 'Llanos de Lalarri', lat: 42.6717, lon: 0.1047 }, { nombre: 'Bielsa', lat: 42.6336, lon: 0.2186 }] }
+    ];
+    // Distribuir 100 fotos publicas (demo/fotos/f001..f100.webp) + 5 videos reales (demo/videos/v01..v05.mp4)
+    const cuotas = [
+      ['dh-2024-lisboa', 7], ['dh-2024-asturias', 8], ['dh-2024-sevilla', 6],
+      ['dh-2025-pirineo', 6], ['dh-2025-ordesa', 7], ['dh-2025-roma', 7],
+      ['dh-2025-menorca', 8], ['dh-2025-sansec', 6], ['dh-2025-findeanio', 5],
+      ['dh-2026-canarias', 8], ['dh-2026-matarrana', 7], ['dh-2026-costablanca', 8],
+      ['dh-2026-discreto', 3], ['dh-2026-privado', 5], ['dh-2026-pineta', 5]
+    ]; // suma = 96 en tarjetas + 4 fotos sueltas = 100 fotos exactas
+    const hitoById = new Map(hitos.map(h => [h.id, h]));
+    const addDays = (isoD, d) => {
+      const dt = new Date(isoD + 'T12:00:00Z');
+      dt.setUTCDate(dt.getUTCDate() + d);
+      return dt.toISOString().slice(0, 10);
+    };
+    const items = [];
+    let fIdx = 1;
+    cuotas.forEach(([hid, n]) => {
+      const h = hitoById.get(hid);
+      const stops = (h.stops && h.stops.length) ? h.stops : [{ nombre: h.lugar, lat: h.lat, lon: h.lon }];
+      const span = Math.max(0, Math.round((new Date(h.fin + 'T12:00:00Z') - new Date(h.inicio + 'T12:00:00Z')) / 86400000));
+      for (let i = 0; i < n; i++) {
+        const stp = stops[Math.floor((i * stops.length) / n) % stops.length];
+        const dayOff = span > 0 ? Math.min(span, Math.floor((i * (span + 1)) / n)) : 0;
+        const fecha = addDays(h.inicio, dayOff);
+        const k = `demo/fotos/f${pad3(fIdx)}.webp`;
+        const th = `demo/fotos/f${pad3(fIdx)}_th.webp`;
+        const esOc = hid === 'dh-2026-discreto' || (hid === 'dh-2026-costablanca' && i === n - 1);
+        const amb = hid === 'dh-2026-privado' ? 'privado' : ((hid === 'dh-2026-pineta' && i === n - 1) ? 'privado' : 'pareja');
+        items.push({
+          id: `demo-f-${pad3(fIdx)}`,
+          hitoId: hid,
+          fecha,
+          tipo: 'img',
+          ambito: amb,
+          ...(esOc ? { oculto: true } : {}),
+          ubicacion: { nombre: stp.nombre, lat: stp.lat, lon: stp.lon },
+          nota: `${h.titulo} · ${stp.nombre} (#${fIdx})`,
+          r2Key: k,
+          thumbKey: th,
+          demoUrl: demoArt(stp.nombre, fecha, '#0c3a6d', '#2563eb', '📸')
+        });
+        fIdx++;
+      }
+    });
+    // 4 fotos sueltas (completan 100 fotos exactas; 1 sin ubicación y 1 privada)
+    const sueltasMeta = [
+      { fecha: '2025-03-14', amb: 'pareja', ub: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Tarde improvisada en el parque' },
+      { fecha: '2025-09-07', amb: 'pareja', ub: null, nota: 'Foto suelta sin ubicación asignada' },
+      { fecha: '2026-06-12', amb: 'pareja', ub: { nombre: 'Madrid', lat: 40.4168, lon: -3.7038 }, nota: 'Concierto sorpresa en verano' },
+      { fecha: '2026-10-31', amb: 'privado', ub: { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891 }, nota: 'Momento privado (coincide día con Pineta)' }
+    ];
+    sueltasMeta.forEach((sm, idx) => {
+      const k = `demo/fotos/f${pad3(fIdx)}.webp`;
+      const th = `demo/fotos/f${pad3(fIdx)}_th.webp`;
+      items.push({
+        id: `demo-s-${idx + 1}`,
+        hitoId: LOOSE_HID,
+        suelta: true,
+        fecha: sm.fecha,
+        tipo: 'img',
+        ambito: sm.amb,
+        ...(sm.ub ? { ubicacion: sm.ub } : {}),
+        nota: sm.nota,
+        r2Key: k,
+        thumbKey: th,
+        demoUrl: demoArt('Suelta', sm.fecha, '#be185d', '#f472b6', '✨')
+      });
+      fIdx++;
+    });
+    // 5 videos MP4 reales cortos (demo/videos/v01..v05.mp4)
+    const vidsMeta = [
+      { hid: 'dh-2024-asturias', fecha: '2024-08-16', stp: 1, nota: 'Clip panorámico en Asturias' },
+      { hid: 'dh-2025-menorca', fecha: '2025-07-19', stp: 1, nota: 'Clip atardecer en cala de Menorca' },
+      { hid: 'dh-2026-canarias', fecha: '2026-02-22', stp: 0, nota: 'Clip dunas de Canarias' },
+      { hid: 'dh-2026-matarrana', fecha: '2026-05-01', stp: 0, nota: 'Clip paseo por el Matarraña' },
+      { hid: 'dh-2026-costablanca', fecha: '2026-07-29', stp: 1, nota: 'Clip costa mediterránea' }
+    ];
+    vidsMeta.forEach((vm, idx) => {
+      const h = hitoById.get(vm.hid);
+      const stp = (h.stops && h.stops[vm.stp]) || h.stops[0];
+      const n2 = pad2(idx + 1);
+      items.push({
+        id: `demo-v-${n2}`,
+        hitoId: vm.hid,
+        fecha: vm.fecha,
+        tipo: 'vid',
+        ambito: 'pareja',
+        ubicacion: { nombre: stp.nombre, lat: stp.lat, lon: stp.lon },
+        nota: vm.nota,
+        r2Key: `demo/videos/v${n2}.mp4`,
+        thumbKey: `demo/videos/v${n2}_th.webp`,
+        demoUrl: demoArt('Vídeo ' + (idx + 1), vm.fecha, '#0369a1', '#0ea5e9', '🎬')
+      });
+    });
+    // 30 favoritas aleatorias (incluye al menos 2 videos para probar previews en Inicio)
+    const favs = {};
+    const vidIds = items.filter(x => x.tipo === 'vid').map(x => x.id);
+    vidIds.slice(0, 2).forEach(id => { favs[id] = true; });
+    const cand = items.filter(x => !x.oculto && !favs[x.id]).map(x => x.id);
+    for (let i = cand.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cand[i], cand[j]] = [cand[j], cand[i]];
+    }
+    cand.slice(0, 28).forEach(id => { favs[id] = true; });
+    return {
+      demo: false,
+      isRichDemo: true,
+      workerUrl: DEFAULT_WORKER_URL,
+      favs,
+      itemHito: {},
+      dayCovers: {},
+      pendientes: {},
+      rechazados: {},
+      resumenes: [
+        { year: '2026', titulo: 'Resumen Demo 2026', duracion: '0:20', r2Key: 'demo/resumenes/2026.mp4' },
+        { year: '2025', titulo: 'Resumen Demo 2025', duracion: '0:16', r2Key: 'demo/resumenes/2025.mp4' }
       ],
       hitos,
       items,
@@ -1257,7 +1401,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const r2PrivateKey = (key, uid) => key ? `${r2EnvPref()}privado/${uid}/${r2RestAfterScope(key)}` : '';
 
   async function moveR2Keys(pairs) {
-    const valid = (pairs || []).filter(p => p && p.from && p.to && p.from !== p.to);
+    const valid = (pairs || []).filter(p => p && p.from && p.to && p.from !== p.to && !String(p.from).startsWith('demo/') && !String(p.to).startsWith('demo/'));
     if (!valid.length || st.demo) return { ok: true, skipped: true };
     const base = (st.workerUrl || '').replace(/\/+$/, '');
     const tok = await getFbIdToken();
@@ -1276,7 +1420,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   }
 
   async function deleteR2Keys(keys) {
-    const valid = [...new Set((keys || []).filter(Boolean))];
+    const valid = [...new Set((keys || []).filter(k => k && !String(k).startsWith('demo/')))];
     if (!valid.length || st.demo) return { ok: true, skipped: true };
     const base = (st.workerUrl || '').replace(/\/+$/, '');
     const tok = await getFbIdToken();
@@ -5289,7 +5433,246 @@ nav.tabs button[data-apps]{color:var(--blue)}
     updateThumbCacheInfo();
     toast('Caché de miniaturas vaciada');
   };
+  async function purgeTestR2Silent(workerBase) {
+    if (!esTest) return { ok: false, deleted: 0 };
+    const base = (workerBase || st.workerUrl || DEFAULT_WORKER_URL || '').replace(/\/+$/, '');
+    if (!base || /^https?:\/\/worker\.qa\.local/i.test(base)) return { ok: true, deleted: 0, skipped: true };
+    const tok = await getFbIdToken();
+    if (!tok) return { ok: false, deleted: 0, err: 'sin-sesion' };
+    try {
+      const res = await fetch(base + '/purge-test', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok } });
+      const d = await res.json().catch(() => ({}));
+      return { ok: res.ok && d.ok !== false, deleted: Number(d.deleted) || 0 };
+    } catch (e) {
+      return { ok: false, deleted: 0, err: (e && e.message) || 'network' };
+    }
+  }
+
+  // Solo Test: copia una muestra aleatoria del 10 % de Recuerdos de PRD + TODOS los vídeos resumen a test/ (R2) y test_* (Firestore)
+  async function copiarRecuerdosDeProd(onProgress) {
+    const prog = msg => {
+      if (onProgress) onProgress(msg);
+      if (C && C.cola && C.cola.detalle) C.cola.detalle(msg);
+    };
+    if (!esTest) return 'solo disponible en Test';
+    const u = C && C.nube && C.nube.user;
+    if (!u || !C || !C.firebaseConfig) return 'sin cuenta: entra con Google';
+    prog('Leyendo catálogo de Recuerdos en producción…');
+    const { db, fs } = await initFb();
+    const [mPar, hPar, mPriv, hPriv, prefsSnap] = await Promise.all([
+      fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'recuerdos', 'meta')).catch(() => null),
+      fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'recuerdos', 'hitos')).catch(() => null),
+      fs.getDoc(fs.doc(db, 'usuarios', u.uid, 'recuerdos', 'meta')).catch(() => null),
+      fs.getDoc(fs.doc(db, 'usuarios', u.uid, 'recuerdos', 'hitos')).catch(() => null),
+      fs.getDoc(fs.doc(db, 'usuarios', u.uid, 'recuerdos', 'prefs')).catch(() => null)
+    ]);
+    const workerUrl = (mPar && mPar.exists() && mPar.data().workerUrl) || st.workerUrl || DEFAULT_WORKER_URL;
+    const resumenesProd = (mPar && mPar.exists() && Array.isArray(mPar.data().resumenes)) ? mPar.data().resumenes : [];
+    const parBuckets = (mPar && mPar.exists() && Array.isArray(mPar.data().itemBuckets)) ? mPar.data().itemBuckets : [];
+    const privBuckets = (mPriv && mPriv.exists() && Array.isArray(mPriv.data().itemBuckets)) ? mPriv.data().itemBuckets : [];
+    const readBuckets = async (col, rootId, buckets) => {
+      if (buckets.length) {
+        const snaps = await Promise.all(buckets.map(b => fs.getDoc(fs.doc(db, col, rootId, 'recuerdos', 'items_' + b)).catch(() => null)));
+        const out = [];
+        snaps.forEach(s => { if (s && s.exists() && Array.isArray(s.data().list)) out.push(...s.data().list); });
+        return out;
+      }
+      const leg = await fs.getDoc(fs.doc(db, col, rootId, 'recuerdos', 'items')).catch(() => null);
+      return (leg && leg.exists() && Array.isArray(leg.data().list)) ? leg.data().list : [];
+    };
+    const [parItems, privItems] = await Promise.all([
+      readBuckets('compartidos', 'pareja', parBuckets),
+      readBuckets('usuarios', u.uid, privBuckets)
+    ]);
+    const allItems = [...parItems, ...privItems];
+    if (!allItems.length && !resumenesProd.length) return 'sin recuerdos en producción';
+
+    const hitosProd = (hPriv && hPriv.exists() && Array.isArray(hPriv.data().list) && hPriv.data().list.length)
+      ? hPriv.data().list
+      : ((hPar && hPar.exists() && Array.isArray(hPar.data().list)) ? hPar.data().list : []);
+    const prefsProd = (prefsSnap && prefsSnap.exists()) ? prefsSnap.data() : {};
+    const favsProd = (prefsProd.favs && typeof prefsProd.favs === 'object') ? prefsProd.favs : {};
+    const itemHitoProd = (prefsProd.itemHito && typeof prefsProd.itemHito === 'object') ? prefsProd.itemHito : {};
+    const dayCoversProd = (prefsProd.dayCovers && typeof prefsProd.dayCovers === 'object') ? prefsProd.dayCovers : {};
+
+    // Selección aleatoria estratificada del 10 % (fotos y vídeos proporcionalmente)
+    const shuffle = arr => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const imgs = shuffle(allItems.filter(x => x.tipo !== 'vid'));
+    const vids = shuffle(allItems.filter(x => x.tipo === 'vid'));
+    const nImgs = imgs.length ? Math.max(1, Math.round(imgs.length * 0.10)) : 0;
+    const nVids = vids.length ? Math.max(1, Math.round(vids.length * 0.10)) : 0;
+    const selItemsRaw = [...imgs.slice(0, nImgs), ...vids.slice(0, nVids)];
+    const selIdSet = new Set(selItemsRaw.map(x => x.id));
+
+    // Recoger solo las tarjetas que correspondan a los recuerdos elegidos
+    const usedHitos = new Set();
+    selItemsRaw.forEach(it => {
+      const hid = itemHitoProd[it.id] || it.hitoId;
+      if (hid && hid !== LOOSE_HID) usedHitos.add(hid);
+    });
+    const selHitos = hitosProd.filter(h => usedHitos.has(h.id));
+    const selFavs = {};
+    Object.keys(favsProd).forEach(id => { if (favsProd[id] && selIdSet.has(id)) selFavs[id] = true; });
+    const selItemHito = {};
+    Object.keys(itemHitoProd).forEach(id => { if (selIdSet.has(id)) selItemHito[id] = itemHitoProd[id]; });
+    const selDayCovers = {};
+    Object.entries(dayCoversProd).forEach(([day, id]) => { if (selIdSet.has(id)) selDayCovers[day] = id; });
+
+    // Limpiar Test previo (Firestore + R2 test/) antes de copiar muestra nueva
+    prog('Limpiando Recuerdos anteriores de Test…');
+    await clearCloudTestRecuerdos();
+    await purgeTestR2Silent(workerUrl);
+
+    // Recoger claves R2 de PRD a copiar a test/<key> (items + miniaturas + TODOS los vídeos resumen)
+    const keysSmall = [];
+    const keysRes = [];
+    const seenK = new Set();
+    const addK = (k, targetArr) => {
+      const clean = String(k || '').replace(/^\/+/, '');
+      if (!clean || clean.startsWith('test/') || clean.startsWith('demo/') || seenK.has(clean)) return;
+      seenK.add(clean);
+      targetArr.push(clean);
+    };
+    selItemsRaw.forEach(it => {
+      addK(it.r2Key, keysSmall);
+      addK(it.thumbKey, keysSmall);
+    });
+    resumenesProd.forEach(r => addK(r.r2Key, keysRes));
+
+    const tok = await getFbIdToken();
+    const base = String(workerUrl || '').replace(/\/+$/, '');
+    let copiedOk = 0, copyErrs = 0;
+    const totalToCopy = keysSmall.length + keysRes.length;
+    if (base && tok && totalToCopy > 0) {
+      const copyBatch = async batch => {
+        const res = await fetch(base + '/copy-prod-to-test', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keys: batch })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (Array.isArray(d.copied)) {
+          d.copied.forEach(c => { if (c.ok) copiedOk++; else copyErrs++; });
+        } else {
+          copyErrs += batch.length;
+        }
+      };
+      // Lotes de 10 para fotos/miniaturas/clips
+      for (let i = 0; i < keysSmall.length; i += 10) {
+        prog(`Copiando archivos en R2 (${Math.min(i + 10, keysSmall.length)}/${totalToCopy})…`);
+        await copyBatch(keysSmall.slice(i, i + 10));
+      }
+      // Vídeos resumen de 1 en 1 para streaming limpio sin timeouts
+      for (let i = 0; i < keysRes.length; i++) {
+        prog(`Copiando vídeo resumen ${i + 1}/${keysRes.length} en R2…`);
+        await copyBatch([keysRes[i]]);
+      }
+    }
+
+    const toTestKey = k => {
+      const clean = String(k || '').replace(/^\/+/, '');
+      if (!clean || clean.startsWith('test/') || clean.startsWith('demo/')) return clean;
+      return 'test/' + clean;
+    };
+    const selItemsTest = selItemsRaw.map(it => Object.assign({}, it, {
+      ...(it.r2Key ? { r2Key: toTestKey(it.r2Key) } : {}),
+      ...(it.thumbKey ? { thumbKey: toTestKey(it.thumbKey) } : {})
+    }));
+    const resumenesTest = resumenesProd.map(r => Object.assign({}, r, r.r2Key ? { r2Key: toTestKey(r.r2Key) } : {}));
+
+    prog('Guardando muestra en Firestore Test…');
+    st = normalizeState({
+      demo: false,
+      workerUrl,
+      favs: selFavs,
+      itemHito: selItemHito,
+      dayCovers: selDayCovers,
+      pendientes: {},
+      rechazados: {},
+      resumenes: resumenesTest,
+      hitos: selHitos,
+      items: selItemsTest,
+      ts: Date.now()
+    });
+    saveLocal();
+    syncFirestore._seedSharedHitos = true;
+    await syncFirestore(true);
+    return `${selItemsTest.length}/${allItems.length} recuerdos (~10 %), ${selHitos.length} tarjetas, ${resumenesTest.length} resúmenes (${copiedOk} archivos R2${copyErrs ? `, ${copyErrs} errores` : ''})`;
+  }
+
+  let colaRecHecha = false;
+  async function colaRecuerdos() {
+    if (!esTest || !C || !C.cola || colaRecHecha || !C.cola.activa('Recuerdos')) return;
+    colaRecHecha = true;
+    const isRealCloud = !!(C.nube && C.nube.user && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost');
+    await C.cola.ejecutar('Recuerdos', {
+      vaciar: async () => {
+        if ('caches' in window) { try { await caches.delete(THUMB_CACHE); } catch (e) {} }
+        let r2Txt = '';
+        if (isRealCloud) {
+          C.cola.detalle('Vaciando Firestore Test y archivos R2 test/…');
+          await clearCloudTestRecuerdos();
+          const p = await purgeTestR2Silent();
+          r2Txt = p.ok ? ` + ${p.deleted} archivos R2 test/` : '';
+        }
+        st = normalizeState({ demo: false, workerUrl: st.workerUrl || DEFAULT_WORKER_URL, favs: {}, itemHito: {}, dayCovers: {}, pendientes: {}, rechazados: {}, resumenes: [], hitos: [], items: [], ts: Date.now() });
+        saveLocal();
+        return 'Recuerdos Test vaciados' + r2Txt;
+      },
+      demo: async () => {
+        if (isRealCloud) {
+          C.cola.detalle('Limpiando Test previo y cargando Demo Recuerdos…');
+          await clearCloudTestRecuerdos();
+          await purgeTestR2Silent();
+        }
+        st = normalizeState(buildRichDemoState());
+        saveLocal();
+        if (isRealCloud) {
+          C.cola.detalle('Sincronizando Demo Recuerdos a Firestore Test…');
+          syncFirestore._seedSharedHitos = true;
+          await syncFirestore(true);
+        }
+        const nFotos = st.items.filter(x => x.tipo !== 'vid').length;
+        const nVids = st.items.filter(x => x.tipo === 'vid').length;
+        const nFavs = Object.keys(st.favs || {}).filter(k => st.favs[k]).length;
+        return `${st.hitos.length} tarjetas, ${nFotos} fotos públicas, ${nVids} vídeos, ${nFavs} favoritas y ${st.resumenes.length} resúmenes`;
+      },
+      copiar: async () => {
+        if (!isRealCloud) return 'sin cuenta real: entra con Google';
+        return await copiarRecuerdosDeProd();
+      },
+      restaurar: async () => 'no aplica (usa Importar catálogo JSON en Recuerdos)'
+    });
+  }
+
   $('#btnLoadDemo').onclick = async () => {
+    const isRealCloud = !!(esTest && C && C.nube && C.nube.user && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost');
+    if (isRealCloud) {
+      const ok = await (C.dlg ? C.dlg({
+        titulo: 'Cargar demo en Test',
+        texto: 'Se limpiarán los datos de Recuerdos en Firestore Test y R2 test/ y se cargará la demo completa (15 tarjetas, 100 fotos públicas, 5 vídeos, 2 resúmenes y 30 favoritas).',
+        ok: 'Cargar demo'
+      }) : Promise.resolve(true));
+      if (!ok) return;
+      await clearCloudTestRecuerdos();
+      await purgeTestR2Silent();
+      st = normalizeState(buildRichDemoState());
+      saveLocal();
+      syncFirestore._seedSharedHitos = true;
+      await syncFirestore(true);
+      await ensureMediaToken();
+      activeHitoId = null; activeSublugar = null; selectMode = false; selectedIds.clear();
+      renderAll();
+      toast('Demo completa de Recuerdos cargada (15 tarjetas · 100 fotos · 5 vídeos)');
+      return;
+    }
     if (esTest && !st.demo && st.items.length && C && C.nube && C.nube.user) {
       const ok = await (C.dlg ? C.dlg({
         titulo: 'Cargar demo en Test',
@@ -5309,11 +5692,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (esTest && C && C.nube && C.nube.user && st.items.length && !st.demo) {
       const ok = await (C.dlg ? C.dlg({
         titulo: 'Vaciar Recuerdos de Test',
-        texto: 'Se borrarán los recuerdos en local y en Firestore Test (los archivos de R2 se limpian aparte con «Limpiar Test en R2»).',
-        ok: 'Vaciar Test'
+        texto: 'Se borrarán los recuerdos en local, en Firestore Test y los archivos bajo test/ en R2 (no afecta a Producción ni a demo/).',
+        ok: 'Vaciar Test', peligro: true
       }) : Promise.resolve(true));
       if (!ok) return;
       await clearCloudTestRecuerdos();
+      await purgeTestR2Silent();
     }
     st = normalizeState({ demo: false, workerUrl: st.workerUrl || '', favs: {}, itemHito: {}, dayCovers: {}, pendientes: {}, rechazados: {}, resumenes: [], hitos: [], items: [], ts: Date.now() });
     saveLocal();
@@ -5340,6 +5724,12 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const onAuthOrSync = () => {
       renderSyncInfo();
       const uid = C && C.nube && C.nube.user && C.nube.user.uid;
+      if (esTest && C && C.cola && C.cola.activa('Recuerdos')) {
+        if (uid || location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+          colaRecuerdos();
+        }
+        return;
+      }
       if (uid && uid !== lastSyncedUid) {
         lastSyncedUid = uid;
         syncFirestore(false).then(async () => {
@@ -5354,6 +5744,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     };
     if (C && typeof C.onCambio === 'function') C.onCambio(onAuthOrSync);
     setTimeout(onAuthOrSync, 600);
+    if (esTest && C && C.cola && C.cola.activa('Recuerdos')) setTimeout(colaRecuerdos, 4500);
   }
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') {

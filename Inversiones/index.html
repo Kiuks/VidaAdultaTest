@@ -3749,13 +3749,21 @@
     // [K 08-12, F9] Un ejemplo de cada tipo de operación: dividendo en efectivo (EUR y USD), staking en unidades y comisiones.
     // Las aportaciones y rescates (Solo caja) vienen de la demo de Ahorros.
     ops.push(
-      { id: 'op-d-div-ibe', fecha: '2025-07-10', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 48, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 9.12, nota: 'Dividendo Iberdrola (demo)', ts: tsNow },
-      { id: 'op-d-div-aapl', fecha: '2025-05-15', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 6.24, comision: 0, divisa: 'USD', tipoCambioEUR: 0.88, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 0.94, nota: 'Dividendo Apple (demo)', ts: tsNow },
+      { id: 'op-d-div-ibe24', fecha: '2024-07-12', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 44, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 8.36, nota: 'Dividendo Iberdrola 2024 (demo)', ts: tsNow },
+      { id: 'op-d-div-ibe', fecha: '2025-07-10', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 48, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 9.12, nota: 'Dividendo Iberdrola 2025 (demo)', ts: tsNow },
+      { id: 'op-d-div-aapl', fecha: '2025-05-15', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 6.24, comision: 0, divisa: 'USD', tipoCambioEUR: 0.88, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 0.94, nota: 'Dividendo Apple 2025 (demo)', ts: tsNow },
+      { id: 'op-d-div-msft25', fecha: '2025-09-11', cuentaId: 'demo-cta-ct', activoId: 'act-msft', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 8.3, comision: 0, divisa: 'USD', tipoCambioEUR: 0.89, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 1.25, nota: 'Dividendo Microsoft 2025 (demo)', ts: tsNow },
+      { id: 'op-d-div-rio25', fecha: '2025-09-25', cuentaId: 'demo-cta-ct', activoId: 'act-rio', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 26.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.89, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 3.98, nota: 'Dividendo Rio Tinto 2025 (demo)', ts: tsNow },
+      { id: 'op-d-stk-eth24', fecha: '2024-12-31', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'dividendo_staking', cantidad: 0.036, precioUnitario: 3350, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', mueveCaja: false, nota: 'Staking ETH 2024 (demo, en unidades)', ts: tsNow },
       { id: 'op-d-stk-eth', fecha: '2025-12-31', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'dividendo_staking', cantidad: 0.042, precioUnitario: 3400, comision: 0, divisa: 'USD', tipoCambioEUR: 0.86, fiscalidad: 'negro', mueveCaja: false, nota: 'Staking ETH 2025 (demo, en unidades)', ts: tsNow },
+      { id: 'op-d-stk-sol26', fecha: '2026-06-30', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'dividendo_staking', cantidad: 0.18, precioUnitario: 165, comision: 0, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'negro', mueveCaja: false, nota: 'Staking SOL 2026 (demo, en unidades)', ts: tsNow },
+      { id: 'op-d-com-r4-24', fecha: '2024-12-31', cuentaId: 'demo-cta-r4', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 16, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de custodia 2024 (demo)', ts: tsNow },
       { id: 'op-d-com-r4', fecha: '2025-12-31', cuentaId: 'demo-cta-r4', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 18, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de custodia 2025 (demo)', ts: tsNow },
-      { id: 'op-d-com-ct', fecha: '2026-06-30', cuentaId: 'demo-cta-ct', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 2.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.87, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de mantenimiento (demo)', ts: tsNow },
+      { id: 'op-d-com-ct', fecha: '2026-06-30', cuentaId: 'demo-cta-ct', activoId: '', tipo: 'comision', cantidad: 0, precioUnitario: 2.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.87, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Comisión de mantenimiento 2026 (demo)', ts: tsNow },
+      { id: 'op-d-vta-goog25', fecha: '2025-03-18', cuentaId: 'demo-cta-ct', activoId: 'act-googl', tipo: 'venta', cantidad: 3, precioUnitario: 174, comision: 5, divisa: 'USD', tipoCambioEUR: 0.91, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Venta parcial Google 2025 con plusvalía (demo)', ts: tsNow },
       { id: 'op-d-vta-aapl26', fecha: '2026-04-10', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'venta', cantidad: 4, precioUnitario: 215, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, nota: 'Venta parcial Apple 2026 con plusvalía (demo)', ts: tsNow },
-      { id: 'op-d-div-ibe26', fecha: '2026-07-10', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 52, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 9.88, nota: 'Dividendo Iberdrola 2026 (demo)', ts: tsNow }
+      { id: 'op-d-div-ibe26', fecha: '2026-07-10', cuentaId: 'demo-cta-r4', activoId: 'act-ibe', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 52, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 9.88, nota: 'Dividendo Iberdrola 2026 (demo)', ts: tsNow },
+      { id: 'op-d-div-aapl26', fecha: '2026-08-14', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: 5.5, comision: 0, divisa: 'USD', tipoCambioEUR: 0.89, fiscalidad: 'blanco', mueveCaja: true, origenCaja: true, retencion: 0.83, nota: 'Dividendo Apple 2026 (demo)', ts: tsNow }
     );
     const demoCaja = [];
     const withTombstones = (prevArr, nextArr) => {
@@ -3776,7 +3784,12 @@
       activos: withTombstones(state.activos, demoActivos),
       caja: withTombstones(state.caja, demoCaja),
       ops: withTombstones(state.ops, ops),
-      precios: withTombstones(state.precios, [{ id: 'px-act-alt-2025-06-01', activoId: 'act-alt', fecha: '2025-06-01', precio: 0.9, divisa: 'USD', ts: tsNow }]),
+      precios: withTombstones(state.precios, [
+        { id: 'px-act-alt-2024-12-01', activoId: 'act-alt', fecha: '2024-12-01', precio: 0.45, divisa: 'USD', ts: tsNow },
+        { id: 'px-act-alt-2025-06-01', activoId: 'act-alt', fecha: '2025-06-01', precio: 0.90, divisa: 'USD', ts: tsNow },
+        { id: 'px-act-alt-2025-12-01', activoId: 'act-alt', fecha: '2025-12-01', precio: 0.72, divisa: 'USD', ts: tsNow },
+        { id: 'px-act-alt-2026-09-01', activoId: 'act-alt', fecha: '2026-09-01', precio: 1.15, divisa: 'USD', ts: tsNow }
+      ]),
       perdidas: []
     };
     save(); render(); toast(`Demo realista cargado (${ops.length} operaciones 2020–2026)`);

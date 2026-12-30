@@ -3336,43 +3336,64 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const dPa2 = c.getDeuda('demo-deu-pareja');
       if(!dPa2 || dPa2.borrado) c.upsertDeuda({id:'demo-deu-pareja', sentido:'me_deben', compartido:true, estado:'abierta', principal:400, interes:0, nota:'Adelanto vacaciones pareja (demo)', demo:true, borrado:false});
     }
-    [2,1,0].forEach(m => {
-      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona', '', {bolsaId:'demo-cta-rev'}); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona', '', {bolsaId:'demo-cta-rev'});
-      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina', '', {bolsaId:'demo-cta-rev'}); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante', '', {bolsaId:'demo-cta-efe'});
-      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix', '', {bolsaId:'demo-cta-tr'}); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz', '', {bolsaId:'demo-cta-tr'});
+    const rnd = (min, max) => Math.round((min + Math.random() * (max - min)) * 100) / 100;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    // Histórico realista de 8 meses vista atrás con variación aleatoria natural en cada carga
+    [7,6,5,4,3,2,1,0].forEach(m => {
+      add('nom-'+m, f(m,1), 'ingreso', rnd(2150, 2320), 'Nómina mensual', '', {bolsaId:'demo-cta-tr'});
+      add('merc1-'+m, f(m,3), 'gasto', rnd(54, 78), 'Mercadona', '', {bolsaId:'demo-cta-rev'});
+      add('merc2-'+m, f(m,12), 'gasto', rnd(38, 64), pick(['Mercadona', 'Lidl', 'Carrefour']), '', {bolsaId:'demo-cta-rev'});
+      add('merc3-'+m, f(m,21), 'gasto', rnd(24, 48), pick(['Frutería', 'Supermercado', 'Mercadona']), '', {bolsaId:'demo-cta-efe'});
+      add('gaso1-'+m, f(m,8), 'gasto', rnd(48, 66), 'Gasolina', '', {bolsaId:'demo-cta-rev'});
+      if(m % 2 === 0) add('gaso2-'+m, f(m,23), 'gasto', rnd(42, 58), 'Gasolina', '', {bolsaId:'demo-cta-rev'});
+      add('rest1-'+m, f(m,11), 'gasto', rnd(22, 46), pick(['Restaurante', 'Tapas', 'Pizzería']), '', {bolsaId:'demo-cta-rev'});
+      add('rest2-'+m, f(m,19), 'gasto', rnd(14, 34), pick(['Café y desayuno', 'Hamburguesería', 'Restaurante']), '', {bolsaId:'demo-cta-efe'});
+      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix', '', {bolsaId:'demo-cta-tr'});
+      add('gym-'+m, f(m,6), 'gasto', 34.9, 'Gimnasio', '', {bolsaId:'demo-cta-tr'});
+      add('inet-'+m, f(m,15), 'gasto', 38.5, 'Fibra y móvil', '', {bolsaId:'demo-cta-tr'});
+      add('luz-'+m, f(m,20), 'gasto', rnd(49, 76), 'Luz', '', {bolsaId:'demo-cta-tr'});
+      add(m === 0 ? 'trasp-1' : ('trasp-' + m), f(m,4), 'traspaso', rnd(280, 420), 'Traspaso Trade Republic → Revolut', '', {bolsaId:'demo-cta-tr', bolsaDestinoId:'demo-cta-rev'});
+      add('cobee1-'+m, f(m,7), 'gasto', rnd(9.2, 13.5), 'Menú del día (Cobee)', '', {pago:'cobee'});
+      add('cobee2-'+m, f(m,16), 'gasto', rnd(7.5, 12.4), pick(['Comida oficina (Cobee)', 'Cafetería (Cobee)']), '', {pago:'cobee'});
+      if(m > 0) add('inv-r4-'+m, f(m,5), 'inversion', 700, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-tr'});
+      if(m % 2 === 1) add('int-tr-'+m, f(m,28), 'ingreso', rnd(6.5, 14.2), 'Intereses Trade Republic', '', {bolsaId:'demo-cta-tr'});
     });
-    add('sinbolsa', f(0,2), 'gasto', 18.5, 'Café sin bolsa asignada');   // flujo «Sin bolsa»
-    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop', '', {bolsaId:'demo-cta-rev'});
-    add('trasp-1', f(0,4), 'traspaso', 250, 'Traspaso Trade Republic → Revolut', '', {bolsaId:'demo-cta-tr', bolsaDestinoId:'demo-cta-rev'});   // flujo Traspaso neutro
-    add('cobee-'+0, f(0,6), 'gasto', 9.8, 'Menú del día (Cobee)', '', {pago:'cobee'});   // [F6] gasto con Cobee: el ingreso en especie lo calcula la app
-    add('cobee-'+1, f(1,6), 'gasto', 11.5, 'Menú del día (Cobee)', '', {pago:'cobee'});
+    add('sinbolsa1', f(0,2), 'gasto', rnd(12, 22), 'Café sin bolsa asignada');   // flujo «Sin bolsa»
+    add('sinbolsa2', f(2,14), 'gasto', rnd(18, 35), 'Compra rápida sin bolsa');
+    add('wall1', f(1,22), 'ingreso', rnd(35, 65), 'Venta Wallapop', '', {bolsaId:'demo-cta-rev'});
+    add('wall2', f(4,18), 'ingreso', rnd(45, 95), 'Venta bicicleta Wallapop', '', {bolsaId:'demo-cta-rev'});
+    add('ocio-1', f(3,24), 'gasto', rnd(65, 120), 'Entradas concierto', '', {bolsaId:'demo-cta-rev'});
+    add('ropa-1', f(5,17), 'gasto', rnd(48, 89), 'Ropa y zapatillas', '', {bolsaId:'demo-cta-rev'});
     add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4', {bolsaId:'demo-cta-rev'});
     add('inv-r4-mes', f(0,5), 'inversion', 700, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-rev'});   // flujo bolsa → inversión
-    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
-    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});   // mismo interlocutor cuenta → plataforma
-    add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});
-    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
+    add('inv-ct', f(6,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
+    add('inv-ct2', f(2,6), 'inversion', 900, 'Refuerzo Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
+    add('inv-tr', f(5,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});   // mismo interlocutor cuenta → plataforma
+    add('inv-tr2', f(2,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});
+    add('inv-cr', f(4,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
+    add('inv-cr2', f(1,4), 'inversion', 350, 'Aporte cripto mensual', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
     add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic', {bolsaId:'demo-cta-tr'});
-    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-tr'});
-    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'});
-    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'});
-    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
-    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
-    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
-    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
-    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('deu-pa', f(6,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-tr'});
+    [5,4,3,2,1,0].forEach(m => add('amo-pa-'+m, f(m,2), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'}));
+    add('deu-ca', f(5,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('amo-ca1', f(3,10), 'amortizacion', 200, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('amo-ca2', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('deu-cer', f(6,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
+    add('amo-cer', f(4,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
+    add('deu-par', f(3,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
     add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
-    add('renta-24', f(1,25), 'gasto', 121.5, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
+    add('renta-24', f(5,25), 'gasto', 121.5, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
+    add('renta-25', f(1,25), 'ingreso', 210.2, 'Devolución Renta 2025', '', {bolsaId:'demo-cta-tr', impEjercicioId:'ejer-2025'});
     copiaAuto('antes de cargar demo');
     const ids = new Set(data.movs.map(m => m.id)); let n = 0;
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
     enlazarInterlocutores();
-    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); }
-    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, 'sin_bolsa': 300 };
-    data.saldoInicial = 4180;
+    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-7, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-7, 1))); }
+    data.saldosBolsa = { 'demo-cta-rev': 1450, 'demo-cta-tr': 3800, 'demo-cta-efe': 220, 'sin_bolsa': 300 };
+    data.saldoInicial = 5770;
     if(typeof data.presupuesto!=='number') data.presupuesto = 250;
-    if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
-    { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1200}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo: este mes 1.200
+    if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1200;
+    { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1350}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo
     save(); render();
     return n;
   }
@@ -3390,7 +3411,18 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
             {id:'demo-c-super', tipo:'gasto', fecha: fC(0,4), concepto:'Compra súper desigual (demo)', importe: 90, paga: otro, partes:[{e:yo, n:60}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-blabla', tipo:'ingreso', fecha: fC(0,3), concepto:'BlaBlaCar compartido (demo)', importe: 40, paga: yo, partes:[{e:yo, n:20}, {e:otro, n:20}], creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-saldar', tipo:'reembolso', fecha: fC(0,2), concepto:'Pago parcial saldar (demo)', importe: 15, paga: otro, partes:[{e:yo, n:15}, {e:otro, n:0}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-hipo-ini', tipo:'deuda', fecha: fC(2,1), concepto:'Hipoteca piso (demo)', importe: 120000, paga: yo, partes:[{e:yo, n:60000}, {e:otro, n:60000}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-viaje1', tipo:'gasto', fecha: fC(1,14), concepto:'Hotel escapada fin de semana (demo)', importe: 180, paga: yo, partes:[{e:yo, n:90}, {e:otro, n:90}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-super1', tipo:'gasto', fecha: fC(1,20), concepto:'Compra casa mensual (demo)', importe: 112, paga: otro, partes:[{e:yo, n:56}, {e:otro, n:56}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-blabla2', tipo:'ingreso', fecha: fC(2,11), concepto:'BlaBlaCar vuelta (demo)', importe: 36, paga: otro, partes:[{e:yo, n:18}, {e:otro, n:18}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-cena2', tipo:'gasto', fecha: fC(2,19), concepto:'Cena aniversario (demo)', importe: 84, paga: yo, partes:[{e:yo, n:42}, {e:otro, n:42}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-luz1', tipo:'gasto', fecha: fC(3,15), concepto:'Factura luz y gas piso (demo)', importe: 96, paga: otro, partes:[{e:yo, n:48}, {e:otro, n:48}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-saldar2', tipo:'reembolso', fecha: fC(3,25), concepto:'Saldar mes anterior (demo)', importe: 50, paga: yo, partes:[{e:yo, n:0}, {e:otro, n:50}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-viaje2', tipo:'gasto', fecha: fC(4,9), concepto:'Gasolina y peajes viaje (demo)', importe: 74, paga: yo, partes:[{e:yo, n:37}, {e:otro, n:37}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-ini', tipo:'deuda', fecha: fC(5,1), concepto:'Hipoteca piso (demo)', importe: 120000, paga: yo, partes:[{e:yo, n:60000}, {e:otro, n:60000}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c5', tipo:'amortizacion', fecha: fC(4,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c4', tipo:'amortizacion', fecha: fC(3,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c3', tipo:'amortizacion', fecha: fC(2,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c2', tipo:'amortizacion', fecha: fC(1,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-hipo-c1', tipo:'amortizacion', fecha: fC(0,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()}
           ];
           let okC = 0, errC = '';

@@ -1634,8 +1634,8 @@
     return { ints, deus, perds, ejers, aj };
   }
 
-  // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Comunes) ----------
-  const APPS = ['Ahorros', 'Tareas', 'Inversiones'];
+  // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Recuerdos → Comunes) ----------
+  const APPS = ['Ahorros', 'Tareas', 'Inversiones', 'Recuerdos'];
   function colaLeer() { try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return q && Date.now() - q.ts < 15 * 60e3 ? q : null; } catch (e) { return null; } }
   function colaGuardar(q) { try { if (q) localStorage.setItem(COLA_KEY, JSON.stringify(q)); else { localStorage.removeItem(COLA_KEY); localStorage.removeItem(COLA_DATOS_KEY); } } catch (e) {} }
   function colaPedir(cmd, datos) {
@@ -1658,6 +1658,13 @@
     const sig = q2.i < q2.apps.length ? q2.apps[q2.i] : 'Comunes';
     setTimeout(() => { location.href = '../' + sig + '/'; }, 300);
     return true;
+  }
+  function colaDetalle(txt) {
+    const q = colaLeer(); if (!q) return;
+    q.detalle = String(txt || '');
+    colaGuardar(q);
+    const el = document.getElementById('vaColaDet');
+    if (el) el.textContent = q.detalle;
   }
   const colaActiva = app => { const q = colaLeer(); return !!(q && q.apps[q.i] === app); };
 
@@ -2297,7 +2304,8 @@
       const pct = Math.round(100 * (q2.i + 1) / (q2.apps.length + 1));
       v.innerHTML = `<div style="width:100%;max-width:360px;padding:20px;text-align:center">
         <div style="font-weight:800;font-size:17px;color:#0c3a6d">${COLA_NOM[q2.cmd] || q2.cmd}</div>
-        <div style="font-size:13px;color:#68778d;margin:4px 0 14px">Trabajando… no cierres la app</div>
+        <div style="font-size:13px;color:#68778d;margin:4px 0 8px">Trabajando… no cierres la app</div>
+        <div id="vaColaDet" style="font-size:12px;color:#0c3a6d;font-weight:600;min-height:16px;margin-bottom:8px">${q2.detalle || ''}</div>
         <div style="height:8px;background:#e3e9f1;border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#0c3a6d;transition:width .4s"></div></div>
         <div style="text-align:left;margin-top:14px;font-size:14px;line-height:1.9">${pasos.map(k => `<div>${hecho(k) ? '✔' : (k === q2.apps[q2.i] ? '⏳' : '·')} ${k}</div>`).join('')}</div></div>`;
     };
@@ -2326,7 +2334,7 @@
     reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, bandeja: {}, notifComp: {}, avisos: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; st.bandeja ||= {}; st.notifComp ||= {}; st.avisos ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
-    cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
+    cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo, detalle: colaDetalle },
     dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, videoHtml, montarVideo, salirVideoFs, abrirEnModulo, embebido, esEmbebido
   };
   try { liberarEspacioLocal(false); } catch (e) {}

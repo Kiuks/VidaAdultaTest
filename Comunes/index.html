@@ -168,10 +168,12 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   <div class="card" id="cardTest" hidden>
     <h2><span>Datos de prueba (solo Test)</span></h2>
-    <p class="small" style="margin-top:0">Actúan sobre todas las apps a la vez. Nunca escriben en producción.</p>
+    <p class="small" style="margin-top:0">Actúan sobre todas las apps a la vez (incluido Recuerdos). Nunca escriben ni borran en producción.</p>
     <button class="btn sec" id="btnCopiarProd" type="button">Copiar de producción</button>
+    <p class="small" style="margin:4px 0 6px">Copia el 100 % de Ahorros, Tareas, Inversiones, Deudas, Impuestos y Comunes + un 10 % aleatorio de Recuerdos (y todos los vídeos resumen).</p>
     <button class="btn sec" id="btnDemo" type="button">Cargar demo</button>
-    <button class="btn red" id="btnVaciar" type="button">Vaciar</button>
+    <p class="small" style="margin:4px 0 6px">Carga histórico inventado realista (varios meses/años) + 15 tarjetas, 100 fotos públicas, 5 vídeos y 30 favoritas en Recuerdos.</p>
+    <button class="btn red" id="btnVaciar" type="button">Vaciar todo Test</button>
   </div>
 </main>
 
@@ -483,7 +485,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   ];
   function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
   $('#btnDemo').onclick = async () => {
-    C.setModulos({ ahorros: true, tareas: true, inversiones: true, deudas: true, impuestos: true, bolsas: true });
+    C.setModulos({ ahorros: true, tareas: true, inversiones: true, deudas: true, impuestos: true, bolsas: true, recuerdos: true });
     DEMO_INT.forEach(x => C.upsert(Object.assign({ demo: true, borrado: false }, x)));
     // [F4] Deudas demo: privada 0 % (debo / me deben), cerrada, hipoteca compartida con interés/plazo (cuota francesa) y préstamo formal pareja.
     C.upsertDeuda({ id: 'demo-deu-padre', interlocutorId: 'demo-int-padre', sentido: 'debo', estado: 'abierta', principal: 6000, interes: 0, nota: 'Préstamo del coche (demo)', demo: true, borrado: false });
@@ -491,12 +493,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.upsertDeuda({ id: 'demo-deu-cerrada', interlocutorId: 'demo-int-padre', sentido: 'debo', estado: 'cerrada', principal: 1000, interes: 0, nota: 'Préstamo antiguo pagado (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-hipoteca', interlocutorId: 'demo-int-hipoteca', sentido: 'debo', compartido: true, estado: 'abierta', principal: 120000, interes: 2.9, tipoInteres: 'fijo', plazoMeses: 300, nota: 'Hipoteca piso (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-pareja', sentido: 'me_deben', compartido: true, estado: 'abierta', principal: 400, interes: 0, nota: 'Adelanto vacaciones pareja (demo)', demo: true, borrado: false });
-    // [F5] Impuestos demo: pérdidas patrimonial y capital mobiliario + Renta 2024 declarada
+    // [F5] Impuestos demo: pérdidas patrimonial y capital mobiliario + Rentas 2024 y 2025 declaradas
+    C.upsertPerdida({ id: 'perd-demo-2023', ejercicio: 2023, importe: 480, tipo: 'patrimonial', nota: 'Pérdida arrastrada 2023 (demo)', demo: true, borrado: false });
     C.upsertPerdida({ id: 'perd-demo-2024', ejercicio: 2024, importe: 1200, tipo: 'patrimonial', nota: 'Pérdida patrimonial Renta 2024 (demo)', demo: true, borrado: false });
     C.upsertPerdida({ id: 'perd-demo-2025-cap', ejercicio: 2025, importe: 350, tipo: 'capital_mobiliario', nota: 'Pérdida capital mobiliario 2025 (demo)', demo: true, borrado: false });
     C.upsertEjercicio({ id: 'ejer-2024', anio: 2024, base: 850, cuota: 161.5, retenciones: 40, resultado: 121.5, nota: 'Renta 2024 (demo)', demo: true, borrado: false });
+    C.upsertEjercicio({ id: 'ejer-2025', anio: 2025, base: 1420, cuota: 269.8, retenciones: 480, resultado: -210.2, nota: 'Renta 2025 a devolver (demo)', demo: true, borrado: false });
     await C.subirYa();
-    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 2 pérdidas y Renta 2024 demo`);
+    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 3 pérdidas y Rentas 2024–2025 demo`);
   };
   $('#btnVaciar').onclick = () => doble($('#btnVaciar'), '¿Seguro? Vaciar TODO Test', async () => {
     const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true }), { silencioso: true }));
