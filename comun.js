@@ -754,10 +754,10 @@
     guardar(); programar(); emitir();
     return next;
   }
-  async function getAuthIdToken() {
+  async function getAuthIdToken(forceRefresh) {
     try {
       if (auth && auth.currentUser && typeof auth.currentUser.getIdToken === 'function') {
-        return await auth.currentUser.getIdToken();
+        return await auth.currentUser.getIdToken(!!forceRefresh);
       }
     } catch (e) {}
     return '';

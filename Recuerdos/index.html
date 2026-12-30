@@ -1001,7 +1001,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let calYear = 2026, calMonth = new Date().getMonth(), calTouched = false;
   let calSelectedDay = null;
   let lbItems = [], lbIdx = 0, lbPreviewOnly = false, lbCalDay = null, lbCalDayCount = 0;
-  let mediaToken = null, mediaTokenExp = 0;
+  let mediaToken = null, mediaTokenExp = 0, mediaTokenProm = null;
 
   function saveLocal() {
     st.ts = Date.now();
@@ -1017,14 +1017,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
   // ---------- Media URL & signed token (Cloudflare R2 Worker) ----------
   const SAFE_QUOTA_BYTES = 9 * 1024 * 1024 * 1024; // 9 GB seguro bajo los 10 GB gratis de Cloudflare R2
 
-  async function getFbIdToken() {
+  async function getFbIdToken(forceRefresh) {
     if (C && typeof C.getAuthIdToken === 'function') {
-      const t = await C.getAuthIdToken();
+      const t = await C.getAuthIdToken(!!forceRefresh);
       if (t) return t;
     }
     const u = C && C.nube && C.nube.user;
     if (u && typeof u.getIdToken === 'function') {
-      try { return await u.getIdToken(); } catch (e) {}
+      try { return await u.getIdToken(!!forceRefresh); } catch (e) {}
     }
     return null;
   }
@@ -1159,26 +1159,52 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }
   }
 
-  async function ensureMediaToken() {
+  async function ensureMediaToken(force) {
     const base = (st.workerUrl || '').replace(/\/+$/, '');
     if (!base) return null;
-    if (mediaToken && mediaTokenExp > Date.now() / 1000 + 120) return mediaToken;
-    const idTok = await getFbIdToken();
-    if (!idTok) return null;
-    try {
-      const res = await fetch(base + '/sign', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + idTok, 'Content-Type': 'application/json' }
-      });
-      if (!res.ok) return null;
-      const d = await res.json();
-      if (d.ok && d.token) {
-        mediaToken = d.token;
-        mediaTokenExp = d.exp || (Date.now() / 1000 + 7000);
-        return mediaToken;
+    if (!force && mediaToken && mediaTokenExp > Date.now() / 1000 + 120) return mediaToken;
+    if (mediaTokenProm) return mediaTokenProm;
+    mediaTokenProm = (async () => {
+      try {
+        for (let att = 0; att < 2; att++) {
+          const idTok = await getFbIdToken(!!force || att > 0);
+          if (!idTok) return null;
+          const res = await fetch(base + '/sign', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + idTok, 'Content-Type': 'application/json' }
+          });
+          if (res.status === 401 && att === 0 && !force) continue;
+          if (!res.ok) return null;
+          const d = await res.json();
+          if (d.ok && d.token) {
+            mediaToken = d.token;
+            mediaTokenExp = d.exp || (Date.now() / 1000 + 7000);
+            return mediaToken;
+          }
+          return null;
+        }
+      } catch (e) {}
+      return null;
+    })();
+    try { return await mediaTokenProm; }
+    finally { mediaTokenProm = null; }
+  }
+
+  function attachVideoTokenRetry(vid, r2Key) {
+    if (!vid || !r2Key) return;
+    vid.addEventListener('error', async () => {
+      if (vid.dataset.tokRetried === '1') return;
+      vid.dataset.tokRetried = '1';
+      const prevTok = mediaToken;
+      const newTok = await ensureMediaToken(true);
+      if (newTok && newTok !== prevTok) {
+        const freshUrl = mediaUrlFor(r2Key);
+        if (freshUrl && vid.getAttribute('src') !== freshUrl) {
+          vid.src = freshUrl;
+          try { vid.load(); } catch (e) {}
+        }
       }
-    } catch (e) {}
-    return null;
+    });
   }
 
   function mediaUrlFor(r2Key, fallback) {
@@ -1955,8 +1981,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const curR = resList.find(r => r.year === curResYear);
     const vidUrl = curR ? (curR.localUrl || (curR.r2Key ? mediaUrlFor(curR.r2Key) : '')) : '';
     if (curR && vidUrl) {
+      let hVidEl = null;
       if (C && typeof C.montarVideo === 'function') {
-        C.montarVideo($('#heroVidBox'), {
+        hVidEl = C.montarVideo($('#heroVidBox'), {
           id: 'heroVidEl', src: vidUrl, preload: 'metadata',
           fullscreen: true, fsBtnId: 'heroBtnFs', fsExitId: 'heroExitFs', fsClass: 'hv-fs'
         });
@@ -1966,12 +1993,14 @@ nav.tabs button[data-apps]{color:var(--blue)}
           <video id="heroVidEl" controls controlsList="nodownload noplaybackrate nofullscreen" disablePictureInPicture playsinline preload="metadata" src="${esc(vidUrl)}"></video>
           <button type="button" class="hv-fs-btn" id="heroBtnFs" aria-label="Pantalla completa" title="Pantalla completa sin aviso del navegador (o doble clic en el vídeo)">⛶ Ampliar</button>
           <button type="button" class="hv-exit-fs" id="heroExitFs" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">⤡</button>`;
-        const hFs = $('#heroBtnFs'), hEx = $('#heroExitFs'), hVid = $('#heroVidEl');
+        const hFs = $('#heroBtnFs'), hEx = $('#heroExitFs');
+        hVidEl = $('#heroVidEl');
         const entrarHeroFs = () => { $('#heroVidBox').classList.add('hv-fs'); document.body.classList.add('va-vid-fs'); };
         if (hFs) hFs.onclick = entrarHeroFs;
         if (hEx) hEx.onclick = () => salirHeroFs();
-        if (hVid) hVid.addEventListener('dblclick', e => { e.preventDefault(); if ($('#heroVidBox').classList.contains('hv-fs')) salirHeroFs(); else entrarHeroFs(); });
+        if (hVidEl) hVidEl.addEventListener('dblclick', e => { e.preventDefault(); if ($('#heroVidBox').classList.contains('hv-fs')) salirHeroFs(); else entrarHeroFs(); });
       }
+      if (hVidEl && curR.r2Key) attachVideoTokenRetry(hVidEl, curR.r2Key);
     } else if (curR) {
       $('#heroVidBox').innerHTML = `
         <div class="hero-poster">
@@ -4708,6 +4737,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
         ? C.montarVideo($('#lbMedia'), { id: 'lbVidEl', src: fullSrc, autoplay: true })
         : (($('#lbMedia').innerHTML = `<video id="lbVidEl" controls controlsList="nodownload noplaybackrate nofullscreen" disablePictureInPicture playsinline autoplay src="${esc(fullSrc)}"></video>`), $('#lbVidEl'));
       if (ve) {
+        if (it.r2Key) attachVideoTokenRetry(ve, it.r2Key);
         ve.playbackRate = sp;
         const pr = ve.play && ve.play();
         if (pr && typeof pr.catch === 'function') pr.catch(() => {});
@@ -5324,12 +5354,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
     if (C && typeof C.onCambio === 'function') C.onCambio(onAuthOrSync);
     setTimeout(onAuthOrSync, 600);
   }
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') {
       wasHiddenDoc = true;
     } else if (document.visibilityState === 'visible' && wasHiddenDoc) {
       wasHiddenDoc = false;
+      const tokenNeeded = !st.demo && !!st.workerUrl && (!mediaToken || mediaTokenExp <= Date.now() / 1000 + 300);
+      if (tokenNeeded) await ensureMediaToken();
       if (curTab === 'inicio') { bumpFavShuffle(); renderInicio(); }
+      else if (tokenNeeded) renderAll();
     }
   });
 })();
