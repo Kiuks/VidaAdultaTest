@@ -23,7 +23,7 @@ header .htop{display:flex;align-items:flex-start;justify-content:space-between;g
 header .htop>div{flex:1;min-width:0}
 header h1{margin:0;font-size:1.25rem}
 header p{margin:3px 0 0;font-size:.84rem;opacity:.86}
-main{max-width:680px;margin:0 auto;padding:12px}
+main{max-width:680px;margin:0 auto;padding:8px 12px 12px}
 .card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
 .card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
 .card h2 span{flex:1}
@@ -77,22 +77,26 @@ body.va-vid-fs{overflow:hidden}
 .y-card .yc-yr{font-size:1.25rem;font-weight:800;line-height:1.1;text-shadow:0 1px 4px #0008}
 .y-card .yc-places{font-size:.74rem;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Explorar: Synchronized Map + Horizontal Timeline */
-.exp-year-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px}
-.yr-rail-wrap{flex:none;position:relative;width:54px;height:72px}
-.yr-rail-wrap::before{content:'';position:absolute;left:2px;right:2px;top:50%;height:26px;transform:translateY(-50%);border-radius:8px;border:1.5px solid var(--blue);background:rgba(12,58,109,.08);pointer-events:none;z-index:0}
-.yr-rail{position:relative;z-index:1;width:54px;height:72px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:23px 2px}
+/* Explorar: Synchronized Map + Horizontal Year Strip + Compact Horizontal Timeline */
+.exp-ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.exp-acts{display:flex;gap:5px;flex:none;align-items:center}
+.exp-acts .btn.sm{height:28px;padding:0 9px;font-size:.75rem;border-radius:9px;white-space:nowrap}
+.yr-rail-wrap{flex:1;min-width:0;position:relative}
+.yr-rail{display:flex;flex-direction:row;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding:1px}
 .yr-rail::-webkit-scrollbar{display:none}
-.yr-btn{flex:none;height:26px;scroll-snap-align:center;border:0;background:transparent;color:var(--sub);border-radius:7px;padding:0 2px;font-size:.73rem;font-weight:700;cursor:pointer;line-height:26px;text-align:center;opacity:.55;transition:opacity .15s,color .15s,background .15s}
-.yr-btn.on{background:var(--blue);color:#fff;opacity:1}
+.yr-btn{flex:none;height:28px;scroll-snap-align:center;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:99px;padding:0 11px;font-size:.76rem;font-weight:700;cursor:pointer;line-height:26px;text-align:center;white-space:nowrap;opacity:.88;transition:opacity .15s,color .15s,background .15s,border-color .15s}
+.yr-btn.on{background:var(--blue);border-color:var(--blue);color:#fff;opacity:1}
 .tl-loose-dot{flex:none;align-self:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;border:2px solid #cbd5e1;background:#fff;color:var(--blue);font-size:.68rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;transition:transform .12s,border-color .15s,background .15s}
 .tl-loose-dot:hover{border-color:var(--coral);transform:scale(1.1)}
 .tl-loose-dot.on{background:var(--coral);border-color:var(--coral);color:#fff;transform:scale(1.12)}
-.map-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:10px;transition:height .22s ease;height:240px}
+#tab-explorar #scopePills{gap:5px;margin-bottom:6px}
+#tab-explorar #scopePills .pill{padding:4px 9px;font-size:.78rem}
+#tab-explorar #scopePills .pill.disc,#tab-explorar #scopePills .pill.badges-tog{padding:4px 8px;font-size:.88rem}
+.map-shell{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#dce7f2;margin-bottom:6px;transition:height .22s ease;height:220px}
 .map-shell.big{height:62vh;min-height:360px}
-.map-shell.collapsed{height:40px!important;min-height:40px!important;background:#eef4fc;cursor:pointer}
+.map-shell.collapsed{height:36px!important;min-height:36px!important;background:#eef4fc;cursor:pointer}
 .map-shell.collapsed #recMap{display:none}
-.map-shell.collapsed .map-top{top:5px}
+.map-shell.collapsed .map-top{top:4px;left:6px;right:6px}
 .map-shell.collapsed #btnMapAll,.map-shell.collapsed #btnMapExpand{display:none}
 #recMap{width:100%;height:100%;z-index:1}
 .map-top{position:absolute;top:8px;left:8px;right:8px;z-index:400;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
@@ -106,21 +110,28 @@ body.va-vid-fs{overflow:hidden}
 .svg-pin{cursor:pointer}
 
 /* Horizontal Chronological Scrubber */
-.tl-bar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
-.tl-nav{flex:none;width:32px;height:66px;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
-.tl-track{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
-.tl-track::-webkit-scrollbar{height:5px}
+.tl-bar{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.tl-nav{flex:none;width:26px;height:44px;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;padding:0}
+.tl-track{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 4px;-webkit-overflow-scrolling:touch}
+.tl-track::-webkit-scrollbar{height:4px}
 .tl-track::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
-.tl-card{flex:none;width:168px;scroll-snap-align:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;transition:border-color .15s,transform .12s,background .15s}
+.tl-card{flex:none;width:118px;scroll-snap-align:center;background:#fff;border:2px solid var(--line);border-radius:10px;padding:5px 8px;cursor:pointer;text-align:left;transition:border-color .15s,transform .12s,background .15s}
+@media (min-width:520px){.tl-card{width:132px}}
 .tl-card.on{border-color:var(--coral);background:#fff5f7;transform:translateY(-1px)}
-.tl-card .tl-dt{font-size:.7rem;font-weight:700;color:var(--sub);display:flex;justify-content:space-between;align-items:center}
-.tl-card .tl-tit{font-size:.86rem;font-weight:700;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-card .tl-pl{font-size:.73rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tl-card .tl-dt{font-size:.68rem;font-weight:700;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:4px}
+.tl-card .tl-tit{font-size:.8rem;font-weight:700;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Milestone detail, 2-level sub-groups & multi-select */
-.hito-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
-.hito-head h3{margin:0;font-size:1.05rem;color:var(--blue)}
-.hito-tools{margin:6px 0 10px}
+#hitoDetailCard{padding:10px 12px}
+.hito-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.hito-head>div:first-child{min-width:0}
+.hito-head h3{margin:0;font-size:1.02rem;color:var(--blue);line-height:1.22}
+.hito-meta-line{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:.8rem;font-weight:600;color:var(--sub)}
+.hito-gmaps-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:99px;background:#eef4fc;border:1px solid #d5e2f2;text-decoration:none;flex:none;transition:background .12s}
+.hito-gmaps-ic:hover{background:#dce9fa}
+.hito-gmaps-ic .gm-ic{vertical-align:0}
+.hito-extra-info{font-size:.78rem;color:var(--sub);margin:0 0 8px;line-height:1.35}
+.hito-tools{margin:4px 0 8px}
 .hito-tools>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--blue);background:#eef4fc;border:1px solid #d5e2f2;border-radius:99px;padding:4px 11px;user-select:none}
 .hito-tools>summary::-webkit-details-marker{display:none}
 .hito-tools>summary::before{content:'▸';font-size:.78rem;display:inline-block;transition:transform .14s}
@@ -143,8 +154,8 @@ body.va-vid-fs{overflow:hidden}
 .yr-menu-cnt{flex:none;font-size:.74rem;font-weight:700;color:var(--sub)}
 .stop-chip{border:1px solid #d5e2f2;background:#f4f8fd;color:var(--blue);border-radius:99px;padding:4px 10px;font-size:.76rem;font-weight:600;cursor:pointer}
 .stop-chip.on{background:var(--coral);color:#fff;border-color:var(--coral)}
-.sub-sec{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px;background:#fafcff}
-.sub-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.sub-sec{border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:8px;background:#fafcff}
+.sub-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 .sub-tog{flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0;text-align:left;font-size:.86rem;font-weight:700;color:var(--blue);cursor:pointer}
 .sub-head .sub-cnt{font-size:.75rem;color:var(--sub);font-weight:600}
 .sub-sec.collapsed .sub-head{margin-bottom:0}
@@ -342,29 +353,29 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="pill badges-tog" id="btnShowBadges" aria-label="Ver características en miniaturas" title="Ver características (candados, ubicación, vídeo)">🏷️</button>
       <button type="button" class="pill disc" id="btnShowHidden" aria-label="Modo discreto" title="Modo discreto">🫣</button>
     </div>
-    <div class="exp-year-row">
-      <div style="display:flex;gap:6px;flex:none">
-        <button type="button" class="btn sm" id="btnUploadOpen">➕ Subir</button>
-        <button type="button" class="btn sm sec" id="btnNewHito">+ Tarjeta</button>
-      </div>
-    </div>
-
-    <div class="map-shell" id="mapShell">
+    <div class="map-shell collapsed" id="mapShell">
       <div id="recMap"></div>
       <div class="map-top">
         <span class="map-pill" id="mapActivePill">🗺️ Mapa</span>
         <div class="map-btns">
           <button type="button" class="map-btn" id="btnMapAll" title="Mostrar todos los hitos en el mapa">🌐 Todos</button>
           <button type="button" class="map-btn" id="btnMapExpand">⤢ Ampliar</button>
-          <button type="button" class="map-btn" id="btnMapCollapse" aria-expanded="true" title="Ocultar o desplegar mapa">▴ Ocultar</button>
+          <button type="button" class="map-btn" id="btnMapCollapse" aria-expanded="false" title="Ocultar o desplegar mapa">▾ Mapa</button>
         </div>
       </div>
     </div>
 
-    <div class="tl-bar">
+    <div class="exp-ctrl-row">
       <div class="yr-rail-wrap">
-        <div class="yr-rail" id="expYearRail" aria-label="Scroll vertical de años"></div>
+        <div class="yr-rail" id="expYearRail" aria-label="Scroll horizontal de años"></div>
       </div>
+      <div class="exp-acts">
+        <button type="button" class="btn sm" id="btnUploadOpen">➕ Subir</button>
+        <button type="button" class="btn sm sec" id="btnNewHito">+ Tarjeta</button>
+      </div>
+    </div>
+
+    <div class="tl-bar">
       <button type="button" class="tl-nav" id="tlPrev" aria-label="Hito anterior">◀</button>
       <div class="tl-track" id="tlTrack"></div>
       <button type="button" class="tl-nav" id="tlNext" aria-label="Hito siguiente">▶</button>
@@ -768,6 +779,20 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
   const fdmy = f => String(f || '').slice(0, 10).split('-').reverse().join('/');
+  function fmtCompactRange(ini, fin) {
+    const parseIso = s => {
+      const m = String(s || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null;
+    };
+    let a = parseIso(ini), b = parseIso(fin);
+    if (!a && !b) return '';
+    if (!a) { a = b; b = null; }
+    if (!b || (a.y === b.y && a.m === b.m && a.d === b.d)) return `${a.d}/${a.m}`;
+    if (String(ini).slice(0, 10) > String(fin).slice(0, 10)) { const tmp = a; a = b; b = tmp; }
+    if (a.y !== b.y) return `${a.d}/${a.m}/${a.y}-${b.d}/${b.m}/${b.y}`;
+    if (a.m === b.m) return `${a.d}-${b.d}/${a.m}`;
+    return `${a.d}/${a.m}-${b.d}/${b.m}`;
+  }
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const MES_C = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   const nid = pref => pref + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -969,15 +994,15 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let showHiddenSession = false; // ALWAYS false on every page load for discrete safety
   let showBadges = localStorage.getItem(SHOW_BADGES_KEY) === '1'; // Default false: clean thumbnails (only ❤️)
   let mapShowAll = false; // Default clean map: only prev -> current -> next
-  let mapCollapsed = localStorage.getItem(MAP_COLLAPSED_KEY) === '1';
+  let mapCollapsed = localStorage.getItem(MAP_COLLAPSED_KEY) !== '0';
   let hitoToolsCollapsed = localStorage.getItem(HITO_TOOLS_COL_KEY) === '1';
   let yearMenuYr = null;
   let curTab = 'inicio';
   let curResYear = (st.resumenes && st.resumenes[0] && st.resumenes[0].year) || '2026';
   let scopeFilter = 'all'; // 'all' | 'pareja' | 'privado'
-  let activeYearRail = null; // año actualmente centrado en el scroll vertical (no filtra el timeline)
+  let activeYearRail = null; // año actualmente activo en el scroll horizontal (no filtra el timeline)
   let pendingJumpYear = null; // salto inicial al año elegido desde Inicio
-  let yrRailProgrammatic = false, yrRailProgTm = null, yrRailScrollTm = null;
+  let yrRailProgrammatic = false, yrRailProgTm = null;
   let tlProgrammatic = false, tlProgTm = null, tlScrollTm = null;
   let onlyFav = false;
   let onlyLoose = false;
@@ -2291,8 +2316,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   function setMapCollapsed(next, flyOnExpand) {
     mapCollapsed = !!next;
-    if (mapCollapsed) localStorage.setItem(MAP_COLLAPSED_KEY, '1');
-    else localStorage.removeItem(MAP_COLLAPSED_KEY);
+    localStorage.setItem(MAP_COLLAPSED_KEY, mapCollapsed ? '1' : '0');
     syncMapCollapseUi();
     if (!mapCollapsed && curTab === 'explorar') {
       renderExplorar(flyOnExpand !== false);
@@ -2609,11 +2633,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (isOn) targetBtn = b;
     });
     if (targetBtn) {
-      const desiredTop = Math.max(0, targetBtn.offsetTop - (yrRail.clientHeight - targetBtn.offsetHeight) / 2);
-      if (Math.abs(yrRail.scrollTop - desiredTop) > 1) {
+      const desiredLeft = Math.max(0, targetBtn.offsetLeft - (yrRail.clientWidth - targetBtn.offsetWidth) / 2);
+      if (Math.abs(yrRail.scrollLeft - desiredLeft) > 1) {
         yrRailProgrammatic = true;
         clearTimeout(yrRailProgTm);
-        yrRail.scrollTo({ top: desiredTop, behavior: smooth ? 'smooth' : 'auto' });
+        yrRail.scrollTo({ left: desiredLeft, behavior: smooth ? 'smooth' : 'auto' });
         yrRailProgTm = setTimeout(() => { yrRailProgrammatic = false; }, smooth ? 360 : 80);
       }
     }
@@ -2706,15 +2730,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const rail = $('#expYearRail');
     if (rail) rail.querySelectorAll('.yr-btn').forEach(b => b.classList.toggle('menu-open', b.dataset.ey === targetYr));
 
-    // Position next to/below year rail inside viewport
-    const wrap = (anchorEl && anchorEl.closest('.yr-rail-wrap')) || $('.yr-rail-wrap') || anchorEl;
+    // Position directly below horizontal year bar inside viewport
+    const wrap = anchorEl || $('.yr-rail-wrap');
     if (wrap) {
       const r = wrap.getBoundingClientRect();
       const pw = Math.min(310, window.innerWidth - 24);
-      let left = r.right + 8;
+      let left = r.left;
       if (left + pw > window.innerWidth - 12) left = Math.max(12, window.innerWidth - pw - 12);
+      if (left < 12) left = 12;
       const ph = Math.min(pop.offsetHeight || 280, Math.floor(window.innerHeight * 0.62));
-      let top = r.top;
+      let top = r.bottom + 6;
       if (top + ph > window.innerHeight - 76) top = Math.max(12, window.innerHeight - 76 - ph);
       pop.style.left = Math.round(left) + 'px';
       pop.style.top = Math.round(top) + 'px';
@@ -2839,12 +2864,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
       looseSlots.forEach(s => {
         const sy = s.year || (s.items[0] && String(s.items[0].fecha || '').slice(0, 4)) || '';
         const isOn = activeLooseSlot && activeLooseSlot.key === s.key;
-        const sinU = s.items.filter(x => !itemUbicName(x)).length;
-        const subTxt = sinU ? `⚠️ ${sinU} sin ubic.` : '📍 Todas ubicadas';
         trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-loose-key="${esc(s.key)}" data-yr="${esc(sy)}">
           <div class="tl-dt"><span>✨ ${esc(s.isAll ? 'Sueltas' : s.label)}</span><span>${s.items.length}</span></div>
           <div class="tl-tit">${esc(s.isAll ? 'Todas las sueltas' : 'Sueltas ' + s.label)}</div>
-          <div class="tl-pl">${esc(subTxt)}</div>
         </button>`);
       });
     } else {
@@ -2856,11 +2878,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
         const esPar = isHitoPareja(h.id);
         const esOc = isHitoOculto(h.id);
         const isOn = !activeLooseSlot && active && h.id === active.id;
-        const sumPlace = getHitoPlaceSummary(h);
         trackParts.push(`<button type="button" class="tl-card ${isOn ? 'on' : ''}" data-hid="${esc(h.id)}" data-yr="${esc(cardYr)}">
           <div class="tl-dt"><span>${esc(ym)}</span><span>${esOc ? '🫣 ' : ''}${esPar ? '💑' : '🔒'} ${cnt}</span></div>
           <div class="tl-tit">${esc(h.titulo)}</div>
-          <div class="tl-pl">${sumPlace ? '📍 ' + esc(sumPlace) : 'Sin ubicación'}</div>
         </button>`);
         if (slotByPos.has(i + 1)) trackParts.push(dotHtml(slotByPos.get(i + 1)));
       });
@@ -3004,12 +3024,16 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const lugarHtml = sumPlaceH
       ? (hMapsUrl ? `<a class="maps-link-lt" href="${esc(hMapsUrl)}" target="_blank" rel="noopener">${GMAPS_SVG} ${esc(sumPlaceH)}</a>` : `📍 ${esc(sumPlaceH)}`)
       : 'Sin ubicación';
+    const rangoCompacto = fmtCompactRange(h.inicio, h.fin);
+    const mapsIconHtml = hMapsUrl
+      ? `<a class="hito-gmaps-ic" href="${esc(hMapsUrl)}" target="_blank" rel="noopener" title="${esc(sumPlaceH ? 'Abrir en Google Maps: ' + sumPlaceH : 'Abrir en Google Maps')}" aria-label="Abrir ubicación principal en Google Maps">${GMAPS_SVG}</a>`
+      : '';
 
     $('#hitoDetailCard').innerHTML = `
       <div class="hito-head">
         <div>
           <h3>${esc(h.titulo)}</h3>
-          <div class="small">📅 ${esc(rango)} · ${lugarHtml} · ${pl(itsAll.length, 'recuerdo', 'recuerdos')}</div>
+          ${(rangoCompacto || mapsIconHtml) ? `<div class="hito-meta-line small">${rangoCompacto ? `<span>${esc(rangoCompacto)}</span>` : ''}${mapsIconHtml}</div>` : ''}
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
           ${esOcH ? '<span class="badge" style="background:#1e293b;color:#fff">🫣 Oculta</span>' : ''}
@@ -3017,7 +3041,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
         </div>
       </div>
       <details class="hito-tools" id="hitoToolsDet"${hitoToolsCollapsed ? '' : ' open'}>
-        <summary>${showLevel2Bar ? 'Opciones y ubicaciones' : 'Opciones'}${activeSublugar ? ' · 📍 ' + esc(activeSublugar) : ''}</summary>
+        <summary>Opciones y ubicaciones${activeSublugar ? ' · 📍 ' + esc(activeSublugar) : ''}</summary>
+        <div class="hito-extra-info small">📅 ${esc(rango)} · ${lugarHtml} · ${pl(itsAll.length, 'recuerdo', 'recuerdos')}</div>
         <div class="hito-acts">
           <button type="button" class="btn sm" id="btnHitoUpload">➕ Subir aquí</button>
           <button type="button" class="btn sm sec" id="btnHitoToCal">📅 Calendario</button>
@@ -5069,31 +5094,11 @@ nav.tabs button[data-apps]{color:var(--blue)}
     toast('Acceso discreto restablecido en este dispositivo');
   };
 
-  // Bidirectional scroll sync: vertical year wheel ↔ horizontal timeline cards
+  // Sync horizontal timeline scroll -> horizontal year bar highlight
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => {
     $('#expYearRail').addEventListener(ev, () => { yrRailProgrammatic = false; clearTimeout(yrRailProgTm); }, { passive: true });
     $('#tlTrack').addEventListener(ev, () => { tlProgrammatic = false; clearTimeout(tlProgTm); }, { passive: true });
   });
-  $('#expYearRail').addEventListener('scroll', () => {
-    if (yrRailProgrammatic) return;
-    clearTimeout(yrRailScrollTm);
-    yrRailScrollTm = setTimeout(() => {
-      if (yrRailProgrammatic) return;
-      const rail = $('#expYearRail');
-      if (!rail) return;
-      const midY = rail.scrollTop + rail.clientHeight / 2;
-      let best = null, bestD = Infinity;
-      rail.querySelectorAll('.yr-btn').forEach(b => {
-        const cy = b.offsetTop + b.offsetHeight / 2;
-        const d = Math.abs(cy - midY);
-        if (d < bestD) { bestD = d; best = b; }
-      });
-      if (best && best.dataset.ey && best.dataset.ey !== activeYearRail) {
-        if (yearMenuYr) openYearMenu(best.dataset.ey, best);
-        else jumpToYearInExplorar(best.dataset.ey, false);
-      }
-    }, 130);
-  }, { passive: true });
 
   $('#tlTrack').addEventListener('scroll', () => {
     if (tlProgrammatic) return;
@@ -5134,10 +5139,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       return;
     }
     if (tr && tr.scrollLeft > 8) {
-      tr.scrollBy({ left: -528, behavior: 'smooth' });
-      return;
+      tr.scrollBy({ left: -372, behavior: 'smooth' });
     }
-    if (activeIdx > 0) selectHito(hitos[activeIdx - 1].id, true);
   };
   $('#tlNext').onclick = () => {
     const tr = $('#tlTrack');
@@ -5156,10 +5159,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       return;
     }
     if (tr && (tr.scrollLeft + tr.clientWidth < tr.scrollWidth - 8)) {
-      tr.scrollBy({ left: 528, behavior: 'smooth' });
-      return;
+      tr.scrollBy({ left: 372, behavior: 'smooth' });
     }
-    if (activeIdx >= 0 && activeIdx < hitos.length - 1) selectHito(hitos[activeIdx + 1].id, true);
   };
 
   $('#calPrev').onclick = () => { calTouched = true; calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } calSelectedDay = null; renderCalendario(); };
