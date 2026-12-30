@@ -88,16 +88,16 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg):not(.va-mc){display:none!
   <div class="modal-head"><h3 id="dlgTit"></h3><button type="button" id="dlgX">✕</button></div>
   <div id="fPerd">
     <div class="g2"><div><label class="f" for="pAnio">Ejercicio (Renta)</label><input type="number" id="pAnio" min="2015" max="2040"></div>
-      <div><label class="f" for="pImp">Pendiente (€)</label><input type="text" id="pImp" inputmode="decimal"></div></div>
+      <div><label class="f" for="pImp">Pendiente (€)</label><input type="text" id="pImp" inputmode="decimal" data-va-priv-inp></div></div>
     <div class="g2"><div><label class="f" for="pTipo">Tipo</label><select id="pTipo"><option value="patrimonial">Patrimonial (ventas)</option><option value="capital_mobiliario">Capital mobiliario</option></select></div>
       <div><label class="f" for="pNota">Nota</label><input type="text" id="pNota"></div></div>
   </div>
   <div id="fEj">
     <div class="g2"><div><label class="f" for="eAnio">Año</label><input type="number" id="eAnio" min="2015" max="2040"></div>
-      <div><label class="f" for="eBase">Base del ahorro declarada (€)</label><input type="text" id="eBase" inputmode="decimal"></div></div>
-    <div class="g2"><div><label class="f" for="eCuota">Cuota del ahorro (€)</label><input type="text" id="eCuota" inputmode="decimal"></div>
-      <div><label class="f" for="eRet">Retenciones (€)</label><input type="text" id="eRet" inputmode="decimal"></div></div>
-    <div class="g2"><div><label class="f" for="eRes">Resultado Renta (€, + a pagar / − a devolver)</label><input type="text" id="eRes" inputmode="decimal"></div>
+      <div><label class="f" for="eBase">Base del ahorro declarada (€)</label><input type="text" id="eBase" inputmode="decimal" data-va-priv-inp></div></div>
+    <div class="g2"><div><label class="f" for="eCuota">Cuota del ahorro (€)</label><input type="text" id="eCuota" inputmode="decimal" data-va-priv-inp></div>
+      <div><label class="f" for="eRet">Retenciones (€)</label><input type="text" id="eRet" inputmode="decimal" data-va-priv-inp></div></div>
+    <div class="g2"><div><label class="f" for="eRes">Resultado Renta (€, + a pagar / − a devolver)</label><input type="text" id="eRes" inputmode="decimal" data-va-priv-inp></div>
       <div><label class="f" for="eNota">Nota</label><input type="text" id="eNota"></div></div>
   </div>
   <button class="btn" id="dlgOk" type="button">Guardar</button>
@@ -117,7 +117,8 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg):not(.va-mc){display:none!
   const C = window.VAComun, P = C.P;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const fmt = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const esPriv = () => !!(C && C.cifrasOcultas && C.cifrasOcultas());
+  const fmt = n => esPriv() ? '•••• €' : ((Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
   const num = v => {
     let s = String(v == null ? '' : v).trim().replace(/\u2212/g, '-').replace(/\s+/g, '');
     if (!s) return 0;
@@ -267,6 +268,7 @@ html.va-emb body > *:not(#dlg):not(#toast):not(#vaDlg):not(.va-mc){display:none!
   $('#selAnio').onchange = pintarEst;
   C.onCambio(pintar);
   window.addEventListener('storage', pintar);
+  window.addEventListener('va-priv-cambio', pintar);
   pintar();
   // Navegación directa desde Ahorros (#ej=<id>)
   function abrirDesdeHash() {

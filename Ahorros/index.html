@@ -296,7 +296,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
-        <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off"></div>
+        <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off" data-va-priv-inp></div>
         <label class="chk" id="eCompExclBox" style="margin-top:10px"><input type="checkbox" id="eCompExcl"><span>No contar en mis Ahorros (mantiene saldo con <span class="pnom">pareja</span>)</span></label>
       </div>
       <button class="btn" id="add">Añadir</button>
@@ -409,12 +409,12 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <button type="button" id="presTablaBtn" title="Presupuesto de cada periodo" aria-label="Presupuesto de cada periodo" style="width:28px;height:28px;padding:0;border:1px solid var(--line,#ddd);border-radius:7px;background:transparent;color:var(--muted,#888);font-size:.8rem;cursor:pointer">▦</button></h2>
       <label for="budget" id="budgetLbl">Esta semana</label>
       <div class="row">
-        <input id="budget" inputmode="decimal" autocomplete="off">
+        <input id="budget" inputmode="decimal" autocomplete="off" data-va-priv-inp>
         <button class="btn inline" id="budgetSave">Guardar</button>
       </div>
       <label for="budgetSig" id="budgetSigLbl">La semana que viene</label>
       <div class="row">
-        <input id="budgetSig" inputmode="decimal" autocomplete="off">
+        <input id="budgetSig" inputmode="decimal" autocomplete="off" data-va-priv-inp>
         <button class="btn inline" id="budgetSigSave">Guardar</button>
       </div>
       <div id="budgetBolsaBox" hidden style="margin-top:8px">
@@ -435,7 +435,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <label for="inicio" id="inicioLbl">Contar el ahorro desde la semana del</label>
         <input id="inicio" type="date">
         <label for="saldo" id="saldoLbl">Dinero que tenías ahorrado ese lunes</label>
-        <input id="saldo" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
+        <input id="saldo" inputmode="decimal" autocomplete="off" placeholder="0,00 €" data-va-priv-inp>
         <div id="saldosBolsaBox" hidden style="margin-top:8px">
           <label style="margin-top:4px">Saldo inicial por bolsa (el total se suma solo)</label>
           <div id="saldosBolsaList"></div>
@@ -445,7 +445,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           <div id="invIniLegacy" hidden class="small" style="margin:6px 0">Tenías «Invertido ese día» = <b id="invIniVal"></b>. Desde el modelo v4 lo enviado a plataformas sale de los movimientos de Inversión/Rescate (también los anteriores al inicio). Apúntalos con su fecha real y pulsa <button type="button" class="btn sec" id="invIniQuitar" style="width:auto;padding:4px 10px;margin:0">Quitar este importe</button></div>
           <div id="invMigBox" hidden class="small" style="margin:6px 0"></div>
           <label for="deudaIni" id="deudaIniLbl">Deuda que tenías ese día</label>
-          <input id="deudaIni" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
+          <input id="deudaIni" inputmode="decimal" autocomplete="off" placeholder="0,00 €" data-va-priv-inp>
         </div>
         <button class="btn" id="inicioSave">Guardar</button>
         <p class="small" id="inicioHint">Para cuadrar con el banco: pon lo que tienes hoy en el banco y elige esta semana.</p>
@@ -538,7 +538,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <button class="traspaso" data-etipo="traspaso" hidden>Traspaso</button>
     </div>
     <label for="eImporte">Importe</label>
-    <input class="amount" id="eImporte" inputmode="decimal" autocomplete="off">
+    <input class="amount" id="eImporte" inputmode="decimal" autocomplete="off" data-va-priv-inp>
     <div id="eBolsaBox" hidden>
       <label for="eBolsaSel" id="eBolsaLbl">Bolsa / Cuenta</label>
       <input id="eBolsaSel" type="text" autocomplete="off" placeholder="Sin bolsa">
@@ -564,7 +564,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
-        <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off"></div>
+        <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off" data-va-priv-inp></div>
         <label class="chk" id="eCompExclBox" style="margin-top:10px"><input type="checkbox" id="eCompExcl"><span>No contar en mis Ahorros (mantiene saldo con <span class="pnom">pareja</span>)</span></label>
       </div>
     <div class="two" style="margin-top:14px">
@@ -687,9 +687,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const thisMon = () => monday(new Date());
 
   // ---------- dinero ----------
-  const fmt = n => n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
-  const fmtS = n => (n>0?'+':'')+fmt(n);
-  const fmtShort = n => Math.round(n).toLocaleString('es-ES')+'€';
+  const esPriv = () => !!(window.VAComun && window.VAComun.cifrasOcultas && window.VAComun.cifrasOcultas());
+  const fmtRaw = n => n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  const fmtSRaw = n => (n>0?'+':'')+fmtRaw(n);
+  const fmt = n => esPriv() ? '•••• €' : fmtRaw(n);
+  const fmtS = n => esPriv() ? '•••• €' : fmtSRaw(n);
+  const fmtShort = n => esPriv() ? '••••' : (Math.round(n).toLocaleString('es-ES')+'€');
+  window.addEventListener('va-priv-cambio', () => { try { render(); compPintar(); } catch(e) {} });
   // cabecera: rojo si <0; resto en blanco
   const tono = (sel, v, activo=true) => $(sel).classList.toggle('neg', activo && v<-0.004);
   const num = s => { let x = String(s||'').replace(/\s|€/g,'');
@@ -1820,8 +1824,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
         const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
         const txt = esNuevo
-          ? (esSaldoIni ? `${quien} ha guardado saldo inicial · ${fmt(g.importe)}` : g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmt(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`)
-          : `${quien} ha editado «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`;
+          ? (esSaldoIni ? `${quien} ha guardado saldo inicial · ${fmtRaw(g.importe)}` : g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmtRaw(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmtRaw(g.importe)}`)
+          : `${quien} ha editado «${g.concepto || 'Movimiento'}» · ${fmtRaw(g.importe)}`;
         VC().avisarPareja('ahorros', 'Ahorros compartido', txt);
       }
     }).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
@@ -1836,7 +1840,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(VC() && VC().avisarPareja){
         const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
         const con = (g && g.concepto) || 'Movimiento';
-        const impTxt = g && g.importe ? ' · ' + fmt(g.importe) : '';
+        const impTxt = g && g.importe ? ' · ' + fmtRaw(g.importe) : '';
         VC().avisarPareja('ahorros', 'Ahorros compartido', `${quien} ha eliminado «${con}»${impTxt}`);
       }
     }).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
@@ -2284,7 +2288,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     filas.reverse();
     $('#presTit').textContent = M ? 'Presupuesto de cada mes' : 'Presupuesto de cada semana';
     $('#presList').innerHTML = filas.map(f => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1'+(f===act?';font-weight:600':'')+'">'
-      + esc(tramoTxt(f))+(f===act ? ' (ahora)' : f>act ? ' (futuro)' : '')+'</span><input data-per="'+f+'" inputmode="decimal" autocomplete="off" style="width:110px" value="'
+      + esc(tramoTxt(f))+(f===act ? ' (ahora)' : f>act ? ' (futuro)' : '')+'</span><input data-per="'+f+'" data-va-priv-inp inputmode="decimal" autocomplete="off" style="width:110px" value="'
       + String(presEn(f)).replace('.',',')+'"></div>').join('');
     $('#presBg').hidden = false;
   }
@@ -2585,7 +2589,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         sbList.innerHTML = bs.map(b => {
           const rawV = haySB ? (data.saldosBolsa[sbKey(b.id)] !== undefined ? data.saldosBolsa[sbKey(b.id)] : data.saldosBolsa[b.id]) : undefined;
           const valB = haySB ? (Number(rawV) || 0) : (b.id === '' ? (Number(data.saldoInicial) || 0) : 0);
-          return `<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;font-size:.88rem">${esc(b.nombre)}</span><input data-sbolsa="${esc(b.id)}" inputmode="decimal" autocomplete="off" style="width:120px" value="${String(valB).replace('.',',')}"></div>`;
+          return `<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;font-size:.88rem">${esc(b.nombre)}</span><input data-sbolsa="${esc(b.id)}" data-va-priv-inp inputmode="decimal" autocomplete="off" style="width:120px" value="${String(valB).replace('.',',')}"></div>`;
         }).join('');
       }
       if(sbHint){
@@ -2733,16 +2737,16 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function summaryText(mon){
     if(mensual()){
       const m = monthStats(thisMes());
-      let txt = `Resumen ${monthLabel(thisMes()).toLowerCase()} ${thisMes().getFullYear()}\nPresupuesto: ${fmt(m.budget)}\nGastado: ${fmt(m.g)}\n`;
-      if(m.inc>0) txt += `Dinero extra: ${fmt(m.inc)}\n`;
-      return txt + `Ahorro del mes: ${fmtS(m.ahorro||0)}\nAhorrado en total: ${fmt(accumulated() + (m.ahorro||0))}`;
+      let txt = `Resumen ${monthLabel(thisMes()).toLowerCase()} ${thisMes().getFullYear()}\nPresupuesto: ${fmtRaw(m.budget)}\nGastado: ${fmtRaw(m.g)}\n`;
+      if(m.inc>0) txt += `Dinero extra: ${fmtRaw(m.inc)}\n`;
+      return txt + `Ahorro del mes: ${fmtSRaw(m.ahorro||0)}\nAhorrado en total: ${fmtRaw(accumulated() + (m.ahorro||0))}`;
     }
     const t = weekStats(mon);
     const isThis = iso(mon)===iso(thisMon());
     let txt = `Resumen semana ${weekLabel(mon)} ${mon.getFullYear()}\n`+
-      `Presupuesto: ${fmt(t.budget)}\nGastado: ${fmt(t.g)}\n`;
-    if(t.inc>0) txt += `Dinero extra: ${fmt(t.inc)}\n`;
-    txt += `${isThis?'Ahorro de la semana':'Ahorrado'}: ${fmtS(t.ahorro||0)}\nAhorrado en total: ${fmt(accumulated() + (isThis ? (t.ahorro||0) : 0))}`;
+      `Presupuesto: ${fmtRaw(t.budget)}\nGastado: ${fmtRaw(t.g)}\n`;
+    if(t.inc>0) txt += `Dinero extra: ${fmtRaw(t.inc)}\n`;
+    txt += `${isThis?'Ahorro de la semana':'Ahorrado'}: ${fmtSRaw(t.ahorro||0)}\nAhorrado en total: ${fmtRaw(accumulated() + (isThis ? (t.ahorro||0) : 0))}`;
     return txt;
   }
   function updateSendLinks(){

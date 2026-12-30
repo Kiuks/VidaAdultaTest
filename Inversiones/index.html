@@ -508,7 +508,7 @@
   <div class="modal">
     <div class="modal-head"><h3 id="hlineModalTitle">Añadir línea horizontal</h3><button type="button" data-close="hlineBg">✕</button></div>
     <div class="grid2">
-      <div><label for="hlineVal">Importe (€)</label><input id="hlineVal" type="text" inputmode="decimal" placeholder="Ej. 50000"></div>
+      <div><label for="hlineVal">Importe (€)</label><input id="hlineVal" type="text" inputmode="decimal" data-va-priv-inp placeholder="Ej. 50000"></div>
       <div><label for="hlineLbl">Etiqueta (opcional)</label><input id="hlineLbl" type="text" placeholder="Ej. Objetivo piso"></div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -575,16 +575,16 @@
     <div id="opSrcBox" hidden>
       <div class="grid2">
         <div><label for="opSrcActivo" id="opSrcActivoLbl">Activo origen (sale)</label><input id="opSrcActivo" type="text" autocomplete="off" placeholder="Activo origen"></div>
-        <div><label for="opSrcQty" id="opSrcQtyLbl">Cantidad saliente</label><input id="opSrcQty" type="text" inputmode="decimal" placeholder="0"></div>
+        <div><label for="opSrcQty" id="opSrcQtyLbl">Cantidad saliente</label><input id="opSrcQty" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
       </div>
     </div>
     <div class="grid2">
       <div><label for="opActivo" id="opActivoLbl">Activo</label><input id="opActivo" type="text" autocomplete="off" placeholder="Activo"></div>
-      <div><label for="opQty" id="opQtyLbl">Cantidad / Participaciones</label><input id="opQty" type="text" inputmode="decimal" placeholder="0"></div>
+      <div><label for="opQty" id="opQtyLbl">Cantidad / Participaciones</label><input id="opQty" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
     </div>
     <div class="grid3">
-      <div><label for="opPrecio" id="opPrecioLbl">Precio unitario</label><input id="opPrecio" type="text" inputmode="decimal" placeholder="0"></div>
-      <div><label for="opCom">Comisión</label><input id="opCom" type="text" inputmode="decimal" placeholder="0"></div>
+      <div><label for="opPrecio" id="opPrecioLbl">Precio unitario</label><input id="opPrecio" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+      <div><label for="opCom">Comisión</label><input id="opCom" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
       <div><label for="opDiv">Divisa</label><select id="opDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
     </div>
     <div id="opComDivBox" hidden style="margin-top:6px">
@@ -617,14 +617,14 @@
     </div>
     <div class="grid2">
       <div><label for="cjCuenta">Cuenta / Bróker</label><input id="cjCuenta" type="text" autocomplete="off" placeholder="Sin asignar"></div>
-      <div><label for="cjImporte">Importe</label><input id="cjImporte" type="text" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="cjImporte">Importe</label><input id="cjImporte" type="text" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
     </div>
     <div class="grid2">
       <div><label for="cjDiv">Divisa</label><select id="cjDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
       <div><label for="cjFx">Cambio a EUR</label><input id="cjFx" type="text" inputmode="decimal" value="1"></div>
     </div>
     <div class="grid2" id="cjRetBox">
-      <div><label for="cjRet">Retención en origen (si llega con el impuesto pagado)</label><input id="cjRet" type="text" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="cjRet">Retención en origen (si llega con el impuesto pagado)</label><input id="cjRet" type="text" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
       <div class="small" style="align-self:end">Pon el dividendo BRUTO arriba: en liquidez entra bruto − retención y la retención se descuenta en Impuestos.</div>
     </div>
     <label for="cjConcepto">Concepto</label>
@@ -663,7 +663,7 @@
     <div id="actPrecioInfo" class="small" style="margin-top:8px"></div>
     <div id="actManBox" hidden>
       <label for="actPrecioMan">Precio manual (solo si no hay precio automático)</label>
-      <input id="actPrecioMan" type="text" inputmode="decimal" placeholder="Opcional">
+      <input id="actPrecioMan" type="text" inputmode="decimal" data-va-priv-inp placeholder="Opcional">
     </div>
     <div class="row" style="margin-top:10px">
       <button id="actSaveBtn" class="btn" type="button" style="margin:0">Guardar</button>
@@ -680,7 +680,7 @@
   <div class="modal">
     <div class="modal-head"><h3 id="pxModalTitle">Precio manual</h3><button type="button" data-close="pxBg">✕</button></div>
     <div class="grid2">
-      <div><label for="pxVal">Precio (en la divisa del activo)</label><input id="pxVal" type="text" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="pxVal">Precio (en la divisa del activo)</label><input id="pxVal" type="text" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
       <div><label for="pxFecha">Fecha del precio</label><input id="pxFecha" type="date"></div>
     </div>
     <div class="small" id="pxHint"></div>
@@ -758,10 +758,22 @@
   const pad = n => String(n).padStart(2, '0');
   const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-  const fmt = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  const fmtS = n => ((Number(n) || 0) >= 0 ? '+' : '−') + fmt(Math.abs(Number(n) || 0));
-  const fmtQty = n => (Number(n) || 0).toLocaleString('es-ES', { maximumFractionDigits: 6 });
-  const fmtPct = n => ((Number(n) || 0) >= 0 ? '+' : '−') + Math.abs(Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+  const esPriv = () => !!(window.VAComun && window.VAComun.cifrasOcultas && window.VAComun.cifrasOcultas());
+  const fmtRaw = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const fmt = n => esPriv() ? '•••• €' : fmtRaw(n);
+  const fmtS = n => esPriv() ? '•••• €' : (((Number(n) || 0) >= 0 ? '+' : '−') + fmtRaw(Math.abs(Number(n) || 0)));
+  const fmtQty = n => esPriv() ? '••••' : (Number(n) || 0).toLocaleString('es-ES', { maximumFractionDigits: 6 });
+  const fmtPct = n => esPriv() ? '•• %' : (((Number(n) || 0) >= 0 ? '+' : '−') + Math.abs(Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %');
+  const fmtPctPlain = n => esPriv() ? '•• %' : (Number(n) || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %';
+  const fmtPx = v => esPriv() ? '••••' : String(v == null ? '' : v).replace('.', ',');
+  window.addEventListener('va-priv-cambio', () => {
+    try {
+      render();
+      if ($('#taxBg') && !$('#taxBg').hidden) $('#taxDetailBtn').onclick();
+      if ($('#actBg') && !$('#actBg').hidden) pintarPrecioActivo();
+      if ($('#pxBg') && !$('#pxBg').hidden) pintarPxList();
+    } catch (e) {}
+  });
   const uid = pre => pre + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const fmtDMY = iso => { if (!iso) return ''; const [y, m, d] = String(iso).split('-'); return `${d}/${m}/${y}`; };
 
@@ -1094,6 +1106,8 @@
     dateIndexMap = new Map();
     if (lastSeries && lastSeries.dates) lastSeries.dates.forEach((d, i) => dateIndexMap.set(d, i));
     if (activeTab === 'grafica') renderChart();
+    else if (lastSeries && lastSeries.dates && lastSeries.dates.length) updateLegendRange(lastSeries.dates[0], lastSeries.dates[lastSeries.dates.length - 1]);
+    else $('#legValues').innerHTML = legendValuesHtml(0, 0, 0);
   }
 
   // ---------- Filtros globales (solo Blanco / Negro + escenarios Negro) ----------
@@ -1140,7 +1154,7 @@
       html += `<div style="${filtros.incluirBlanco ? 'border-top:1px solid var(--line);padding-top:10px' : ''}"><b>${tituloN}</b>`;
       const costeFifoNegro = lastPortfolio.costePosNegro != null ? lastPortfolio.costePosNegro : lastPortfolio.costePosiciones;
       if (n.escenario === 'cero') {
-        html += `<div class="small">Coste fiscal (FIFO): <b>${fmt(costeFifoNegro)}</b><br>Plusvalía latente Negro: <b>${fmtS(n.plusvaliaLatente)}</b> · Impuesto aplicado: <b>0,00 €</b></div>`;
+        html += `<div class="small">Coste fiscal (FIFO): <b>${fmt(costeFifoNegro)}</b><br>Plusvalía latente Negro: <b>${fmtS(n.plusvaliaLatente)}</b> · Impuesto aplicado: <b>${fmt(0)}</b></div>`;
       } else {
         html += `<div class="small">
           Coste fiscal (FIFO): <b>${fmt(costeFifoNegro)}</b><br>
@@ -1153,7 +1167,7 @@
           <b>Total coste fiscal Negro: <span class="neg">${fmt(n.totalNegro)}</span></b>
         </div>`;
         if (n.sinHistorialVentas) {
-          html += `<div class="alert-box" style="margin-top:8px">Sin ventas históricas en Negro cargadas en INV_OP: recargo/sanción sobre años cerrados = 0 € hasta importar ventas/permutas.</div>`;
+          html += `<div class="alert-box" style="margin-top:8px">Sin ventas históricas en Negro cargadas en INV_OP: recargo/sanción sobre años cerrados = ${fmt(0)} hasta importar ventas/permutas.</div>`;
         } else if (n.detalleAnios.length) {
           html += '<ul class="list" style="margin-top:6px">' + n.detalleAnios.map(a =>
             `<li><div class="li-main"><div class="li-title">Ejercicio ${a.anio}${a.enPlazo ? ' (en plazo)' : ''}</div><div class="li-sub">Ganancia ${fmt(a.ganancia)} · Cuota ${fmt(a.cuota)} · ${a.recargo ? 'Recargo ' + fmt(a.recargo) : 'Sanción ' + fmt(a.sancion)} · Demora ${fmt(a.demora)}</div></div><div class="li-val"><div class="v neg">${fmt(a.total)}</div></div></li>`
@@ -1199,7 +1213,7 @@
         const isOn = activeSet.has(x.key);
         const cls = 'bar-item clickable' + (isOn ? ' on' : (anyInDim ? ' dim' : ''));
         return `<div class="${cls}" role="button" tabindex="0" data-dist-key="${esc(x.key)}">
-          <div class="top num"><span><b>${esc(x.label)}</b></span><span>${fmt(x.valorEUR)} <span class="muted">(${x.pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %)</span></span></div>
+          <div class="top num"><span><b>${esc(x.label)}</b></span><span>${fmt(x.valorEUR)} <span class="muted">(${fmtPctPlain(x.pct)})</span></span></div>
           <div class="trk"><i style="width:${Math.min(100, Math.max(2, x.pct))}%;background:${useNeto ? 'var(--neto)' : 'var(--bruto)'}"></i></div>
         </div>`;
       }).join('');
@@ -1296,10 +1310,10 @@
           ? `<div class="s neg" data-pos-tax>−${fmt(p.impuestoEUR)} imp.</div>`
           : p.impuestoEUR < -0.005
             ? `<div class="s pos" data-pos-tax>+${fmt(Math.abs(p.impuestoEUR))} ahorro</div>`
-            : `<div class="s muted" data-pos-tax>0,00 € imp.</div>`;
+            : `<div class="s muted" data-pos-tax>${fmt(0)} imp.</div>`;
         return `<li data-act="${esc(a.id)}" style="cursor:pointer">
           <div class="li-main">
-            <div class="li-title">${esc(a.nombre || a.simbolo)}${bnTag(p.fiscalidad)} <span class="badge sub">${pctSub.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span></div>
+            <div class="li-title">${esc(a.nombre || a.simbolo)}${bnTag(p.fiscalidad)} <span class="badge sub">${fmtPctPlain(pctSub)}</span></div>
             <div class="li-sub num">${esc(a.simbolo)} · ${E.CONST.CLASE_LABELS[a.clase] || 'Otros'}<br>
               ${fmtQty(p.qty)} u. × ${fmt(p.precioEUR)} · Invertido ${fmt(p.costeEUR)}</div>
           </div>
@@ -1357,7 +1371,7 @@
         const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;
         return `<li data-caja-cta="${esc(c.cuentaId)}" style="cursor:pointer" title="Ver operaciones de esta cuenta">
           <div class="li-main">
-            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${pctEf.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
+            <div class="li-title">${esc(c.nombre)}${bnTag(c.fiscalidad)}${pctEf > 0 ? ` <span class="badge sub">${fmtPctPlain(pctEf)}</span>` : ''}${revisar[c.cuentaId] ? ` <span class="badge warn" title="El saldo de esta plataforma queda en negativo desde esa fecha: falta apuntar una aportación en Ahorros o sobra un rescate">⚠ Revisar cuenta</span>` : ''}</div>
             ${revisar[c.cuentaId] ? `<div class="li-sub">Negativo desde ${fmtDMY(revisar[c.cuentaId].fecha)} (${fmt(revisar[c.cuentaId].saldoEUR)})</div>` : ''}
           </div>
           <div class="li-val num"><div class="v ${c.saldoEUR < 0 ? 'neg' : ''}">${fmt(c.saldoEUR)}</div><div class="s muted">Disponible</div></div>
@@ -2130,7 +2144,7 @@
       crosshair: { mode: window.LightweightCharts.CrosshairMode.Normal },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
-      localization: { locale: 'es-ES', priceFormatter: p => Math.round(p).toLocaleString('es-ES') + ' €' }
+      localization: { locale: 'es-ES', priceFormatter: p => esPriv() ? '••••' : (Math.round(p).toLocaleString('es-ES') + ' €') }
     });
     tvChart = chart;
 
@@ -2595,7 +2609,7 @@
     ul.innerHTML = pts.length ? '' : '<li class="empty" style="justify-content:center">Sin precios manuales</li>';
     pts.forEach(p => {
       const li = document.createElement('li');
-      li.innerHTML = `<div class="li-main"><div class="li-sub num">${fmtDMY(p.fecha)} · ${String(p.precio).replace('.', ',')} ${esc(p.divisa || '')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
+      li.innerHTML = `<div class="li-main"><div class="li-sub num">${fmtDMY(p.fecha)} · ${fmtPx(p.precio)} ${esc(p.divisa || '')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       li.querySelector('.del').onclick = () => { p.borrado = true; p.ts = Date.now(); save(); render(); pintarPxList(); toast('Precio borrado'); };
       ul.appendChild(li);
     });
@@ -2664,7 +2678,7 @@
         const tLbl = o.origenCaja ? (o.tipo === 'comision' ? 'Comisión' : 'Dividendo') : ({ compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking', comision: 'Comisión' }[o.tipo] || o.tipo);
         li.innerHTML = `<div class="li-main">
           <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${fisc}">${fisc === 'negro' ? 'Negro' : 'Blanco'}</span></div>
-          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${esDivCash ? `${o.precioUnitario} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${o.precioUnitario} ${esc(o.divisa || 'EUR')}`}${o.comisionMoneda && Number(o.comisionCantidad) > 0 ? ` · com. ${fmtQty(o.comisionCantidad)} ${esc(o.comisionMoneda)}` : ''}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
+          <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${esDivCash ? `${fmtPx(o.precioUnitario)} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${fmtPx(o.precioUnitario)} ${esc(o.divisa || 'EUR')}`}${o.comisionMoneda && Number(o.comisionCantidad) > 0 ? ` · com. ${fmtQty(o.comisionCantidad)} ${esc(o.comisionMoneda)}` : ''}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
         </div>
         <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmt(totCj !== null ? totCj : tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
@@ -3146,7 +3160,7 @@
     const entry = E.lookupPriceEntry ? E.lookupPriceEntry(tmp, prices) : null;
     const auto = entry && (Number(entry.price) > 0 || (Array.isArray(entry.series) && entry.series.length));
     $('#actPrecioInfo').innerHTML = auto
-      ? `Precio automático: <b>${(Number(entry.price) || entry.series[entry.series.length - 1][1]).toLocaleString('es-ES', { maximumFractionDigits: 4 })} ${esc(entry.currency || tmp.divisa || '')}</b> (${esc(entry.source || 'workflow')}${entry.date ? ' · ' + fmtDMY(entry.date) : ''})`
+      ? `Precio automático: <b>${esPriv() ? '••••' : (Number(entry.price) || entry.series[entry.series.length - 1][1]).toLocaleString('es-ES', { maximumFractionDigits: 4 })} ${esc(entry.currency || tmp.divisa || '')}</b> (${esc(entry.source || 'workflow')}${entry.date ? ' · ' + fmtDMY(entry.date) : ''})`
       : 'Sin precio automático para este ticker: se valora a su último coste, o al precio manual si lo pones.';
     $('#actManBox').hidden = !!auto;
     $('#actTraspBox').hidden = $('#actClase').value !== 'fondo';

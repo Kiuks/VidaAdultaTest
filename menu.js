@@ -7,6 +7,9 @@
   const P = esTest ? 'test-' : '';
   const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
   const actualKey = actual.toLowerCase();
+  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos'];
+  const esPrivM = () => !!(window.VAComun && window.VAComun.cifrasOcultas && window.VAComun.cifrasOcultas());
+  const maskTxtM = s => (window.VAComun && window.VAComun.maskTextoCifras) ? window.VAComun.maskTextoCifras(s) : String(s || '');
   const APP_META = {
     ahorros: { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
     inversiones: { nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' },
@@ -80,7 +83,18 @@
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
 nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
-[data-va-bell-slot]{display:contents}
+[data-va-bell-slot]{display:inline-flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
+.htop:has(.animal:not([hidden])) [data-va-bell-slot]{flex-direction:column}
+[data-va-priv]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
+[data-va-priv].on{background:#fff;border-color:#fff;color:#0c3a6d;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.22)}
+[data-va-priv]:active{filter:brightness(1.08)}
+[data-va-priv][hidden]{display:none!important}
+#vaMenu .va-priv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #eef2f7}
+#vaMenu .va-priv-lbl{font-size:12.5px;color:#334155;font-weight:600}
+#vaMenu .va-priv-tog{border:1px solid #cfd8e3;background:#f3f6fa;color:#0c3a6d;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer}
+#vaMenu .va-priv-tog.on{border-color:#0c3a6d;background:#0c3a6d;color:#fff}
+html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-security:disc!important}
+@supports not (-webkit-text-security:disc){html.va-priv [data-va-priv-inp]{filter:blur(5px)!important}}
 [data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,box-shadow .18s}
 [data-va-bell].has-pend{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 2px rgba(245,158,11,.38),0 2px 8px rgba(0,0,0,.22)}
 [data-va-bell]:active{filter:brightness(1.08)}
@@ -152,7 +166,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     ob.hidden = typeof navigator === 'undefined' || navigator.onLine !== false;
   }
   const escM = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const fmtM = n => esPrivM() ? '•••• €' : ((Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
   function getNegItems() {
     const items = [];
     const pref = actual ? '../' : './';
@@ -195,6 +209,36 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     });
   }
   let bellBtn = null;
+  let privBtn = null;
+  const EYE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+  function pintarBotonPriv() {
+    if (!privBtn) return;
+    const on = esPrivM();
+    privBtn.classList.toggle('on', on);
+    privBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    privBtn.setAttribute('aria-label', on ? 'Mostrar cifras' : 'Ocultar cifras');
+    privBtn.title = on ? 'Cifras ocultas (pulsa para mostrar)' : 'Ocultar cifras';
+    privBtn.innerHTML = on ? EYE_OFF_SVG : EYE_SVG;
+  }
+  function inyectarBotonPriv() {
+    if (document.documentElement.classList.contains('va-emb') || privBtn || !APP_DINERO.includes(actualKey)) return;
+    const slot = document.querySelector('[data-va-bell-slot]');
+    const hdr = document.querySelector('header');
+    if (!slot && !hdr) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('data-va-priv', '');
+    b.onclick = () => { if (window.VAComun && window.VAComun.toggleCifrasOcultas) window.VAComun.toggleCifrasOcultas(); };
+    if (slot) {
+      slot.insertBefore(b, slot.firstChild);
+    } else {
+      if (getComputedStyle(hdr).position === 'static') hdr.style.position = 'relative';
+      b.style.position = 'absolute'; b.style.top = 'calc(12px + env(safe-area-inset-top))'; b.style.right = '54px';
+      hdr.appendChild(b);
+    }
+    privBtn = b;
+    pintarBotonPriv();
+  }
   function inyectarCampana() {
     if (document.documentElement.classList.contains('va-emb') || bellBtn) return;
     const slot = document.querySelector('[data-va-bell-slot]');
@@ -357,7 +401,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           </div>`;
         }
         return `<div class="bn-av" data-av-id="${escM(av.id)}">
-          <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Aviso')}</b>${escM(av.mensaje || '')}</div>
+          <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Aviso')}</b>${escM(maskTxtM(av.mensaje || ''))}</div>
           <button type="button" class="bn-av-ok" data-av-ok="${escM(av.id)}">✓ Visto</button>
         </div>`;
       }).join('');
@@ -388,9 +432,9 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             <div class="bn-det-body">
               ${esInv ? `<div class="bn-grid">
                 <div><label class="bn-lbl">Fecha</label><input type="date" data-bn-fecha value="${escM(fechaIso)}"></div>
-                <div><label class="bn-lbl">Comisión (€)</label><input type="text" inputmode="decimal" data-bn-com placeholder="0,00" value="${escM(comVal)}"></div>
+                <div><label class="bn-lbl">Comisión (€)</label><input type="text" inputmode="decimal" data-bn-com data-va-priv-inp placeholder="0,00" value="${escM(comVal)}"></div>
               </div>${!esStaking ? `<div class="bn-grid">
-                <div><label class="bn-lbl">Ret. deducible IRPF (€)</label><input type="text" inputmode="decimal" data-bn-retded placeholder="Igual que retención" value="${escM(retDedVal)}"></div>
+                <div><label class="bn-lbl">Ret. deducible IRPF (€)</label><input type="text" inputmode="decimal" data-bn-retded data-va-priv-inp placeholder="Igual que retención" value="${escM(retDedVal)}"></div>
                 <div><label class="bn-lbl">${it.exDate ? 'Ex-dividendo' : 'Divisa'}</label><input type="text" disabled value="${escM(it.exDate ? String(it.exDate).split('-').reverse().join('/') : (it.divisa || 'EUR'))}"></div>
               </div>` : ''}` : `<div><label class="bn-lbl">Fecha</label><input type="date" data-bn-fecha value="${escM(fechaIso)}"></div>`}
             </div>
@@ -408,19 +452,19 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             <button type="button" class="bn-del" data-bn-del="${escM(it.id)}" title="Descartar">✕</button>
           </div>
           ${esStaking ? `<div class="bn-grid">
-            <input type="text" inputmode="decimal" data-bn-qty placeholder="Cantidad (${escM(it.simbolo || 'uds')})" value="${escM(qtyVal)}">
+            <input type="text" inputmode="decimal" data-bn-qty data-va-priv-inp placeholder="Cantidad (${escM(it.simbolo || 'uds')})" value="${escM(qtyVal)}">
             <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
           </div>
           <div class="bn-grid" style="margin-top:6px">
             <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
-            <input type="text" inputmode="decimal" data-bn-px placeholder="Precio unit. (€)" value="${escM(pxVal)}">
+            <input type="text" inputmode="decimal" data-bn-px data-va-priv-inp placeholder="Precio unit. (€)" value="${escM(pxVal)}">
           </div>` : `<div class="bn-grid">
-            <input type="text" inputmode="decimal" data-bn-imp placeholder="Importe (€)" value="${escM(impVal)}">
+            <input type="text" inputmode="decimal" data-bn-imp data-va-priv-inp placeholder="Importe (€)" value="${escM(impVal)}">
             <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
           </div>
           ${esInv ? `<div class="bn-grid" style="margin-top:6px">
             <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
-            <input type="text" inputmode="decimal" data-bn-ret placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
+            <input type="text" inputmode="decimal" data-bn-ret data-va-priv-inp placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
           </div>` : `<div class="${mv.bolsas || it.bolsaId ? 'bn-grid' : ''}" style="margin-top:6px">
             <select data-bn-tipo>
               <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
@@ -432,7 +476,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
           ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}
           ${!hayBolsaCobee && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
           ${detHtml}
-          ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
+          ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(maskTxtM(it.raw))}</div>` : ''}
         </div>`;
       }).join('');
       html += `<button type="button" class="bn-act" id="vaBnAceptar">Aceptar marcadas</button>`;
@@ -697,8 +741,12 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     const navHtml = (nav && (nav.enTemporada() || navOn))
       ? `<div class="va-nav-bar"><span class="va-nav-sal">${navOn ? '✨ ¡Felices Fiestas! 🎄🎅👑👑👑' : '🎄 Modo Navidad'}</span><button type="button" class="va-nav-tog${navOn ? '' : ' off'}" data-nav-tog>${navOn ? '❄️ Desactivar' : '🎄 Activar'}</button></div>`
       : '';
+    const privOn = esPrivM();
+    const privHtml = `<div class="va-priv-bar"><span class="va-priv-lbl">${privOn ? '🙈 Cifras de dinero ocultas' : '👁️ Cifras de dinero visibles'}</span><button type="button" class="va-priv-tog${privOn ? ' on' : ''}" data-priv-tog>${privOn ? 'Mostrar cifras' : 'Ocultar cifras'}</button></div>`;
     m.innerHTML = `<div class="hoja"><div class="cab"><span>${esTest ? 'VidaAdulta TEST' : 'VidaAdulta'}</span><button type="button" aria-label="Cerrar">✕</button></div><div class="rej">${
-      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div>${navHtml}</div>`;
+      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div>${privHtml}${navHtml}</div>`;
+    const pt = m.querySelector('[data-priv-tog]');
+    if (pt) pt.onclick = () => { if (window.VAComun && window.VAComun.toggleCifrasOcultas) window.VAComun.toggleCifrasOcultas(); pintarMenu(); };
     const nt = m.querySelector('[data-nav-tog]');
     if (nt) nt.onclick = () => { if (window.VANavidad) { window.VANavidad.toggle(); pintarMenu(); } };
   }
@@ -725,7 +773,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   toastAv.onclick = () => { toastAv.classList.remove('on'); abrirBandeja(); };
   window.addEventListener('va-aviso-pareja', ev => {
     const av = ev && ev.detail; if (!av || document.documentElement.classList.contains('va-emb')) return;
-    toastAv.textContent = '🔔 ' + (av.titulo || 'Aviso') + (av.mensaje ? ': ' + av.mensaje : '');
+    toastAv.textContent = '🔔 ' + (av.titulo || 'Aviso') + (av.mensaje ? ': ' + maskTxtM(av.mensaje) : '');
     toastAv.classList.add('on');
     clearTimeout(tAvTimer);
     tAvTimer = setTimeout(() => toastAv.classList.remove('on'), 5000);
@@ -740,6 +788,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     fijarBarrasComunes();
     unificarBotonApps();
     inyectarCampana();
+    inyectarBotonPriv();
     pintarOffBanner();
     pintarNegBanner();
     pintarCampana();
@@ -752,6 +801,12 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   window.addEventListener('hashchange', checkHashBandeja);
   window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
   if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });
+  window.addEventListener('va-priv-cambio', () => {
+    pintarBotonPriv();
+    pintarNegBanner();
+    if (bnEl.classList.contains('on')) pintarBandeja();
+    if (m.classList.contains('on')) pintarMenu();
+  });
   window.vaPintarNegBanner = pintarNegBanner;
   const cerrar = () => m.classList.remove('on');
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('.cab button')) cerrar(); });

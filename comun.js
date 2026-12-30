@@ -11,6 +11,36 @@
   const KEY = P + 'va-comun-v1';
   const COLA_KEY = P + 'va-cola';
   const COLA_DATOS_KEY = P + 'va-cola-datos';
+  const PRIV_KEY = P + 'va-ocultar-cifras';
+  function cifrasOcultas() {
+    try { return localStorage.getItem(PRIV_KEY) === '1'; } catch (e) { return false; }
+  }
+  function aplicarClasePriv() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.classList.toggle('va-priv', cifrasOcultas());
+    }
+  }
+  function setCifrasOcultas(on) {
+    const v = !!on;
+    try {
+      if (v) localStorage.setItem(PRIV_KEY, '1');
+      else localStorage.removeItem(PRIV_KEY);
+    } catch (e) {}
+    aplicarClasePriv();
+    try { window.dispatchEvent(new CustomEvent('va-priv-cambio', { detail: { oculto: v } })); } catch (e) {}
+    return v;
+  }
+  function toggleCifrasOcultas() { return setCifrasOcultas(!cifrasOcultas()); }
+  function maskTextoCifras(txt) {
+    const s = String(txt == null ? '' : txt);
+    if (!cifrasOcultas() || !s) return s;
+    return s
+      .replace(/([+\-−]?\s*)\d{1,3}(?:[.\s\u00a0\u202f]\d{3})*(?:,\d+)?\s*(?:€|EUR\b|\$|USD\b|GBP\b|£)/gi, '$1•••• €')
+      .replace(/([+\-−]?\s*)\d+(?:[.,]\d+)?\s*(?:€|EUR\b|\$|USD\b|GBP\b|£)/gi, '$1•••• €')
+      .replace(/(?:€|EUR|USD|\$|£)\s*([+\-−]?\s*)\d[\d.,\s\u00a0\u202f]*/gi, '•••• €')
+      .replace(/(saldo\s+(?:de|en|del\s+pocket)\s+(?:eur|usd)?\s*:?\s*)\d[\d.,\s\u00a0\u202f]*/gi, '$1•••• ');
+  }
+  aplicarClasePriv();
   const ROOT = esTest ? 'test_usuarios' : 'usuarios';
   const COMP = esTest ? 'test_compartidos' : 'compartidos';
   const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -2278,6 +2308,7 @@
 
   window.VAComun = {
     esTest, P, ROLES, norm, liberarEspacioLocal, guardarSeguro,
+    cifrasOcultas, setCifrasOcultas, toggleCifrasOcultas, maskTextoCifras,
     firebaseConfig: FIREBASE_CONFIG, getAuthIdToken,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
     plataformas, cuentas, esBolsaExenta, w8benVigente, w8benEstado, importarPlataformas, migrarTextosAhorros,
@@ -2301,7 +2332,13 @@
   try { liberarEspacioLocal(false); } catch (e) {}
   try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
-  window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });
+  window.addEventListener('storage', e => {
+    if (e.key === KEY) { st = cargar(); emitir(); }
+    if (e.key === PRIV_KEY) {
+      aplicarClasePriv();
+      try { window.dispatchEvent(new CustomEvent('va-priv-cambio', { detail: { oculto: cifrasOcultas() } })); } catch (err) {}
+    }
+  });
   // [K 22-12 / 23-12] Recuperación automática al volver cobertura + registro Service Worker (offline-first + Web Push)
   window.addEventListener('offline', () => { nube.error = ''; emitir(); });
   window.addEventListener('online', () => {
