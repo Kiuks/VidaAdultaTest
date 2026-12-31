@@ -1,12 +1,13 @@
 // Aspecto de temporada de VidaAdulta (window.VATemas). Un tema solo cambia variables, fondos y partículas; nunca datos ni disposición, ni los marcos embebidos.
 //
 // AÑADIR UN TEMA = añadir una entrada a TEMAS (y sus imágenes en temas/<id>/). Campos:
+// Cada persona solo elige entre «De temporada» (el que toque por fecha) y «Original»: un tema pasado no se puede volver a poner [K 31-12].
 //   id, nombre, icono   lo que sale en el menú Apps
-//   desde, hasta        'MM-DD', los dos incluidos; puede cruzar el año. Si coinciden varios, manda el primero de la lista
+//   desde, hasta        'MM-DD', los dos incluidos; puede cruzar el año. Si coinciden varios, manda el primero de la lista. Sin tema para hoy → Original
 //   saludo              frase del menú Apps mientras está puesto (opcional)
 //   barra               color de la barra del móvil (opcional)
-//   oscuro              true si el fondo es oscuro: lo que va suelto, fuera de las tarjetas, pasa a letra clara
-//   vars                fondo y cabecera (obligatorias, en CSS; las url() son relativas a temas/), y las que se quieran cambiar de HOJA (--vt-…)
+//   La imagen, en tonos claros o medios: las tarjetas son translúcidas y su letra es oscura
+//   vars                --vt-fondo (vertical), --vt-fondo-ancho (apaisado, para PC; opcional) y --vt-cabecera (obligatorias salvo la segunda, en CSS; las url() son relativas a temas/), y las que se quieran cambiar de HOJA (--vt-…)
 //                       o de comun.css (--va-…)
 //   particulas          [{ tipo, detras, … }] con un tipo de TIPOS; detras: true las pinta por debajo de las tarjetas
 (function () {
@@ -16,7 +17,7 @@
   const RUTA = new URL('temas/', document.currentScript.src).href;
 
   const TEMAS = [
-    { id: 'normal', nombre: 'Normal', icono: '🔵' },
+    { id: 'normal', nombre: 'Original', icono: '🔵' },
     {
       id: 'navidad', nombre: 'Navidad', icono: '🎄', desde: '12-15', hasta: '12-30',
       saludo: '✨ ¡Felices Fiestas! 🎄🎅👑👑👑',
@@ -30,16 +31,12 @@
     {
       id: 'anonuevo', nombre: 'Año Nuevo', icono: '🎆', desde: '12-31', hasta: '01-07',
       saludo: '🎆 ¡Feliz Año Nuevo! 🥂🍇',
-      barra: '#0a1734', oscuro: true,
+      barra: '#0c1f45',
       vars: {
-        '--vt-base': '#0b1a3a',
-        '--vt-fondo': 'url(anonuevo/fondo.svg) center bottom / cover no-repeat',
-        '--vt-cabecera': 'linear-gradient(180deg,rgba(7,15,38,.30),rgba(7,15,38,.58)),url(anonuevo/cabecera.svg) center 42% / cover no-repeat',
-        '--vt-cabecera-borde': 'rgba(232,193,90,.60)',
-        '--vt-tarjeta': '#fff', '--vt-tarjeta-borde': 'rgba(232,193,90,.55)', '--vt-tarjeta-sombra': '0 6px 22px rgba(3,8,24,.38)', '--vt-desenfoque': 'none',
-        '--vt-campo': '#fff', '--vt-relleno': '#eef2f9', '--vt-rotulo': 'var(--va-suave)',
-        '--vt-nav': '#fff', '--vt-nav-borde': 'rgba(232,193,90,.70)', '--vt-nav-desenfoque': 'none',
-        '--vt-suelto': 'rgba(255,255,255,.90)', '--vt-enlace': 'rgba(255,255,255,.93)', '--vt-enlace-borde': 'rgba(232,193,90,.55)'
+        '--vt-base': '#9aa6cf',
+        '--vt-fondo': 'url(anonuevo/fondo.jpg) center bottom / cover no-repeat',
+        '--vt-fondo-ancho': 'url(anonuevo/fondo_ancho.jpg) center bottom / cover no-repeat',
+        '--vt-cabecera': 'linear-gradient(180deg,rgba(10,26,56,.34),rgba(10,26,56,.54)),url(anonuevo/cabecera.jpg) center 28% / cover no-repeat'
       },
       particulas: [{ tipo: 'fuegos', detras: true, cada: 5 }, { tipo: 'confeti', detras: true, n: 26 }]   // detrás: un papelillo sobre una cifra parece un signo menos
     }
@@ -50,6 +47,7 @@
 html.va-tema:not(.va-emb){background:var(--vt-base)}
 html.va-tema:not(.va-emb) body{background:transparent!important}
 #vaTemaFondo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--vt-fondo);background-color:var(--vt-base)}
+@media (min-aspect-ratio:1/1){#vaTemaFondo{background:var(--vt-fondo-ancho,var(--vt-fondo));background-color:var(--vt-base)}}
 .va-particulas{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none}
 .va-particulas.detras{z-index:-1}
 body.chart-fs .va-particulas,body.va-vid-fs .va-particulas{display:none!important}
@@ -115,23 +113,27 @@ html.va-tema:not(.va-emb) body > a{
 html.va-tema:not(.va-emb) body > h1{
   color:#fff;text-shadow:0 2px 10px rgba(10,26,56,.65);
 }
-html.va-tema-oscuro header :is(.hpill,.pill-tax){text-shadow:none}
-html.va-tema-oscuro main :is(h2,.small,.vacio,.sec-tit,.calnav .t,.cal .cab,.sec-aj h3,.campo label):not(.card *){color:#e6edf9;text-shadow:0 1px 4px #071129}`;
+html.va-tema:not(.va-emb) header :is(.hpill,.pill-tax){text-shadow:none}
+html.va-tema:not(.va-emb) main :is(.small,.vacio,.sec-tit,.calnav .t,.cal .cab,.sec-aj h3,.campo label):not(.card *),
+html.va-tema:not(.va-emb) main > p{
+  color:#132033;text-shadow:0 0 3px #fff,0 0 7px #fff,0 0 12px rgba(255,255,255,.9);
+}
+html.va-tema:not(.va-emb) main > p{background:var(--vt-suelto,rgba(255,255,255,.66));padding:8px 12px;border-radius:10px}`;
 
   // ---------- Qué tema toca ----------
   const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const tema = id => TEMAS.find(t => t.id === id);
-  // 'auto' o el id elegido en este dispositivo. Quien desactivó la Navidad con el botón antiguo sigue en Normal
+  // 'auto' (de temporada) o 'normal' (original). Quien desactivó la Navidad con el botón antiguo sigue en Original
   function preferencia() {
     const v = leer(KEY);
-    if (v) return tema(v) ? v : 'auto';
+    if (v) return v === 'normal' ? v : 'auto';
     return leer(KEY_ANTIGUA) === 'off' ? 'normal' : 'auto';
   }
   function porFecha(d) {
     const h = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     return TEMAS.find(t => t.desde && (t.desde <= t.hasta ? h >= t.desde && h <= t.hasta : h >= t.desde || h <= t.hasta)) || tema('normal');
   }
-  const actual = () => { const p = preferencia(); return p === 'auto' ? porFecha(new Date()) : tema(p); };
+  const actual = () => preferencia() === 'auto' ? porFecha(new Date()) : tema('normal');
   function elegir(id) {
     try { localStorage.setItem(KEY, id); } catch (e) {}
     aplicar();
@@ -243,7 +245,6 @@ html.va-tema-oscuro main :is(h2,.small,.vacio,.sec-tit,.calnav .t,.cal .cab,.sec
       document.head.appendChild(estilo);
     }
     html.classList.toggle('va-tema', vestido);
-    html.classList.toggle('va-tema-oscuro', !!t.oscuro);
     const meta = document.querySelector('meta[name=theme-color]');
     if (meta) { if (barraNormal === null) barraNormal = meta.content; meta.content = t.barra || barraNormal; }
     pararParticulas();
@@ -251,7 +252,7 @@ html.va-tema-oscuro main :is(h2,.small,.vacio,.sec-tit,.calnav .t,.cal .cab,.sec
     else { fondo.remove(); estilo.remove(); }
   }
 
-  window.VATemas = { lista: TEMAS, preferencia, actual, elegir, porFecha };
+  window.VATemas = { preferencia, actual, elegir, porFecha };
 
   if (EMB) return;
   window.addEventListener('resize', medir, { passive: true });

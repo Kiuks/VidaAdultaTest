@@ -6,7 +6,7 @@
 'use strict';
 
 // Hay que subirla en cada publicación: es lo que renueva la copia sin conexión
-const CACHE_VERSION = 'v41';
+const CACHE_VERSION = 'v42';
 // Test y producción comparten origen (y este fichero): la carpeta va en el nombre para que ninguno toque lo del otro
 const SITIO = new URL(self.registration.scope).pathname.replace(/\//g, '').toLowerCase() || 'raiz';
 const CACHE_SHELL = `va-shell-${SITIO}-${CACHE_VERSION}`;
@@ -36,10 +36,9 @@ const SHELL_PATHS = [
 ];
 // Se intentan guardar al instalar si aún no están, sin que un fallo lo impida. El resto (temas nuevos…) se guarda al verlo
 const DATOS_PATHS = [
-  './temas/navidad/fondo.jpg',
-  './temas/navidad/cabecera.jpg',
-  './temas/anonuevo/fondo.svg',
-  './temas/anonuevo/cabecera.svg',
+  './temas/anonuevo/fondo.jpg',
+  './temas/anonuevo/fondo_ancho.jpg',
+  './temas/anonuevo/cabecera.jpg',
   './Inversiones/precios.json',
   './Inversiones/precios_dia.json',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',

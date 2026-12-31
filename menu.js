@@ -751,8 +751,8 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
   function pintarMenu() {
     const mods = construirLista();
     const T = window.VATemas, pref = T.preferencia(), hoy = T.porFecha(new Date());
-    const temasHtml = `<div class="va-priv-bar"><span class="va-priv-lbl">🎨 Aspecto${T.actual().saludo ? ' · ' + T.actual().saludo : ''}</span></div><div class="va-temas">${
-      [{ id: 'auto', nombre: 'Automático (' + hoy.nombre + ')' }, ...T.lista].map(t => `<button type="button" data-tema="${t.id}" aria-pressed="${t.id === pref}"${t.id === pref ? ' class="on"' : ''}>${t.icono ? t.icono + ' ' : ''}${t.nombre}</button>`).join('')}</div>`;
+    const temasHtml = `<div class="va-priv-bar"><span class="va-priv-lbl">🎨 Fondo${T.actual().saludo ? ' · ' + T.actual().saludo : ''}</span></div><div class="va-temas">${
+      [{ id: 'auto', icono: hoy.id === 'normal' ? '🗓️' : hoy.icono, nombre: 'De temporada' + (hoy.id === 'normal' ? '' : ' · ' + hoy.nombre) }, { id: 'normal', icono: '🔵', nombre: 'Original' }].map(t => `<button type="button" data-tema="${t.id}" aria-pressed="${t.id === pref}"${t.id === pref ? ' class="on"' : ''}>${t.icono ? t.icono + ' ' : ''}${t.nombre}</button>`).join('')}</div>`;
     const privOn = esPrivM();
     const privHtml = `<div class="va-priv-bar"><span class="va-priv-lbl">${privOn ? '🙈 Cifras de dinero ocultas' : '👁️ Cifras de dinero visibles'}</span><button type="button" class="va-priv-tog${privOn ? ' on' : ''}" data-priv-tog>${privOn ? 'Mostrar cifras' : 'Ocultar cifras'}</button></div>`;
     m.innerHTML = `<div class="va-hoja"><div class="va-cab"><span>${esTest ? 'VidaAdulta TEST' : 'VidaAdulta'}</span><button type="button" class="va-x" aria-label="Cerrar">✕</button></div><div class="rej">${
