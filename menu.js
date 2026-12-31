@@ -812,7 +812,14 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (m.classList.contains('on')) pintarMenu();
   });
   window.vaPintarNegBanner = pintarNegBanner;
-  m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); m.classList.remove('on'); } });
+  m.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (a && a.classList.contains('on')) {
+      e.preventDefault();
+      m.classList.remove('on');
+      if (window.VAComun && window.VAComun.irInicio) window.VAComun.irInicio();
+    }
+  });
   // Re-evalúa al abrir Apps (así desmarcar verAvanzado en Ahorros oculta Inversiones al instante sin F5)
   document.addEventListener('click', e => { if (e.target.closest('[data-apps]')) { pintarMenu(); m.classList.add('on'); } });
 })();

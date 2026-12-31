@@ -19,6 +19,25 @@
   const P = esTest ? 'test-' : '';
   const KEY = P + 'va-comun-v1';
   const COLA_KEY = P + 'va-cola';
+  // [K 31-12] Inicio por defecto y vuelta de segundo plano (común a todas las apps).
+  // Único sitio donde vive la caducidad en segundo plano (1 hora).
+  const CADUCIDAD_SEGUNDO_PLANO_MS = 60 * 60 * 1000;
+  const BG_MIN_MUERTE_MS = 2000;
+  const BG_KEY = P + 'va-segundo-plano';
+  const enApp = () => /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i.test(location.pathname);
+  const hayEnlaceDirecto = () => !!(location.hash && location.hash.length > 1);
+  const colaActivaRaw = () => {
+    try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return !!(q && Array.isArray(q.apps) && Date.now() - q.ts < 15 * 60e3); } catch (e) { return false; }
+  };
+  let bgPrevio = 0;
+  try { bgPrevio = Number(sessionStorage.getItem(BG_KEY)) || 0; sessionStorage.removeItem(BG_KEY); } catch (e) {}
+  // Si el proceso se cerró estando en segundo plano (Android / pestaña descartada) y el navegador recarga una app sin enlace directo (#…),
+  // arranque limpio en la pantalla inicial de VidaAdulta (selección de app) sin restaurar pantalla ni filtros anteriores.
+  if (bgPrevio > 0 && Date.now() - bgPrevio >= BG_MIN_MUERTE_MS && enApp() && !document.documentElement.classList.contains('va-emb') && !colaActivaRaw() && !hayEnlaceDirecto()) {
+    window.stop();
+    location.replace('../');
+    return;
+  }
   const NOMBRE_KEY = P + 'va-mi-nombre';
   const PRIV_KEY = P + 'va-ocultar-cifras';
   function cifrasOcultas() {
@@ -2457,8 +2476,108 @@
   // Corrección a mano de los intereses de un pago, en € de los dos; null = volver a la propuesta (se guarda el null: así también se quita en la nube)
   const ponerInteres = (d, movId, eur) => upsertDeuda(Object.assign({}, getDeuda(d.id) || d, { intereses: Object.assign({}, (getDeuda(d.id) || d).intereses, { [movId]: eur }) }), { silencioso: true });
 
+  // ---------- [K 31-12] Formulario a medio rellenar, ir a Inicio y vuelta de segundo plano ----------
+  const SEL_EDITABLE = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=password]):not([type=search]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])';
+  const esVisible = el => !!(el && el.isConnected && el.getClientRects().length > 0 && !el.closest('[hidden]'));
+  const tocados = new Set();
+  const baseVal = new WeakMap();
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('focusin', e => {
+      const el = e.target;
+      if (el instanceof Element && el.matches(SEL_EDITABLE) && !tocados.has(el)) baseVal.set(el, el.value);
+    }, true);
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (!(el instanceof Element) || !el.matches(SEL_EDITABLE)) return;
+      if (!baseVal.has(el)) baseVal.set(el, el.defaultValue || '');
+      if (el.value.trim() === '' || el.value === baseVal.get(el)) tocados.delete(el);
+      else tocados.add(el);
+    }, true);
+    document.addEventListener('submit', e => {
+      if (!(e.target instanceof Element)) return;
+      e.target.querySelectorAll(SEL_EDITABLE).forEach(el => { tocados.delete(el); baseVal.delete(el); });
+    }, true);
+  }
+
+  function hayFormularioEnCurso() {
+    const abiertos = (window.VAUI && typeof window.VAUI.abiertos === 'function') ? window.VAUI.abiertos() : [];
+    for (const el of abiertos) {
+      if (!el || !el.isConnected) continue;
+      if (el.tagName === 'IFRAME') return true;
+      if (el.id === 'vaMenu') continue;
+      const campos = [...el.querySelectorAll(SEL_EDITABLE)].filter(esVisible);
+      if (el.id === 'vaBandeja') {
+        if (campos.some(c => tocados.has(c) && c.value.trim() !== '')) return true;
+        continue;
+      }
+      if (campos.length > 0) return true;
+      if ([...el.querySelectorAll('input[type=file]')].some(f => f.files && f.files.length > 0)) return true;
+    }
+    for (const el of [...tocados]) {
+      if (!el.isConnected) { tocados.delete(el); continue; }
+      const base = baseVal.has(el) ? baseVal.get(el) : (el.defaultValue || '');
+      if (el.value.trim() === '' || el.value === base) { tocados.delete(el); continue; }
+      if (esVisible(el)) return true;
+    }
+    return false;
+  }
+
+  function irInicio() {
+    const btn = document.querySelector('nav button[data-tab], nav button[data-p]');
+    if (btn && !btn.classList.contains('on')) btn.click();
+    else window.scrollTo(0, 0);
+  }
+
+  let ocultoDesde = 0;
+  let navegandoInterno = false;
+  let tNavegaReset = 0;
+  let tCaducado = 0;
+  let avisoEnCursoHasta = 0;
+
+  function marcarSalidaInterna() {
+    navegandoInterno = true;
+    clearTimeout(tCaducado); tCaducado = 0;
+    try { sessionStorage.removeItem(BG_KEY); } catch (e) {}
+    clearTimeout(tNavegaReset);
+    tNavegaReset = setTimeout(() => { navegandoInterno = false; }, 3000);
+  }
+
+  function alOcultarPagina() {
+    if (navegandoInterno || esEmbebido()) return;
+    ocultoDesde = Date.now();
+    try { sessionStorage.setItem(BG_KEY, String(ocultoDesde)); } catch (e) {}
+  }
+
+  function alVolverDeSegundoPlano() {
+    if (esEmbebido()) return;
+    limpiarNotifLocalSW(ntfySeqId(rolActual()));
+    let desde = ocultoDesde;
+    if (!desde) {
+      try { desde = Number(sessionStorage.getItem(BG_KEY)) || 0; } catch (e) {}
+    }
+    ocultoDesde = 0;
+    try { sessionStorage.removeItem(BG_KEY); } catch (e) {}
+    if (!desde) return;
+    const ms = Math.max(0, Date.now() - desde);
+    const caducado = ms >= CADUCIDAD_SEGUNDO_PLANO_MS;
+    try { window.dispatchEvent(new CustomEvent('va-volver-segundo-plano', { detail: { ms, caducado } })); } catch (e) {}
+    if (!caducado || !enApp() || colaLeer() || hayEnlaceDirecto() || Date.now() < avisoEnCursoHasta) return;
+    clearTimeout(tCaducado);
+    // Margen breve (150 ms) por si la vuelta procede de pulsar un aviso push (sw.js envía VA_NOTIF_NAV o cambia el #hash)
+    tCaducado = setTimeout(() => {
+      tCaducado = 0;
+      if (document.visibilityState !== 'visible') return;
+      if (!enApp() || esEmbebido() || colaLeer() || hayEnlaceDirecto() || Date.now() < avisoEnCursoHasta) return;
+      if (hayFormularioEnCurso()) return;
+      marcarSalidaInterna();
+      location.replace(swRoot());
+    }, 150);
+  }
+
   window.VAComun = {
     esTest, P, ROLES, norm, rolDe, leerNumero, num, avisoNumero, liberarEspacioLocal, guardarSeguro,
+    CADUCIDAD_SEGUNDO_PLANO_MS, hayFormularioEnCurso, irInicio,
     cifrasOcultas, setCifrasOcultas, toggleCifrasOcultas, maskTextoCifras,
     firebaseConfig: FIREBASE_CONFIG, getAuthIdToken,
     lista, todos, get, idFinal, buscarPorNombre, upsert, borrar, enUso, fusionar, hayAhorros, leerAhorros, leerInversiones,
@@ -2500,10 +2619,33 @@
     if (!M) arrancar();   // con la nube ya cargada, cada motor se pone al día solo
     emitir();
   });
-  // [K 24-12, #85] Al entrar o volver a VidaAdulta en primer plano, limpia la barra externa del móvil al instante
-  if (typeof document !== 'undefined') {
+  // [K 24-12, #85; K 31-12] Al entrar o volver a VidaAdulta: limpia barra externa, gestiona segundo plano y caducidad (1 h)
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    window.addEventListener('beforeunload', marcarSalidaInterna);
+    window.addEventListener('pagehide', e => { if (!e || !e.persisted) marcarSalidaInterna(); });
+    window.addEventListener('pageshow', e => {
+      clearTimeout(tNavegaReset); navegandoInterno = false;
+      if (e && e.persisted && document.visibilityState === 'visible') alVolverDeSegundoPlano();
+    });
+    window.addEventListener('hashchange', () => {
+      if (hayEnlaceDirecto()) {
+        avisoEnCursoHasta = Date.now() + 5000;
+        clearTimeout(tCaducado); tCaducado = 0;
+      }
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', e => {
+        const msg = e && e.data;
+        if (msg && msg.type === 'VA_NOTIF_NAV') {
+          avisoEnCursoHasta = Date.now() + 5000;
+          clearTimeout(tCaducado); tCaducado = 0;
+          try { sessionStorage.removeItem(BG_KEY); } catch (err) {}
+        }
+      });
+    }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') limpiarNotifLocalSW(ntfySeqId(rolActual()));
+      if (document.visibilityState === 'hidden') alOcultarPagina();
+      else if (document.visibilityState === 'visible') alVolverDeSegundoPlano();
     });
     if (document.visibilityState === 'visible') setTimeout(() => limpiarNotifLocalSW(ntfySeqId(rolActual())), 0);
   }

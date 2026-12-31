@@ -757,8 +757,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=44"></script>
-<script src="../menu.js?v=44"></script>
+<script src="../comun.js?v=45"></script>
+<script src="../menu.js?v=45"></script>
 <script>
 (function () {
   'use strict';
@@ -6123,11 +6123,32 @@ nav.tabs button[data-apps]{color:var(--blue)}
       setTimeout(abrirMiniaturas, navigator.onLine === false ? 0 : 6000);
     });
   }
+  function apagarOcultosSegundoPlano() {
+    if (!showHiddenSession) return false;
+    showHiddenSession = false;
+    syncHiddenUi();
+    if (!$('#lightbox').hidden) {
+      const it = lbItems[lbIdx];
+      if (!it || it.oculto) closeLightbox();
+      else {
+        lbItems = lbItems.filter(x => x && !x.oculto);
+        lbIdx = Math.max(0, lbItems.findIndex(x => x.id === it.id));
+        if (!lbItems.length) closeLightbox();
+        else renderLightbox();
+      }
+    }
+    if (activeHitoId && isHitoOculto(activeHitoId)) activeHitoId = null;
+    renderAll();
+    return true;
+  }
+  window.addEventListener('va-volver-segundo-plano', () => { apagarOcultosSegundoPlano(); });
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') {
       wasHiddenDoc = true;
+      apagarOcultosSegundoPlano();
     } else if (document.visibilityState === 'visible' && wasHiddenDoc) {
       wasHiddenDoc = false;
+      apagarOcultosSegundoPlano();
       const tokenNeeded = !st.demo && !!st.workerUrl && (!mediaToken || mediaTokenExp <= Date.now() / 1000 + 300);
       if (tokenNeeded) await ensureMediaToken();
       if (curTab === 'inicio') { bumpFavShuffle(); renderInicio(); }
