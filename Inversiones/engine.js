@@ -334,8 +334,9 @@
       });
   }
 
-  function createFifoState() {
+  function createFifoState(state) {
     return {
+      activos: new Map(((state || {}).activos || []).filter(a => a && a.id).map(a => [a.id, a])),   // para el país de cada dividendo
       lotsByPool: new Map(), // key: `${activoId}|${fiscalidad}` -> [{qty, costEUR, fechaFiscal, cuentaId, opId}]
       lastCostPerUnit: new Map(), // activoId -> EUR/u (fallback si no hay cotización)
       realized: [],          // {anio, fecha, activoId, cuentaId, fiscalidad, proceedsEUR, costEUR, gainEUR, tipo, opId y cantidad en las ventas}
@@ -361,10 +362,25 @@
     return c.fx;
   }
 
-  // La operación no guarda el país ni el W-8BEN, solo lo retenido. Es español lo que cuadra (± 2 céntimos) con un bróker de aquí: el 19 % de lo
-  // que queda tras retener fuera el 0, el 15 o el 30 %. Lo que no cuadra se toma por extranjero, que es lo prudente: no da a devolver.
-  function retencionEspanola(bruto, retenido) {
-    const fuera = [0, 0.15, 0.30].find(t => Math.abs(bruto * (t + (1 - t) * CONST.RETENCION_RCM) - retenido) <= 0.02);
+  // [K 31-12] País del activo: el de su ficha; si no, el del ISIN o el que trae el calendario de dividendos. '' = no se sabe.
+  function paisDe(activo, prices) {
+    if (!activo) return '';
+    if (activo.pais) return activo.pais;
+    const isin = [activo.simbolo, activo.isin].map(s => String(s || '').trim().toUpperCase()).find(s => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(s));
+    if (isin && isin.slice(0, 2) !== 'XS') return isin.slice(0, 2);
+    const e = lookupPriceEntry(activo, prices), ev = e && Array.isArray(e.dividends) && e.dividends.find(x => x && x.country);
+    return ev ? String(ev.country).toUpperCase() : '';
+  }
+  // Lo que retiene cada país a un particular de fuera (PwC Tax Summaries, dic. 2026). Con W-8BEN, EE. UU. baja al 15 %. Los fondos de Irlanda y Luxemburgo no retienen.
+  const RET_ORIGEN = { US: 0.30, DE: 0.26375, FR: 0.128, NL: 0.15, BE: 0.30, IT: 0.26, PT: 0.25, CH: 0.35, IE: 0.25, LU: 0.15, GB: 0, AT: 0.275, DK: 0.27, SE: 0.30, NO: 0.25, PL: 0.19, CA: 0.25, JP: 0.15, AU: 0.30, CN: 0.10, TW: 0.21, HK: 0, SG: 0 };
+  const TOPE_CONVENIO = 0.15;   // de lo retenido fuera, lo que España deja descontar
+  const tipoOrigen = (pais, clase) => (/^(IE|LU)$/.test(pais) && /^(fondo|etf)$/.test(clase || '') ? 0 : RET_ORIGEN[pais] || 0);
+
+  // Parte española de lo retenido. En un valor español, toda. Fuera, lo que cuadra (± 2 céntimos) con un bróker de aquí: el 19 % de lo que queda
+  // tras retener en origen. Lo que no cuadra se toma por extranjero, que es lo prudente: no da a devolver.
+  function retencionEspanola(bruto, retenido, pais, clase) {
+    if (pais === 'ES') return retenido;
+    const fuera = [0, 0.15, 0.30, tipoOrigen(pais, clase)].find(t => Math.abs(bruto * (t + (1 - t) * CONST.RETENCION_RCM) - retenido) <= 0.02);
     return fuera === undefined ? 0 : bruto * (1 - fuera) * CONST.RETENCION_RCM;
   }
 
@@ -411,9 +427,12 @@
       }
       if (valEUR > 0) {
         // [K 24-12, #84] En caja entra bruto − retencion total; en Impuestos (RCM) se deduce retencionDeducible (tope 15 % convenio + 19 % ES) si viene informada
-        const retImp = op.retencionDeducible != null ? Math.max(0, Number(op.retencionDeducible) || 0) : Math.max(0, Number(op.retencion) || 0);
+        const activo = fifo.activos.get(op.activoId), pais = paisDe(activo, prices), bruto = qty > 0 ? qty * px : px, ret = Math.max(0, Number(op.retencion) || 0);
+        const deAqui = Math.min(ret, retencionEspanola(bruto, ret, pais, activo && activo.clase));
+        // Sin importe deducible apuntado: si se sabe el país, de lo de fuera solo cuenta lo que deja el convenio
+        const retImp = op.retencionDeducible != null ? Math.max(0, Number(op.retencionDeducible) || 0) : pais ? deAqui + Math.min(ret - deAqui, bruto * TOPE_CONVENIO) : ret;
         fifo.realized.push({ anio, fecha: op.fecha, activoId: op.activoId, cuentaId: op.cuentaId || '', fiscalidad: fisc, proceedsEUR: valEUR, costEUR: 0, gainEUR: valEUR, tipo: 'dividendo_staking',
-          retencionEUR: r2(retImp * fx), retencionExtranjeraEUR: r2(Math.max(0, retImp - retencionEspanola(qty > 0 ? qty * px : px, Number(op.retencion) || 0)) * fx) });
+          retencionEUR: r2(retImp * fx), retencionExtranjeraEUR: r2(Math.max(0, retImp - deAqui) * fx) });
       }
       return;
     }
@@ -806,7 +825,7 @@
     const hoy = hoyIso || toIso(new Date());
     const cuentasMap = new Map((state.cuentas || []).filter(c => c && !c.borrado).map(c => [c.id, c]));
     const activosMap = new Map((state.activos || []).filter(a => a && !a.borrado).map(a => [a.id, a]));
-    const fifo = createFifoState();
+    const fifo = createFifoState(state);
     const compras = [], ventas = [], bloques = [];   // bloque = parte de una compra que aplaza la pérdida de una venta
     const tenencia = new Map();                      // activoId -> [{fecha, qty}] tras cada operación
     const lotesDe = id => fifo.lotsByPool.get(`${id}|blanco`) || [];
@@ -875,7 +894,7 @@
     const cuentasMap = new Map(cuentas.map(c => [c.id, c]));
     const activosMap = new Map(activos.map(a => [a.id, a]));
 
-    const fifo = createFifoState();
+    const fifo = createFifoState(state);
     sortOps(state.ops || []).forEach(op => applyOpToFifo(fifo, op, cuentasMap, prices));
     (state.caja || []).forEach(c => applyCajaToFifo(fifo, c, prices));
 
@@ -1233,7 +1252,7 @@
     const invModoH = !incNegroH ? 'fifo'
       : (!subFilH && hayAportNegroH ? (incBlancoH ? 'mixto' : 'aportado') : (subFilH ? 'fifo_filtro' : 'fifo'));
     const declaradosH = mapaDeclarados(state.config, hoy);
-    const fifo = createFifoState();
+    const fifo = createFifoState(state);
     let oi = 0, ci = 0;
     let aportadoNegroD = 0;
     const dates = [], bruto = [], neto = [], aportado = [];
@@ -1388,7 +1407,7 @@
     sortOps(state.ops || []).forEach(op => ev.push({ fecha: op.fecha, op }));
     (caja || []).forEach(c => { if (c && !c.borrado && c.fecha) ev.push({ fecha: c.fecha, c }); });
     ev.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
-    const fifo = createFifoState();
+    const fifo = createFifoState(state);
     const out = {};
     for (let i = 0; i < ev.length;) {
       const d = ev[i].fecha;
@@ -1404,7 +1423,7 @@
     sortOps(state.ops || []).forEach(op => ev.push({ fecha: op.fecha, op }));
     (caja || []).forEach(c => { if (c && !c.borrado && c.fecha) ev.push({ fecha: c.fecha, c }); });
     ev.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
-    const fifo = createFifoState();
+    const fifo = createFifoState(state);
     ev.forEach(e => { if (e.op) applyOpToFifo(fifo, e.op, cuentasMap, prices); else applyCajaToFifo(fifo, e.c, prices); });
     const out = {}; fifo.cashByCuenta.forEach((v, cid) => { out[cid] = r2(v); }); return out;
   }
@@ -1680,6 +1699,7 @@
     computeBmsb,
     getSingleAssetVolume,
     lookupPriceEntry,
+    paisDe, tipoOrigen, TOPE_CONVENIO,
     cajaDesdeAhorros,
     resumenEjercicio, perdidasTras, avisosRecompra,
     setPreciosManuales,

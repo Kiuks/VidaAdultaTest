@@ -83,7 +83,7 @@
   });
   function cargar() {
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; s.avisos ||= {}; return s; } } catch (e) {}
-    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {}, avisos: {} };
+    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {}, rentas: {} }, bandeja: {}, notifComp: {}, avisos: {} };
   }
   let st = cargar();
   const guardar = () => S.guardar(KEY, st);
@@ -293,7 +293,9 @@
 
   // ---------- [K 08-12, F5] Impuestos: IMP_PERDIDA (pendiente de compensar según la Renta) + IMP_EJERCICIO (lo declarado por año) ----------
   // Privado: usuarios/{uid}/imp/perdidas {items} · usuarios/{uid}/imp/ejercicios {items}. Sin fiscalidad: lo declarado es blanco.
-  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer' };
+  // IMP_RENTA (31-12): lo que se cobra por año y pagador. { anio, tipo:'nomina', nombre, bruto, ss, retenido } · { …, tipo:'autonomo', ingresos, gastos, cuota, retenido, pagos }
+  // y un registro 'rent-perfil' { comunidad, hijos } (dónde se declara). ss null = la calcula Impuestos.
+  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent' };
   function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
   function impUpsert(col, o, opciones) {
     if (!o) return null;
@@ -1503,6 +1505,7 @@
     deudas: { pref: 'deu:', leer: () => (st.deudas ||= {}), poner: m => { st.deudas = m; }, priv: docDeuPriv, comp: docDeuComp, mock: r => Object.assign({}, r.deuPriv, r.deuComp), mockPon: (uid, x) => M.mock.escribirDeuda && M.mock.escribirDeuda(uid, conBorrado(x)) },
     perdidas: tablaImp('perdidas', 'perd:'),
     ejercicios: tablaImp('ejercicios', 'ejer:'),
+    rentas: tablaImp('rentas', 'rent:'),
     bandeja: { pref: 'bn:', purga: x => x.borrado || x.estado === 'aceptada' || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
     avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
     notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
@@ -1620,7 +1623,7 @@
       st.pend[TABLAS[t].pref + x.id] = 1; cambio = true;
     });
     mezcla('interlocutores', r.priv); mezcla('interlocutores', r.comp); mezcla('deudas', r.deuPriv); mezcla('deudas', r.deuComp);
-    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios);
+    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios); mezcla('rentas', (r.imp || {}).rentas);
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) {
       st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); st.pend._aj = 1; cambio = true;
     }
@@ -1713,6 +1716,7 @@
     st.imp ||= { perdidas: {}, ejercicios: {} };
     const perds = espejoMap(st.imp.perdidas ||= {}, (p.imp && p.imp.perdidas) || {}, 'perd:');
     const ejers = espejoMap(st.imp.ejercicios ||= {}, (p.imp && p.imp.ejercicios) || {}, 'ejer:');
+    espejoMap(st.imp.rentas ||= {}, (p.imp && p.imp.rentas) || {}, 'rent:');
     let aj = false;
     if (p.aj && typeof p.aj === 'object') {
       st.ajustes = Object.assign({}, p.aj, { ts: Math.max(now, (Number(st.ajustes && st.ajustes.ts) || 0) + 1) });
@@ -2394,21 +2398,56 @@
   colaVelo();
 
   // ---------- Deudas: lo que queda por pagar o cobrar (lo usan Deudas y el Patrimonio de Ahorros) ----------
+  // Meses entre dos fechas. Un pago unos días antes o después cuenta como el mes entero, que es como lo cobra el banco.
+  function mesesEntre(a, b) {
+    const [ya, ma, da] = String(a).split('-').map(Number), [yb, mb, db] = String(b).split('-').map(Number);
+    const n = (yb - ya) * 12 + mb - ma + (Math.min(db, 30) - Math.min(da, 30)) / 30, e = Math.round(n);
+    return Math.max(0, Math.abs(n - e) <= 0.2 ? e : n) || 0;
+  }
+  // [K 31-12] Con interés anual, cada pago se reparte solo: intereses = lo que ha generado lo pendiente desde el pago anterior (interés / 12 al mes);
+  // el resto baja la deuda. Es una propuesta: lo corregido a mano manda y vive en la ficha, d.intereses = { idMovimiento: € de los dos }.
+  function repartirPagos(d, ms, capital) {
+    const r2 = n => Math.round(n * 100) / 100, tasa = Math.max(0, Number(d.interes) || 0) / 1200, manuales = d.intereses || {}, out = {};
+    let antes = '', generado = 0;
+    ms.slice().sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.tipo === 'deuda' ? 0 : 1) - (b.tipo === 'deuda' ? 0 : 1)).forEach(m => {
+      const importe = Number(m.importe) || 0;
+      generado += capital * tasa * (antes ? mesesEntre(antes, m.fecha) : 1);   // sin fecha del préstamo, el primer pago lleva un mes
+      antes = m.fecha;
+      if (m.tipo === 'deuda') { capital += importe; return; }
+      // Lo que pasa de saldar la deuda también es interés (al liquidarla antes de que venza el mes)
+      const propuesto = r2(Math.min(importe, tasa && capital > 0 ? Math.max(generado, importe - capital) : generado)), manual = typeof manuales[m.id] === 'number';
+      const interes = manual ? r2(Math.min(importe, manuales[m.id] * (m.total > 0 ? importe / m.total : 1))) : propuesto;
+      generado = manual ? 0 : Math.max(0, generado - interes);
+      capital = Math.max(0, capital - (importe - interes));
+      out[m.id] = { interes, capital: r2(importe - interes), propuesto, manual };
+    });
+    return out;
+  }
   // La cabecera guarda el importe inicial de los dos. En una deuda compartida con un tercero, aquí todo es mi parte: la que dicen
   // sus movimientos o, si no hay, la mitad. Un préstamo entre nosotros (sin interlocutor) es entero de cada uno.
   // lista: [{ deudaId, tipo: 'deuda' | 'amortizacion', fecha, importe: mi parte, total: lo de los dos (solo en los compartidos) }]
-  function saldoDeuda(d, lista) {
+  function saldoDeuda(d, lista) {   // devuelve además pagos: { idMovimiento: { interes, capital, propuesto, manual } }, en mi parte
     const r2 = n => Math.round((Number(n) || 0) * 100) / 100, suma = (l, k) => l.reduce((t, m) => t + (Number(m[k]) || 0), 0);
     const ms = lista.filter(m => m.deudaId === d.id), de = t => ms.filter(m => m.tipo === t), prestado = de('deuda'), pagos = de('amortizacion');
     const reparto = [prestado, pagos].map(l => l.filter(m => m.total > 0)).find(l => l.length);
     const parte = !d.compartido || !d.interlocutorId ? 1 : reparto ? suma(reparto, 'importe') / suma(reparto, 'total') : 0.5;
-    const prin = r2(d.principal * parte), dado = r2(suma(prestado, 'importe')), pagado = r2(suma(pagos, 'importe'));
+    const prin = r2(d.principal * parte), dado = r2(suma(prestado, 'importe')), rep = repartirPagos(d, ms, prestado.length ? 0 : prin);
+    const pagado = r2(Object.values(rep).reduce((t, x) => t + x.capital, 0));   // lo que baja la deuda: los intereses no
     // Sin ningún movimiento de préstamo, se debe el importe inicial; con ellos, lo que suman (el inicial puede ser de antes de usar la app)
     const debia = prestado.length ? dado : prin, inicial = Math.max(prin, dado);
     const pendiente = d.estado === 'cerrada' && !prestado.length ? 0 : Math.max(0, r2(debia - pagado));
-    return { parte, inicial, pendiente, deMas: debia > 0 ? Math.max(0, r2(pagado - debia)) : 0,
+    return { parte, inicial, pendiente, pagos: rep, intereses: r2(Object.values(rep).reduce((t, x) => t + x.interes, 0)), deMas: debia > 0 ? Math.max(0, r2(pagado - debia)) : 0,
       pct: !(inicial > 0) ? null : pendiente > 0 ? Math.min(99, Math.round((inicial - pendiente) / inicial * 100)) : 100, movs: ms.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)) };
   }
+
+  // Intereses que se proponen para un pago aún sin guardar, en € de los dos (pago = { fecha, importe })
+  function interesPropuesto(d, lista, pago) {
+    const parte = saldoDeuda(d, lista).parte, id = '~nuevo';
+    const x = saldoDeuda(d, lista.concat({ id, deudaId: d.id, tipo: 'amortizacion', fecha: pago.fecha, importe: pago.importe * parte, total: pago.importe })).pagos[id];
+    return Math.round(x.propuesto / parte * 100) / 100;
+  }
+  // Corrección a mano de los intereses de un pago, en € de los dos; null = volver a la propuesta (se guarda el null: así también se quita en la nube)
+  const ponerInteres = (d, movId, eur) => upsertDeuda(Object.assign({}, getDeuda(d.id) || d, { intereses: Object.assign({}, (getDeuda(d.id) || d).intereses, { [movId]: eur }) }), { silencioso: true });
 
   window.VAComun = {
     esTest, P, ROLES, norm, rolDe, leerNumero, num, avisoNumero, liberarEspacioLocal, guardarSeguro,
@@ -2419,7 +2458,9 @@
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
-    deudas, getDeuda, upsertDeuda, saldoDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
+    impPerfil: () => ((st.imp || {}).rentas || {})['rent-perfil'] || {}, ponerPerfil: o => impUpsert('rentas', Object.assign({}, o, { id: 'rent-perfil' })),
+    deudas, getDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,

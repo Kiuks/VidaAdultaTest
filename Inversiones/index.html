@@ -649,6 +649,7 @@
       <div><label for="actSector">Sector (opcional)</label><input id="actSector" type="text" placeholder="Tecnología, Indexado…"></div>
       <div><label for="actMercado">Mercado (opcional)</label><input id="actMercado" type="text" placeholder="EE.UU., Europa, Global…"></div>
     </div>
+    <div id="actPaisBox"><label for="actPais">País de la empresa o del fondo (para la retención de sus dividendos)</label><select id="actPais"></select></div>
     <label id="actTraspBox" class="chk"><input id="actTrasp" type="checkbox"> Fondo traspasable (traspasos sin tributar)</label>
     <div id="actPrecioInfo" class="small" style="margin-top:8px"></div>
     <div id="actManBox" hidden>
@@ -3217,6 +3218,14 @@
   // [K 08-12] Ficha mínima: Ticker/ISIN, Nombre, Clase (obligatorios) + Divisa, Sector, Mercado. Subclase, fuente e IDs alternativos
   // ya no se piden: se conservan si existían (los IDs los usa el emparejado de precios) y el precio es automático.
   function opsDeActivo(id) { return state.ops.filter(o => o && !o.borrado && (o.activoId === id || o.activoOrigenId === id)).length; }
+  const PAISES = { ES: 'España', US: 'EE. UU.', DE: 'Alemania', FR: 'Francia', GB: 'Reino Unido', IE: 'Irlanda', NL: 'Países Bajos', IT: 'Italia', PT: 'Portugal', CH: 'Suiza', BE: 'Bélgica', LU: 'Luxemburgo', AT: 'Austria', DK: 'Dinamarca', SE: 'Suecia', NO: 'Noruega', FI: 'Finlandia', PL: 'Polonia', CA: 'Canadá', JP: 'Japón', AU: 'Australia', CN: 'China', HK: 'Hong Kong', TW: 'Taiwán', SG: 'Singapur', KY: 'Islas Caimán', XX: 'Otro país' };
+  function pintarPais(elegido) {
+    const a = editActId ? state.activos.find(x => x.id === editActId) : null, sel = $('#actPais'), v = elegido !== undefined ? elegido : sel.value;
+    const auto = E.paisDe(Object.assign({}, a || {}, { simbolo: ($('#actSimbolo').value || '').trim(), pais: '' }), prices);
+    sel.innerHTML = `<option value="">${auto ? 'Automático: ' + (PAISES[auto] || auto) : 'Sin indicar'}</option>` + Object.entries(PAISES).concat(v && !PAISES[v] ? [[v, v]] : []).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
+    sel.value = v;
+    $('#actPaisBox').hidden = $('#actClase').value === 'cripto';
+  }
   function pintarPrecioActivo() {
     const a = editActId ? state.activos.find(x => x.id === editActId) : null;
     const tmp = Object.assign({}, a || {}, { simbolo: ($('#actSimbolo').value || '').trim() });
@@ -3227,6 +3236,7 @@
       : 'Sin precio automático para este ticker: se valora a su último coste, o al precio manual si lo pones.';
     $('#actManBox').hidden = !!auto;
     $('#actTraspBox').hidden = $('#actClase').value !== 'fondo';
+    pintarPais();
   }
   function openActivoModal(a = null, volver = false, nombreIni = '', defClase = '') {
     editActId = a ? a.id : null;
@@ -3242,6 +3252,7 @@
     $('#actTrasp').checked = a ? !!a.traspasable : (defClase === 'fondo');
     $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
     $('#actSaveBtn').textContent = volver ? 'Guardar y volver' : 'Guardar';
+    pintarPais((a && a.pais) || '');
     pintarPrecioActivo();
     abrirForm($('#actBg'));
   }
@@ -3257,7 +3268,7 @@
     const obj = Object.assign({}, prev || {}, {
       id: editActId || uid('act'), simbolo, nombre, clase,
       sector: ($('#actSector').value || '').trim(), mercado: ($('#actMercado').value || '').trim(),
-      divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, borrado: false, ts: Date.now()
+      pais: clase === 'cripto' ? '' : $('#actPais').value, divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, borrado: false, ts: Date.now()
     });
     const pm = num('#actPrecioMan');
     const ultPm = prev ? E.precioManualEn(prev, null) : null;
@@ -3679,20 +3690,20 @@
           const brutoEUR = E.r2(Number(ev.amt) * qty * fx);
           if (!(brutoEUR > 0)) return;
 
-          const country = String(ev.country || '').toUpperCase();
-          const esUS = country === 'US' || (!country && divCur === 'USD');
+          const country = E.paisDe(activo, px) || String(ev.country || '').toUpperCase() || (divCur === 'USD' ? 'US' : '');
+          const esUS = country === 'US', fuera = E.tipoOrigen(country, activo.clase);
           const w8Ok = !!(C.w8benVigente && C.w8benVigente(cuentaId, pay));
           let retTot = 0, retDed = 0, detalleRet = '';
-          if (esUS) {
-            const tOrig = w8Ok ? 0.15 : 0.30;
+          if (fuera > 0) {
+            const tOrig = esUS && w8Ok ? 0.15 : fuera;
             const retOrig = E.r2(brutoEUR * tOrig);
             const retES = E.r2((brutoEUR - retOrig) * 0.19);
             retTot = E.r2(retOrig + retES);
             const retOrigDed = E.r2(brutoEUR * Math.min(tOrig, 0.15));
             retDed = E.r2(retOrigDed + retES);
-            detalleRet = w8Ok
+            detalleRet = esUS && w8Ok
               ? 'W-8BEN 15% + 19% ES'
-              : `sin W-8BEN 30% + 19% ES (deducible ${fNum(retDed)} €)`;
+              : `${esUS ? 'sin W-8BEN' : country} ${String(Math.round(tOrig * 1000) / 10).replace('.', ',')}% + 19% ES${tOrig > 0.15 ? ` (deducible ${fNum(retDed)} €)` : ''}`;
           } else {
             retTot = E.r2(brutoEUR * 0.19);
             retDed = retTot;

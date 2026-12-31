@@ -505,6 +505,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true }), { silencioso: true }));
     C.impPerdidas().forEach(x => C.upsertPerdida(Object.assign({}, x, { borrado: true })));
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
+    C.impRentas().forEach(x => C.upsertRenta(Object.assign({}, x, { borrado: true })));
     if (C.bandeja) C.bandeja(true).filter(x => !x.borrado).forEach(x => C.upsertBandeja(Object.assign({}, x, { borrado: true })));
     if (C.avisosPareja && C.marcarAvisoLeido) C.avisosPareja(false).forEach(a => C.marcarAvisoLeido(a.id));
     await C.subirYa();

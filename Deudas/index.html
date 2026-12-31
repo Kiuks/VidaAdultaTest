@@ -47,21 +47,32 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .prog{height:6px;background:var(--va-gris-tenue);border-radius:4px;overflow:hidden;margin-top:5px}
 .prog>i{display:block;height:100%;background:var(--blue);border-radius:4px}
 .prog.me>i{background:var(--va-bien)}
+.tot .v{font-size:1.45rem}
+.prox{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:.92rem}
+.deu-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.deu .li-sub{font-size:.84rem;margin-top:5px;line-height:1.45}
+.deu .li-sub b{color:var(--ink)}
+.deu .va-btn{margin-top:8px}
+.int{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--sub);margin-top:2px}
+.int button{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;padding:6px 4px;cursor:pointer}
+.int input{width:96px!important;padding:6px 8px!important}
 #movsTit{font-size:.95rem;color:var(--blue);margin:14px 0 4px}
 </style>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
-<header><div class="htop"><div><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></div><span data-va-bell-slot></span></div></header>
+<header><div class="htop"><div><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card">
-    <h2><span>Resumen</span><button class="va-btn sm" id="btnNueva" type="button">+ Deuda</button></h2>
-    <div class="g2 tot"><div><div class="small">Debo</div><div class="v neg num" id="totDebo">—</div></div><div><div class="small">Me deben</div><div class="v pos num" id="totMe">—</div></div></div>
+    <div class="g2 tot" id="totBox"><div><div class="small">Debo</div><div class="v neg num" id="totDebo">—</div></div><div><div class="small">Me deben</div><div class="v pos num" id="totMe">—</div></div></div>
+    <p id="vacio" style="margin:0" hidden>Ni debes ni te deben nada.</p>
+    <div class="prox" id="proximo" hidden></div>
     <p class="small" id="avisoDatos" role="status" hidden></p>
+    <button class="va-btn sm" id="btnNueva" type="button" style="margin-top:12px">+ Deuda</button>
   </div>
-  <div class="card"><h2><span>Abiertas</span></h2><ul class="list" id="listAb"></ul></div>
+  <div class="card" id="cardAb"><h2><span>Abiertas</span></h2><ul class="list" id="listAb"></ul></div>
   <div class="card" id="cardCe"><h2><span>Cerradas</span></h2><ul class="list" id="listCe"></ul></div>
-  <p class="small" style="text-align:center">Una deuda se crea sola al apuntar en Ahorros una Deuda o un Préstamo contra alguien sin deuda abierta.</p>
+  <p class="small" style="text-align:center">Los pagos se apuntan en Ahorros y aquí se descuentan solos.</p>
 </main>
 <div id="dlg" class="va-pop" hidden><div class="va-hoja">
   <div class="va-cab"><span id="dlgTit">Deuda</span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
@@ -83,9 +94,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   </div>
   <div id="cuotaInfo" class="res" hidden></div>
   <button class="va-btn" id="dlgOk" type="button">Guardar</button>
-  <button class="va-btn sec" id="btnApuntar" type="button" hidden>💰 + Apuntar movimiento en Ahorros</button>
+  <button class="va-btn sec" id="btnApuntar" type="button" hidden>Apuntar pago</button>
   <button class="va-btn borrar" id="dlgDel" type="button" hidden>Borrar deuda</button>
-  <h3 id="movsTit">Movimientos (en Ahorros)</h3>
+  <h3 id="movsTit">Pagos y movimientos</h3>
+  <p class="small" id="intTot" style="margin:0 0 4px" hidden></p>
   <ul class="list" id="movsList"></ul>
 </div></div>
 <nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
@@ -138,6 +150,25 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     const total = cuota * n;
     return { cuota: Math.round(cuota * 100) / 100, total: Math.round(total * 100) / 100, intereses: Math.round((total - P0) * 100) / 100 };
   }
+  // Qué toca ahora y cuándo se acaba: con plazo, la cuota de préstamo; sin él, lo mismo que los dos últimos pagos si fueron iguales. null = no se sabe
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function plan(d, s) {
+    if (!s || d.estado === 'cerrada' || !(s.pendiente > 0)) return null;
+    const pagos = s.movs.filter(m => m.tipo === 'amortizacion'), cf = cuotaFrancesa(s.inicial, d.interes, d.plazoMeses);
+    const cuota = cf ? cf.cuota : pagos.length > 1 && pagos[0].importe === pagos[1].importe ? pagos[0].importe : 0;
+    if (!(cuota > 0)) return null;
+    const r = Math.max(0, Number(d.interes) || 0) / 1200, k = s.pendiente, hoy = new Date(), ult = (s.movs[0] || {}).fecha || '';
+    const n = r > 0 ? (k * r < cuota ? Math.ceil(-Math.log(1 - k * r / cuota) / Math.log(1 + r) - 0.02) : 0) : Math.ceil(k / cuota - 0.02);
+    let mes = hoy.getFullYear() * 12 + hoy.getMonth();
+    if (ult) mes = Math.max(mes, Number(ult.slice(0, 4)) * 12 + Number(ult.slice(5, 7)));   // si este mes ya se ha movido, el siguiente
+    return { cuota, pago: Math.round(Math.min(cuota, k * (1 + r)) * 100) / 100, mes, fin: n > 0 ? mes + n - 1 : null };
+  }
+  const nomMes = m => MESES[m % 12] + (Math.floor(m / 12) !== new Date().getFullYear() ? ' de ' + Math.floor(m / 12) : '');
+  // Alta del pago en Ahorros, ya rellena (importe de los dos si es compartida)
+  function apuntar(d) {
+    const s = movs ? saldo(d, movs) : null, p = plan(d, s), i = C.interlocutorDe(d);
+    U.ir('../Ahorros/#nuevo=deuda&int=' + encodeURIComponent(i ? i.id : '') + '&sen=' + encodeURIComponent(C.sentidoDe(d)) + '&deuda=' + encodeURIComponent(d.id) + (p ? '&imp=' + Math.round(p.pago / s.parte * 100) / 100 : ''));
+  }
   function pintarCuota() {
     const c = cuotaFrancesa(num($('#fPrin').value), num($('#fInt2').value), $('#fPlazo').value);
     const box = $('#cuotaInfo'); if (!box) return;
@@ -151,24 +182,36 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   function pintar() {
     // Con la cuenta recién abierta en un móvil nuevo, tampoco han llegado aún las propias deudas
     const sinDeudas = !!C.nube.user && C.nube.estado !== 'ok' && !C.deudas(true).length, aviso = sinDeudas ? C.nube.error || 'Trayendo tus deudas…' : avisoMovs;
-    let debo = 0, me = 0;
+    let debo = 0, me = 0; const planes = [];
     const li = d => {
       const sen = C.sentidoDe(d), s = movs ? saldo(d, movs) : null, mitad = d.compartido && d.interlocutorId;
       if (s && d.estado !== 'cerrada') { if (sen === 'me_deben') me += s.pendiente; else debo += s.pendiente; }
       const inicial = s ? s.inicial : mitad ? 0 : Number(d.principal) || 0, pct = s ? s.pct : null;
-      const cf = cuotaFrancesa(inicial, d.interes, d.plazoMeses);
-      return `<li data-id="${esc(d.id)}"><div class="li-main"><div class="li-title">${esc(nomDe(d))} <span class="badge ${sen === 'me_deben' ? 'me' : 'debo'}">${sen === 'me_deben' ? 'Me debe' : 'Debo'}</span>${d.compartido ? '<span class="badge comp">Compartida</span>' : ''}${d.estado === 'cerrada' ? '<span class="badge cerr">Cerrada</span>' : ''}</div>
-        <div class="li-sub">${inicial ? 'Inicial ' + fmt(inicial) + (mitad ? ' (tu parte)' : '') + (pct !== null ? ' · ' + (esPriv() ? '••' : pct) + ' % amort.' : '') + ' · ' : ''}${s ? `${s.movs.length} ${s.movs.length === 1 ? 'movimiento' : 'movimientos'}` : 'movimientos sin traer'}${s && s.deMas ? ' · ' + (d.interes ? 'intereses pagados ' : 'pagado de más ') + fmt(s.deMas) : ''}${d.interes ? ' · ' + (esPriv() ? '••' : String(d.interes).replace('.', ',')) + ' % ' + (d.tipoInteres || 'fijo') : ''}${cf ? ' · ~' + fmt(cf.cuota) + '/mes' : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div>
-        ${pct !== null ? `<div class="prog${sen === 'me_deben' ? ' me' : ''}"><i style="width:${pct}%"></i></div>` : ''}</div>
-        <div class="v num ${sen === 'me_deben' ? 'pos' : 'neg'}">${s ? fmt(s.pendiente) : '—'}</div></li>`;
+      const p = plan(d, s), cobro = sen === 'me_deben', cerrada = d.estado === 'cerrada', lin = [];
+      if (p && !cobro) planes.push(p);
+      if (inicial) lin.push(pct === null ? 'De ' + fmt(inicial) : `${cobro ? 'Devuelto' : 'Pagado'} el ${esPriv() ? '••' : pct} % de ${fmt(inicial)}${mitad ? ' (tu parte)' : ''}`);
+      if (p) lin.push(`Próximo ${cobro ? 'cobro' : 'pago'}: <b>${fmt(p.pago)}</b> en ${nomMes(p.mes)}${p.fin !== null ? ` · ${p.fin > p.mes ? 'termina en ' + nomMes(p.fin) : 'es el último'}` : ''}`);
+      if (d.interes) lin.push(`Interés ${esPriv() ? '••' : String(d.interes).replace('.', ',')} % ${d.tipoInteres || 'fijo'}${s && s.intereses ? ` · ${cobro ? 'cobrados' : 'pagados'} ${fmt(s.intereses)} de intereses` : ''}`);
+      if (s && s.deMas) lin.push((cobro ? 'Cobrado' : 'Pagado') + ' de más: ' + fmt(s.deMas));
+      if (!s) lin.push('Movimientos sin traer');
+      if (d.nota) lin.push(esc(d.nota));
+      return `<li class="deu" data-id="${esc(d.id)}"><div class="li-main"><div class="deu-cab"><div class="li-title">${esc(nomDe(d))} <span class="badge ${sen === 'me_deben' ? 'me' : 'debo'}">${sen === 'me_deben' ? 'Me debe' : 'Debo'}</span>${d.compartido ? '<span class="badge comp">Compartida</span>' : ''}${d.estado === 'cerrada' ? '<span class="badge cerr">Cerrada</span>' : ''}</div><div class="v num ${cobro ? 'pos' : 'neg'}">${s ? fmt(s.pendiente) : '—'}</div></div>
+        ${pct !== null ? `<div class="prog${cobro ? ' me' : ''}"><i style="width:${pct}%"></i></div>` : ''}
+        <div class="li-sub">${lin.map(x => `<div>${x}</div>`).join('')}</div>
+        ${cerrada ? '' : `<button type="button" class="va-btn sm sec" data-pago>Apuntar ${cobro ? 'cobro' : 'pago'}</button>`}</div>
+      </li>`;
     };
     const ds = C.deudas().sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'es'));
     const ab = ds.filter(d => d.estado !== 'cerrada'), ce = ds.filter(d => d.estado === 'cerrada');
     $('#listAb').innerHTML = ab.map(li).join('') || `<li class="small" style="justify-content:center">${aviso || 'Sin deudas abiertas'}</li>`;
     $('#listCe').innerHTML = ce.map(li).join(''); $('#cardCe').hidden = !ce.length;
+    const nada = !ab.length && !aviso, mes = Math.min(...planes.map(p => p.mes)), toca = planes.filter(p => p.mes === mes);
+    $('#totBox').hidden = $('#cardAb').hidden = nada; $('#vacio').hidden = !nada;
+    $('#proximo').hidden = !toca.length;
+    $('#proximo').innerHTML = toca.length ? `Próximo pago: <b>${fmt(toca.reduce((t, p) => t + p.pago, 0))}</b> en ${nomMes(mes)}${toca.length > 1 ? ` (${toca.length} deudas)` : ''}` : '';
     $('#totDebo').textContent = aviso ? '—' : fmt(debo); $('#totMe').textContent = aviso ? '—' : fmt(me);
     $('#avisoDatos').hidden = !aviso; $('#avisoDatos').textContent = aviso;
-    document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => { const d = C.getDeuda(e.dataset.id); if (d) abrir(d); });
+    document.querySelectorAll('li[data-id]').forEach(e => e.onclick = ev => { const d = C.getDeuda(e.dataset.id); if (d) (ev.target.closest('[data-pago]') ? apuntar : abrir)(d); });
   }
 
   function itemsIntsDeuda() {
@@ -196,7 +239,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   }
 
   // Al cerrar de cualquier forma (✕, fuera, atrás), si hay algo escrito sin guardar se pregunta
-  const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input,select')].map(e => e.value));
+  const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input,select')].filter(e => !e.closest('.int') || e.value !== e.defaultValue).map(e => e.value));
   let edit = null, alAbrir = escrito();
   const sinPerder = async () => escrito() === alAbrir || await U.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true });
   U.popup($('#dlg'), { cerrar: async () => { if (await sinPerder()) $('#dlg').hidden = true; } });
@@ -214,8 +257,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     $('#fNota').value = (d && d.nota) || '';
     $('#btnApuntar').hidden = !d;
     if (d) {
-      const iObj = C.interlocutorDe(d), sen = C.sentidoDe(d);
-      $('#btnApuntar').onclick = async () => { if (await sinPerder()) U.ir('../Ahorros/#nuevo=deuda&int=' + encodeURIComponent(iObj ? iObj.id : '') + '&sen=' + encodeURIComponent(sen) + '&deuda=' + encodeURIComponent(d.id)); };
+      $('#btnApuntar').textContent = C.sentidoDe(d) === 'me_deben' ? 'Apuntar cobro' : 'Apuntar pago';
+      $('#btnApuntar').onclick = async () => { if (await sinPerder()) apuntar(d); };
     }
     pintarMovs();
     alAbrir = escrito();
@@ -225,16 +268,33 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     pintarCuota();
     const d = edit, s = d && movs ? saldo(d, movs) : { movs: [] }, sen = d ? C.sentidoDe(d) : 'debo';
     const lbl = m => sen === 'me_deben' ? (m.tipo === 'deuda' ? 'Préstamo' : 'Cobro') : (m.tipo === 'deuda' ? 'Deuda' : 'Amortización');
+    // [K 31-12] Cada pago de una deuda con interés dice cuánto son intereses y cuánto baja la deuda; se corrige aquí
+    const lineaInt = m => { const x = m.tipo === 'amortizacion' && d.interes ? s.pagos[m.id] : null; return x ? `<div class="int"><span>Intereses ${fmt(x.interes)} · baja la deuda ${fmt(x.capital)}</span><button type="button" data-int>Cambiar</button></div>` : ''; };
+    $('#intTot').hidden = !(s.intereses > 0);
+    $('#intTot').textContent = s.intereses > 0 ? `Intereses ${sen === 'me_deben' ? 'cobrados' : 'pagados'} hasta hoy: ${fmt(s.intereses)}` : '';
     const delBtn = $('#dlgDel');
     delBtn.hidden = !(d && movs && s.movs.length === 0);   // sin saber si tiene movimientos no se deja borrar
     $('#movsTit').hidden = !d;
-    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li data-mid="${esc(m.id)}" style="cursor:pointer"><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || `<li class="small">${avisoMovs || 'Aún sin movimientos: se apuntan en Ahorros.'}</li>`) : '';
+    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li data-mid="${esc(m.id)}" style="cursor:pointer"><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div>${lineaInt(m)}</div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || `<li class="small">${avisoMovs || 'Aún sin movimientos: se apuntan en Ahorros.'}</li>`) : '';
     $('#movsList').querySelectorAll('[data-mid]').forEach(li => {
-      li.onclick = () => {
+      li.onclick = ev => {
+        if (ev.target.closest('.int')) { if (ev.target.closest('[data-int]')) editarInt(li); return; }
         if (!C.abrirEnModulo) return;
         C.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(li.dataset.mid), () => traer().then(() => { if (edit) abrir(C.getDeuda(edit.id)); }));
       };
     });
+  }
+  function editarInt(li) {
+    const m = saldo(edit, movs).movs.find(x => x.id === li.dataset.mid), x = saldo(edit, movs).pagos[m.id], caja = li.querySelector('.int');
+    caja.innerHTML = `<span>Intereses</span><input type="text" inputmode="decimal" aria-label="Intereses de este pago" data-va-priv-inp value="${x.interes.toFixed(2).replace('.', ',')}"><button type="button" data-ok>Guardar</button>${x.manual ? '<button type="button" data-prop>Volver a la propuesta</button>' : ''}`;
+    const i = caja.querySelector('input'), pon = v => { C.ponerInteres(edit, m.id, v === null ? null : Math.round(v * (m.total > 0 && m.importe > 0 ? m.total / m.importe : 1) * 100) / 100); edit = C.getDeuda(edit.id); pintarMovs(); };
+    i.focus(); i.select();
+    caja.querySelector('[data-ok]').onclick = () => {
+      const n = C.leerNumero(i.value, 'importe');
+      if (!n.valido || !(n.valor >= 0 && n.valor <= m.importe)) { toast('Los intereses tienen que estar entre 0 y lo pagado'); i.focus(); return; }
+      pon(Math.abs(n.valor - x.propuesto) < 0.005 ? null : n.valor); toast('Intereses guardados');
+    };
+    if (x.manual) caja.querySelector('[data-prop]').onclick = () => pon(null);
   }
   $('#dlgDel').onclick = async () => {
     const d = edit, borrar = () => { C.upsertDeuda(Object.assign({}, d, { borrado: true })); $('#dlg').hidden = true; toast('Deuda borrada'); pintar(); };
@@ -246,7 +306,17 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     if (malEscrito(['#fPrin', '#fInt2'])) return;
     const base = { principal: Math.max(0, Math.round(num($('#fPrin').value) * 100) / 100), estado: $('#fEst').value, interes: Math.max(0, num($('#fInt2').value)), tipoInteres: $('#fTipo').value,
       plazoMeses: Math.max(0, parseInt($('#fPlazo').value, 10) || 0), nota: ($('#fNota').value || '').trim().slice(0, 120) };
-    if (edit) { C.upsertDeuda(Object.assign({}, edit, base)); $('#dlg').hidden = true; toast('Deuda guardada'); pintar(); return; }
+    if (edit) {
+      let aviso = 'Deuda guardada';
+      // Interés variable que cambia: los pagos ya hechos se quedan con los intereses de entonces. Con uno fijo, cambiarlo es corregirlo y se recalculan todos
+      if (base.tipoInteres === 'variable' && edit.interes > 0 && base.interes !== edit.interes) {
+        if (!movs) { toast('Espera a que lleguen los movimientos de Ahorros'); return; }
+        const s = saldo(edit, movs), ya = Object.assign({}, edit.intereses);
+        s.movs.forEach(m => { const x = s.pagos[m.id]; if (x && !x.manual) { ya[m.id] = Math.round(x.interes * (m.total > 0 && m.importe > 0 ? m.total / m.importe : 1) * 100) / 100; aviso = 'Guardada: el interés nuevo cuenta desde el próximo pago'; } });
+        base.intereses = ya;
+      }
+      C.upsertDeuda(Object.assign({}, edit, base)); $('#dlg').hidden = true; toast(aviso); pintar(); return;
+    }
     const nom = ($('#fInt').value || '').trim(); if (!nom) { toast('Elige con quién'); return; }
     const sen = $('#fSen').value, rol = sen === 'me_deben' ? 'deudor' : 'acreedor';
     let o = C.buscarPorNombre(nom);
