@@ -1,16 +1,17 @@
 // VidaAdulta · Común (F1 modelo v4 [K 08-12]): maestro COM_INTERLOCUTOR + COM_AJUSTES + cola de órdenes Test.
-// Se carga en todas las apps ANTES de su script. Sin dependencias; nube Firestore opcional (mismo SDK y config que las apps).
+// Se carga en todas las apps ANTES de su script y DESPUÉS de sync.js (memoria, mezcla y motor de sincronización); nube Firestore opcional (mismo SDK y config que las apps).
 //  - Interlocutor = BP tipo SAP: roles plataforma / acreedor / deudor. Privado por defecto (usuarios/{uid}/maestros/interlocutores);
 //    compartido → compartidos/pareja/maestros/interlocutores (mismo id). Kike e Inés = fijos de sistema (no se guardan).
 //  - COM_AJUSTES: módulos visibles (verAvanzado = «Mostrar Inversión y Deudas»), en usuarios/{uid}/meta/comun.
 //  - Cola Test: Comunes pide una orden (copiar/demo/vaciar/restaurar) y cada app la ejecuta con su propia lógica al abrirse.
 (function () {
   'use strict';
+  const S = window.VASync;
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
   const KEY = P + 'va-comun-v1';
   const COLA_KEY = P + 'va-cola';
-  const COLA_DATOS_KEY = P + 'va-cola-datos';
+  const NOMBRE_KEY = P + 'va-mi-nombre';
   const PRIV_KEY = P + 'va-ocultar-cifras';
   function cifrasOcultas() {
     try { return localStorage.getItem(PRIV_KEY) === '1'; } catch (e) { return false; }
@@ -58,65 +59,43 @@
     { id: 'int-ines', nombre: 'Inés', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 }
   ];
 
+  // De quién es una cuenta. '' si no hay correo.
+  const rolDe = email => !email ? '' : /^lound/i.test(email) ? 'kike' : 'ines';
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-  // [K 23-12] Protección contra QuotaExceededError en localStorage (5 MiB compartidos por todo kiuks.github.io):
-  // libera cachés regenerables (precios de Inversiones ahora en IndexedDB y exceso de copias locales auto) sin tocar nunca datos de usuario.
-  function liberarEspacioLocal(agresivo) {
-    let liberados = 0;
-    try {
-      const enInv = /\/Inversiones(\/|$)/i.test(location.pathname);
-      ['va-inv-precios', 'test-va-inv-precios'].forEach(k => {
-        if (!agresivo && enInv && k === P + 'va-inv-precios') return;
-        if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); liberados++; }
-      });
-      const maxAuto = agresivo ? 1 : 2;
-      const prefAuto = [
-        'va-ahorros-copia-antes-de-sincronizar#',
-        'test-va-ahorros-copia-antes-de-sincronizar#',
-        'va-inv-copia-auto#',
-        'test-va-inv-copia-auto#'
-      ];
-      prefAuto.forEach(pref => {
-        const ks = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(pref)) ks.push(k);
-        }
-        ks.sort().slice(0, Math.max(0, ks.length - maxAuto)).forEach(k => { localStorage.removeItem(k); liberados++; });
-      });
-      if (agresivo) {
-        const ksAt = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && (k.startsWith('va-ahorros-copia-antes-de-sincronizar@') || k.startsWith('test-va-ahorros-copia-antes-de-sincronizar@'))) ksAt.push(k);
-        }
-        ksAt.forEach(k => { localStorage.removeItem(k); liberados++; });
-      }
-    } catch (e) {}
-    return liberados;
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function estilo(id, css) {
+    if (document.getElementById(id)) return;
+    const s = document.createElement('style'); s.id = id; s.textContent = css; document.head.appendChild(s);
   }
-  function guardarSeguro(clave, valor) {
-    try {
-      localStorage.setItem(clave, valor);
-      return { ok: true, liberado: false };
-    } catch (e) {
-      liberarEspacioLocal(true);
-      try {
-        localStorage.setItem(clave, valor);
-        return { ok: true, liberado: true };
-      } catch (e2) {
-        return { ok: false, liberado: false, error: e2 };
-      }
-    }
-  }
+  // Marcas sueltas que nadie vuelve a guardar: con guardarSeguro, una que no cabe dejaría puesto el aviso de memoria llena.
+  const apuntar = (clave, valor) => { try { localStorage.setItem(clave, valor); return true; } catch (e) { return false; } };
+  const liberarEspacioLocal = aFondo => S.liberar(aFondo), guardarSeguro = (clave, valor) => S.guardarSeguro(clave, valor);
+  // Memoria llena: se avisa una vez por sesión y se vuelve a avisar solo si se arregla y se llena otra vez.
+  window.addEventListener('va-sync', e => {
+    if (!e.detail || e.detail.tipo !== 'memoria') return;
+    const k = P + 'va-aviso-memoria';
+    try { if (!e.detail.lleno) { sessionStorage.removeItem(k); return; } if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (err) {}
+    const avisa = () => dlg({ titulo: 'Este navegador se ha quedado sin sitio',
+      texto: 'Lo último que has cambiado no se ha podido guardar en este dispositivo.\n\nCon conexión y tu cuenta abierta se sigue guardando en la nube. Sin conexión, no cierres la app: se perdería.', soloOk: true, ok: 'Entendido' });
+    if (document.body) avisa(); else document.addEventListener('DOMContentLoaded', avisa);
+  });
   function cargar() {
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; s.avisos ||= {}; return s; } } catch (e) {}
     return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {}, avisos: {} };
   }
   let st = cargar();
-  function guardar() { guardarSeguro(KEY, JSON.stringify(st)); }
+  const guardar = () => S.guardar(KEY, st);
+  // Datos de otra app en este navegador (null si no hay). Se recuerda lo leído: enUso los consulta una vez por interlocutor.
+  const leidos = {};
+  function leerLocal(clave) {
+    let t = null; try { t = localStorage.getItem(P + clave); } catch (e) {}
+    if (leidos[clave] && leidos[clave].t === t) return leidos[clave].v;
+    let v = null; try { v = JSON.parse(t); } catch (e) {}
+    leidos[clave] = { t, v: v && typeof v === 'object' ? v : null };
+    return leidos[clave].v;
+  }
 
   const oyentes = [];
   function emitir() { oyentes.forEach(f => { try { f(); } catch (e) { console.warn('VAComun', e); } }); }
@@ -131,7 +110,14 @@
     return todos(false).filter(x => !rol || (x.roles || []).includes(rol))
       .sort((a, b) => (b.sistema ? 1 : 0) - (a.sistema ? 1 : 0) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
   }
-  function get(id) { return SISTEMA.find(x => x.id === id) || st.items[id] || null; }
+  // Un interlocutor fusionado lleva a aquel en el que se fusionó (y si ese también se fusionó, al último).
+  function get(id) {
+    const crudo = i => SISTEMA.find(x => x.id === i) || st.items[i] || null;
+    let x = crudo(id); const vistos = new Set();
+    while (x && x.borrado && x.fusionadoEn && !vistos.has(x.id)) { vistos.add(x.id); const y = crudo(x.fusionadoEn); if (!y) break; x = y; }
+    return x;
+  }
+  const idFinal = id => { const x = get(id); return x ? x.id : id; };
   function buscarPorNombre(nombre) {
     const n = norm(nombre); if (!n) return null;
     return todos(false).find(x => norm(x.nombre) === n || (x.alias || []).some(a => norm(a) === n)) || null;
@@ -162,7 +148,7 @@
     const prev = o.id ? st.items[o.id] : null;
     const obj = limpiar(Object.assign({}, prev || {}, o, { id: o.id || nid(), ts: (opciones && opciones.conservarTs && o.ts) ? o.ts : Date.now() }));
     if (!obj.creadoPor && nube.user) obj.creadoPor = nube.user.email || nube.user.uid;
-    st.items[obj.id] = obj; st.pend[obj.id] = prev && prev.compartido !== obj.compartido ? 'mover' : 1;
+    st.items[obj.id] = obj; st.pend[obj.id] = 1;
     guardar(); programar(); emitir();
     if (obj.compartido && !obj.demo && !(opciones && opciones.silencioso)) {
       const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
@@ -177,28 +163,25 @@
     upsert(Object.assign({}, o, { borrado: true }));
     return true;
   }
-  // Dónde se usa (solo lo que hay en ESTE navegador): ops/caja de Inversiones y textos de Ahorros.
+  // Dónde se usa (con lo que hay en ESTE navegador). Cuenta también lo apuntado a otro que se fusionó en él.
   function enUso(id) {
-    const usos = []; const o = get(id); if (!o) return usos;
-    try {
-      const inv = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null');
-      if (inv) {
-        const n = (inv.ops || []).filter(x => x && !x.borrado && x.cuentaId === id).length + (inv.caja || []).filter(x => x && !x.borrado && x.cuentaId === id).length;
-        if (n) usos.push(`${n} en Inversiones`);
-      }
-      const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
-      if (ah && Array.isArray(ah.movs)) {
-        const nombres = [o.nombre].concat(o.alias || []).map(norm);
-        const n = ah.movs.filter(m => m && (m.interlocutorId === id || m.bolsaId === id || m.bolsaDestinoId === id || m.bolsaRecibeId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
-        if (n) usos.push(`${n} en Ahorros`);
-      }
-    } catch (e) {}
+    const usos = [], o = get(id); if (!o) return usos;
+    const nombres = [o.nombre].concat(o.alias || []).map(norm);
+    const es = x => !!x && idFinal(x) === o.id;
+    const usa = m => !!m && !m.borrado && (es(m.interlocutorId) || es(m.bolsaId) || es(m.bolsaDestinoId) || es(m.bolsaRecibeId) || es(m.plataformaId) || es(m.cuentaId) || (!!m.entidad && nombres.includes(norm(m.entidad))));
+    const suma = (l, donde) => { const n = (Array.isArray(l) ? l : []).filter(usa).length; if (n) usos.push(`${n} en ${donde}`); };
+    const inv = leerLocal('va-inv-v1') || {}, ah = leerLocal('va-ahorros-v1') || {}, comp = leerLocal('va-ahorros-compartidos') || {};
+    suma([].concat(inv.ops || [], inv.caja || []), 'Inversiones');
+    suma(ah.movs, 'Ahorros');
+    suma(comp.list, 'gastos compartidos');
+    suma(deudas(), 'Deudas');
+    suma(bandeja(false), 'la Bandeja (por revisar)');
     return usos;
   }
   // Fusionar duplicados: el origen desaparece y su nombre queda como alias del destino (lo usará la migración de F2).
   function fusionar(origenId, destinoId) {
     const a = st.items[origenId], b = get(destinoId);
-    if (!a || !b || a.id === b.id || b.sistema) return false;
+    if (!a || !b || a.id === b.id || b.sistema || b.borrado) return false;
     const alias = new Set([...(b.alias || []), a.nombre, ...(a.alias || [])].filter(x => norm(x) && norm(x) !== norm(b.nombre)));
     const roles = new Set([...(b.roles || []), ...(a.roles || [])]);
     upsert(Object.assign({}, b, { alias: [...alias], roles: [...roles] }));
@@ -239,7 +222,7 @@
       if (!c || !c.id) return;
       const l = st.items[c.id], cts = Number(c.ts) || 0;
       // forzar (Copiar de producción / Recuperar copia): revive la plataforma que «Vaciar» dejó borrada con ts más nuevo
-      const revive = !!(forzar && l && l.borrado && !c.borrado);
+      const revive = !!(forzar && l && l.borrado && !l.fusionadoEn && !c.borrado);
       if (l && (Number(l.ts) || 0) >= cts && !revive) return;
       const otrosRoles = (l && l.roles || []).filter(r => r !== 'plataforma');
       const borradoReal = !!c.borrado && !otrosRoles.length;
@@ -253,8 +236,7 @@
   }
   // Textos libres «Dónde / Con quién» de Ahorros → interlocutores privados (rol según tipo). Devuelve cuántos crea.
   function migrarTextosAhorros() {
-    let movs = [];
-    try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && Array.isArray(ah.movs)) movs = ah.movs; } catch (e) {}
+    const ah = leerLocal('va-ahorros-v1'), movs = ah && Array.isArray(ah.movs) ? ah.movs : [];
     const rolDe = t => (t === 'inversion' || t === 'rescate') ? 'plataforma' : (t === 'deuda' || t === 'amortizacion') ? 'acreedor' : '';
     const creados = []; const tocados = new Set();
     movs.forEach(m => {
@@ -303,7 +285,7 @@
   function deudaAbierta(interlocutorId, sentido, crear, compartido) {
     const esPareja = interlocutorId === 'int-kike' || interlocutorId === 'int-ines';
     const ok = x => x.estado !== 'cerrada' && (!sentido || sentidoDe(x) === sentido) &&
-      (esPareja ? (x.compartido && !x.interlocutorId) : (x.interlocutorId === interlocutorId && !!x.compartido === !!compartido));
+      (esPareja ? (x.compartido && !x.interlocutorId) : (idFinal(x.interlocutorId) === idFinal(interlocutorId) && !!x.compartido === !!compartido));
     const d = deudas().find(ok);
     if (d || !crear) return d || null;
     return upsertDeuda(esPareja ? { compartido: true, sentido: sentido || 'debo' } : { interlocutorId, sentido: sentido || 'debo', compartido: !!compartido });
@@ -327,8 +309,8 @@
   // ---------- COM_AJUSTES ----------
   function verAvanzado() {
     if (typeof st.ajustes.verAvanzado === 'boolean') return st.ajustes.verAvanzado;
-    try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && typeof ah.verAvanzado === 'boolean') return ah.verAvanzado; } catch (e) {}
-    return null;
+    const ah = leerLocal('va-ahorros-v1');
+    return ah && typeof ah.verAvanzado === 'boolean' ? ah.verAvanzado : null;
   }
   // [K 08-12, F9; 13-12 Bolsas Q5; 24-12 Recuerdos] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
   // Por defecto Ahorros y Tareas; Bolsas y Recuerdos apagados por defecto (Inés no ve cambios hasta activarlo).
@@ -362,13 +344,54 @@
     return Object.values(st.bandeja || {}).find(x => x && (x.ingestaId === docId || (Array.isArray(x.ingestaIds) && x.ingestaIds.includes(docId)))) || null;
   }
   const hoyIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-  function numNotif(t) {
-    t = String(t || '').replace(/\s/g, '');
-    if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
-    else if (t.includes(',')) t = t.replace(',', '.');
-    else if (/\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
-    const n = parseFloat(t); return isNaN(n) ? null : Math.round(n * 100) / 100;
+  // ---------- Leer un número escrito a mano (la misma regla en todas las apps) ----------
+  // Copia literal de Inversiones/engine.js, que también se usa fuera del navegador; sync_comunes.mjs comprueba que no se separen.
+  // «1.500» tiene dos lecturas en cualquier campo: leerNumero la devuelve marcada para enseñarla antes de guardar.
+  const RE_TRES_CIFRAS = /^-?[1-9]\d{0,2}[.,]\d{3}$/;
+  const limpiarNum = v => String(v == null ? '' : v).replace(/[\s€$]/g, '').replace(/\u2212/g, '-').replace(/^\+/, '');
+
+  // Separador decimal que se deduce del propio texto: ',' o '.', '' si no lleva separadores y '?' si hay dos lecturas («1.500», «1,500»)
+  function separadorDecimal(s) {
+    const puntos = s.split('.').length - 1, comas = s.split(',').length - 1;
+    if (!puntos && !comas) return '';
+    if (puntos && comas) return s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+    if (puntos + comas > 1) return puntos ? ',' : '.';
+    if (RE_TRES_CIFRAS.test(s)) return '?';
+    return puntos ? '.' : ',';
   }
+  // null si está mal escrito: «12,5,0» o «1..5» no son números, aunque quitando separadores lo parezcan
+  function aNumero(s, decimal) {
+    const [entera, ...dec] = decimal ? s.split(decimal) : [s], grupos = entera.split(decimal === ',' ? '.' : ',');
+    const miles = grupos.length === 1 || (/^-?\d{1,3}$/.test(grupos[0]) && grupos.slice(1).every(g => /^\d{3}$/.test(g)));
+    if (!s || !miles || dec.length > 1 || /[.,]/.test(dec[0] || '')) return null;
+    const n = Number(grupos.join('') + (dec.length ? '.' + dec[0] : ''));
+    return Number.isFinite(n) ? n : null;
+  }
+  const sinMiles = n => String(n).replace('.', ',');
+
+  // tipo: 'importe' (también precios) | 'cantidad' (también cambios). valor = 0 y valido = false si no es un número.
+  function leerNumero(v, tipo) {
+    const s = limpiarNum(v);
+    let decimal = separadorDecimal(s), otra = null;
+    if (decimal === '?') {
+      if (s.includes(',')) decimal = ',';   // en pantalla la coma siempre es decimal
+      else { decimal = tipo === 'cantidad' ? '.' : ','; otra = aNumero(s, decimal === '.' ? ',' : '.'); }
+    }
+    const n = aNumero(s, decimal), valor = n === null ? 0 : n;
+    return { valor, valido: n !== null, ambiguo: otra !== null, otra,
+      aviso: otra === null ? '' : `«${s}» se guarda como ${sinMiles(valor)}. Si es ${sinMiles(otra)}, escribe ${sinMiles(otra)}.` };
+  }
+  const num = v => leerNumero(v, 'importe').valor;
+  // Lo que se dice debajo del campo mientras se escribe → { texto, mal }: mal = no se puede guardar así; con texto y sin mal = tiene dos lecturas
+  function avisoNumero(v, tipo) {
+    const t = String(v ?? '').trim(); if (!t) return { texto: '', mal: false };
+    const n = leerNumero(t, tipo), oculto = cifrasOcultas();
+    if (!n.valido) return { texto: oculto ? 'No es un número.' : `«${t}» no es un número.`, mal: true };
+    if (n.valor < 0) return { texto: 'No puede ser negativo.', mal: true };
+    return { texto: n.aviso && oculto ? 'Se puede leer de dos maneras: pon los decimales con coma y los miles sin punto.' : n.aviso, mal: false };
+  }
+  // Importe de una notificación: redondeado al céntimo, o null si no es un número
+  function numNotif(t) { const r = leerNumero(t, 'importe'); return r.valido ? Math.round(r.valor * 100) / 100 : null; }
   function bandeja(incluirTodo) {
     return Object.values(st.bandeja || {})
       .filter(x => x && x.id && !x.borrado && (incluirTodo || x.estado === 'pendiente'))
@@ -384,6 +407,19 @@
     guardar(); programar(); emitir();
     if (!(opciones && opciones.silencioso) && prev && prev.estado === 'pendiente' && x.estado !== 'pendiente') sincronizarNtfyTrasLectura(rolActual());
     return x;
+  }
+  // El id del apunte sale del de la fila. Así, si la marca «aceptada» se pierde (memoria llena) o se acepta en dos móviles, se reconoce que ya está hecho: ni vuelve a salir ni se duplica.
+  const idApunte = x => (x.modulo === 'inversiones' ? 'op-' : '') + String(x.id).replace(/^bn-/, '').replace(/[^\w-]/g, '');
+  function conciliarBandeja() {
+    const pend = bandeja(false); if (!pend.length) return;
+    const ah = leerLocal('va-ahorros-v1') || {}, cp = leerLocal('va-ahorros-compartidos') || {}, inv = leerLocal('va-inv-v1') || {};
+    const hechos = new Set([ah.movs, cp.list, inv.ops].flatMap(l => Array.isArray(l) ? l.map(m => m && m.id) : []).concat(Object.keys(ah.borr || {})));
+    const suyos = pend.filter(x => hechos.has(idApunte(x))); if (!suyos.length) return;
+    suyos.forEach(x => {
+      st.bandeja[x.id] = Object.assign({}, x, { estado: 'aceptada', ts: Date.now(), apuntado: { modulo: x.modulo, [x.modulo === 'inversiones' ? 'opId' : 'movId']: idApunte(x) } });
+      st.pend['bn:' + x.id] = 1;
+    });
+    guardar(); programar(); emitir();
   }
   function buscarBolsaPorTexto(app, todo) {
     const ctas = cuentas();
@@ -417,6 +453,26 @@
       try { s = decodeURIComponent(s.replace(/\+/g, '%20')); } catch (e) {}
     }
     return s;
+  }
+  // «Traspaso propio» = el banco dice que te lo envía alguien que se llama como tú. Se compara con el nombre de tu cuenta de Google,
+  // que solo se guarda en este dispositivo: sin tildes, en cualquier orden y aunque falte un apellido; nunca con una sola palabra en común.
+  const APODOS = { kike: 'enrique', quique: 'enrique', pepe: 'jose', paco: 'francisco', nacho: 'ignacio', lola: 'dolores' };
+  const palabrasNombre = s => new Set(norm(s).split(' ').filter(x => x.length > 1 && !['de', 'del', 'la', 'las', 'los'].includes(x)).map(x => APODOS[x] || x));
+  function esMiNombre(otro) {
+    let mio = ''; try { mio = localStorage.getItem(NOMBRE_KEY) || ''; } catch (e) {}
+    const a = palabrasNombre(mio), b = palabrasNombre(otro), [corto, largo] = a.size <= b.size ? [a, b] : [b, a];
+    return corto.size >= 2 && [...corto].every(x => largo.has(x));
+  }
+  // Primer importe del texto en esa divisa (el saldo que añade el banco no cuenta). En euros, como siempre; en las demás, también 1,234.56.
+  const SIMBOLO = { EUR: '€', USD: '$', GBP: '£', CHF: 'CHF' };
+  const RE_DIVISA = { EUR: '€|EUR\\b', USD: '\\$|USD\\b', GBP: '£|GBP\\b', CHF: 'CHF\\b' };
+  const RE_SALDO = /saldo\s+(?:de|en|del\s+pocket)\s+(?:eur|usd|gbp|chf)\s*:?\s*[\d.,]+\s*(?:€|\$|£|(?:eur|usd|gbp|chf)\b)?/gi;
+  function importeEn(texto, divisa) {
+    const t = texto.replace(RE_SALDO, ' '), d = RE_DIVISA[divisa];
+    const n = divisa === 'EUR' ? '\\d{1,3}(?:[.\\s]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?' : '\\d{1,3}(?:[.,\\s]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?';
+    const m = t.match(new RegExp('([+\\-−]?)\\s*(' + n + ')\\s*(?:' + d + ')', 'i')) || t.match(new RegExp('(?:' + d + ')\\s*([+\\-−]?)\\s*(' + n + ')', 'i'));
+    const v = m ? numNotif(divisa !== 'EUR' && /^\d{1,3}(,\d{3})+$/.test(m[2]) ? m[2].replace(/,/g, '') : m[2]) : null;
+    return v > 0 ? { valor: v, mas: m[1] === '+' } : null;
   }
   function parseNotif(raw, fechaForzada) {
     const s = decodificarNotif(raw).replace(/[\u00a0\u202f]/g, ' ');
@@ -471,10 +527,10 @@
         return { app, raw: todo, importe: impPl, modulo: 'ahorros', tipo: esDevCb ? 'ingreso' : 'gasto', concepto: conPl || 'Cobee', bolsaId: bCb, pago: 'cobee', fecha, regla: true };
       }
     }
-    // 5) Revolut traspaso propio: «Has recibido 250 € | Enrique Balbás Vaquero te ha enviado dinero» → Traspaso hacia Revolut
+    // 5) Revolut traspaso propio: «Has recibido 100 € | (tu nombre) te ha enviado dinero» → Traspaso hacia Revolut
     if (/revolut/i.test(app)) {
       const mRecTit = titulo.match(/has\s+recibido\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
-      if (mRecTit && /enrique\s+balb[aá]s/i.test(texto)) {
+      if (mRecTit && esMiNombre((texto.match(/^(.{2,80}?)\s+te\s+ha\s+enviado/i) || [])[1] || texto)) {
         const impTr = numNotif(mRecTit[1]);
         if (impTr > 0) {
           const bOrig = buscarBolsaPorTexto('Trade Republic', '') || '';
@@ -487,7 +543,7 @@
           };
         }
       }
-      // 6) Revolut pago normal: «Phie Bascou | ❤️ Has gastado 6,60 € Saldo de EUR: 133,23 €» (comercio en título, importe en Has gastado)
+      // 6) Revolut pago normal: «Panadería Prueba | ❤️ Has gastado 5,00 € Saldo de EUR: 100,00 €» (comercio en título, importe en Has gastado)
       const mRevG = texto.match(/has\s+gastado\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
       if (mRevG) {
         const impRev = numNotif(mRevG[1]);
@@ -511,23 +567,25 @@
       }
     }
 
-    const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b|\$|USD\b)/i)
-      || todo.match(/(?:€|EUR|\$|USD)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
-    const importe = mImp ? numNotif(mImp[2]) : null;
+    // Si el importe no viene en euros, no se propone ninguno: se marca para revisar y el original queda a la vista en el concepto.
+    const enEur = importeEn(todo, 'EUR'), divisa = enEur ? 'EUR' : ['USD', 'GBP', 'CHF'].find(d => importeEn(todo, d)) || 'EUR';
+    const imp = enEur || importeEn(todo, divisa), importe = enEur ? enEur.valor : null;
+    const otra = imp && !enEur ? { divisa, importeDivisa: imp.valor, revisar: true } : null;
+    const conDivisa = c => otra ? `${c} (${otra.importeDivisa.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${SIMBOLO[divisa]})` : c;
     const esDiv = /dividendo|dividend|staking|cup[oó]n|recompensa|reward/i.test(todo);
     const soloPlat = platId && !bolsaId;
     if (esDiv || soloPlat) {
       let retencion = 0;
       const mRet = todo.match(/retenci[oó]n[^0-9]{0,12}(\d+(?:[.,]\d{1,2})?)/i);
-      if (mRet) retencion = numNotif(mRet[1]) || 0;
+      if (mRet && !otra) retencion = numNotif(mRet[1]) || 0;
       const concepto = (titulo && !/€|\$|\d/.test(titulo)) ? titulo : (esDiv ? ('Dividendo ' + (app || '')).trim() : (app || 'Dividendo'));
-      return { app, raw: todo, importe, modulo: 'inversiones', tipo: 'dividendo_staking', concepto, plataformaId: platId, retencion, fecha, regla: false };
+      return { app, raw: todo, importe, modulo: 'inversiones', tipo: 'dividendo_staking', concepto: conDivisa(concepto), plataformaId: platId, retencion, fecha, regla: false, ...otra };
     }
-    if (!(importe > 0)) {
+    if (!imp) {
       const esSeg = /inicio de sesi[oó]n|iniciar sesi[oó]n|sign[\s-]?in|log[\s-]?in|c[oó]digo de verificaci[oó]n|pulsa y dinos si has sido t[uú]|pulsa para revisarlo|autorizar (el )?acceso|confirmar (el )?acceso|verificaci[oó]n en dos pasos/i.test(todo);
       return Object.assign({ app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: app || 'Notificación', bolsaId, pago: '', fecha, regla: false }, esSeg ? { estado: 'descartada', motivo: 'seguridad' } : {});
     }
-    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || (mImp && mImp[1] === '+');
+    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || imp.mas;
     let concepto = '';
     const txtSinSaldo = texto.replace(/saldo\s+(?:de|en)\s+(?:eur|usd)\s*:?.*$/i, '').trim();
     const mEn = txtSinSaldo.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
@@ -535,7 +593,7 @@
     if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
     const pago = /cobee|pluxee/i.test(app + ' ' + todo) ? 'cobee' : '';
     const bCbGen = pago === 'cobee' ? ((cuentas().find(c => c.exentoIrpf || /cobee|pluxee/i.test(c.nombre)) || {}).id || '') : bolsaId;
-    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: bCbGen, pago, fecha, regla: false };
+    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto: conDivisa(concepto), bolsaId: bCbGen, pago, fecha, regla: false, ...otra };
   }
   function recibirEnBandeja(raw, extra) {
     const ingestaId = extra && extra.ingestaId ? String(extra.ingestaId).trim() : '';
@@ -557,7 +615,7 @@
       tsIng > 0 ? { tsIngesta: tsIng } : {}
     );
     // [K 25-12, #88] 2) Deduplicación segura de aviso repetido con distinto documentId (MacroDroid/Android):
-    // - Con saldo resultante en el texto (p. ej. Revolut "Saldo de EUR: 183,13 €"): mismo día + mismo app+raw = mismo pago seguro → colapsar.
+    // - Con saldo resultante en el texto (p. ej. Revolut "Saldo de EUR: 100,00 €"): mismo día + mismo app+raw = mismo pago seguro → colapsar.
     // - Sin saldo en el texto (p. ej. Pluxee/Wallet): solo eco inmediato <= 10 s con mismo app+raw → colapsar; más allá, conservar como posible duplicado sin marcar.
     const sig = normRawNotif(o.app, o.raw);
     const conSaldo = tieneSaldoRaw(o.raw);
@@ -1069,7 +1127,7 @@
   }
   const rolConfirmado = () => {
     let yo = miRol();
-    if (!yo && nube.user && nube.user.email) { yo = /^lound/i.test(nube.user.email) ? 'kike' : 'ines'; setMiRol(yo); }
+    if (!yo && nube.user && nube.user.email) { yo = rolDe(nube.user.email); setMiRol(yo); }
     return yo || '';
   };
   const rolActual = () => rolConfirmado() || 'kike';
@@ -1184,18 +1242,19 @@
 
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
-  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null, unsubAvisos = null, unsubIngesta = null, drenandoIngesta = false;
+  let M = null, auth = null, db = null, motores = {}, escuchas = [], drenandoIngesta = false;
+  let alSaberSesion; const sesion = new Promise(k => { alSaberSesion = k; });   // se cumple cuando ya se sabe si hay cuenta (o que no hay nube)
   const hayMock = () => !!(window.VA_NUBE || window.VA_INV_NUBE || window.VA_TAR_NUBE);
   async function cargarSdk() {
     if (M) return true;
     if (window.VA_COMUN_NUBE) { M = { mock: window.VA_COMUN_NUBE }; return true; }
-    if (hayMock()) return false;
+    if (hayMock()) { alSaberSesion(); return false; }
     try {
       const [a, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(FB_SDK + f)));
       const app = a.getApps().length ? a.getApp() : a.initializeApp(FIREBASE_CONFIG);
       M = { au, fs }; auth = au.getAuth(app); db = fs.getFirestore(app);
       return true;
-    } catch (e) { nube.estado = 'sin-nube'; return false; }
+    } catch (e) { nube.estado = 'sin-nube'; alSaberSesion(); return false; }
   }
   const docPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'interlocutores');
   const docComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'interlocutores');
@@ -1208,6 +1267,12 @@
   const docAvisosComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'avisos');
   const colIngesta = uid => M.fs.collection(db, ROOT, uid, 'ingesta');
   const colCopiasFull = uid => M.fs.collection(db, ROOT, uid, 'copias_full');
+  // Sin red, una lista no da error: llega vacía o a medias de la caché. Eso no es «no hay nada»: es una lectura fallida.
+  async function leerLista(ref) {
+    const l = await M.fs.getDocs(ref);
+    if (l.metadata && l.metadata.fromCache) throw Object.assign(new Error('La nube no responde'), { code: 'unavailable' });
+    return l;
+  }
   const COPIA_SEM_KEY = P + 'va-copia-sem';
   const MAX_COPIAS_AUTO = 3;
   function lunesIso(d) {
@@ -1217,73 +1282,167 @@
     const p = n => String(n).padStart(2, '0');
     return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
   }
-  function construirCopiaFull() {
-    const leerLS = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-    const ahorros = leerLS(P + 'va-ahorros-v1');
-    const tareas = leerLS(P + 'tareas-v1');
-    const inversiones = leerLS(P + 'va-inv-v1');
-    const comun = Object.assign({}, st, { pend: {} });
-    const modulos = {};
-    if (ahorros) modulos.ahorros = ahorros;
-    if (tareas) modulos.tareas = tareas;
-    if (inversiones) modulos.inversiones = inversiones;
-    modulos.comun = comun;
-    const resumen = {};
-    if (ahorros && Array.isArray(ahorros.movs)) resumen.ahorros = ahorros.movs.length;
-    if (tareas && Array.isArray(tareas.tareas)) resumen.tareas = tareas.tareas.filter(x => x && !x.eliminado).length;
-    if (inversiones && Array.isArray(inversiones.ops)) resumen.inversiones = inversiones.ops.filter(x => x && !x.borrado).length;
-    resumen.comun = Object.values(st.items || {}).filter(x => x && !x.borrado).length;
-    const payload = { v: 1, tipo: 'vidaadulta-completa', auto: true, entorno: esTest ? 'test' : 'prod', fecha: new Date().toISOString(), modulos };
-    return { payload, resumen };
+  // Qué lleva una copia completa. De Recuerdos van los índices (tarjetas, fichas, favoritos), no los archivos.
+  const MODS_COPIA = { ahorros: 'va-ahorros-v1', tareas: 'tareas-v1', inversiones: 'va-inv-v1', compartidos: 'va-ahorros-compartidos', recuerdos: 'va-recuerdos-v1' };
+  // datosApp: { ahorros: {…} } si la app que la pide tiene en pantalla algo más reciente que lo guardado
+  // Recuerdos guarda lo suyo en IndexedDB; en localStorage solo está en los dispositivos que no lo han abierto desde ese cambio.
+  async function construirCopia(datosApp) {
+    const modulos = {}, rec = await S.base.leer('recuerdos-local');
+    if (rec) datosApp = Object.assign({ recuerdos: rec }, datosApp);
+    Object.keys(MODS_COPIA).forEach(m => { const d = (datosApp && datosApp[m]) || leerLocal(MODS_COPIA[m]); if (d) modulos[m] = d; });
+    if (modulos.recuerdos && Array.isArray(modulos.recuerdos.items)) {
+      modulos.recuerdos = Object.assign({}, modulos.recuerdos, { items: modulos.recuerdos.items.map(x => (x && /^data:/.test(x.demoUrl || '') ? Object.assign({}, x, { demoUrl: undefined }) : x)) });
+    }
+    modulos.comun = Object.assign({}, st, { pend: {} });
+    return { v: 1, tipo: 'vidaadulta-completa', entorno: esTest ? 'test' : 'prod', fecha: new Date().toISOString(), modulos };
+  }
+  function resumenCopia(mods) {
+    const n = l => (Array.isArray(l) ? l : Object.values(l || {})).filter(x => x && !x.borrado && !x.eliminado).length, r = {};
+    if (mods.ahorros) r.ahorros = n(mods.ahorros.movs);
+    if (mods.tareas) r.tareas = n(mods.tareas.tareas);
+    if (mods.inversiones) r.inversiones = n(mods.inversiones.ops);
+    if (mods.compartidos) r.compartidos = n(mods.compartidos.list);
+    if (mods.recuerdos) r.recuerdos = n(mods.recuerdos.items);
+    if (mods.comun) r.comun = n(mods.comun.items);
+    return r;
+  }
+  // Un documento de Firestore admite 1 MB. La copia de la semana (id AAAA-MM-DD) lleva las apps que quepan y es una copia válida por sí sola;
+  // las que no caben van aparte, en trozos (~AAAA-MM-DD~app~sello~n), y `aparte` dice cuántos tiene cada una. El sello es distinto en cada
+  // escritura: dos dispositivos haciendo la copia a la vez no se pisan los trozos, y la principal siempre apunta a los suyos.
+  const MAX_DOC = 900000, MAX_TROZO = 450000;
+  const idTrozo = (sem, m, sello, i) => `~${sem}~${m}~${sello}~${i}`;
+  function partirCopia(sem, copia) {
+    const caben = {}, aparte = {}, docs = [], sello = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); let libre = MAX_DOC - 500;
+    ['comun'].concat(Object.keys(MODS_COPIA)).filter(m => copia.modulos[m]).forEach(m => {
+      const t = JSON.stringify(copia.modulos[m]), peso = new Blob([t]).size + m.length + 4;
+      if (peso <= libre) { caben[m] = copia.modulos[m]; libre -= peso; return; }
+      let i = 0, n = 0;
+      while (i < t.length) {
+        let fin = Math.min(t.length, i + MAX_TROZO); if (/[\ud800-\udbff]/.test(t[fin - 1]) && fin < t.length) fin--;   // no partir un emoji
+        docs.push({ id: idTrozo(sem, m, sello, ++n), semana: sem, sello, ts: Date.now(), modulo: m, n, trozo: t.slice(i, fin) }); i = fin;
+      }
+      aparte[m] = n;
+    });
+    const doc = { semana: sem, fecha: copia.fecha, resumen: resumenCopia(copia.modulos), json: JSON.stringify(Object.assign({}, copia, { modulos: caben })) };
+    if (docs.length) Object.assign(doc, { aparte, sello });
+    return docs.concat(Object.assign({ id: sem }, doc));   // la principal, al final: si algo falla antes, no queda una copia a medias
+  }
+  // Une la copia principal con sus trozos; `faltan` = apps cuyos trozos ya no están.
+  function juntarCopia(doc, docs) {
+    const out = Object.assign({}, doc, { faltan: [] }); if (!doc.aparte) return out;
+    const copia = JSON.parse(doc.json);
+    Object.entries(doc.aparte).forEach(([m, n]) => {
+      const tr = Array.from({ length: n }, (_, i) => (docs.find(d => d.id === idTrozo(doc.semana, m, doc.sello, i + 1)) || {}).trozo);
+      if (tr.every(x => typeof x === 'string')) copia.modulos[m] = JSON.parse(tr.join('')); else out.faltan.push(m);
+    });
+    out.json = JSON.stringify(copia);
+    return out;
+  }
+  const ultimoCambio = d => { let n = 0; for (const x of JSON.stringify(d).matchAll(/"(?:ts|actualizado)":(\d+)/g)) n = Math.max(n, Number(x[1])); return n; };
+  const esPrincipal = d => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d.id);
+  async function docsCopias(u) {
+    if (M.mock) return M.mock.listarCopiasFull ? (await M.mock.listarCopiasFull(u)).map(d => Object.assign({ id: d.semana }, d)) : [];
+    const out = []; (await leerLista(colCopiasFull(u))).forEach(d => out.push(Object.assign({}, d.data(), { id: d.id }))); return out;
+  }
+  const COPIA_FALLO_KEY = P + 'va-copia-fallo';
+  const copiaFallo = () => { try { return JSON.parse(localStorage.getItem(COPIA_FALLO_KEY) || 'null'); } catch (e) { return null; } };
+  // Si la copia automática lleva 3 días sin poder guardarse, se dice una vez por semana; mientras tanto se ve en Comunes › Copias.
+  function apuntarFalloCopia(sem, e) {
+    const f = copiaFallo() || { desde: Date.now() };
+    f.motivo = /permission/i.test((e && (e.code || e.message)) || '') ? 'esta cuenta no tiene permiso en la nube' : 'la nube no ha respondido';
+    if (Date.now() - f.desde > 3 * 864e5 && f.avisada !== sem) {
+      f.avisada = sem;
+      dlg({ titulo: 'La copia automática no se está guardando', texto: `Lleva sin guardarse desde el ${new Date(f.desde).toLocaleDateString('es-ES')} (${f.motivo}). Tus datos siguen aquí.\n\nPor si acaso, entra en Comunes y pulsa «Guardar copia».`, soloOk: true, ok: 'Entendido' });
+    }
+    apuntar(COPIA_FALLO_KEY, JSON.stringify(f)); emitir();
   }
   // [K 15-12] Copia automática unificada semanal en la nube (usuarios/{uid}/copias_full/AAAA-MM-DD), rotando a las 3 más recientes
   async function copiaSemanalAuto(forzar, semOverride) {
     const u = nube.user && nube.user.uid;
     if (!u || !M) return { ok: false, motivo: 'sin-nube' };
+    if (!forzar && esEmbebido()) return { ok: true, omitida: true };   // la hace la app que está debajo
     const sem = semOverride || lunesIso();
     try { if (!forzar && localStorage.getItem(COPIA_SEM_KEY) === sem) return { ok: true, omitida: true, semana: sem }; } catch (e) {}
-    const { payload, resumen } = construirCopiaFull();
-    const json = JSON.stringify(payload);
-    if (json.length > 900000) return { ok: false, motivo: 'tamano' };
-    const docObj = { semana: sem, fecha: payload.fecha, resumen, json };
+    if (navigator.onLine === false) return { ok: false, motivo: 'sin-red' };
     try {
-      let ids = [];
-      if (M.mock) {
-        if (M.mock.guardarCopiaFull) await M.mock.guardarCopiaFull(u, sem, docObj);
-        if (M.mock.listarCopiasFull) ids = (await M.mock.listarCopiasFull(u)).map(x => x.id || x.semana).filter(Boolean);
-        ids.sort((a, b) => b.localeCompare(a));
-        if (M.mock.borrarCopiaFull) {
-          for (const viejo of ids.slice(MAX_COPIAS_AUTO)) await M.mock.borrarCopiaFull(u, viejo);
-        }
-      } else if (M.fs && M.fs.setDoc) {
-        await M.fs.setDoc(M.fs.doc(db, ROOT, u, 'copias_full', sem), docObj);
-        const snap = await M.fs.getDocs(colCopiasFull(u));
-        snap.forEach(d => ids.push(d.id));
-        ids.sort((a, b) => b.localeCompare(a));
-        for (const viejo of ids.slice(MAX_COPIAS_AUTO)) {
-          await M.fs.deleteDoc(M.fs.doc(db, ROOT, u, 'copias_full', viejo));
-        }
+      const hay = await docsCopias(u), copia = Object.assign(await construirCopia(), { auto: true }), previa = hay.find(d => d.id === sem);
+      // Otro dispositivo ya la hizo esta semana: de cada app se queda la versión con el cambio más reciente (este puede llevar semanas sin abrirse, o no tenerla).
+      if (previa) {
+        let antes = {}; try { antes = JSON.parse(juntarCopia(previa, hay).json).modulos; } catch (e) {}
+        Object.keys(antes).forEach(m => { if (!copia.modulos[m] || ultimoCambio(antes[m]) > ultimoCambio(copia.modulos[m])) copia.modulos[m] = antes[m]; });
       }
-      if (!semOverride) try { localStorage.setItem(COPIA_SEM_KEY, sem); } catch (e) {}
-      return { ok: true, semana: sem, total: Math.min(ids.length, MAX_COPIAS_AUTO), borradas: Math.max(0, ids.length - MAX_COPIAS_AUTO) };
-    } catch (e) { return { ok: false, motivo: String(e && e.message || e) }; }
+      const nuevos = partirCopia(sem, copia);
+      for (const d of nuevos) {
+        const { id, ...datos } = d;
+        if (M.mock) { if (M.mock.guardarCopiaFull) await M.mock.guardarCopiaFull(u, id, datos); }
+        else await M.fs.setDoc(M.fs.doc(db, ROOT, u, 'copias_full', id), datos);
+      }
+      const semanas = [...new Set(hay.filter(esPrincipal).map(d => d.id).concat(sem))].sort().reverse(), vivas = semanas.slice(0, MAX_COPIAS_AUTO);
+      // Sobran las semanas que ya no caben y los trozos que esta copia sustituye. Los que no son de nadie pueden ser de otro dispositivo que está escribiendo ahora: solo si llevan más de un día.
+      const sobran = hay.filter(d => {
+        if (esPrincipal(d)) return !vivas.includes(d.id);
+        const suya = hay.find(x => x.id === d.semana && x.sello === d.sello);
+        return suya ? d.semana === sem || !vivas.includes(d.semana) : Date.now() - (Number(d.ts) || 0) > 864e5;
+      });
+      for (const d of sobran) {
+        if (M.mock) { if (M.mock.borrarCopiaFull) await M.mock.borrarCopiaFull(u, d.id); }
+        else await M.fs.deleteDoc(M.fs.doc(db, ROOT, u, 'copias_full', d.id));
+      }
+      if (!semOverride) apuntar(COPIA_SEM_KEY, sem);
+      if (copiaFallo()) { localStorage.removeItem(COPIA_FALLO_KEY); emitir(); }
+      return { ok: true, semana: sem, total: vivas.length, borradas: semanas.length - vivas.length };
+    } catch (e) {
+      if (navigator.onLine !== false) { console.warn('Copia semanal', e); apuntarFalloCopia(sem, e); }
+      return { ok: false, motivo: String(e && e.message || e) };
+    }
   }
+  // Copias de la nube, la más reciente primero, ya con sus trozos dentro. Lanza si la nube no responde: no es lo mismo que no tener copias.
   async function copiasFullListar() {
     const u = nube.user && nube.user.uid;
     if (!u || !M) return [];
-    try {
-      const out = [];
-      if (M.mock) {
-        if (M.mock.listarCopiasFull) return (await M.mock.listarCopiasFull(u)).slice().sort((a, b) => String(b.semana || b.id || '').localeCompare(String(a.semana || a.id || '')));
-        return [];
-      }
-      if (M.fs && M.fs.getDocs) {
-        const snap = await M.fs.getDocs(colCopiasFull(u));
-        snap.forEach(d => { const v = d.data() || {}; out.push(Object.assign({ id: d.id }, v)); });
-        out.sort((a, b) => String(b.semana || b.id || '').localeCompare(String(a.semana || a.id || '')));
-      }
-      return out;
-    } catch (e) { return []; }
+    const docs = await docsCopias(u);
+    return docs.filter(esPrincipal).sort((a, b) => b.id.localeCompare(a.id)).map(d => juntarCopia(d, docs));
+  }
+  // Gastos compartidos de una copia: vuelven los que ya no están en la nube; los que están no se tocan. Devuelve cuántos vuelven; lanza si la nube no responde.
+  async function restaurarCompartidos(d) {
+    const l = ((d && d.list) || []).filter(g => g && g.id); if (!l.length) return 0;
+    if (!nube.user || !M || !M.fs) throw new Error('sin-cuenta');
+    const col = M.fs.collection(db, COMP, 'pareja', 'gastos'), hay = new Set(); (await leerLista(col)).forEach(x => hay.add(x.id));
+    // Las reglas solo dejan crear a nombre propio: con el de la pareja se rechazaría la tanda entera
+    const faltan = l.filter(g => !hay.has(g.id)).map(({ modPor, ...g }) => Object.assign(g, { creadoPor: nube.user.email || nube.user.uid }));
+    for (const trozo of trozos(faltan, 400)) { const b = M.fs.writeBatch(db); trozo.forEach(g => b.set(M.fs.doc(db, COMP, 'pareja', 'gastos', g.id), g)); await b.commit(); }
+    return faltan.length;
+  }
+  // ---------- Ahorros en solo lectura, para las apps que lo consultan (Deudas, Impuestos, Inversiones) ----------
+  // hayAhorros(): ¿hay copia de Ahorros en este navegador? leerAhorros() → { origen, movs, compartidos }; leerInversiones() → { origen, ops, activos, cuentas, config }; origen: 'local' (este navegador) ·
+  // 'nube' (no la hay aquí: se lee de la nube sin guardar nada) · 'sin-cuenta' · 'error' (la nube no responde: no enseñar 0,00 €).
+  const hayAhorros = () => Array.isArray((leerLocal('va-ahorros-v1') || {}).movs);
+  // Lo de otra app leído de la nube, una vez por cuenta que entra. `vacio` es lo que se devuelve si no se ha podido leer.
+  let deLaNube = {};
+  async function leerDeLaNube(metodo, vacio, pedir) {
+    await sesion;
+    const u = nube.user && nube.user.uid; if (!u || !M) return Object.assign({ origen: navigator.onLine === false || (!M && !hayMock()) ? 'error' : 'sin-cuenta' }, vacio);
+    const leido = deLaNube; leido[metodo] ||= M.mock ? (async () => (M.mock[metodo] ? M.mock[metodo](u) : vacio))() : pedir(u);
+    try { return Object.assign({ origen: 'nube' }, await leido[metodo]); }
+    catch (e) { delete leido[metodo]; return Object.assign({ origen: 'error' }, vacio); }
+  }
+  async function leerAhorros() {
+    if (hayAhorros()) return { origen: 'local', movs: leerLocal('va-ahorros-v1').movs, compartidos: (leerLocal('va-ahorros-compartidos') || {}).list || [] };
+    return leerDeLaNube('leerAhorros', { movs: [], compartidos: [] }, async u => {
+      const [mv, co] = await Promise.all([leerLista(M.fs.collection(db, ROOT, u, 'movs')), leerLista(M.fs.collection(db, COMP, 'pareja', 'gastos'))]);
+      const movs = [], compartidos = []; mv.forEach(d => movs.push(...Object.values(d.data().m || {}))); co.forEach(d => compartidos.push(d.data()));
+      return { movs: movs.filter(m => m && !m.borrado), compartidos };
+    });
+  }
+  async function leerInversiones() {
+    const l = leerLocal('va-inv-v1');
+    if (l && Array.isArray(l.ops)) return { origen: 'local', ops: l.ops, activos: l.activos || [], cuentas: l.cuentas || [], config: l.config || {} };
+    return leerDeLaNube('leerInversiones', { ops: [], activos: [], cuentas: [], config: {} }, async u => {
+      const meta = id => S.leerDoc(M.fs, M.fs.doc(db, ROOT, u, 'inv_meta', id));
+      const [cf, ma, op] = await Promise.all([meta('config'), meta('maestros'), leerLista(M.fs.collection(db, ROOT, u, 'inv_ops'))]);
+      const m = ma.datos || {}, ops = [], vivos = l => (l || []).filter(x => x && !x.borrado); op.forEach(d => ops.push(...Object.values(d.data().items || {})));
+      return { ops: vivos(ops), activos: vivos(m.activos), cuentas: vivos(m.cuentas), config: cf.datos || {} };
+    });
   }
   // [K 15-12] Drenado silencioso de notificaciones recibidas en segundo plano (MacroDroid HTTP POST → usuarios/{uid}/ingesta)
   // Solo corre si el módulo Bolsas está activo (Inés: 0 lecturas, 0 impacto). Borra de ingesta SOLO tras subir a bandeja/items.
@@ -1296,7 +1455,7 @@
       if (M.mock) {
         docs = M.mock.leerIngesta ? (await M.mock.leerIngesta(u)) || [] : [];
       } else if (M.fs && M.fs.getDocs) {
-        const snap = await M.fs.getDocs(colIngesta(u));
+        const snap = await leerLista(colIngesta(u));
         snap.forEach(d => { const v = d.data() || {}; docs.push({ id: d.id, raw: v.raw, ts: v.ts }); });
       }
       if (!docs.length) return 0;
@@ -1316,259 +1475,188 @@
       });
       if (modsNuevos.size) modsNuevos.forEach(m => notificarPropias(m));
       if (bnPendKeys.length) await subir();
-      const falloSubida = !!nube.error || bnPendKeys.some(k => !!st.pend[k]);
+      const falloSubida = bnPendKeys.some(k => !!st.pend[k]);
       if (ids.length && !falloSubida) {
         if (M.mock) {
           if (M.mock.borrarIngesta) await M.mock.borrarIngesta(u, ids);
         } else if (M.fs && M.fs.writeBatch) {
-          const b = M.fs.writeBatch(db);
-          ids.forEach(id => b.delete(M.fs.doc(db, ROOT, u, 'ingesta', id)));
-          await b.commit();
+          for (const trozo of trozos(ids, 400)) {   // Firestore no admite más de 500 por lote
+            const b = M.fs.writeBatch(db);
+            trozo.forEach(id => b.delete(M.fs.doc(db, ROOT, u, 'ingesta', id)));
+            await b.commit();
+          }
         }
       }
       return ids.length;
     } catch (e) { return 0; }
     finally { drenandoIngesta = false; }
   }
-  async function leerNube(uid) {
-    if (M.mock) return M.mock.leer(uid);
-    const { fs } = M;
-    const [p, a] = await Promise.all([fs.getDoc(docPriv(uid)), fs.getDoc(docAj(uid))]);
-    let c = null;
-    try { const s = await fs.getDoc(docComp()); c = s.exists() ? (s.data().items || {}) : {}; nube.compartidoOk = true; }
-    catch (e) { nube.compartidoOk = false; }
-    let dp = {}, dc = null;
-    try { const s = await fs.getDoc(docDeuPriv(uid)); dp = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    try { const s = await fs.getDoc(docDeuComp()); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    const imp = {};
-    for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(docImp(uid, col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
-    let bn = {}, ntf = null, avs = null;
-    try { const s = await fs.getDoc(docBandeja(uid)); bn = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    try { const s = await fs.getDoc(docNotifComp()); ntf = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    try { const s = await fs.getDoc(docAvisosComp()); avs = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp, bandeja: bn, notifComp: ntf, avisos: avs };
+  // ---------- Sincronización: un motor de VASync por tabla (si una falla, las demás siguen) ----------
+  // pref = marca en st.pend (qué falta por subir) · priv / comp = documentos · mock / mockPon = lo que se lee y con qué se escribe en el simulacro de las pruebas
+  // purga = qué se limpia pasados DIAS_PURGA días. De la bandeja no se limpia lo descartado que propuso la app (dividendos y staking): volvería a proponerlo.
+  const trozos = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
+  const conBorrado = x => Object.assign({ borrado: false }, x);
+  const sinBorrado = x => { if (x.borrado !== false) return x; const { borrado, ...r } = x; return r; };   // la nube guarda borrado:false; aquí es no tenerlo
+  const tablaImp = (col, pref) => ({ pref, leer: () => ((st.imp ||= {})[col] ||= {}), poner: m => { st.imp[col] = m; }, priv: uid => docImp(uid, col), mock: r => (r.imp || {})[col], mockPon: (uid, x) => M.mock.escribirImp && M.mock.escribirImp(uid, col, conBorrado(x)) });
+  const TABLAS = {
+    interlocutores: { pref: '', leer: () => st.items, poner: m => { st.items = m; }, priv: docPriv, comp: docComp, mock: r => Object.assign({}, r.priv, r.comp), mockPon: (uid, x) => M.mock.escribir(uid, conBorrado(x)) },
+    deudas: { pref: 'deu:', leer: () => (st.deudas ||= {}), poner: m => { st.deudas = m; }, priv: docDeuPriv, comp: docDeuComp, mock: r => Object.assign({}, r.deuPriv, r.deuComp), mockPon: (uid, x) => M.mock.escribirDeuda && M.mock.escribirDeuda(uid, conBorrado(x)) },
+    perdidas: tablaImp('perdidas', 'perd:'),
+    ejercicios: tablaImp('ejercicios', 'ejer:'),
+    bandeja: { pref: 'bn:', purga: x => x.borrado || x.estado === 'aceptada' || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
+    avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
+    notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
+    // Un solo registro que ocupa el documento entero (meta/comun)
+    ajustes: { pref: '_aj', entero: true, leer: () => (typeof st.ajustes.verAvanzado === 'boolean' ? { _aj: st.ajustes } : {}), poner: m => { st.ajustes = m._aj || {}; }, priv: docAj, mock: r => (r.aj && typeof r.aj.verAvanzado === 'boolean' ? { _aj: r.aj } : {}), mockPon: (uid, x) => M.mock.escribirAj(uid, x) }
+  };
+  const tablaDe = k => (k === '_aj' ? 'ajustes' : Object.keys(TABLAS).find(t => t !== 'interlocutores' && t !== 'ajustes' && k.startsWith(TABLAS[t].pref)) || 'interlocutores');
+  const sinPermiso = e => /permission/i.test((e && (e.code || e.message)) || '');
+  const DIAS_PURGA = 60;   // la detección de avisos repetidos de la bandeja solo compara con el mismo día
+
+  function registros(t, datos) {
+    if (TABLAS[t].entero) return datos && typeof datos.verAvanzado === 'boolean' ? { _aj: datos } : {};
+    const out = {};
+    Object.entries((datos && datos.items) || {}).forEach(([k, x]) => {
+      if (TABLAS[t].porClave) { if (x && (k === 'kike' || k === 'ines' || k === '_cfg')) out[k] = x; }
+      else if (x && x.id) out[x.id] = sinBorrado(x);
+    });
+    return out;
   }
+  // Si algo está en lo privado y en lo compartido (lo dejó así una versión anterior), vale lo más reciente.
+  const unir = (a, b) => { const out = Object.assign({}, a); Object.keys(b).forEach(id => { if (!out[id] || (Number(b[id].ts) || 0) >= (Number(out[id].ts) || 0)) out[id] = b[id]; }); return out; };
+  let leyendoMock = null;
+  function crearMotor(t, uid) {
+    const T = TABLAS[t], tsLocal = k => Number((T.leer()[k.slice(T.entero ? 0 : T.pref.length)] || {}).ts) || 0; let fuera = {}, purgar = [], subiendo = {}, enNube = {}, enComp = null;   // fuera: lo que se queda aquí sin subir · subiendo: marcas que cubre este ciclo · enNube / enComp: lo recién leído (todo / lo compartido)
+    const refs = () => ({ priv: T.priv && T.priv(uid), comp: T.comp && T.comp() });
+    async function leerNube() {
+      if (M.mock) {
+        leyendoMock ||= Promise.resolve(M.mock.leer(uid)).finally(() => { leyendoMock = null; });
+        const d = T.mock(await leyendoMock), r = registros(t, T.entero ? d._aj : { items: d }); olvidarPurgado(r, Object.keys(r).length > 0); return { [t]: r };
+      }
+      const { priv, comp } = refs(), p = priv && await S.leerDoc(M.fs, priv); let c = null;
+      if (comp) {
+        try { c = await S.leerDoc(M.fs, comp); nube.compartidoOk = true; }
+        catch (e) { if (!sinPermiso(e)) throw e; nube.compartidoOk = false; if (!priv) throw e; }   // reglas sin publicar: lo privado sigue y lo compartido se queda pendiente
+      }
+      const deComp = registros(t, c && c.datos), r = unir(registros(t, p && p.datos), deComp); enComp = c && c.existe ? deComp : null;
+      olvidarPurgado(r, !!((p && p.existe) || (c && c.existe)));
+      return { [t]: r };
+    }
+    // Lo que ya estuvo en la nube (sin marca de pendiente) y no está, lo ha limpiado otro dispositivo: no se vuelve a subir.
+    function olvidarPurgado(remoto, existe) {
+      enNube = remoto; if (!T.purga || !existe) return;
+      const l = T.leer(), sobran = Object.keys(l).filter(id => !remoto[id] && !st.pend[T.pref + id]);
+      if (sobran.length) { sobran.forEach(id => { delete l[id]; }); guardar(); emitir(); }
+    }
+    return S.motor({
+      nombre: 'comun-' + t, uid, marcas: true, leerNube,
+      leerLocal() {
+        const l = T.leer(), out = {}, limite = Date.now() - DIAS_PURGA * 864e5; fuera = {}; purgar = []; subiendo = {};
+        // Una vez al día; solo si está viejo y resuelto tanto aquí como en la nube
+        const caduco = (id, x) => !x || (T.purga(x) && (Number(x.ts) || 0) < limite && !st.pend[T.pref + id]);
+        if (T.purga && (st.purga || {})[t] !== hoyIso() && (!M.mock || M.mock.quitarRegistros)) purgar = Object.keys(Object.assign({}, enNube, l)).filter(id => caduco(id, l[id]) && caduco(id, enNube[id]));
+        const fueraYa = new Set(purgar);
+        Object.keys(l).forEach(id => {
+          const x = l[id]; if (!x || fueraYa.has(id)) return;
+          // Compartido que no se puede subir, o que el otro ha dejado de compartir: aquí se conserva, pero no se vuelve a compartir solo.
+          if (x.compartido && T.priv && (nube.compartidoOk === false || (enComp && !enComp[id] && !st.pend[T.pref + id]))) fuera[id] = x;
+          else out[id] = T.porClave || T.entero ? x : sinBorrado(x);
+        });
+        Object.keys(st.pend).filter(k => tablaDe(k) === t && !fuera[k.slice(T.pref.length)]).forEach(k => { subiendo[k] = tsLocal(k); });
+        return { [t]: out };
+      },
+      borrados: () => ({ [t]: purgar }),
+      olvidarBorrados(h) { const l = T.leer(); (h[t] || []).forEach(id => { if (!st.pend[T.pref + id]) delete l[id]; }); (st.purga ||= {})[t] = hoyIso(); guardar(); emitir(); },
+      aplicar(f) { T.poner(Object.assign({}, fuera, f[t])); Object.keys(subiendo).forEach(k => { subiendo[k] = tsLocal(k); }); const bien = guardar(); emitir(); return bien; },
+      async escribir(cambios, leido) {
+        const { subir: sube, borrar: quita } = cambios[t];
+        if (M.mock) { for (const id of Object.keys(sube)) await T.mockPon(uid, sube[id], id); if (quita.length) await M.mock.quitarRegistros(t, quita); return; }
+        const { priv, comp } = refs(), conComp = comp && nube.compartidoOk !== false;
+        if (T.entero) { await S.actualizarDoc(M.fs, db, priv, d => S.aplicarCambios(registros(t, d), cambios[t], leido[t])._aj); return; }
+        // Transacción: se relee justo antes de escribir y, si alguien ha tocado lo mismo, se mezcla.
+        for (const ids of trozos(Object.keys(sube).concat(quita), 400)) await M.fs.runTransaction(db, async tx => {
+          const dp = priv && await tx.get(priv), dc = conComp && await tx.get(comp);
+          const enP = registros(t, dp && dp.data()), enC = registros(t, dc && dc.data()), frescos = unir(enP, enC);
+          const parte = { subir: {}, borrar: ids.filter(id => !sube[id]) }; ids.forEach(id => { if (sube[id]) parte.subir[id] = sube[id]; });
+          const final = S.aplicarCambios(frescos, parte, leido[t]), aP = {}, aC = {}, quitaP = [], quitaC = [];
+          ids.forEach(id => {
+            const x = final[id], alComp = x && comp && (!priv || x.compartido);
+            if (x) (alComp ? aC : aP)[id] = T.porClave ? x : conBorrado(x);
+            if (enP[id] && (!x || alComp)) quitaP.push(id);
+            if (enC[id] && (!x || !alComp)) quitaC.push(id);
+          });
+          if (priv) { S.ponerRegistros(M.fs, tx, priv, 'items', aP); S.quitarRegistros(M.fs, tx, priv, 'items', quitaP); }
+          if (conComp) { S.ponerRegistros(M.fs, tx, comp, 'items', aC); S.quitarRegistros(M.fs, tx, comp, 'items', quitaC); }
+        });
+      },
+      alEstado(fase, e) {
+        const antes = nube.error + nube.compartidoOk; let hecho = false;
+        fallos[t] = fase === 'error' ? e : null;
+        if (fase === 'ok') {
+          Object.keys(subiendo).filter(k => st.pend[k] && tsLocal(k) === subiendo[k]).forEach(k => { delete st.pend[k]; hecho = true; }); if (hecho) guardar();
+          if (avisosVistos && nube.estado !== 'ok') { nube.estado = 'ok'; hecho = true; }
+        }
+        const f = Object.values(fallos).filter(x => x && !(sinPermiso(x) && nube.compartidoOk === false));
+        nube.error = !f.length || navigator.onLine === false ? '' : f.some(sinPermiso) ? 'Sin permiso en la nube para el maestro común.' : f.some(x => x.code === 'memoria-llena') ? 'No queda sitio en este navegador.' : 'Sin conexión con la nube; se reintentará.';
+        if (hecho || antes !== nube.error + nube.compartidoOk) emitir();
+      }
+    });
+  }
+  let fallos = {}, avisosVistos = false;   // avisosVistos: en la primera lectura de la sesión no salta el mensaje flotante de cada aviso
+  function ponerAvisos(m) {
+    const antes = st.avisos, yo = rolActual(), apps = notifCfg(yo).apps; st.avisos = m;
+    if (!avisosVistos) return;
+    Object.values(m).filter(x => !antes[x.id] && x.para === yo && x.de !== yo && !x.leido && !x.borrado && (x.prueba || (apps[String(x.modulo || 'ahorros').toLowerCase()] || {}).compartidas))
+      .forEach(av => setTimeout(() => window.dispatchEvent(new CustomEvent('va-aviso-pareja', { detail: av })), 0));
+  }
+  // Lo que trae una copia (o producción): vuelve lo que falta o está borrado y no se toca lo que aquí es más reciente.
   function fusionarRemoto(r) {
     let cambio = false;
-    // r.revivir (Copiar de producción / Recuperar copia): lo que llega vivo gana a lo que «Vaciar» dejó borrado aunque sea más antiguo
-    const rev = (x, l) => (r.revivir && l && l.borrado && !x.borrado) ? Object.assign({}, x, { ts: Math.max(Date.now(), (Number(l.ts) || 0) + 1) }) : x;
-    const mezcla = items => Object.values(items || {}).forEach(x0 => {
-      if (!x0 || !x0.id) return;
-      const l = st.items[x0.id], x = rev(x0, l), revivido = x !== x0;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; if (revivido || r.revivir) st.pend[x.id] = 1; else delete st.pend[x.id]; cambio = true; }
-      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
+    const mezcla = (t, items) => Object.values(items || {}).forEach(x => {
+      if (!x || !x.id) return;
+      const m = TABLAS[t].leer(), l = m[x.id], revive = r.revivir && l && l.borrado && !l.fusionadoEn && !x.borrado;
+      if (l && !revive && (Number(x.ts) || 0) <= (Number(l.ts) || 0)) return;
+      m[x.id] = revive ? Object.assign({}, x, { ts: Math.max(Date.now(), (Number(l.ts) || 0) + 1) }) : x;
+      st.pend[TABLAS[t].pref + x.id] = 1; cambio = true;
     });
-    mezcla(r.priv); if (r.comp) mezcla(r.comp);
-    st.deudas ||= {};
-    [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x0 => {
-      if (!x0 || !x0.id) return;
-      const l = st.deudas[x0.id], x = rev(x0, l), revivido = x !== x0;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; if (revivido || r.revivir) st.pend['deu:' + x.id] = 1; else delete st.pend['deu:' + x.id]; cambio = true; }
-      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
-    }));
-    st.imp ||= {};
-    Object.keys(IMP_COL).forEach(col => {
-      st.imp[col] ||= {};
-      Object.values((r.imp || {})[col] || {}).forEach(x0 => {
-        if (!x0 || !x0.id) return;
-        const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l), revivido = x !== x0;
-        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; if (revivido || r.revivir) st.pend[k] = 1; else delete st.pend[k]; cambio = true; }
-        else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
-      });
-    });
-    st.bandeja ||= {};
-    Object.values(r.bandeja || {}).forEach(x0 => {
-      if (!x0 || !x0.id) return;
-      const l = st.bandeja[x0.id], x = rev(x0, l), revivido = x !== x0;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.bandeja[x.id] = x; if (revivido || r.revivir) st.pend['bn:' + x.id] = 1; else delete st.pend['bn:' + x.id]; cambio = true; }
-      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['bn:' + x.id] = 1;
-    });
-    st.notifComp ||= {};
-    Object.entries(r.notifComp || {}).forEach(([rol, c]) => {
-      if (!c || (rol !== 'kike' && rol !== 'ines' && rol !== '_cfg')) return;
-      const l = st.notifComp[rol];
-      if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
-      else if ((Number(l.ts) || 0) > (Number(c.ts) || 0)) st.pend['ntf:' + rol] = 1;
-    });
-    st.avisos ||= {};
-    Object.values(r.avisos || {}).forEach(x0 => {
-      if (!x0 || !x0.id) return;
-      const l = st.avisos[x0.id];
-      if (!l || (Number(x0.ts) || 0) > (Number(l.ts) || 0)) { st.avisos[x0.id] = x0; delete st.pend['av:' + x0.id]; cambio = true; }
-      else if ((Number(l.ts) || 0) > (Number(x0.ts) || 0)) st.pend['av:' + x0.id] = 1;
-    });
-    const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
-    Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
-    if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) { st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); delete st.pend._aj; cambio = true; }
-    else if (typeof st.ajustes.verAvanzado === 'boolean' && (!r.aj || (Number(st.ajustes.ts) || 0) > (Number(r.aj.ts) || 0))) st.pend._aj = 1;
-    guardar(); if (cambio) emitir();
+    mezcla('interlocutores', r.priv); mezcla('interlocutores', r.comp); mezcla('deudas', r.deuPriv); mezcla('deudas', r.deuComp);
+    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios);
+    if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) {
+      st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); st.pend._aj = 1; cambio = true;
+    }
+    if (cambio) { guardar(); programar(); emitir(); }
   }
-  let subirProm = null;
-  async function subir() {
-    if (!nube.user || !M) return;
-    if (subiendo && subirProm) { await subirProm; if (!Object.keys(st.pend).length) return; }
-    subiendo = true;
-    subirProm = (async () => {
-    try {
-      const uid = nube.user.uid, ids = Object.keys(st.pend);
-      // [K 23-12] Agrupar todos los avisos pendientes (p. ej. "Marcar todos como vistos") en 1 solo setDoc para evitar 100+ escrituras en serie y avisos zombis
-      const avIds = ids.filter(id => id.startsWith('av:'));
-      if (avIds.length && nube.compartidoOk !== false) {
-        const loteAv = {}, avMeta = [];
-        avIds.forEach(id => {
-          const av = (st.avisos || {})[id.slice(3)];
-          if (!av) { delete st.pend[id]; return; }
-          const avW = Object.assign({ borrado: false }, av);
-          loteAv[av.id] = avW;
-          avMeta.push({ id, avId: av.id, ts: av.ts, avW });
-        });
-        if (avMeta.length) {
-          if (M.mock) {
-            if (M.mock.escribirAviso) { for (const m of avMeta) await M.mock.escribirAviso(m.avW); }
-          } else {
-            await M.fs.setDoc(docAvisosComp(), { items: loteAv }, { merge: true });
-          }
-          avMeta.forEach(m => { if (st.avisos[m.avId] && st.avisos[m.avId].ts === m.ts) delete st.pend[m.id]; });
-        }
-      }
-      for (const id of ids) {
-        if (id.startsWith('av:')) continue;
-        const marca = st.pend[id];
-        if (id === '_aj') {
-          if (M.mock) await M.mock.escribirAj(uid, st.ajustes); else await M.fs.setDoc(docAj(uid), st.ajustes);
-          if (st.pend._aj === marca) delete st.pend._aj; continue;
-        }
-        if (id.startsWith('bn:')) {
-          const x = (st.bandeja || {})[id.slice(3)]; if (!x) { delete st.pend[id]; continue; }
-          const xW = Object.assign({ borrado: false }, x);
-          if (M.mock) { if (M.mock.escribirBandeja) await M.mock.escribirBandeja(uid, xW); }
-          else await M.fs.setDoc(docBandeja(uid), { items: { [x.id]: xW } }, { merge: true });
-          if (st.bandeja[x.id] && st.bandeja[x.id].ts === x.ts) delete st.pend[id];
-          continue;
-        }
-        if (id.startsWith('ntf:')) {
-          const rol = id.slice(4), c = (st.notifComp || {})[rol]; if (!c) { delete st.pend[id]; continue; }
-          if (nube.compartidoOk === false) continue;
-          if (M.mock) { if (M.mock.escribirNotif) await M.mock.escribirNotif(rol, c); }
-          else await M.fs.setDoc(docNotifComp(), { items: { [rol]: c } }, { merge: true });
-          if (st.notifComp[rol] && st.notifComp[rol].ts === c.ts) delete st.pend[id];
-          continue;
-        }
-        if (id.startsWith('av:')) {
-          const av = (st.avisos || {})[id.slice(3)]; if (!av) { delete st.pend[id]; continue; }
-          if (nube.compartidoOk === false) continue;
-          const avW = Object.assign({ borrado: false }, av);
-          if (M.mock) { if (M.mock.escribirAviso) await M.mock.escribirAviso(avW); }
-          else await M.fs.setDoc(docAvisosComp(), { items: { [av.id]: avW } }, { merge: true });
-          if (st.avisos[av.id] && st.avisos[av.id].ts === av.ts) delete st.pend[id];
-          continue;
-        }
-        const colImp = Object.keys(IMP_COL).find(col => id.startsWith(IMP_COL[col] + ':'));
-        if (colImp) {
-          const x = (st.imp[colImp] || {})[id.slice(IMP_COL[colImp].length + 1)]; if (!x) { delete st.pend[id]; continue; }
-          const xW = Object.assign({ borrado: false }, x);
-          if (M.mock) { if (M.mock.escribirImp) await M.mock.escribirImp(uid, colImp, xW); }
-          else await M.fs.setDoc(docImp(uid, colImp), { items: { [x.id]: xW } }, { merge: true });
-          if (st.imp[colImp][x.id] && st.imp[colImp][x.id].ts === x.ts) delete st.pend[id];
-          continue;
-        }
-        if (id.startsWith('deu:')) {
-          const d = st.deudas[id.slice(4)]; if (!d) { delete st.pend[id]; continue; }
-          if (d.compartido && nube.compartidoOk === false) continue;
-          const dW = Object.assign({ borrado: false }, d);
-          if (M.mock) { if (M.mock.escribirDeuda) await M.mock.escribirDeuda(uid, dW); }
-          else await M.fs.setDoc(d.compartido ? docDeuComp() : docDeuPriv(uid), { items: { [d.id]: dW } }, { merge: true });
-          if (st.deudas[d.id] && st.deudas[d.id].ts === d.ts) delete st.pend[id];
-          continue;
-        }
-        const o = st.items[id]; if (!o) { delete st.pend[id]; continue; }
-        if (o.compartido && nube.compartidoOk === false) continue;   // reglas aún sin publicar: se queda pendiente
-        try {
-          const oW = Object.assign({ borrado: false }, o);
-          if (M.mock) await M.mock.escribir(uid, oW);
-          else {
-            const { fs } = M;
-            await fs.setDoc(o.compartido ? docComp() : docPriv(uid), { items: { [id]: oW } }, { merge: true });
-            if (marca === 'mover') { try { await fs.updateDoc(o.compartido ? docPriv(uid) : docComp(), { ['items.' + id]: fs.deleteField() }); } catch (e) {} }
-          }
-          if (st.items[id] && st.items[id].ts === o.ts) delete st.pend[id];
-        } catch (e) {
-          if (o.compartido && /permission/i.test(e && (e.code || e.message) || '')) nube.compartidoOk = false; else throw e;
-        }
-      }
-      nube.error = ''; guardar();
-    } catch (e) {
-      const sinPerm = /permission/i.test(e && (e.code || e.message) || '');
-      nube.error = sinPerm ? 'Sin permiso en la nube para el maestro común.' : (navigator.onLine === false ? '' : 'Sin conexión con la nube; se reintentará.');
-    } finally { subiendo = false; subirProm = null; emitir(); }
-    })();
-    return subirProm;
-  }
-  function programar() { if (!nube.user) return; clearTimeout(tSubir); tSubir = setTimeout(subir, 800); }
+  const pendientes = () => [...new Set(Object.keys(st.pend).map(tablaDe))].map(t => motores[t]).filter(Boolean);
+  const subir = () => Promise.all(pendientes().map(m => m.ya()));
+  function programar() { pendientes().forEach(m => m.marcar()); }
   async function arrancar() {
     if (!(await cargarSdk())) return;
     const alEntrar = async u => {
-      if (unsubNotif) { try { unsubNotif(); } catch (e) {} unsubNotif = null; }
-      if (unsubAvisos) { try { unsubAvisos(); } catch (e) {} unsubAvisos = null; }
-      if (unsubIngesta) { try { unsubIngesta(); } catch (e) {} unsubIngesta = null; }
-      nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
-      if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
-      if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
-      if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
+      escuchas.forEach(f => { try { f(); } catch (e) {} }); escuchas = [];
+      Object.values(motores).forEach(m => m.parar()); motores = {}; fallos = {}; avisosVistos = false; deLaNube = {};
+      nube.user = u ? { uid: u.uid, email: u.email || '' } : null; nube.error = '';
+      if (!u) { nube.estado = 'sin-cuenta'; alSaberSesion(); emitir(); return; }
+      if (u.email) setMiRol(rolDe(u.email));
+      if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; alSaberSesion(); emitir(); return; }
       st.uid = u.uid; guardar();
-      try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); await drenarIngesta(u.uid); setTimeout(() => { copiaSemanalAuto(false); }, 3500); }
-      catch (e) { nube.error = navigator.onLine === false ? '' : 'No se pudo leer el maestro común de la nube.'; }
-      // Escucha en tiempo real de canales ntfy y avisos in-app de la pareja (instantáneo entre 2 ventanas)
-      if (!M.mock && M.fs && M.fs.onSnapshot) {
-        try {
-          unsubNotif = M.fs.onSnapshot(docNotifComp(), snap => {
-            if (!snap.exists()) return;
-            const ntf = snap.data().items || {};
-            let cambio = false;
-            st.notifComp ||= {};
-            Object.entries(ntf).forEach(([rol, c]) => {
-              if (!c || (rol !== 'kike' && rol !== 'ines' && rol !== '_cfg')) return;
-              const l = st.notifComp[rol];
-              if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
-            });
-            if (cambio) { guardar(); emitir(); }
-          }, () => {});
-        } catch (e) {}
-        try {
-          let priAv = true;
-          unsubAvisos = M.fs.onSnapshot(docAvisosComp(), snap => {
-            if (!snap.exists()) { priAv = false; return; }
-            const avs = snap.data().items || {};
-            let cambio = false; const nuevos = [];
-            st.avisos ||= {};
-            const yo = rolActual();
-            const cfgYo = notifCfg(yo);
-            Object.values(avs).forEach(x0 => {
-              if (!x0 || !x0.id) return;
-              const l = st.avisos[x0.id];
-              if (!l || (Number(x0.ts) || 0) > (Number(l.ts) || 0)) {
-                const modAv = String(x0.modulo || 'ahorros').toLowerCase();
-                const permite = x0.prueba || !!(cfgYo.apps && cfgYo.apps[modAv] && cfgYo.apps[modAv].compartidas);
-                if (!priAv && !l && x0.para === yo && x0.de !== yo && !x0.leido && !x0.borrado && permite) nuevos.push(x0);
-                st.avisos[x0.id] = x0; delete st.pend['av:' + x0.id]; cambio = true;
-              }
-            });
-            priAv = false;
-            if (cambio) {
-              guardar(); emitir();
-              nuevos.forEach(av => { try { window.dispatchEvent(new CustomEvent('va-aviso-pareja', { detail: av })); } catch (e) {} });
-            }
-          }, () => {});
-        } catch (e) {}
-        if (modulos().bolsas) {
-          try {
-            unsubIngesta = M.fs.onSnapshot(colIngesta(u.uid), snap => {
-              if (!snap.empty) drenarIngesta(u.uid);
-            }, () => {});
-          } catch (e) {}
-        }
-      }
+      if (u.displayName) apuntar(NOMBRE_KEY, u.displayName);
+      alSaberSesion();
+      Object.keys(TABLAS).forEach(t => { motores[t] = crearMotor(t, u.uid); });
+      const mios = motores; await Promise.all(Object.values(mios).map(m => m.ya()));
+      if (motores !== mios) return;   // mientras tanto se ha cerrado la sesión o entrado otra cuenta
+      avisosVistos = true;
+      if (mios.interlocutores.fase() === 'ok' && mios.ajustes.fase() === 'ok') nube.estado = 'ok';
       emitir();
+      await drenarIngesta(u.uid);
+      setTimeout(() => { copiaSemanalAuto(false); }, 3500);
+      if (M.mock || !M.fs.onSnapshot || motores !== mios) return;
+      // En directo: canales y avisos de la pareja (si la nube trae algo que aquí no está, se pone al día esa tabla) y notificaciones del móvil
+      const escucha = (t, ref) => M.fs.onSnapshot(ref, snap => {
+        const l = TABLAS[t].leer(), r = registros(t, snap.exists() ? snap.data() : null);
+        if (Object.keys(r).some(id => !l[id] || (Number(r[id].ts) || 0) > (Number(l[id].ts) || 0))) mios[t].ya();
+      }, () => {});
+      escuchas.push(escucha('notif', docNotifComp()), escucha('avisos', docAvisosComp()));
+      if (modulos().bolsas) escuchas.push(M.fs.onSnapshot(colIngesta(u.uid), snap => { if (!snap.empty) drenarIngesta(u.uid); }, () => {}));
     };
     if (M.mock) { M.mock.init(alEntrar); return; }
     M.au.onAuthStateChanged(auth, alEntrar);
@@ -1634,30 +1722,41 @@
     return { ints, deus, perds, ejers, aj };
   }
 
-  // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Recuerdos → Comunes) ----------
+  // ---------- Cola de órdenes (Comunes → Ahorros → Tareas → Inversiones → Recuerdos → Comunes) ----------
+  // Fuera de Test solo existe «restaurar»: vaciar, demo y copiar se rechazan al pedirlas y también al leer la cola, la haya escrito quien la haya escrito.
   const APPS = ['Ahorros', 'Tareas', 'Inversiones', 'Recuerdos'];
-  function colaLeer() { try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return q && Date.now() - q.ts < 15 * 60e3 ? q : null; } catch (e) { return null; } }
-  function colaGuardar(q) { try { if (q) localStorage.setItem(COLA_KEY, JSON.stringify(q)); else { localStorage.removeItem(COLA_KEY); localStorage.removeItem(COLA_DATOS_KEY); } } catch (e) {} }
-  function colaPedir(cmd, datos) {
-    if (datos !== undefined) { try { localStorage.setItem(COLA_DATOS_KEY, JSON.stringify(datos)); } catch (e) { return false; } }
-    colaGuardar({ cmd, i: 0, apps: APPS, ts: Date.now(), res: {} });
-    location.href = '../' + APPS[0] + '/';
-    return true;
+  const colaPermite = cmd => esTest || cmd === 'restaurar';
+  function colaLeer() { try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return q && colaPermite(q.cmd) && Array.isArray(q.apps) && Date.now() - q.ts < 15 * 60e3 ? q : null; } catch (e) { return null; } }
+  function colaGuardar(q) {
+    if (q) { const t = JSON.stringify(q); return apuntar(COLA_KEY, t) || (liberarEspacioLocal(true), apuntar(COLA_KEY, t)); }
+    try { localStorage.removeItem(COLA_KEY); } catch (e) {} S.base.borrar('cola-datos');
   }
-  // La llama cada app cuando ya sabe si hay cuenta y ha sincronizado. handlers = {copiar, demo, vaciar, restaurar} → async, devuelven texto.
+  // Con datos (una copia entera no cabe en localStorage: va a IndexedDB) devuelve una promesa: false si no se han podido dejar listos. Solo pasa por las apps que traen datos.
+  function colaPedir(cmd, datos, resComunes, mal) {
+    if (!colaPermite(cmd)) return false;
+    const apps = datos === undefined ? APPS : APPS.filter(a => datos[a.toLowerCase()]);
+    const ir = () => { if (!colaGuardar({ cmd, i: 0, apps, ts: Date.now(), res: {}, resComunes, mal })) return false; location.href = '../' + (apps[0] || 'Comunes') + '/'; return true; };
+    return datos === undefined ? ir() : S.base.guardar('cola-datos', datos).then(bien => bien && ir());
+  }
+  // La llama cada app cuando ya sabe si hay cuenta y ha sincronizado. handlers = {copiar, demo, vaciar, restaurar} → async, devuelven texto; si no han podido, que lancen un error.
   async function colaEjecutar(app, handlers) {
     const q = colaLeer(); if (!q || q.apps[q.i] !== app || q.enCurso === app) return false;
     q.enCurso = app; colaGuardar(q);
-    let res;
+    let res, mal = false;
     try {
       const h = handlers && handlers[q.cmd];
-      let datos; try { datos = JSON.parse(localStorage.getItem(COLA_DATOS_KEY) || 'null'); } catch (e) {}
-      res = h ? (await h(datos)) || 'hecho' : 'no aplica';
-    } catch (e) { res = 'error: ' + (e && e.message || e); }
-    const q2 = colaLeer() || q; q2.res = Object.assign({}, q2.res, { [app]: res }); q2.i = q.i + 1; delete q2.enCurso; colaGuardar(q2);
+      res = h ? (await h(await S.base.leer('cola-datos'))) || 'hecho' : 'no aplica';
+      mal = q.cmd === 'restaurar' && /^no aplica/.test(res);
+    } catch (e) { res = 'error: ' + (e && e.message || e); mal = true; }
+    colaSeguir(app, res, mal);
+    return true;
+  }
+  // mal: la app no ha hecho el encargo (al final, Comunes lo dice)
+  function colaSeguir(app, res, mal) {
+    const q2 = colaLeer(); if (!q2 || q2.apps[q2.i] !== app) return;   // ya se había dado por perdida
+    q2.res = Object.assign({}, q2.res, { [app]: res }); if (mal) q2.mal = (q2.mal || []).concat(app); q2.i++; delete q2.enCurso; delete q2.detalle; colaGuardar(q2);
     const sig = q2.i < q2.apps.length ? q2.apps[q2.i] : 'Comunes';
     setTimeout(() => { location.href = '../' + sig + '/'; }, 300);
-    return true;
   }
   function colaDetalle(txt) {
     const q = colaLeer(); if (!q) return;
@@ -1668,46 +1767,45 @@
   }
   const colaActiva = app => { const q = colaLeer(); return !!(q && q.apps[q.i] === app); };
 
-  // ---------- Diálogos propios (sustituyen prompt/confirm/alert del navegador) [K 08-12, F9] ----------
-  // dlg({titulo, texto, campo:{valor, placeholder}, ok, cancelar, peligro, soloOk}) → Promise: texto (con campo), true, o null si cancela
+  // ---------- Pop-ups propios: siempre <dialog> (se ve también encima de otro <dialog>) y registrados en ui.js, que pone la ✕ y los cierra con ✕, tocar fuera, Esc y atrás ----------
+  // Lo escrito en un formulario, para saber si se cierra sin guardar
+  const huella = el => JSON.stringify([...el.querySelectorAll('input,select')].map(i => i.type === 'checkbox' ? i.checked : i.value));
+  const descartar = () => VAUI.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true });
+  function quitar(d) { if (d.open) d.close(); d.remove(); }
+  // Ir a otra app desde un pop-up. Dentro de un marco (abrirEnModulo) quien cambia de pantalla es la app de debajo.
+  function irA(url) { if (esEmbebido()) parent.postMessage({ va: 'ir-modulo', url }, location.origin); else VAUI.ir(url); }
+
+  // dlg({titulo, texto, campo:{valor, placeholder}, select, check, caracs, botones, ok, cancelar, peligro, soloOk})
+  //   → Promise: texto (con campo), objeto (con select, check o caracs), id del botón (con botones), true, o null si se cierra sin aceptar
   function dlg(o) {
     o = o || {};
     return new Promise(res => {
-      if (!document.getElementById('vaDlgSt')) {
-        const s = document.createElement('style'); s.id = 'vaDlgSt';
-        s.textContent = `#vaDlg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
-#vaDlg .h{background:#fff;width:100%;max-width:420px;max-height:88vh;overflow:auto;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-#vaDlg .t{font-weight:700;font-size:16px;color:#0c3a6d;margin-bottom:6px}#vaDlg .x{font-size:14px;line-height:1.45;color:#3b4a5e;white-space:pre-line}
-#vaDlg input,#vaDlg select{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff;color:#172233}
-#vaDlg .slbl{display:block;font-size:12.5px;color:#68778d;margin-top:10px;margin-bottom:-6px}
-#vaDlg .bs{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer}
-#vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}
+      estilo('vaDlgSt', `#vaDlg input:not([type=checkbox]),#vaDlg select{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:15px;background:var(--va-tarjeta);color:var(--va-texto)}
+#vaDlg .slbl{display:block;font-size:12.5px;color:var(--va-suave);margin-top:10px;margin-bottom:-6px}
 #vaDlg .cbox{margin-top:12px}#vaDlg .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-#vaDlg .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#e6effa;color:#0c3a6d;font-size:13px;font-weight:600}
-#vaDlg .cchip.her{background:#eef2f7;color:#5a6a80;font-weight:500}
-#vaDlg .cchip button{padding:0 2px;background:none;color:#0c3a6d;font-size:13px;line-height:1;border-radius:4px}
-#vaDlg .crow{display:flex;gap:6px;margin-top:8px}#vaDlg .crow input{margin-top:0;flex:1;padding:9px 10px;font-size:14px}#vaDlg .crow button{padding:8px 13px;flex:none;background:#e4eaf2;color:#0c3a6d}`;
-        document.head.appendChild(s);
-      }
-      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      const bg = document.createElement('div'); bg.id = 'vaDlg';
+#vaDlg .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:var(--va-marca-tenue);color:var(--va-marca);font-size:13px;font-weight:600}
+#vaDlg .cchip.her{background:var(--va-gris-tenue);color:var(--va-suave);font-weight:500}
+#vaDlg .cchip button{border:0;padding:0 2px;background:none;color:inherit;font-size:13px;line-height:1;cursor:pointer}
+#vaDlg .crow{display:flex;gap:6px;margin-top:8px}#vaDlg .crow input{margin-top:0;flex:1;padding:9px 10px;font-size:14px}#vaDlg .crow button{flex:none}`);
+      const d = document.createElement('dialog'); d.id = 'vaDlg'; d.className = 'va-dialogo';
       const hasCaracs = !!(o.caracs && typeof o.caracs === 'object');
       const hasBtns = Array.isArray(o.botones) && o.botones.length > 0;
+      const boton = (clase, texto, extra) => `<button type="button" class="${esc(clase)} va-btn${/\bred\b/.test(clase) ? ' peligro' : /\bsi\b/.test(clase) ? '' : ' sec'}"${extra || ''}>${esc(texto)}</button>`;
       const btnsHtml = hasBtns
-        ? o.botones.map(b => `<button type="button" class="${esc(b.clase || 'no')}" data-btn-id="${esc(b.id)}">${esc(b.texto || '')}</button>`).join('')
-        : `${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button>`;
-      bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
+        ? o.botones.map(b => boton(b.clase || 'no', b.texto || '', ` data-btn-id="${esc(b.id)}"`)).join('')
+        : (o.soloOk ? '' : boton('no', o.cancelar || 'Cancelar')) + boton('si' + (o.peligro ? ' red' : ''), o.ok || 'Aceptar');
+      d.innerHTML = `${o.titulo ? `<div class="va-tit">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="va-txt">${esc(o.texto)}</div>` : ''}
         ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
         ${o.select ? `${o.select.label ? `<label class="slbl">${esc(o.select.label)}</label>` : ''}<select data-sel>${(o.select.opciones || []).map(op => `<option value="${esc(op.value)}"${op.value === o.select.valor ? ' selected' : ''}>${esc(op.label)}</option>`).join('')}</select>` : ''}
         ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
-        ${hasCaracs ? `<div class="cbox"><label class="slbl" style="margin-top:0;margin-bottom:0">${esc(o.caracs.label || 'Características opcionales')}</label><div class="cchips" data-carac-chips></div><div class="crow"><input type="text" data-carac-inp placeholder="${esc(o.caracs.placeholder || 'Ej. Ubicación…')}" autocomplete="off"><button type="button" data-carac-add title="Añadir característica">+</button></div></div>` : ''}
-        <div class="bs">${btnsHtml}</div></div>`;
-      document.body.appendChild(bg);
-      unificarSelects(bg);
-      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp):not([data-carac-inp])');
-      const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
-      const chk = bg.querySelector('[data-chk]');
-      const sel = bg.querySelector('[data-sel]');
+        ${hasCaracs ? `<div class="cbox"><label class="slbl" style="margin-top:0;margin-bottom:0">${esc(o.caracs.label || 'Características opcionales')}</label><div class="cchips" data-carac-chips></div><div class="crow"><input type="text" data-carac-inp placeholder="${esc(o.caracs.placeholder || 'Ej. Ubicación…')}" autocomplete="off"><button type="button" class="va-btn sec" data-carac-add title="Añadir característica">+</button></div></div>` : ''}
+        <div class="va-pie">${btnsHtml}</div>`;
+      document.body.appendChild(d);
+      unificarSelects(d);
+      const inp = d.querySelector('input[type=text]:not(.va-mc-sel-inp):not([data-carac-inp])');
+      const fin = v => { quitar(d); res(v); };
+      const chk = d.querySelector('[data-chk]');
+      const sel = d.querySelector('[data-sel]');
       const cList = [];
       const cHer = hasCaracs && Array.isArray(o.caracs.heredadas) ? o.caracs.heredadas.map(x => String(x || '').trim()).filter(Boolean) : [];
       const addCarac = raw => {
@@ -1721,9 +1819,8 @@
       };
       if (hasCaracs) {
         (o.caracs.valores || []).forEach(addCarac);
-        const chipsBox = bg.querySelector('[data-carac-chips]');
-        const cInp = bg.querySelector('[data-carac-inp]');
-        const cAdd = bg.querySelector('[data-carac-add]');
+        const chipsBox = d.querySelector('[data-carac-chips]');
+        const cInp = d.querySelector('[data-carac-inp]');
         const renderChips = () => {
           chipsBox.innerHTML =
             cHer.map(x => `<span class="cchip her" title="Heredada de la lista">${esc(x)}</span>`).join('') +
@@ -1731,12 +1828,12 @@
           chipsBox.querySelectorAll('[data-carac-del]').forEach(b => b.onclick = () => { cList.splice(Number(b.dataset.caracDel), 1); renderChips(); });
         };
         const commitCarac = () => { if (!cInp.value.trim()) return; addCarac(cInp.value); cInp.value = ''; renderChips(); cInp.focus(); };
-        cAdd.onclick = commitCarac;
-        cInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commitCarac(); } });
+        d.querySelector('[data-carac-add]').onclick = commitCarac;
+        cInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitCarac(); } });
         renderChips();
       }
       const ok = () => {
-        if (hasCaracs) { const cInp = bg.querySelector('[data-carac-inp]'); if (cInp && cInp.value.trim()) addCarac(cInp.value); }
+        if (hasCaracs) { const cInp = d.querySelector('[data-carac-inp]'); if (cInp && cInp.value.trim()) addCarac(cInp.value); }
         if (inp) {
           const v = inp.value.trim(); if (!v) { inp.focus(); return; }
           if (chk || sel || hasCaracs) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}, hasCaracs ? { caracs: cList.slice() } : {}));
@@ -1745,28 +1842,21 @@
           fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}, hasCaracs ? { caracs: cList.slice() } : {}));
         } else fin(true);
       };
-      const kd = e => {
-        if (e.key === 'Escape') {
-          const mcOpen = document.querySelector('.va-mc:not([hidden])');
-          if (mcOpen) { e.preventDefault(); e.stopPropagation(); mcOpen.hidden = true; return; }
-          e.preventDefault(); fin(o.soloOk ? true : null);
-        } else if (e.key === 'Enter' && !hasBtns) {
-          if (document.activeElement && document.activeElement.hasAttribute('data-carac-inp')) return;
-          e.preventDefault(); ok();
-        }
-      };
-      document.addEventListener('keydown', kd, true);
-      if (hasBtns) {
-        bg.querySelectorAll('[data-btn-id]').forEach(b => b.onclick = () => fin(b.dataset.btnId));
-      } else {
-        bg.querySelector('.si').onclick = ok;
-        const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
-      }
-      bg.addEventListener('click', e => { if (e.target === bg && !o.soloOk) fin(null); });
-      setTimeout(() => (inp || bg.querySelector('.si') || bg.querySelector('[data-btn-id]'))?.focus(), 30);
+      // Intro acepta, salvo sobre un botón: ahí hace lo que diga el botón (con «Cancelar» enfocado, cancelar)
+      d.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || hasBtns || e.target.closest('button,[data-carac-inp]')) return;
+        e.preventDefault(); ok();
+      });
+      const si = d.querySelector('.si'), no = d.querySelector('.no');
+      if (hasBtns) d.querySelectorAll('[data-btn-id]').forEach(b => b.onclick = () => fin(b.dataset.btnId));
+      else { si.onclick = ok; if (no) no.onclick = () => fin(null); }
+      const lleva = () => huella(d) + cList.join(), antes = lleva();
+      VAUI.popup(d, { cerrar: async () => { if (lleva() === antes || await descartar()) fin(o.soloOk ? true : null); } });
+      // Con algo que borrar o varios botones, Intro no debe caer sobre el que borra
+      (inp || ((o.peligro || hasBtns) && d.querySelector('.va-pie button:not(.red)')) || si || d.querySelector('[data-btn-id]')).autofocus = true;
+      d.showModal();
     });
   }
-
 
   // ---------- Editor ÚNICO de interlocutor (regla global 4 [K 08-12]): lo usan Comunes, Inversiones (plataformas) y quien cree uno ----------
   // editarInterlocutor(x | null, {roles:['plataforma'], nombre}) → Promise<id | null>. Cambiar aquí = cambia en todas las apps.
@@ -1774,19 +1864,14 @@
     o = o || {};
     return new Promise(res => {
       if (x && x.sistema) { dlg({ texto: 'Kike e Inés son fijos: no se editan.', soloOk: true, ok: 'Vale' }).then(() => res(null)); return; }
-      if (!document.getElementById('vaIntSt')) {
-        const s = document.createElement('style'); s.id = 'vaIntSt';
-        s.textContent = `#vaInt{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1150;display:flex;align-items:flex-end;justify-content:center}
-#vaInt .m{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233}
-#vaInt .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}#vaInt .hd b{font-size:17px;color:#0c3a6d}
-#vaInt .hd button{border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px;font-size:15px;color:#0c3a6d;cursor:pointer}
-#vaInt label.f{display:block;font-size:.8rem;color:#68778d;margin:10px 0 4px}#vaInt input[type=text],#vaInt select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff}
-#vaInt .chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;margin:0}#vaInt .chk input{width:20px;height:20px;accent-color:#0c3a6d}
-#vaInt .roles{display:flex;gap:14px;flex-wrap:wrap}#vaInt .sm{font-size:.8rem;color:#68778d;margin-top:8px}
-#vaInt .b{width:100%;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}#vaInt .b.pri{background:#0c3a6d;color:#fff}#vaInt .b.red{background:#fdecea;color:#c0392b}#vaInt [hidden]{display:none!important}`;
-        document.head.appendChild(s);
-      }
-      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      estilo('vaIntSt', `#vaInt{inset:auto 0 0;margin:0 auto;border:0}#vaInt::backdrop{background:var(--va-velo)}
+#vaInt label.f{display:block;font-size:.8rem;color:var(--va-suave);margin:10px 0 4px}
+#vaInt input[type=text],#vaInt input[type=date],#vaInt select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:15px;background:var(--va-tarjeta);color:var(--va-texto)}
+#vaInt input[type=date]{padding:8px 10px;font-size:14px}
+#vaInt .chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;margin:0}#vaInt .chk input{width:20px;height:20px;accent-color:var(--va-marca)}
+#vaInt .roles{display:flex;gap:14px;flex-wrap:wrap}#vaInt .sm{font-size:.8rem;color:var(--va-suave);margin-top:8px}
+#vaInt .w8{margin-top:10px;padding:10px;border:1px solid var(--va-borde);border-radius:var(--va-radio-s);background:var(--va-fondo)}
+#vaInt .va-btn{display:block;width:100%;margin-top:12px;padding:12px}#vaInt [data-del]{background:var(--va-mal-fondo);color:var(--va-mal)}#vaInt [hidden]{display:none!important}`);
       const rolesIni = x ? (x.roles || []) : (o.roles || []);
       const uso = x ? enUso(x.id) : [];
       const enComunes = /\/Comunes\//i.test(location.pathname);
@@ -1798,17 +1883,17 @@
           if (deudas().some(d => d.interlocutorId === x.id)) navBtns.push({ lbl: '🤝 Ver en Deudas', url: '../Deudas/#int=' + encodeURIComponent(x.id) });
         }
       }
-      const bg = document.createElement('div'); bg.id = 'vaInt';
-      bg.innerHTML = `<div class="m" role="dialog" aria-modal="true"><div class="hd"><b>${esc(x ? x.nombre : 'Nuevo interlocutor')}</b><button type="button" data-x>✕</button></div>
+      const d = document.createElement('dialog'); d.id = 'vaInt'; d.className = 'va-hoja';
+      d.innerHTML = `<div class="va-cab"><span>${esc(x ? x.nombre : 'Nuevo interlocutor')}</span><button type="button" class="va-x" aria-label="Cerrar">✕</button></div>
         <label class="f">Nombre</label><input type="text" data-k="nombre" maxlength="80" autocomplete="off" value="${esc(x ? x.nombre : (o.nombre || ''))}">
         <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor', 'cuenta'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' }[r]}</label>`).join('')}</div>
         <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
           <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select>
-          <div style="margin-top:10px;padding:10px;border:1px solid #e3e9f1;border-radius:10px;background:#f7fafe">
+          <div class="w8">
             <label class="chk"><input type="checkbox" data-k="w8Activo"${(x && x.w8ben && x.w8ben.activo) ? ' checked' : ''}>W-8BEN activo (retención EE. UU. 15 % en vez de 30 %)</label>
             <div data-w8-dates style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"${(x && x.w8ben && x.w8ben.activo) ? '' : ' hidden'}>
-              <div><label class="f" style="margin-top:0">Fecha de alta</label><input type="date" data-k="w8Desde" value="${esc((x && x.w8ben && x.w8ben.desde) || '')}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:10px;font-size:14px;background:#fff"></div>
-              <div><label class="f" style="margin-top:0">Caducidad</label><input type="date" data-k="w8Hasta" value="${esc((x && x.w8ben && x.w8ben.hasta) || '')}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:10px;font-size:14px;background:#fff"></div>
+              <div><label class="f" style="margin-top:0">Fecha de alta</label><input type="date" data-k="w8Desde" value="${esc((x && x.w8ben && x.w8ben.desde) || '')}"></div>
+              <div><label class="f" style="margin-top:0">Caducidad</label><input type="date" data-k="w8Hasta" value="${esc((x && x.w8ben && x.w8ben.hasta) || '')}"></div>
             </div>
             <div class="sm" style="margin-top:6px">El W-8BEN se presenta por bróker y caduca el 31 de diciembre del 3.er año tras la firma.</div>
           </div></div>
@@ -1816,17 +1901,16 @@
         <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
         ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
-        <button type="button" class="b pri" data-ok>${o.volver ? 'Guardar y volver' : 'Guardar'}</button>${navBtns.map((nb, i) => `<button type="button" class="b" style="background:#eef2f7;color:#0c3a6d" data-nav="${i}">${esc(nb.lbl)}</button>`).join('')}${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
-      document.body.appendChild(bg);
-      bg.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => { const u = navBtns[+b.dataset.nav].url; bg.remove(); location.href = u; }; });
-      const q = s => bg.querySelector(s);
+        <button type="button" class="va-btn" data-ok>${o.volver ? 'Guardar y volver' : 'Guardar'}</button>${navBtns.map((nb, i) => `<button type="button" class="va-btn sec" data-nav="${i}">${esc(nb.lbl)}</button>`).join('')}${x && !uso.length ? '<button type="button" class="va-btn" data-del>Borrar</button>' : ''}`;
+      document.body.appendChild(d);
+      const q = s => d.querySelector(s);
       q('[data-k="fisc"]').value = (x && x.fiscalidad) || 'blanco'; q('[data-k="div"]').value = (x && x.divisa) || 'EUR';
-      unificarSelects(bg);
+      unificarSelects(d);
       const platVis = () => {
         q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked;
         if (q('[data-cta]')) q('[data-cta]').hidden = !q('[data-rol="cuenta"]').checked;
       };
-      bg.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
+      d.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
       const w8Chk = q('[data-k="w8Activo"]'), w8Dates = q('[data-w8-dates]'), w8Desde = q('[data-k="w8Desde"]'), w8Hasta = q('[data-k="w8Hasta"]');
       if (w8Chk && w8Dates) w8Chk.onchange = () => { w8Dates.hidden = !w8Chk.checked; };
       if (w8Desde && w8Hasta) w8Desde.onchange = () => {
@@ -1834,12 +1918,13 @@
           w8Hasta.value = (Number(w8Desde.value.slice(0, 4)) + 3) + '-12-31';
         }
       };
-      const fin = v => { bg.remove(); res(v); };
-      q('[data-x]').onclick = () => fin(null);
-      bg.addEventListener('click', e => { if (e.target === bg) fin(null); });
+      const fin = v => { quitar(d); res(v); };
+      const antes = huella(d), sinPerder = async () => huella(d) === antes || await descartar();
+      VAUI.popup(d, { cerrar: async () => { if (await sinPerder()) fin(null); } });
+      d.querySelectorAll('[data-nav]').forEach(b => { b.onclick = async () => { if (await sinPerder()) { quitar(d); irA(navBtns[+b.dataset.nav].url); } }; });
       q('[data-ok]').onclick = () => {
         const nombre = q('[data-k="nombre"]').value.trim(); if (!nombre) { q('[data-k="nombre"]').focus(); return; }
-        const roles = [...bg.querySelectorAll('[data-rol]:checked')].map(c => c.dataset.rol);
+        const roles = [...d.querySelectorAll('[data-rol]:checked')].map(c => c.dataset.rol);
         if (!roles.length) { dlg({ texto: 'Marca al menos un rol.', soloOk: true, ok: 'Vale' }); return; }
         const otro = buscarPorNombre(nombre); if (otro && (!x || otro.id !== x.id)) { dlg({ texto: 'Ya existe «' + otro.nombre + '».', soloOk: true, ok: 'Vale' }); return; }
         const fus = q('[data-k="fus"]'); if (x && fus && fus.value) { fusionar(x.id, fus.value); fin(fus.value); return; }
@@ -1851,7 +1936,8 @@
       };
       const del = q('[data-del]');
       if (del) del.onclick = () => dlg({ titulo: 'Borrar interlocutor', texto: '¿Borrar «' + x.nombre + '»?', ok: 'Borrar', peligro: true }).then(si => { if (si) fin(borrar(x.id) ? x.id : null); });
-      setTimeout(() => q('[data-k="nombre"]').focus(), 30);
+      q('[data-k="nombre"]').autofocus = true;
+      d.showModal();
     });
   }
 
@@ -1864,29 +1950,25 @@
     inp.removeAttribute('list');
     inp.classList.add('va-mc-inp');
     if (cfg.soloElegir) { inp.readOnly = true; inp.style.cursor = 'pointer'; }
-    if (!document.getElementById('vaMcSt')) {
-      const s = document.createElement('style'); s.id = 'vaMcSt';
-      s.textContent = `.va-mc-inp{padding-right:26px!important;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368778d' d='M2.2 4.1 6 7.9l3.8-3.8.9.9L6 9.7 1.3 5z'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:11px 11px!important}
+    estilo('vaMcSt', `.va-mc-inp{padding-right:26px!important;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2356657b' d='M2.2 4.1 6 7.9l3.8-3.8.9.9L6 9.7 1.3 5z'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:11px 11px!important}
 .va-mc-inp:disabled{opacity:.65;cursor:default}
-.va-mc{position:fixed;z-index:1400;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 8px 28px rgba(12,24,42,.22);max-height:240px;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.va-mc{position:fixed;z-index:var(--va-capa-pop);background:var(--va-tarjeta);border:1px solid var(--va-borde-campo);border-radius:12px;box-shadow:var(--va-sombra-alta);max-height:240px;overflow-y:auto;font-family:var(--va-letra)}
 .va-mc[hidden]{display:none}
-.va-mc button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;font-size:14.5px;color:#172233;cursor:pointer;border-bottom:1px solid #eef2f7}
+.va-mc button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;font-size:14.5px;color:var(--va-texto);cursor:pointer;border-bottom:1px solid var(--va-gris-tenue)}
 .va-mc button:last-child{border-bottom:0}
-.va-mc button:hover,.va-mc button:active{background:#f0f5fc}
-.va-mc button.on{background:#e9f1fc;color:#0c3a6d;font-weight:700}
-.va-mc button.va-mc-ind{padding-left:24px;font-size:13.5px;color:#3b4a5e}
-.va-mc button .va-mc-sub{font-size:11.5px;color:#68778d;font-weight:500;flex:none}
-.va-mc button.va-mc-new{color:#0c3a6d;font-weight:700;background:#f5f8fd;justify-content:flex-start}
-.va-mc button.va-mc-new:hover{background:#e6effa}`;
-      document.head.appendChild(s);
-    }
-    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+.va-mc button:hover,.va-mc button:active{background:var(--va-gris-tenue)}
+.va-mc button.on{background:var(--va-marca-tenue);color:var(--va-marca);font-weight:700}
+.va-mc button.va-mc-ind{padding-left:24px;font-size:13.5px}
+.va-mc button .va-mc-sub{font-size:11.5px;color:var(--va-suave);font-weight:500;flex:none}
+.va-mc button.va-mc-new{color:var(--va-marca);font-weight:700;background:var(--va-fondo);justify-content:flex-start}
+.va-mc button.va-mc-new:hover{background:var(--va-marca-tenue)}`);
     const host = inp.closest('dialog') || document.body;
     if (inp.id) { const old = document.querySelector('.va-mc[data-mc-for="' + inp.id + '"]'); if (old) old.remove(); }
     const box = document.createElement('div');
     box.className = 'va-mc'; box.hidden = true;
     if (inp.id) box.dataset.mcFor = inp.id;
     host.appendChild(box);
+    VAUI.popup(box, { x: false, fuera: false, foco: false });
     let escribiendo = false, interno = false, abiertoTs = 0, pickLock = 0;
     const getItems = () => (cfg.getItems ? cfg.getItems() : []) || [];
     const getVal = () => cfg.objeto ? String(inp.dataset.val ?? '') : String(inp.value ?? '');
@@ -2014,7 +2096,6 @@
       escribiendo = true;
       pintar(false);
     });
-    inp.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !box.hidden) { ev.stopPropagation(); cerrar(); } });
     inp.addEventListener('blur', () => setTimeout(() => {
       if (box.contains(document.activeElement)) return;
       cerrar();
@@ -2115,29 +2196,22 @@
     const fr = document.createElement('iframe');
     fr.src = '../' + app + '/#' + hash; fr.title = 'Editar';
     fr.setAttribute('allowtransparency', 'true');
-    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent;color-scheme:normal';
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:var(--va-capa-pop);background:transparent;color-scheme:normal';
     const fin = ev => {
+      if (!fr.isConnected) { window.removeEventListener('message', fin); return; }   // cerrado con atrás antes de que terminara de cargar
       if (ev.source !== fr.contentWindow || !ev.data) return;
-      if (ev.data.va === 'ir-ahorros') {
-        window.removeEventListener('message', fin);
-        fr.remove();
-        location.href = '../Ahorros/#fecha=' + encodeURIComponent(ev.data.fecha || '') + (ev.data.id ? '&mov=' + encodeURIComponent(ev.data.id) : '');
-        return;
-      }
-      if (ev.data.va === 'ir-modulo' && ev.data.url) {
-        window.removeEventListener('message', fin);
-        fr.remove();
-        location.href = ev.data.url;
-        return;
-      }
-      if (ev.data.va !== 'edit-cerrado') return;
+      const url = ev.data.va === 'ir-ahorros' ? '../Ahorros/#fecha=' + encodeURIComponent(ev.data.fecha || '') + (ev.data.id ? '&mov=' + encodeURIComponent(ev.data.id) : '')
+        : ev.data.va === 'ir-modulo' ? ev.data.url : '';
+      if (!url && ev.data.va !== 'edit-cerrado') return;
       window.removeEventListener('message', fin);
+      if (url) { fr.remove(); VAUI.ir(url); return; }
       fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
       try { if (alCerrar) alCerrar(ev.data); } catch (e) {}
       setTimeout(() => { fr.remove(); try { if (alCerrar) alCerrar({ tarde: true }); } catch (e) {} }, 6000);   // deja unos segundos para subir a la nube
     };
     window.addEventListener('message', fin);
     document.body.appendChild(fr);
+    VAUI.popup(fr, { x: false, fuera: false, foco: false });
     return fr;
   }
   const esEmbebido = () => document.documentElement.classList.contains('va-emb');
@@ -2155,21 +2229,16 @@
   // ocultando el icono [ ] gris nativo, permitiendo Cast/TV (sin noremoteplayback) y con ⛶ + doble clic.
   // En vídeos de Inicio (fullscreen:true), entra en Fullscreen API real (oculta barra navegación Android) y auto-oculta ⤡ tras 2,5 s.
   function asegurarEstiloVideo() {
-    if (typeof document === 'undefined' || !document.head || document.getElementById('vaVidCss')) return;
-    const st = document.createElement('style');
-    st.id = 'vaVidCss';
-    st.textContent = 'video[controlsList*="nofullscreen"]::-webkit-media-controls-fullscreen-button{display:none!important}'
+    estilo('vaVidCss', 'video[controlsList*="nofullscreen"]::-webkit-media-controls-fullscreen-button{display:none!important}'
       + '.hv-exit-fs{transition:opacity .35s ease}'
-      + '.hv-fs-idle .hv-exit-fs{opacity:0!important;pointer-events:none!important}';
-    document.head.appendChild(st);
+      + '.hv-fs-idle .hv-exit-fs{opacity:0!important;pointer-events:none!important}');
   }
   function videoHtml(opts) {
     asegurarEstiloVideo();
     opts = opts || {};
-    const escAttr = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const attrs = [
-      opts.id ? `id="${escAttr(opts.id)}"` : '',
-      opts.cls ? `class="${escAttr(opts.cls)}"` : '',
+      opts.id ? `id="${esc(opts.id)}"` : '',
+      opts.cls ? `class="${esc(opts.cls)}"` : '',
       opts.controls === false ? '' : 'controls',
       'controlsList="nodownload noplaybackrate nofullscreen"',
       'disablePictureInPicture',
@@ -2177,9 +2246,9 @@
       opts.autoplay ? 'autoplay' : '',
       opts.muted ? 'muted' : '',
       opts.loop ? 'loop' : '',
-      opts.preload ? `preload="${escAttr(opts.preload)}"` : '',
-      opts.poster ? `poster="${escAttr(opts.poster)}"` : '',
-      opts.src ? `src="${escAttr(opts.src)}"` : ''
+      opts.preload ? `preload="${esc(opts.preload)}"` : '',
+      opts.poster ? `poster="${esc(opts.poster)}"` : '',
+      opts.src ? `src="${esc(opts.src)}"` : ''
     ].filter(Boolean).join(' ');
     return `<video ${attrs}></video>`;
   }
@@ -2280,6 +2349,7 @@
       };
       if (bIn) bIn.onclick = entrarFs;
       if (bOut) bOut.onclick = () => salirVideoFs(container, fsCls);
+      VAUI.popup(container, { clase: fsCls, x: false, fuera: false, foco: false, cerrar: () => salirVideoFs(container, fsCls) });
       if (vid) vid.addEventListener('dblclick', e => { e.preventDefault(); toggleFs(); });
       return vid;
     } else {
@@ -2297,35 +2367,61 @@
       let v = document.getElementById('vaCola');
       if (!v) {
         v = document.createElement('div'); v.id = 'vaCola';
-        v.style.cssText = 'position:fixed;inset:0;z-index:1300;background:rgba(244,247,251,.97);display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233';
+        v.style.cssText = 'position:fixed;inset:0;z-index:1300;background:var(--va-fondo);display:flex;align-items:center;justify-content:center;font-family:var(--va-letra);color:var(--va-texto)';
         document.body.appendChild(v);
       }
       const pasos = ['Comunes'].concat(q2.apps), hecho = k => k === 'Comunes' ? true : q2.apps.indexOf(k) < q2.i;
       const pct = Math.round(100 * (q2.i + 1) / (q2.apps.length + 1));
       v.innerHTML = `<div style="width:100%;max-width:360px;padding:20px;text-align:center">
-        <div style="font-weight:800;font-size:17px;color:#0c3a6d">${COLA_NOM[q2.cmd] || q2.cmd}</div>
-        <div style="font-size:13px;color:#68778d;margin:4px 0 8px">Trabajando… no cierres la app</div>
-        <div id="vaColaDet" style="font-size:12px;color:#0c3a6d;font-weight:600;min-height:16px;margin-bottom:8px">${q2.detalle || ''}</div>
-        <div style="height:8px;background:#e3e9f1;border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#0c3a6d;transition:width .4s"></div></div>
+        <div style="font-weight:800;font-size:17px;color:var(--va-marca)">${COLA_NOM[q2.cmd] || q2.cmd}</div>
+        <div style="font-size:13px;color:var(--va-suave);margin:4px 0 8px">Trabajando… no cierres la app</div>
+        <div id="vaColaDet" style="font-size:12px;color:var(--va-marca);font-weight:600;min-height:16px;margin-bottom:8px">${q2.detalle || ''}</div>
+        <div style="height:8px;background:var(--va-borde);border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--va-marca);transition:width .4s"></div></div>
         <div style="text-align:left;margin-top:14px;font-size:14px;line-height:1.9">${pasos.map(k => `<div>${hecho(k) ? '✔' : (k === q2.apps[q2.i] ? '⏳' : '·')} ${k}</div>`).join('')}</div></div>`;
     };
-    const go = () => { pintar(); setInterval(pintar, 700); };
+    // Nunca se queda colgada: si la app no empieza en 40 s, o lleva 2 min sin dar noticias, se apunta y se sigue con la siguiente.
+    // Si se ha cerrado a medias y se vuelve por otra pantalla, se retoma donde iba.
+    const app = q.apps[q.i], aqui = new RegExp('/' + app + '(/|$)').test(location.pathname); let desde = Date.now(), visto = '';
+    const vigila = () => {
+      const q2 = colaLeer(); if (!q2 || q2.apps[q2.i] !== app) return;
+      const v = (q2.enCurso || '') + (q2.detalle || ''); if (v !== visto) { visto = v; desde = Date.now(); }
+      if (!aqui) { if (!esEmbebido()) location.href = swRoot() + app + '/'; return; }
+      if (Date.now() - desde > (q2.enCurso === app ? 120000 : 40000)) colaSeguir(app, q2.enCurso === app ? 'no ha terminado a tiempo' : 'no ha respondido: aquí no se ha hecho nada', true);
+    };
+    const go = () => { pintar(); setInterval(() => { pintar(); vigila(); }, 700); };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
   }
   colaVelo();
 
+  // ---------- Deudas: lo que queda por pagar o cobrar (lo usan Deudas y el Patrimonio de Ahorros) ----------
+  // La cabecera guarda el importe inicial de los dos. En una deuda compartida con un tercero, aquí todo es mi parte: la que dicen
+  // sus movimientos o, si no hay, la mitad. Un préstamo entre nosotros (sin interlocutor) es entero de cada uno.
+  // lista: [{ deudaId, tipo: 'deuda' | 'amortizacion', fecha, importe: mi parte, total: lo de los dos (solo en los compartidos) }]
+  function saldoDeuda(d, lista) {
+    const r2 = n => Math.round((Number(n) || 0) * 100) / 100, suma = (l, k) => l.reduce((t, m) => t + (Number(m[k]) || 0), 0);
+    const ms = lista.filter(m => m.deudaId === d.id), de = t => ms.filter(m => m.tipo === t), prestado = de('deuda'), pagos = de('amortizacion');
+    const reparto = [prestado, pagos].map(l => l.filter(m => m.total > 0)).find(l => l.length);
+    const parte = !d.compartido || !d.interlocutorId ? 1 : reparto ? suma(reparto, 'importe') / suma(reparto, 'total') : 0.5;
+    const prin = r2(d.principal * parte), dado = r2(suma(prestado, 'importe')), pagado = r2(suma(pagos, 'importe'));
+    // Sin ningún movimiento de préstamo, se debe el importe inicial; con ellos, lo que suman (el inicial puede ser de antes de usar la app)
+    const debia = prestado.length ? dado : prin, inicial = Math.max(prin, dado);
+    const pendiente = d.estado === 'cerrada' && !prestado.length ? 0 : Math.max(0, r2(debia - pagado));
+    return { parte, inicial, pendiente, deMas: debia > 0 ? Math.max(0, r2(pagado - debia)) : 0,
+      pct: !(inicial > 0) ? null : pendiente > 0 ? Math.min(99, Math.round((inicial - pendiente) / inicial * 100)) : 100, movs: ms.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)) };
+  }
+
   window.VAComun = {
-    esTest, P, ROLES, norm, liberarEspacioLocal, guardarSeguro,
+    esTest, P, ROLES, norm, rolDe, leerNumero, num, avisoNumero, liberarEspacioLocal, guardarSeguro,
     cifrasOcultas, setCifrasOcultas, toggleCifrasOcultas, maskTextoCifras,
     firebaseConfig: FIREBASE_CONFIG, getAuthIdToken,
-    lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
+    lista, todos, get, idFinal, buscarPorNombre, upsert, borrar, enUso, fusionar, hayAhorros, leerAhorros, leerInversiones,
     plataformas, cuentas, esBolsaExenta, w8benVigente, w8benEstado, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
-    deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
-    bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
-    copiaSemanalAuto, copiasFullListar, lunesIso,
+    deudas, getDeuda, upsertDeuda, saldoDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    bandeja, upsertBandeja, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
+    copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     registrarSW, pushConfig, setPushConfig, pushEstado, activarPushEsteDispositivo, desactivarPushEsteDispositivo, enviarWebPush, tieneWebPushPara,
     onCambio: f => oyentes.push(f),
@@ -2339,6 +2435,7 @@
   };
   try { liberarEspacioLocal(false); } catch (e) {}
   try { migrarNotifRaras(); } catch (e) {}
+  try { conciliarBandeja(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
   window.addEventListener('storage', e => {
     if (e.key === KEY) { st = cargar(); emitir(); }
@@ -2351,8 +2448,7 @@
   window.addEventListener('offline', () => { nube.error = ''; emitir(); });
   window.addEventListener('online', () => {
     nube.error = '';
-    if (!M) arrancar();
-    else if (nube.user) subir();
+    if (!M) arrancar();   // con la nube ya cargada, cada motor se pone al día solo
     emitir();
   });
   // [K 24-12, #85] Al entrar o volver a VidaAdulta en primer plano, limpia la barra externa del móvil al instante

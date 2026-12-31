@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
 Descarga cierres diarios históricos (desde 2020) + volumen diario (cuando existe) + EUR/USD
-y guarda Inversiones/precios.json cifrado con AES-256-GCM (PBKDF2 200.000 iter).
+y los guarda en Inversiones/ cifrados con AES-256-GCM (PBKDF2 200.000 iter), en dos ficheros:
+  · precios.json      histórico completo (~2 MB). Se reescribe solo si falta, cambia la lista de valores, tiene más de
+                      30 días o ha dejado de cuadrar con lo descargado (split): cada versión se queda en el historial de git.
+  · precios_dia.json  últimos 45 días y lo que cambia a diario (precio, dividendos, staking, EUR/USD). Se reescribe siempre.
+La app los junta con InvEngine.unirPrecios: manda el diario.
 Sin imprimir tickers ni datos personales en logs públicos.
 """
 import base64
@@ -19,6 +23,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 ITER = 200_000
+DIAS_DIARIO = 45      # más que DIAS_HISTORICO: los dos ficheros siempre se solapan
+DIAS_HISTORICO = 30
 START_TS = int(dt.datetime(2020, 1, 1, tzinfo=dt.timezone.utc).timestamp())
 
 
@@ -342,6 +348,83 @@ def encrypt_envelope(payload: dict, password: str) -> dict:
     }
 
 
+def decrypt_envelope(envelope: dict, password: str) -> dict:
+    salt, iv, ct = (base64.b64decode(envelope[k]) for k in ("salt", "iv", "data"))
+    key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, int(envelope.get("iter") or ITER), dklen=32)
+    return json.loads(AESGCM(key).decrypt(iv, ct, None).decode("utf-8"))
+
+
+def leer_cifrado(ruta: pathlib.Path, clave: str) -> dict:
+    """Contenido descifrado, o {} si falta, está dañado o se cifró con otra clave (entonces se reescribe)."""
+    try:
+        return decrypt_envelope(json.loads(ruta.read_text(encoding="utf-8")), clave)
+    except Exception:
+        return {}
+
+
+def guardar_cifrado(ruta: pathlib.Path, payload: dict, clave: str) -> None:
+    ruta.write_text(json.dumps(encrypt_envelope(payload, clave), separators=(",", ":")), encoding="utf-8")
+
+
+def huella_lista(tickers: list) -> str:
+    valores = sorted([str(t.get(k) or "") for k in ("key", "source", "symbol", "currency")] for t in tickers)
+    return hashlib.sha256(json.dumps(valores).encode("utf-8")).hexdigest()
+
+
+def unir_serie(vieja: list | None, nueva: list | None) -> list:
+    if not nueva:
+        return vieja or []
+    return [p for p in vieja or [] if p[0] < nueva[0][0]] + nueva
+
+
+def ultimo_conocido(historico: dict, diario: dict, key: str) -> dict | None:
+    """Última ficha publicada de un valor, para no perderla el día que falla su descarga."""
+    h, d = (x.get("assets", {}).get(key) for x in (historico, diario))
+    if not h or not d:
+        return d or h
+    ficha = {**h, **d, "series": unir_serie(h.get("series"), d.get("series"))}
+    if h.get("vol") or d.get("vol"):
+        ficha["vol"] = unir_serie(h.get("vol"), d.get("vol"))
+    return ficha
+
+
+def motivo_historico(historico: dict, payload: dict, huella: str, ahora: dt.datetime) -> str:
+    """Por qué hay que reescribir precios.json ('' = no hace falta)."""
+    if not historico.get("assets"):
+        return "no existe o no se puede leer"
+    if historico.get("lista") != huella:
+        return "ha cambiado la lista de valores"
+    if ahora - dt.datetime.fromisoformat(historico["generado"].replace("Z", "+00:00")) > dt.timedelta(days=DIAS_HISTORICO):
+        return f"tiene más de {DIAS_HISTORICO} días"
+    corte = (ahora - dt.timedelta(days=DIAS_DIARIO)).strftime("%Y-%m-%d")
+
+    def hay_hueco(vieja: list | None, nueva: list | None) -> bool:
+        """Días que no estarían en ninguno de los dos ficheros (falló la descarga el día que se reescribió el histórico)."""
+        ultimo = vieja[-1][0] if vieja else ""
+        return any(ultimo < p[0] < corte for p in nueva or [])
+
+    if hay_hueco(historico.get("fx", {}).get("EURUSD"), payload["fx"].get("EURUSD")):
+        return "faltan días de EUR/USD"
+    for key, ficha in payload["assets"].items():
+        if key not in historico["assets"]:
+            return "falta algún valor"
+        if hay_hueco(historico["assets"][key].get("series"), ficha.get("series")):
+            return "faltan días de algún valor"
+        antes = dict(historico["assets"][key].get("series") or [])
+        # Un split cambia toda la serie hacia atrás: se ve en el primer día común de la ventana
+        comun = next(([antes[d], px] for d, px in ficha.get("series") or [] if d >= corte and d in antes), None)
+        if comun and abs(comun[1] / comun[0] - 1) > 0.02:
+            return "algún valor ha cambiado hacia atrás (split)"
+    return ""
+
+
+def recortar(payload: dict, ahora: dt.datetime) -> dict:
+    corte = (ahora - dt.timedelta(days=DIAS_DIARIO)).strftime("%Y-%m-%d")
+    ventana = lambda serie: [p for p in serie if p[0] >= corte]
+    fichas = {k: {c: ventana(v) if c in ("series", "vol") else v for c, v in f.items()} for k, f in payload["assets"].items()}
+    return {**payload, "fx": {k: v if k == "latest" else ventana(v) for k, v in payload["fx"].items()}, "assets": fichas}
+
+
 def main() -> int:
     raw_tickers = os.environ.get("INV_TICKERS", "").strip()
     clave = os.environ.get("INV_CLAVE_PRECIOS", "").strip()
@@ -349,13 +432,18 @@ def main() -> int:
         print("Faltan variables de entorno INV_TICKERS o INV_CLAVE_PRECIOS.", file=sys.stderr)
         return 1
 
+    carpeta = pathlib.Path(__file__).resolve().parent.parent / "Inversiones"
+    f_historico, f_diario = carpeta / "precios.json", carpeta / "precios_dia.json"
+    historico, diario = leer_cifrado(f_historico, clave), leer_cifrado(f_diario, clave)
+
     tickers = json.loads(raw_tickers)
-    fx_series, fx_latest = [], 1.08
+    # Sin EUR/USD de hoy sirve el último publicado; si tampoco lo hay, se deja vacío y la app avisa de que el cambio es aproximado
+    fx_h, fx_d = historico.get("fx", {}), diario.get("fx", {})
+    fx_map = {"latest": fx_d.get("latest") or fx_h.get("latest") or {}, "EURUSD": unir_serie(fx_h.get("EURUSD"), fx_d.get("EURUSD"))}
     try:
         fx = fetch_yahoo("EURUSD=X")
-        fx_series = fx["series"]
         if fx["price"] > 0:
-            fx_latest = fx["price"]
+            fx_map = {"latest": {"EURUSD": fx["price"]}, "EURUSD": fx["series"]}
     except Exception:
         pass
 
@@ -398,6 +486,13 @@ def main() -> int:
             ok_count += 1
         except Exception:
             fail_count += 1
+            anterior = ultimo_conocido(historico, diario, key)
+            if anterior:
+                assets[key] = anterior
+                aliases_map.update({str(al): key for al in aliases if al and str(al) != key})
+    if not ok_count:
+        print("No se ha podido descargar ningún valor: no se toca nada.", file=sys.stderr)
+        return 1
 
     staking_map, stk_ok, stk_tot = {}, 0, 0
     raw_staking = os.environ.get("INV_STAKING", "").strip()
@@ -407,24 +502,25 @@ def main() -> int:
         except Exception:
             staking_map, stk_ok, stk_tot = {}, 0, 0
 
+    ahora = dt.datetime.now(dt.timezone.utc)
     payload = {
-        "generado": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
-        "fx": {"latest": {"EURUSD": fx_latest}, "EURUSD": fx_series},
+        "generado": ahora.isoformat().replace("+00:00", "Z"),
+        "fx": fx_map,
         "aliases": aliases_map,
         "assets": assets,
     }
     if staking_map:
         payload["staking"] = staking_map
-    envelope = encrypt_envelope(payload, clave)
 
-    repo_root = pathlib.Path(__file__).resolve().parent.parent
-    targets = [repo_root / f / "precios.json" for f in ("Inversiones", "InversionesTest") if (repo_root / f).is_dir()]
-    for dst in targets:
-        dst.write_text(json.dumps(envelope, separators=(",", ":")), encoding="utf-8")
+    huella = huella_lista(tickers)
+    motivo = motivo_historico(historico, payload, huella, ahora)
+    if motivo:
+        guardar_cifrado(f_historico, {**payload, "lista": huella}, clave)
+    guardar_cifrado(f_diario, recortar(payload, ahora), clave)
 
     stk_msg = f", staking {stk_ok}/{stk_tot} OK" if stk_tot else ""
-    print(f"Precios cifrados OK: {ok_count} activos actualizados, {fail_count} omitidos{stk_msg}, {len(targets)} destino(s).")
-    return 0 if ok_count > 0 else 1
+    print(f"Precios cifrados OK: {ok_count} activos actualizados, {fail_count} omitidos{stk_msg}. Histórico: {'reescrito, ' + motivo if motivo else 'sin tocar'}.")
+    return 0
 
 
 if __name__ == "__main__":

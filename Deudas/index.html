@@ -7,59 +7,47 @@
 <title>Deudas · VidaAdulta</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../comun.css">
 <style>
-:root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
+:root{--ink:var(--va-texto);--sub:var(--va-suave);--blue:var(--va-marca);--line:var(--va-borde);--bg:var(--va-fondo)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--va-letra);padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
-header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header{background:linear-gradient(135deg,var(--blue),var(--va-marca2));color:#fff;padding:16px 16px 14px}
 header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 header .htop>div{flex:1;min-width:0}
 header h1{margin:0;font-size:1.25rem}
 header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
 main{max-width:620px;margin:0 auto;padding:12px}
-.card{background:#fff;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin-bottom:12px}
+.card{background:var(--va-tarjeta);border-radius:var(--va-radio);box-shadow:var(--va-sombra);padding:14px;margin-bottom:12px}
 .card h2{margin:0 0 8px;font-size:1rem;color:var(--blue);display:flex;align-items:center;gap:8px}
 .card h2 span{flex:1}
 .small{font-size:.82rem;color:var(--sub)}
-.btn{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:.92rem;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
-.btn.sec{background:#eef2f7;color:var(--blue)}
-.btn.red{background:#fdecee;color:#b3261e}
-.btn.sm{display:inline-block;width:auto;padding:6px 10px;margin:0;font-size:.8rem}
-.two{display:flex;gap:8px}.two .btn{flex:1}
-.chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--blue)}
+.va-btn.sm{padding:6px 10px;font-size:.8rem}
+.va-hoja .va-btn{display:block;width:100%;margin-top:8px}
+.va-hoja .va-btn.borrar:not(.sure){background:var(--va-mal-fondo);color:var(--va-mal)}
 ul.list{list-style:none;margin:0;padding:0}
 ul.list li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 ul.list li:last-child{border-bottom:0}
 .li-main{flex:1;min-width:0}
 .li-title{font-weight:600}
 .li-sub{font-size:.78rem;color:var(--sub)}
-.badge{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#eef2f7;color:var(--blue)}
-.badge.negro{background:#2b2b2b;color:#fff}.badge.comp{background:#e6f4ea;color:#1e6b34}
-.res{background:#f6f9fc;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
-.modal-bg{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:900}
-.modal-bg[hidden]{display:none}
-.modal{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
-.modal-head{display:flex;align-items:center;margin-bottom:8px}.modal-head h3{flex:1;margin:0;color:var(--blue);font-size:1.05rem}
-.modal-head button{border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:var(--va-gris-tenue);color:var(--sub)}
+.badge.comp{background:var(--va-info-fondo);color:var(--va-info)}.badge.me{background:var(--va-bien-fondo);color:var(--va-bien)}.badge.debo{background:var(--va-mal-fondo);color:var(--va-mal)}
+.res{background:var(--bg);border-radius:var(--va-radio-s);padding:8px 10px;font-size:.85rem;margin-top:10px}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
-input[type=text],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
-.roles{display:flex;gap:14px;flex-wrap:wrap}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
 nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#172233;color:#fff;padding:9px 14px;border-radius:10px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1200}
-#toast.on{opacity:1}
-
-.badge.me{background:#e6f4ea;color:#1e6b34}.badge.debo{background:#fdecee;color:#b3261e}.badge.cerr{background:#eee;color:#666}
 .num{font-variant-numeric:tabular-nums}
-.v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
-input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
+.v{font-weight:700;text-align:right;white-space:nowrap}.v.neg{color:var(--va-mal)}.v.pos{color:var(--va-bien)}
+.tot .v{text-align:left;font-size:1.2rem}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.prog{height:6px;background:#e6ecf4;border-radius:4px;overflow:hidden;margin-top:5px}
+.prog{height:6px;background:var(--va-gris-tenue);border-radius:4px;overflow:hidden;margin-top:5px}
 .prog>i{display:block;height:100%;background:var(--blue);border-radius:4px}
-.prog.me>i{background:#1e6b34}
+.prog.me>i{background:var(--va-bien)}
+#movsTit{font-size:.95rem;color:var(--blue);margin:14px 0 4px}
 </style>
 </head>
 <body>
@@ -67,15 +55,16 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
 <header><div class="htop"><div><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card">
-    <h2><span>Resumen</span><button class="btn sm" id="btnNueva" type="button">+ Deuda</button></h2>
-    <div class="g2"><div><div class="small">Debo</div><div class="v neg num" id="totDebo">0,00 €</div></div><div><div class="small">Me deben</div><div class="v pos num" id="totMe">0,00 €</div></div></div>
+    <h2><span>Resumen</span><button class="va-btn sm" id="btnNueva" type="button">+ Deuda</button></h2>
+    <div class="g2 tot"><div><div class="small">Debo</div><div class="v neg num" id="totDebo">—</div></div><div><div class="small">Me deben</div><div class="v pos num" id="totMe">—</div></div></div>
+    <p class="small" id="avisoDatos" role="status" hidden></p>
   </div>
   <div class="card"><h2><span>Abiertas</span></h2><ul class="list" id="listAb"></ul></div>
-  <div class="card"><h2><span>Cerradas</span></h2><ul class="list" id="listCe"></ul></div>
+  <div class="card" id="cardCe"><h2><span>Cerradas</span></h2><ul class="list" id="listCe"></ul></div>
   <p class="small" style="text-align:center">Una deuda se crea sola al apuntar en Ahorros una Deuda o un Préstamo contra alguien sin deuda abierta.</p>
 </main>
-<div id="dlg" class="modal-bg" hidden><div class="modal">
-  <div class="modal-head"><h3 id="dlgTit">Deuda</h3><button type="button" id="dlgX">✕</button></div>
+<div id="dlg" class="va-pop" hidden><div class="va-hoja">
+  <div class="va-cab"><span id="dlgTit">Deuda</span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
   <div id="nuevaBox">
     <label class="f" for="fInt">Con quién</label><input type="text" id="fInt" list="ints" autocomplete="off"><datalist id="ints"></datalist>
     <label class="f" for="fSen">¿Quién debe?</label><select id="fSen"><option value="debo">Yo debo</option><option value="me_deben">Me deben</option></select>
@@ -93,56 +82,52 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     <div><label class="f" for="fNota">Nota</label><input type="text" id="fNota"></div>
   </div>
   <div id="cuotaInfo" class="res" hidden></div>
-  <button class="btn" id="dlgOk" type="button">Guardar</button>
-  <button class="btn sec" id="btnApuntar" type="button" hidden>💰 + Apuntar movimiento en Ahorros</button>
-  <button class="btn red" id="dlgDel" type="button" hidden>Borrar deuda</button>
-  <h3 style="font-size:.95rem;color:var(--blue);margin:14px 0 4px" id="movsTit">Movimientos (en Ahorros)</h3>
+  <button class="va-btn" id="dlgOk" type="button">Guardar</button>
+  <button class="va-btn sec" id="btnApuntar" type="button" hidden>💰 + Apuntar movimiento en Ahorros</button>
+  <button class="va-btn borrar" id="dlgDel" type="button" hidden>Borrar deuda</button>
+  <h3 id="movsTit">Movimientos (en Ahorros)</h3>
   <ul class="list" id="movsList"></ul>
 </div></div>
-<div id="toast"></div>
 <nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<script src="../temas.js"></script>
+<script src="../sync.js"></script>
+<script src="../ui.js"></script>
 <script src="../comun.js"></script>
 <script src="../menu.js"></script>
 <script>
 (function(){
   'use strict';
   // [K 08-12, F4] Módulo Deudas: cabecera DEU_DEUDA (comun.js); el saldo pendiente se calcula al vuelo de AHO_MOV.deudaId (nunca se guarda).
-  const C = window.VAComun, P = C.P;
+  const C = window.VAComun;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const esPriv = () => !!(C && C.cifrasOcultas && C.cifrasOcultas());
   const fmt = n => esPriv() ? '•••• €' : ((Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
-  const num = v => {
-    let s = String(v == null ? '' : v).trim().replace(/\u2212/g, '-').replace(/\s+/g, '');
-    if (!s) return 0;
-    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-    const x = parseFloat(s);
-    return isNaN(x) ? 0 : x;
-  };
+  const num = C.num;
+  // Un número mal escrito («12,5,0») se avisa y no se guarda: valdría 0
+  const malEscrito = ids => { const id = ids.find(x => $(x).value.trim() && !C.leerNumero($(x).value, 'importe').valido); if (id) { toast('Revisa el número «' + $(id).value.trim() + '»'); $(id).focus(); } return !!id; };
   const fdmy = f => String(f || '').split('-').reverse().join('/');
-  let tT; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2200); };
+  const U = window.VAUI, toast = U.toast;
   if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
 
-  // Movimientos de Ahorros de ESTE navegador: los propios y mi parte de los compartidos
-  function movsAhorros() {
-    const out = [];
-    try { const a = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (a && Array.isArray(a.movs)) a.movs.forEach(m => { if (m && !m.borrado && m.deudaId) out.push(m); }); } catch (e) {}
-    try {
-      const c = JSON.parse(localStorage.getItem(P + 'va-ahorros-compartidos') || 'null'); const yo = C.miRol();
-      if (c && Array.isArray(c.list) && yo) c.list.forEach(g => {
-        if (!g || g.borrado || !g.deudaId) return;
-        const p = (g.partes || []).find(x => String(x.e).toLowerCase() === yo);
-        if (p && Number(p.n) > 0) out.push({ id: g.id, fecha: g.fecha, tipo: g.tipo, importe: Number(p.n), concepto: g.concepto, deudaId: g.deudaId, comp: true });
-      });
-    } catch (e) {}
-    return out;
+  // Movimientos de Ahorros con deuda: los propios y mi parte de los compartidos (total = lo de los dos).
+  // null = todavía no se sabe (móvil nuevo sin copia de Ahorros): no se enseña como 0,00 €.
+  let movs = null, avisoMovs = 'Trayendo los movimientos de Ahorros…', reintento = 0;
+  async function traer() {
+    clearTimeout(reintento);
+    const a = await C.leerAhorros();
+    if (a.origen === 'local' || a.origen === 'nube') {
+      const yo = C.miRol(), mia = g => (g.partes || []).find(x => String(x.e).toLowerCase() === yo);
+      movs = a.movs.filter(m => m && !m.borrado && m.deudaId).concat(a.compartidos.filter(g => g && !g.borrado && g.deudaId && mia(g))
+        .map(g => ({ id: g.id, fecha: g.fecha, tipo: g.tipo, importe: Number(mia(g).n) || 0, total: Number(g.importe) || 0, concepto: g.concepto, deudaId: g.deudaId, comp: true })));
+      avisoMovs = '';
+    } else if (!movs) {
+      avisoMovs = a.origen === 'error' ? 'No se han podido traer los movimientos de Ahorros; se reintentará.' : 'Aquí no están tus movimientos de Ahorros. Entra con tu cuenta en Comunes para traerlos.';
+      if (a.origen === 'error') reintento = setTimeout(traer, 15000);
+    }
+    pintar(); if (edit) pintarMovs();
   }
-  function saldo(d, movs) {
-    const ms = movs.filter(m => m.deudaId === d.id);
-    const s = ms.reduce((t, m) => t + (m.tipo === 'deuda' ? 1 : m.tipo === 'amortizacion' ? -1 : 0) * (Number(m.importe) || 0), 0);
-    return { pendiente: Math.round(s * 100) / 100, movs: ms.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)) };
-  }
+  const saldo = C.saldoDeuda;   // la misma cuenta que el Patrimonio de Ahorros
   const nomDe = d => { const o = C.interlocutorDe(d); return o ? o.nombre : '(sin interlocutor)'; };
 
   function cuotaFrancesa(prin, interesAnual, plazoMeses) {
@@ -158,29 +143,31 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     const box = $('#cuotaInfo'); if (!box) return;
     if (!c) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `Cuota mensual estimada: <b>${fmt(c.cuota)}</b>${c.intereses > 0 ? ` · Intereses totales aprox.: <b>${fmt(c.intereses)}</b>` : ' (0 % interés)'}`;
+    const parte = edit && movs ? saldo(edit, movs).parte : 1;
+    box.innerHTML = `Cuota mensual estimada: <b>${fmt(c.cuota)}</b>${parte < 1 ? ` (tu parte: <b>${fmt(c.cuota * parte)}</b>)` : ''}${c.intereses > 0 ? ` · Intereses totales aprox.: <b>${fmt(c.intereses)}</b>` : ' (0 % interés)'}`;
   }
   ['#fPrin', '#fInt2', '#fPlazo'].forEach(sel => $(sel).addEventListener('input', pintarCuota));
 
   function pintar() {
-    const movs = movsAhorros(); let debo = 0, me = 0;
+    // Con la cuenta recién abierta en un móvil nuevo, tampoco han llegado aún las propias deudas
+    const sinDeudas = !!C.nube.user && C.nube.estado !== 'ok' && !C.deudas(true).length, aviso = sinDeudas ? C.nube.error || 'Trayendo tus deudas…' : avisoMovs;
+    let debo = 0, me = 0;
     const li = d => {
-      const sen = C.sentidoDe(d), s = saldo(d, movs);
-      if (d.estado !== 'cerrada') { if (sen === 'me_deben') me += s.pendiente; else debo += s.pendiente; }
-      const prin = Number(d.principal) || 0;
-      const amort = (prin > 0 && s.movs.length > 0) ? Math.max(0, Math.round((prin - s.pendiente) * 100) / 100) : 0;
-      const pct = (prin > 0 && s.movs.length > 0) ? Math.min(100, Math.max(0, Math.round((amort / prin) * 100))) : null;
-      const cf = cuotaFrancesa(prin, d.interes, d.plazoMeses);
+      const sen = C.sentidoDe(d), s = movs ? saldo(d, movs) : null, mitad = d.compartido && d.interlocutorId;
+      if (s && d.estado !== 'cerrada') { if (sen === 'me_deben') me += s.pendiente; else debo += s.pendiente; }
+      const inicial = s ? s.inicial : mitad ? 0 : Number(d.principal) || 0, pct = s ? s.pct : null;
+      const cf = cuotaFrancesa(inicial, d.interes, d.plazoMeses);
       return `<li data-id="${esc(d.id)}"><div class="li-main"><div class="li-title">${esc(nomDe(d))} <span class="badge ${sen === 'me_deben' ? 'me' : 'debo'}">${sen === 'me_deben' ? 'Me debe' : 'Debo'}</span>${d.compartido ? '<span class="badge comp">Compartida</span>' : ''}${d.estado === 'cerrada' ? '<span class="badge cerr">Cerrada</span>' : ''}</div>
-        <div class="li-sub">${prin ? 'Inicial ' + fmt(prin) + (pct !== null ? ' · ' + (esPriv() ? '••' : pct) + ' % amort.' : '') + ' · ' : ''}${s.movs.length} ${s.movs.length === 1 ? 'movimiento' : 'movimientos'}${d.interes ? ' · ' + (esPriv() ? '••' : String(d.interes).replace('.', ',')) + ' % ' + (d.tipoInteres || 'fijo') : ''}${cf ? ' · ~' + fmt(cf.cuota) + '/mes' : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div>
+        <div class="li-sub">${inicial ? 'Inicial ' + fmt(inicial) + (mitad ? ' (tu parte)' : '') + (pct !== null ? ' · ' + (esPriv() ? '••' : pct) + ' % amort.' : '') + ' · ' : ''}${s ? `${s.movs.length} ${s.movs.length === 1 ? 'movimiento' : 'movimientos'}` : 'movimientos sin traer'}${s && s.deMas ? ' · ' + (d.interes ? 'intereses pagados ' : 'pagado de más ') + fmt(s.deMas) : ''}${d.interes ? ' · ' + (esPriv() ? '••' : String(d.interes).replace('.', ',')) + ' % ' + (d.tipoInteres || 'fijo') : ''}${cf ? ' · ~' + fmt(cf.cuota) + '/mes' : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div>
         ${pct !== null ? `<div class="prog${sen === 'me_deben' ? ' me' : ''}"><i style="width:${pct}%"></i></div>` : ''}</div>
-        <div class="v num ${sen === 'me_deben' ? 'pos' : 'neg'}">${fmt(s.pendiente)}</div></li>`;
+        <div class="v num ${sen === 'me_deben' ? 'pos' : 'neg'}">${s ? fmt(s.pendiente) : '—'}</div></li>`;
     };
     const ds = C.deudas().sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'es'));
     const ab = ds.filter(d => d.estado !== 'cerrada'), ce = ds.filter(d => d.estado === 'cerrada');
-    $('#listAb').innerHTML = ab.map(li).join('') || '<li class="small" style="justify-content:center">Sin deudas abiertas</li>';
-    $('#listCe').innerHTML = ce.map(li).join('') || '<li class="small" style="justify-content:center">Ninguna</li>';
-    $('#totDebo').textContent = fmt(debo); $('#totMe').textContent = fmt(me);
+    $('#listAb').innerHTML = ab.map(li).join('') || `<li class="small" style="justify-content:center">${aviso || 'Sin deudas abiertas'}</li>`;
+    $('#listCe').innerHTML = ce.map(li).join(''); $('#cardCe').hidden = !ce.length;
+    $('#totDebo').textContent = aviso ? '—' : fmt(debo); $('#totMe').textContent = aviso ? '—' : fmt(me);
+    $('#avisoDatos').hidden = !aviso; $('#avisoDatos').textContent = aviso;
     document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => { const d = C.getDeuda(e.dataset.id); if (d) abrir(d); });
   }
 
@@ -208,7 +195,11 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     });
   }
 
-  let edit = null;
+  // Al cerrar de cualquier forma (✕, fuera, atrás), si hay algo escrito sin guardar se pregunta
+  const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input,select')].map(e => e.value));
+  let edit = null, alAbrir = escrito();
+  const sinPerder = async () => escrito() === alAbrir || await U.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true });
+  U.popup($('#dlg'), { cerrar: async () => { if (await sinPerder()) $('#dlg').hidden = true; } });
   function abrir(d) {
     edit = d || null;
     $('#dlgTit').textContent = d ? nomDe(d) : 'Nueva deuda';
@@ -221,37 +212,38 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     $('#fTipo').value = (d && d.tipoInteres) || 'fijo';
     $('#fPlazo').value = d && d.plazoMeses ? d.plazoMeses : '';
     $('#fNota').value = (d && d.nota) || '';
-    pintarCuota();
-    const s = d ? saldo(d, movsAhorros()) : { movs: [] }, sen = d ? C.sentidoDe(d) : 'debo';
-    const lbl = m => sen === 'me_deben' ? (m.tipo === 'deuda' ? 'Préstamo' : 'Cobro') : (m.tipo === 'deuda' ? 'Deuda' : 'Amortización');
     $('#btnApuntar').hidden = !d;
     if (d) {
-      const iObj = C.interlocutorDe(d);
-      $('#btnApuntar').onclick = () => { location.href = '../Ahorros/#nuevo=deuda&int=' + encodeURIComponent(iObj ? iObj.id : '') + '&sen=' + encodeURIComponent(sen) + '&deuda=' + encodeURIComponent(d.id); };
+      const iObj = C.interlocutorDe(d), sen = C.sentidoDe(d);
+      $('#btnApuntar').onclick = async () => { if (await sinPerder()) U.ir('../Ahorros/#nuevo=deuda&int=' + encodeURIComponent(iObj ? iObj.id : '') + '&sen=' + encodeURIComponent(sen) + '&deuda=' + encodeURIComponent(d.id)); };
     }
+    pintarMovs();
+    alAbrir = escrito();
+    $('#dlg').hidden = false;
+  }
+  function pintarMovs() {
+    pintarCuota();
+    const d = edit, s = d && movs ? saldo(d, movs) : { movs: [] }, sen = d ? C.sentidoDe(d) : 'debo';
+    const lbl = m => sen === 'me_deben' ? (m.tipo === 'deuda' ? 'Préstamo' : 'Cobro') : (m.tipo === 'deuda' ? 'Deuda' : 'Amortización');
     const delBtn = $('#dlgDel');
-    delBtn.hidden = !(d && s.movs.length === 0);
-    delBtn.classList.remove('sure'); delBtn.textContent = 'Borrar deuda';
+    delBtn.hidden = !(d && movs && s.movs.length === 0);   // sin saber si tiene movimientos no se deja borrar
     $('#movsTit').hidden = !d;
-    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li data-mid="${esc(m.id)}" style="cursor:pointer"><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || '<li class="small">Aún sin movimientos: se apuntan en Ahorros.</li>') : '';
+    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li data-mid="${esc(m.id)}" style="cursor:pointer"><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || `<li class="small">${avisoMovs || 'Aún sin movimientos: se apuntan en Ahorros.'}</li>`) : '';
     $('#movsList').querySelectorAll('[data-mid]').forEach(li => {
       li.onclick = () => {
         if (!C.abrirEnModulo) return;
-        C.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(li.dataset.mid), () => { pintar(); if (edit) abrir(C.getDeuda(edit.id)); });
+        C.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(li.dataset.mid), () => traer().then(() => { if (edit) abrir(C.getDeuda(edit.id)); }));
       };
     });
-    $('#dlg').hidden = false;
   }
-  $('#dlgDel').onclick = () => {
-    if (!edit) return;
-    const b = $('#dlgDel');
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Borrar deuda'; }, 3000); return; }
-    C.upsertDeuda(Object.assign({}, edit, { borrado: true }));
-    $('#dlg').hidden = true; toast('Deuda borrada'); pintar();
+  $('#dlgDel').onclick = async () => {
+    const d = edit, borrar = () => { C.upsertDeuda(Object.assign({}, d, { borrado: true })); $('#dlg').hidden = true; toast('Deuda borrada'); pintar(); };
+    if (!d.compartido) { U.doble($('#dlgDel'), '¿Seguro?', borrar); return; }
+    if (await U.confirmar({ titulo: 'Borrar deuda', texto: `«${nomDe(d)}» está compartida: también desaparecerá para tu pareja.`, ok: 'Borrar', peligro: true })) borrar();
   };
-  $('#dlgX').onclick = () => { $('#dlg').hidden = true; };
   $('#btnNueva').onclick = () => abrir(null);
   $('#dlgOk').onclick = () => {
+    if (malEscrito(['#fPrin', '#fInt2'])) return;
     const base = { principal: Math.max(0, Math.round(num($('#fPrin').value) * 100) / 100), estado: $('#fEst').value, interes: Math.max(0, num($('#fInt2').value)), tipoInteres: $('#fTipo').value,
       plazoMeses: Math.max(0, parseInt($('#fPlazo').value, 10) || 0), nota: ($('#fNota').value || '').trim().slice(0, 120) };
     if (edit) { C.upsertDeuda(Object.assign({}, edit, base)); $('#dlg').hidden = true; toast('Deuda guardada'); pintar(); return; }
@@ -265,22 +257,22 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen }, base));
     $('#dlg').hidden = true; toast('Deuda creada'); pintar();
   };
-  C.onCambio(pintar);
-  window.addEventListener('storage', pintar);
+  C.onCambio(() => { pintar(); if (!movs) traer(); });
+  window.addEventListener('storage', traer);
   window.addEventListener('va-priv-cambio', () => {
     pintar();
     if (!$('#dlg').hidden && edit) abrir(C.getDeuda(edit.id));
     else if (!$('#dlg').hidden) pintarCuota();
   });
-  pintar();
+  pintar(); traer();
   // Navegación directa desde Ahorros / Comunes (#deuda=<id> | #int=<interlocutorId>)
   function abrirDesdeHash() {
     const h = (location.hash || '').replace(/^#/, ''); if (!h) return;
     const p = new URLSearchParams(h);
     const did = p.get('deuda'), iid = p.get('int');
-    const d = did ? C.getDeuda(did) : (iid ? C.deudas().find(x => x.interlocutorId === iid && x.estado !== 'cerrada') || C.deudas().find(x => x.interlocutorId === iid) : null);
+    const d = did ? C.getDeuda(did) : (iid ? C.deudas().filter(x => x.interlocutorId && C.idFinal(x.interlocutorId) === C.idFinal(iid)).sort((a, b) => (a.estado === 'cerrada') - (b.estado === 'cerrada'))[0] : null);
     if (d && !d.borrado) abrir(d);
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   }
   window.addEventListener('hashchange', abrirDesdeHash);
   abrirDesdeHash();

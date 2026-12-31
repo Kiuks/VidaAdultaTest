@@ -6,17 +6,18 @@
 <link rel="apple-touch-icon" href="../icon-192.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5b4bdb">
+<meta name="theme-color" content="#0c3a6d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Ahorros · VidaAdulta</title>
+<link rel="stylesheet" href="../comun.css">
 <style>
   :root{
-    --bg:#f6f4ff; --card:#ffffff; --ink:#1f1d2e; --muted:#7a7790;
-    --brand:#5b4bdb; --brand2:#8f7cf7;
-    --green:#1fa971; --green-bg:#e3f7ee; --red:#e2525c; --red-bg:#fde8ea;
-    --inv:#3b6fd8; --inv-bg:#eaf0ff; --debt:#c97a16; --debt-bg:#fff3e0;
-    --line:#ece9f8; --radius:18px;
+    --bg:var(--va-fondo); --card:var(--va-tarjeta); --ink:var(--va-texto); --muted:var(--va-suave);
+    --brand:var(--va-marca); --brand2:var(--va-marca2);
+    --green:var(--va-bien); --green-bg:var(--va-bien-fondo); --red:var(--va-mal); --red-bg:var(--va-mal-fondo);
+    --inv:var(--va-info); --inv-bg:var(--va-info-fondo); --debt:var(--va-aviso); --debt-bg:var(--va-aviso-fondo);
+    --line:var(--va-borde); --radius:18px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);
@@ -28,18 +29,18 @@
   .total-lbl{font-size:.85rem;opacity:.9}
   .prog{height:8px;background:rgba(255,255,255,.25);border-radius:6px;margin:12px 0 10px;overflow:hidden}
   .prog i{display:block;height:100%;background:#fff;border-radius:6px;transition:width .3s}
-  .prog.over i{background:#ffb3b8}
+  .prog.over i{background:var(--va-mal-claro)}
   .acc{display:flex;justify-content:space-between;font-size:.85rem;opacity:.95;gap:10px}
   .acc b{font-size:1rem}
   #avisoNube{background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:.85rem;line-height:1.35;cursor:pointer}
   #avisoNube[hidden]{display:none}
   [hidden]{display:none!important}
-  /* cabecera: negativo en el mismo rojo que los gastos; positivo sigue en blanco */
-  header .neg{color:var(--red)}
+  /* cabecera: negativo en rojo claro, que es el que se lee sobre el azul; positivo sigue en blanco */
+  header .neg{color:var(--va-mal-claro)}
   main{max-width:560px;margin:-50px auto 0;padding:0 14px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
   .page{display:flex;flex-direction:column;gap:14px}
   .page[hidden]{display:none}
-  .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 4px 18px rgba(60,40,160,.08)}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--va-sombra)}
   .card h2{margin:0 0 12px;font-size:1rem}
   .seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
   .seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-size:.95rem;
@@ -74,17 +75,13 @@
   .s-out{background:var(--red-bg)} .s-out .v{color:var(--red)}
   .s-inv{background:var(--inv-bg)} .s-inv .v{color:var(--inv)}
   .s-debt{background:var(--debt-bg)} .s-debt .v{color:var(--debt)}
-  .ents{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .ent{font-size:.76rem;border-radius:8px;padding:4px 8px;font-weight:600}
-  .ent.inv{background:var(--inv-bg);color:var(--inv)}
-  .ent.debt{background:var(--debt-bg);color:var(--debt)}
   ul.movs{list-style:none;margin:12px 0 0;padding:0}
   ul.movs li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line)}
   .dot{width:40px;height:40px;border:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none;padding:0}
   .dot.in{background:var(--green-bg)} .dot.out{background:var(--red-bg)}
   .dot.inv{background:var(--inv-bg)} .dot.debt{background:var(--debt-bg)} .dot.reem{background:var(--bg)}
   .mc{flex:1;min-width:0;cursor:pointer}
-  .movs li.editing{background:#efedff;border-radius:10px}
+  .movs li.editing{background:var(--va-marca-tenue);border-radius:10px}
   .edit-sheet label:first-of-type{margin-top:0}
   .chk{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--ink);margin:12px 2px 0}
   .chk input{width:20px;height:20px;margin:0;accent-color:var(--brand)}
@@ -96,7 +93,7 @@
   .advbtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .advbtn[hidden],.chkrow[hidden]{display:none}
   .seg.mini button{padding:8px 4px;font-size:.8rem}
-  .comp{border:1.5px dashed #d9d4f3;border-radius:12px;padding:4px 10px 10px;margin-top:8px}
+  .comp{border:1.5px dashed var(--va-borde-campo);border-radius:12px;padding:4px 10px 10px;margin-top:8px}
   .comp[hidden],.miaBox[hidden],.seg[hidden]{display:none}
   .testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.75rem;font-weight:700;padding:4px}
   .testbar[hidden]{display:none}
@@ -104,20 +101,20 @@
   .mc .d{font-size:.75rem;color:var(--muted)}
   .ma{font-weight:700}
   .ma.in{color:var(--green)} .ma.out{color:var(--red)}
-  .tag.excl{background:#fef3c7;color:#92400e}
+  .tag.excl{background:var(--va-aviso-fondo);color:var(--va-aviso)}
   ul.movs li.mov-excl{opacity:.72}
   ul.movs li.mov-cb{padding:6px 0 8px 18px;border-top:0;margin-top:-2px;position:relative}
   ul.movs li.mov-cb::before{content:'';position:absolute;left:16px;top:0;bottom:8px;width:2px;border-radius:2px;background:#b7e4cf}
   ul.movs li.mov-cb .dot{width:28px;height:28px;font-size:.95rem;border-radius:8px;margin-left:10px}
-  ul.movs li.mov-cb .mc .c{font-size:.86rem;color:#1b6d4a;font-weight:600}
+  ul.movs li.mov-cb .mc .c{font-size:.86rem;color:var(--va-bien);font-weight:600}
   ul.movs li.mov-cb .mc .d{font-size:.72rem}
   ul.movs li.mov-cb .ma{font-size:.88rem}
   .btn-inc{padding:5px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--brand);font-size:.76rem;font-weight:700;cursor:pointer;flex:none}
   .comp-fil{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:10px;border-radius:12px;background:var(--bg)}
   .comp-fil[hidden]{display:none}
   .ma.inv{color:var(--inv)} .ma.debt{color:var(--debt)} .ma.reem{color:var(--muted)}
-  .del{border:0;background:none;color:#c9c5dc;font-size:1.1rem;padding:6px}
-  .del.sure{color:#fff;background:var(--red);border-radius:8px;font-size:.8rem;font-weight:700;padding:6px 8px}
+  .del{border:0;background:none;color:#a9b4c4;font-size:1.1rem;padding:6px}
+  .del.sure{border-radius:8px;font-size:.8rem;font-weight:700;padding:6px 8px}
   .empty{color:var(--muted);font-size:.9rem;text-align:center;padding:12px 0 2px}
   .banner{background:#fff6dd;border:1.5px solid #ffe08a;border-radius:var(--radius);padding:14px}
   .banner b{display:block;margin-bottom:8px}
@@ -139,11 +136,11 @@
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
   .cal .h{font-size:.7rem;color:var(--muted);text-align:center;padding-bottom:2px}
   .cal .day{aspect-ratio:1;border:0;border-radius:10px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    font-size:.72rem;color:var(--ink);background:#f3f1fb;position:relative}
+    font-size:.72rem;color:var(--ink);background:var(--va-gris-tenue);position:relative}
   .cal .day .e{font-size:1.05rem;line-height:1.1;min-height:1.1em}
   .cal .day.l1{background:#fde3e5} .cal .day.l2{background:#f9b8bd} .cal .day.l3{background:#ef7d86;color:#fff}
-  .cal .day.l4{background:#d8404b;color:#fff}
-  .cal .day.fut{background:transparent;color:#c9c5dc}
+  .cal .day.l4{background:var(--va-mal);color:#fff}
+  .cal .day.fut{background:transparent;color:#a9b4c4}
   .cal .day.pre{opacity:.45}
   .cal .day.sel{outline:2.5px solid var(--brand);outline-offset:1px}
   .cal .day.today .n{font-weight:800;text-decoration:underline}
@@ -155,39 +152,31 @@
     border-radius:14px;overflow:hidden;background:rgba(255,255,255,.18);cursor:zoom-in}
   .animal[hidden]{display:none}
   .animal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .zoom{position:fixed;inset:0;background:rgba(10,8,25,.92);z-index:850;display:flex;align-items:center;justify-content:center;padding:14px}
+  .zoom{position:fixed;inset:0;background:rgba(6,12,22,.92);display:flex;align-items:center;justify-content:center;padding:14px}
   .zoom[hidden]{display:none}
   .zoom img{max-width:100%;max-height:calc(100% - 50px);border-radius:14px;display:block}
-  .zoom .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border:0;border-radius:50%;
-    background:rgba(255,255,255,.16);color:#fff;font-size:1.2rem}
+  .zoom .va-x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px}
   .zoom .cred{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,255,255,.7);font-size:.68rem;padding:0 12px}
   .zoom .cred a{color:inherit}
   /* pestañas */
-  nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:center;
-    box-shadow:0 -4px 18px rgba(60,40,160,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;justify-content:center;
+    box-shadow:0 -4px 18px rgba(12,24,42,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
   nav.tabs div{display:flex;width:100%;max-width:560px}
   nav.tabs button{flex:1;border:0;background:none;padding:6px 0;font-size:.72rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
   nav.tabs button span{font-size:1.35rem;filter:grayscale(1);opacity:.6}
   nav.tabs button.on{color:var(--brand);font-weight:700}
   nav.tabs button.on span{filter:none;opacity:1}
   /* selector de emoticonos */
-  .sheet-bg{position:fixed;inset:0;background:rgba(20,15,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:800}
-  .sheet-bg[hidden]{display:none}
-  .sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-  .sheet b{display:block;margin-bottom:12px;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .va-hoja>b{display:block;margin-bottom:12px;font-size:1rem;color:var(--va-marca);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-height:44vh;overflow:auto}
   .grid button{border:0;background:var(--bg);border-radius:10px;font-size:1.45rem;aspect-ratio:1;padding:0}
   .grid button.on{outline:2px solid var(--brand)}
-  .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
-    padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:1240}
-  .toast.show{opacity:1}
   /* [K 08-12, F3] Sin la flecha de Chrome en los campos con sugerencias (Concepto, Dónde / Con quién) */
   input[list]::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
   input[list]{-webkit-appearance:none;appearance:none}
 /* [F9] Modo embebido (Inversiones/Deudas abre aquí el editor): fondo 100 % transparente sobre el módulo origen */
 html.va-emb, html.va-emb body{background:transparent!important}
-html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg):not(#vaInt):not(.va-mc){display:none!important}
-html.va-emb #editBg{background:rgba(20,15,50,.45)}
+html.va-emb body > *:not(#editBg):not(#vaDlg):not(#vaInt):not(.va-mc){display:none!important}
 li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1.2s}
 .pat-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin:0}
 .pat-head .caret{font-size:.9rem;color:var(--muted)}
@@ -287,7 +276,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <label for="fecha">Fecha</label>
       <input id="fecha" type="date">
       <div class="chkrow" id="chkRow" hidden>
-        <label class="chk" id="compChkBox" hidden><input type="checkbox" id="compChk">Compartido con <span class="pnom">pareja</span></label>
+        <label class="chk" id="compChkBox" hidden><input type="checkbox" id="compChk"><span>Compartido con <span class="pnom">pareja</span></span></label>
         <label class="chk" id="cobeeChkBox" hidden><input type="checkbox" id="cobeeChk"><span id="cobeeLbl">Pagado con Cobee</span></label>
         <button type="button" class="advbtn" id="advToggle" style="margin-left:auto" title="Inversión y deudas" aria-label="Cambiar entre Gasto/Ingreso e Inversión/Deudas" hidden>⇄</button>
       </div>
@@ -297,7 +286,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
         <div class="miaBox" hidden><label>Mi parte (€)</label><input class="mia" inputmode="decimal" autocomplete="off" data-va-priv-inp></div>
-        <label class="chk" id="eCompExclBox" style="margin-top:10px"><input type="checkbox" id="eCompExcl"><span>No contar en mis Ahorros (mantiene saldo con <span class="pnom">pareja</span>)</span></label>
       </div>
       <button class="btn" id="add">Añadir</button>
     </section>
@@ -380,11 +368,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       </div>
       <div class="cal" id="cal"></div>
       <div class="legend">
-        <span><i style="background:#f3f1fb"></i>Nada</span>
+        <span><i style="background:var(--va-gris-tenue)"></i>Nada</span>
         <span><i style="background:#fde3e5"></i>Poco</span>
         <span><i style="background:#f9b8bd"></i>Normal</span>
         <span><i style="background:#ef7d86"></i>Bastante</span>
-        <span><i style="background:#d8404b"></i>Mucho</span>
+        <span><i style="background:var(--va-mal)"></i>Mucho</span>
       </div>
       <p class="small" id="calTotal"></p>
     </section>
@@ -460,7 +448,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 
     <section class="card">
       <h2>Movimientos compartidos</h2>
-      <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk">Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</label>
+      <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk"><span>Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</span></label>
       <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google (abajo, «Sincronizar»). Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
     </section>
 
@@ -519,12 +507,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
   <button data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
 </div></nav>
+<script src="../temas.js"></script>
+<script src="../sync.js"></script>
+<script src="../ui.js"></script>
 <script src="../comun.js"></script>
-<script src="../menu.js"></script>
 <script src="../backup.js"></script>
+<script src="../menu.js"></script>
 
-<div class="sheet-bg" id="editBg" hidden>
-  <div class="sheet edit-sheet">
+<div class="va-pop" id="editBg" hidden>
+  <div class="va-hoja edit-sheet">
     <b>Editar movimiento</b>
     <div class="seg" id="eTipoSeg">
       <button class="gasto" data-etipo="gasto">− Gasto</button>
@@ -575,8 +566,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
-<div class="sheet-bg" id="presBg" hidden>
-  <div class="sheet edit-sheet">
+<div class="va-pop" id="presBg" hidden>
+  <div class="va-hoja edit-sheet">
     <b id="presTit">Presupuesto de cada periodo</b>
     <p class="small" style="margin:0 0 8px">Cambiar un periodo aquí solo cambia ese periodo.</p>
     <div id="presList" style="max-height:55vh;overflow:auto"></div>
@@ -587,8 +578,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
-<div class="sheet-bg" id="compInitBg" hidden>
-  <div class="sheet edit-sheet">
+<div class="va-pop" id="compInitBg" hidden>
+  <div class="va-hoja edit-sheet">
     <b>Saldo inicial con <span class="pnom">pareja</span></b>
     <label>¿Quién debe a quién?</label>
     <div class="seg mini" id="ciDirSeg">
@@ -608,10 +599,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
-<div class="sheet-bg" id="recupBg" hidden>
-  <div class="sheet edit-sheet" style="max-height:82vh;overflow:auto">
+<div class="va-pop" id="recupBg" hidden>
+  <div class="va-hoja edit-sheet">
     <b>Recuperar copia</b>
-    <p class="small" style="margin-top:0">Importa un archivo <code>.json</code> (movimientos + ajustes) o restaura los ajustes de una copia automática.</p>
+    <p class="small" style="margin-top:0">Importa un archivo <code>.json</code> (movimientos + ajustes) o restaura los ajustes de una copia automática. Los movimientos de la copia vuelven como estaban; lo que hayas apuntado después no se borra.</p>
     <label class="chk" style="margin-top:6px"><input type="checkbox" id="recupAjChk" checked>Restaurar también los ajustes del archivo</label>
     <button class="btn" id="recupFileBtn" style="margin-top:10px">Elegir archivo (.json)</button>
     <div id="recupLista" style="margin-top:14px"></div>
@@ -619,13 +610,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
-<div class="sheet-bg" id="bf26Bg" hidden>
-  <div class="sheet edit-sheet">
+<div class="va-pop" id="bf26Bg" hidden>
+  <div class="va-hoja edit-sheet">
     <b>Backfill bolsas histórico (&lt; 01/12/2026)</b>
     <p class="small" style="margin:6px 0 8px">Asigna bolsa y Cobee a los movimientos ya cargados de <code>carga_2026</code> usando el prefijo de su <code>id</code>. <b>Nunca toca</b> movimientos desde el 01/12/2026 en adelante ni sobrescribe movimientos ya clasificados. Antes de aplicar descarga automáticamente copia de seguridad completa.</p>
-    <div id="bf26Resumen" class="small" style="background:#f6f9fc;border:1px solid #e3e8ef;border-radius:10px;padding:10px;line-height:1.5"></div>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" id="bf26CobeeChk" checked>Marcar también los <code>imp-cobee-*</code> como Pagado con Cobee</label>
-    <p class="small" style="margin:6px 0 0">Nota: marcar Cobee hará neutros esos 6 gastos en liquidez/presupuesto (+1.078,72 € si están en el periodo activo). Los <code>imp-tric-*</code> se quedan en <b>Sin bolsa</b>.</p>
+    <div id="bf26Resumen" class="small" style="background:var(--va-fondo);border:1px solid var(--va-borde);border-radius:10px;padding:10px;line-height:1.5"></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="bf26CobeeChk" checked><span>Marcar también los <code>imp-cobee-*</code> como Pagado con Cobee</span></label>
+    <p class="small" style="margin:6px 0 0">Nota: marcar Cobee hará neutros esos gastos en liquidez/presupuesto. Los <code>imp-tric-*</code> se quedan en <b>Sin bolsa</b>.</p>
     <div class="two" style="margin-top:12px">
       <button class="btn" id="bf26Run" type="button">Copia y aplicar</button>
       <button class="btn sec" id="bf26Refresh" type="button">Actualizar conteo</button>
@@ -635,8 +626,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
-<div class="sheet-bg" id="sheetBg" hidden>
-  <div class="sheet">
+<div class="va-pop" id="sheetBg" hidden>
+  <div class="va-hoja">
     <b id="sheetTitle">Elige emoticono</b>
     <div class="grid" id="emojiGrid"></div>
     <div class="row" style="margin-top:12px">
@@ -649,8 +640,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
-<div class="zoom" id="zoom" hidden><img id="zoomImg" alt=""><button class="x" id="zoomX" aria-label="Cerrar">✕</button><div class="cred" id="zoomCred"></div></div>
+<div class="zoom va-visor" id="zoom" hidden><img id="zoomImg" alt=""><button class="va-x" id="zoomX" aria-label="Cerrar">✕</button><div class="cred" id="zoomCred"></div></div>
 
 <script>
 (function(){
@@ -667,6 +657,22 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const OLD_KEY = 'ahorros-ines-v1', OLD_SENT = 'ahorros-ines-enviado', OLD_TC = 'ahorros-ines-tricount';
   const TRICOUNT_URL = '../../Ahorros/tricount.json';   // lo genera cada día la tarea del repo Ahorros
   const $ = s => document.querySelector(s);
+  const EMB = document.documentElement.classList.contains('va-emb');
+  const {toast} = VAUI;
+
+  // ---------- pop-ups ----------
+  // Los formularios preguntan si se cierran con ✕, tocando fuera, con Esc o con atrás teniendo algo escrito sin guardar; «Cancelar» lo descarta sin más
+  const huellas = new Map();
+  const huella = bg => JSON.stringify([...bg.querySelectorAll('input,select,.seg button.on')].map(e => e._vaMcApi ? e._vaMcApi.getVal() : e.type==='checkbox' ? e.checked : e.matches('button') ? {...e.dataset} : e.value));
+  function abrirForm(bg){ bg.hidden = false; huellas.set(bg, huella(bg)); }
+  const popForm = (bg, cerrar) => VAUI.popup(bg, {async cerrar(){
+    if(!huellas.has(bg) || huella(bg)===huellas.get(bg) || await VAUI.confirmar({titulo:'Hay cambios sin guardar', ok:'Descartar', cancelar:'Seguir', peligro:true})) cerrar();
+  }});
+  popForm($('#editBg'), () => closeEdit());
+  ['#presBg', '#compInitBg'].forEach(s => popForm($(s), () => { $(s).hidden = true; }));
+  VAUI.popup($('#sheetBg'), {cerrar: () => closePicker()});
+  VAUI.popup($('#zoom'), {cerrar: () => cerrarZoom()});
+  ['#recupBg', '#bf26Bg'].forEach(s => VAUI.popup($(s)));
 
   // ---------- fechas ----------
   const pad = n => String(n).padStart(2,'0');
@@ -696,9 +702,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   window.addEventListener('va-priv-cambio', () => { try { render(); compPintar(); } catch(e) {} });
   // cabecera: rojo si <0; resto en blanco
   const tono = (sel, v, activo=true) => $(sel).classList.toggle('neg', activo && v<-0.004);
-  const num = s => { let x = String(s||'').replace(/\s|€/g,'');
-    if(x.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g,'');   // 1.234,56 o 2.000
-    return parseFloat(x.replace(',','.')); };
+  const num = s => { const n = VAComun.leerNumero(s, 'importe'); return n.valido ? n.valor : NaN; };   // mal escrito es NaN y no 0: un 0 se guardaría
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
   // Firestore prohíbe claves vacías ("") y claves reservadas __.*__ («__sin__»): «Sin bolsa» se guarda siempre como 'sin_bolsa' [K 15-12]
   const SIN_BOLSA_KEY = 'sin_bolsa';
@@ -737,7 +741,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function load(){
     let d = null;
     try{ d = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+    const incompleta = !d || !Array.isArray(d.movs) || !d.inicio;   // sin copia local, dañada o creada por la Bandeja
     if(!d || !Array.isArray(d.movs)) d = {movs:[]};
+    if(!d.borr || typeof d.borr!=='object') d.borr = {};   // [K 30-12] {idMovimiento: ts} borrados a propósito que la nube aún no ha confirmado
     if(!d.emojis || typeof d.emojis!=='object') d.emojis = {};
     if(!d.inicio){
       const first = d.movs.reduce((a,m)=> !a || m.fecha<a ? m.fecha : a, '');
@@ -771,6 +777,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     d.compExcluidos = normCompExcl(d.compExcluidos);
     d.tcOcultos = normTcOcultos(d.tcOcultos);
     d.v = 7;
+    if(incompleta) d.provis = ajReg(d);   // ajustes de relleno: no los ha puesto la persona y no pueden pisar los de la nube
     return d;
   }
   // [K 08-12, F1] «Mostrar Inversión y Deudas» vive en Comunes (COM_AJUSTES); data.verAvanzado queda como respaldo antiguo.
@@ -803,7 +810,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const c = VC(); if(!c || !(tipo==='deuda'||tipo==='amortizacion')) return;
     const o = c.buscarPorNombre($('#entidad').value);
     const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
-    const d = o ? c.deudas().find(x => x.estado!=='cerrada' && (o.sistema ? (x.compartido && !x.interlocutorId) : (x.interlocutorId===o.id && !!x.compartido===esComp))) : null;
+    const d = o ? c.deudaAbierta(o.id, '', false, esComp) : null;
     $('#deuSen').disabled = !!d;
     if(d) $('#deuSen').value = c.sentidoDe(d);
     else if(o && !o.sistema && (o.roles||[]).includes('deudor') && !(o.roles||[]).includes('acreedor')) $('#deuSen').value = 'me_deben';
@@ -859,9 +866,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const rolOk = rol==='plataforma' ? roles.includes('plataforma') : roles.includes(rol);
     if(!rolOk) o = c.upsert(Object.assign({}, o, {roles:[...roles, rol]}));
     if(compartido && !o.compartido){
-      if(reintentar && c.dlg){ const oo = o; c.dlg({titulo:'Pasar a compartido', texto:'«'+oo.nombre+'» pasará a ser compartido: '+pNom()+' lo verá en sus Interlocutores.', ok:'Seguir'}).then(si => { if(si){ c.upsert(Object.assign({}, c.get(oo.id), {compartido:true})); reintentar(oo.id); } }); return null; }
-      if(!confirm('«'+o.nombre+'» pasará a ser compartido: '+pNom()+' lo verá en sus Interlocutores. ¿Seguir?')) return null;
-      o = c.upsert(Object.assign({}, o, {compartido:true}));
+      const oo = o; c.dlg({titulo:'Pasar a compartido', texto:'«'+oo.nombre+'» pasará a ser compartido: '+pNom()+' lo verá en sus Interlocutores.', ok:'Seguir'}).then(si => { if(si){ c.upsert(Object.assign({}, c.get(oo.id), {compartido:true})); reintentar(oo.id); } });
+      return null;
     }
     return {id:o.id, nombre:o.nombre};
   }
@@ -901,30 +907,26 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   let _lastLocalRaw = null;
   function guardarLocal(){
-    const s = JSON.stringify(data);
-    if(window.VAComun && window.VAComun.guardarSeguro){
-      const r = window.VAComun.guardarSeguro(KEY, s);
-      if(!r.ok) throw r.error || new Error('QuotaExceededError');
-    } else {
-      localStorage.setItem(KEY, s);
-    }
-    _lastLocalRaw = s;
+    const s = JSON.stringify(data), bien = VASync.guardar(KEY, s);
+    if(bien) _lastLocalRaw = s;
+    return bien;
   }
   function refrescarDesdeLocal(){
-    try{
-      const cur = localStorage.getItem(KEY);
-      if(cur && cur !== _lastLocalRaw){
-        data = load();
-        _lastLocalRaw = cur;
-        return true;
-      }
-    }catch(e){}
-    return false;
+    const cur = leer(KEY);
+    if(!cur || cur === _lastLocalRaw) return false;
+    try{ if(!Array.isArray(JSON.parse(cur).movs)) return false; }catch(e){ return false; }   // dañada: vale lo que hay en memoria
+    data = load(); _lastLocalRaw = cur;
+    return true;
   }
   function save(){
-    try{ guardarLocal(); }
-    catch(e){ toast('No se ha podido guardar en este navegador'); }
-    if(typeof nubePush==='function') nubePush();
+    data.movs.forEach(m => delete data.borr[m.id]);   // lo que ha vuelto (copia restaurada, demo) ya no está borrado
+    if(!guardarLocal()) toast('No se ha podido guardar en este navegador');
+    nubePush();
+  }
+  // Único camino para borrar movimientos: sin apuntarlo en borr, el que falte se recupera de la nube.
+  function borrarMovs(ids){
+    const q = new Set(ids), ts = Date.now();
+    data.movs = data.movs.filter(m => { if(q.has(m.id)) data.borr[m.id] = ts; return !q.has(m.id); });
   }
   function getSent(){ try{ return localStorage.getItem(SENT_KEY)||''; }catch(e){ return ''; } }
   function setSent(v){ try{ localStorage.setItem(SENT_KEY, v); }catch(e){} }
@@ -1023,7 +1025,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   $('#emojiOk').onclick = () => { const v = $('#emojiCustom').value.trim(); if(v) closePicker(v); else $('#emojiCustom').focus(); };
   $('#emojiAuto').onclick = () => closePicker(null);
   $('#emojiCancel').onclick = () => closePicker(undefined);
-  $('#sheetBg').onclick = e => { if(e.target.id==='sheetBg') closePicker(undefined); };
 
   // ---------- cálculos ----------
   // Ahorro de una semana/mes = presupuesto − gastos + dinero extra (Opción A: inversión/deuda/amortización/reembolso NO contaminan el gasto).
@@ -1126,26 +1127,35 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   // total = liquidez acumulada de periodos cerrados (sin movimientos avanzados coincide al céntimo con ahorro acumulado)
   function accumulated(){ const c = closedWeeks(); return c.length ? c[c.length-1].liq : data.saldoInicial; }
-  function patrimonioStats(liquidez){
-    let inv = data.invertidoInicial||0, debt = data.deudaInicial||0, cred = 0;
-    const invEnt = new Map(), debtEnt = new Map(), credEnt = new Map();
-    const sumEnt = (map, raw, delta) => {
-      const k = norm(raw); if(!k) return;
-      const prev = map.get(k) || {nom: raw.trim(), val: 0};
-      prev.val = Math.round((prev.val + delta)*100)/100;
-      map.set(k, prev);
-    };
-    data.movs.concat(compMovs()).forEach(m => {
-      const ent = nombreInt(m);
-      // [K 08-12, F2] Enviado a plataformas: TODOS los movimientos, también el histórico anterior al inicio (no cuenta en liquidez)
-      if(m.tipo==='inversion'){ inv += m.importe; if(ent) sumEnt(invEnt, ent, m.importe); return; }
-      if(m.tipo==='rescate'){ inv -= m.importe; if(ent) sumEnt(invEnt, ent, -m.importe); return; }
-      if(!activoFecha(m.fecha)) return;
-      if(meDeben(m)){ const sg = m.tipo==='deuda' ? 1 : -1; cred += sg*m.importe; if(ent) sumEnt(credEnt, ent, sg*m.importe); }
-      else if(m.tipo==='deuda'){ debt += m.importe; if(ent) sumEnt(debtEnt, ent, m.importe); }
-      else if(m.tipo==='amortizacion'){ debt -= m.importe; if(ent) sumEnt(debtEnt, ent, -m.importe); }
+  // Lo que queda por pagar y por cobrar, con la misma cuenta que la app Deudas (allí, «saldo»): lo prestado en los movimientos de cada ficha o, si no hay ninguno, su importe inicial.
+  // De «Deuda que tenías ese día» solo cuenta lo que no esté ya en una ficha, y la bajan los pagos a fichas sin importe.
+  function deudasHoy(){
+    const C = VC(), yo = miRol(), r = n => Math.round(n*100)/100, suma = (l, k) => l.reduce((s, m) => s + (Number(m[k])||0), 0), antes = m => !activoFecha(m.fecha);
+    const mios = comp.filter(g => (g.partes||[]).some(p => low(p.e)===yo)).map(g => ({...g, importe: parteDe(g, yo), total: g.importe}));
+    const movs = data.movs.concat(mios).filter(m => m.tipo==='deuda' || m.tipo==='amortizacion'), fichas = C ? C.deudas() : [], conFicha = new Set(fichas.map(d => d.id));
+    let debt = 0, cred = 0, sinFicha = data.deudaInicial||0;
+    fichas.forEach(d => {
+      const [prestado, pagos] = ['deuda','amortizacion'].map(t => movs.filter(m => m.deudaId===d.id && m.tipo===t));
+      const s = C.saldoDeuda(d, movs), inicial = r((d.principal||0) * s.parte);
+      const debe = (l, p) => Math.max(0, r((prestado.length ? suma(l, 'importe') : inicial) - suma(p, 'importe')));
+      const queda = d.estado==='cerrada' ? 0 : s.pendiente;
+      if(C.sentidoDe(d)==='me_deben'){ cred += queda; return; }
+      debt += queda; sinFicha -= debe(prestado.filter(antes), pagos.filter(antes));
+      if(!prestado.length && !inicial) sinFicha -= suma(pagos.filter(m => !antes(m)), 'importe');
     });
-    inv = Math.round(inv*100)/100; debt = Math.round(debt*100)/100; cred = Math.round(cred*100)/100;
+    movs.forEach(m => {
+      if(conFicha.has(m.deudaId) || antes(m)) return;
+      const v = m.tipo==='deuda' ? m.importe : -m.importe;
+      if(meDeben(m)) cred += v; else sinFicha += v;
+    });
+    return {debt: r(debt + Math.max(0, sinFicha)), cred: r(cred)};
+  }
+  function patrimonioStats(liquidez){
+    let inv = data.invertidoInicial||0;
+    // [K 08-12, F2] Enviado a plataformas: TODOS los movimientos, también el histórico anterior al inicio (no cuenta en liquidez)
+    data.movs.concat(compMovs()).forEach(m => { if(m.tipo==='inversion') inv += m.importe; else if(m.tipo==='rescate') inv -= m.importe; });
+    inv = Math.round(inv*100)/100;
+    const {debt, cred} = deudasHoy();
     // [K 24-12, #81] Patrimonio neto = inversiones hoy (SIEMPRE neto tras impuestos y solo Blanco) + liquidez de bolsas + me deben − deudas.
     // Sin resumen de Inversiones en este dispositivo → respaldo a lo aportado (inv) y aviso en la tarjeta.
     let invRes = null; try{ invRes = JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null'); }catch(e){}
@@ -1153,25 +1163,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const invValorNeto = tieneInvNeto ? Math.round(invRes.netoBlancoEUR * 100) / 100 : null;
     const invParaNeto = tieneInvNeto ? invValorNeto : inv;
     const neto = Math.round((liquidez + invParaNeto + cred - debt)*100)/100;
-    const ents = [
-      ...[...invEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom, val:x.val})),
-      ...[...debtEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'debt', nom:x.nom, val:x.val})),
-      ...[...credEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom+' (te debe)', val:x.val}))
-    ];
-    return {inv, invValorNeto, tieneInvNeto, debt, cred, neto, ents};
+    return {inv, invValorNeto, tieneInvNeto, debt, cred, neto};
   }
   // Si Inversiones recalcula (otra pestaña o el marco embebido), se repinta para que el ⚠ salga al momento
   window.addEventListener('storage', e => {
     if(e.key===P+'va-inv-resumen'){ try{ render(); }catch(x){} }
     else if(e.key===KEY && refrescarDesdeLocal()){ try{ render(); }catch(x){} }
+    else if(e.key===COMP_KEY){ compLeerCache(); try{ render(); compPintar(); }catch(x){} }
   });
-  // Plataformas con dinero negativo hoy (lo último calculado en Inversiones) → Map(nombre normalizado → saldo)
-  function platNegativas(){
-    const out = new Map(); let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
-    const cj = r && r.cajas; if(!cj) return out;
-    Object.keys(cj).forEach(id => { if(cj[id] < -0.005){ const x = VC() && VC().get(id); if(x) out.set(norm(x.nombre), cj[id]); } });
-    return out;
-  }
   // ---------- [K 12-12, Pasos 1-3; K 20-12 Cobee bolsa especial exentoIrpf] Bolsas ----------
   const listaBolsasLiquidas = () => {
     const cs = (VC() && VC().cuentas) ? VC().cuentas(true) : [];
@@ -1192,12 +1191,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const ef = cs.find(c => norm(c.nombre) === 'efectivo');
     return ef ? ef.id : '';
   }
+  const intFinal = id => id && VC() ? VC().idFinal(id) : (id || '');   // lo apuntado a un interlocutor fusionado es de aquel en el que se fusionó
   const bolsaVal = sel => sel ? (sel._vaMcApi ? sel._vaMcApi.getVal() : String(sel.dataset.val || '')) : '';
   const admiteExentaEnSel = sel => sel && ((sel.id === 'bolsaSel' && admiteCobee(tipo)) || (sel.id === 'eBolsaSel' && admiteCobee(eTipo)));
   function llenarBolsas(sel, val, conDef){
     if(!sel) return;
     const bs = listaBolsas(admiteExentaEnSel(sel));
-    const cur = val !== undefined ? String(val || '') : (conDef || !sel.dataset.init ? bolsaDefecto() : bolsaVal(sel));
+    const cur = val !== undefined ? intFinal(String(val || '')) : (conDef || !sel.dataset.init ? bolsaDefecto() : bolsaVal(sel));
     const elegido = bs.some(b => b.id === cur) ? cur : '';
     sel.dataset.init = '1';
     if(sel._vaMcApi) sel._vaMcApi.setVal(elegido);
@@ -1234,7 +1234,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function llenarBolsaPres(){
     const el = $('#budgetBolsaSel'); if(!el) return;
     const bs = listaBolsasPres();
-    const cur = String(data.bolsaPresupuesto || '') || SIN_BOLSA_KEY;
+    const cur = intFinal(String(data.bolsaPresupuesto || '')) || SIN_BOLSA_KEY;
     const elegido = bs.some(b => b.id === cur) ? cur : SIN_BOLSA_KEY;
     if(el._vaMcApi) el._vaMcApi.setVal(elegido);
     else { el.dataset.val = elegido; const it = bs.find(b => b.id === elegido); el.value = it ? it.nombre : 'Sin bolsa'; }
@@ -1306,15 +1306,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const bs = listaBolsasLiquidas();
     const map = new Map(bs.map(b => [b.id, { id: b.id, nombre: b.nombre, saldo: 0 }]));
     const hayIniBolsa = data.saldosBolsa && typeof data.saldosBolsa === 'object' && Object.keys(data.saldosBolsa).length > 0;
-    if(hayIniBolsa){
-      Object.keys(data.saldosBolsa).forEach(k => {
-        const key = esSinBolsaKey(k) ? '' : (map.has(k) ? k : '');
-        map.get(key).saldo += Number(data.saldosBolsa[k]) || 0;
-      });
-    } else {
-      map.get('').saldo += Number(data.saldoInicial) || 0;
-    }
-    const addB = (id, delta) => { const key = map.has(id || '') ? (id || '') : ''; map.get(key).saldo += delta; };
+    const addB = (id, delta) => { const f = intFinal(id); map.get(map.has(f) ? f : '').saldo += delta; };
+    if(hayIniBolsa) Object.keys(data.saldosBolsa).forEach(k => addB(esSinBolsaKey(k) ? '' : k, Number(data.saldosBolsa[k]) || 0));
+    else addB('', Number(data.saldoInicial) || 0);
     // [K 15-12] Sumar el presupuesto de cada periodo activo (igual que cabecera acc + left) a la bolsa elegida (defecto: Sin bolsa)
     {
       const bp = data.bolsaPresupuesto || SIN_BOLSA_KEY;
@@ -1557,13 +1551,32 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   $('#fecha').value = todayIso();
 
   // pestañas
+  let activeTab = 'inicio';
   function showTab(t){
+    activeTab = t;
     document.querySelectorAll('[data-page]').forEach(p => p.hidden = p.dataset.page!==t);
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab===t));
     try{ drawAnimal(); }catch(e){}
     window.scrollTo(0,0);
+    cuadrarPestana();
   }
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  // Atrás del móvil: desde otra pestaña vuelve a Inicio, y desde Inicio sale. Una sola entrada de historial ({ pest }), debajo de las de los pop-ups (ui.js).
+  let esperandoHist = false;   // hay un viaje del historial a medias o la entrada de un pop-up por retirar: al terminar se vuelve a mirar
+  const pestDe = t => t==='inicio' ? '' : t;
+  function cuadrarPestana(){
+    const h = history.state || {}, pest = pestDe(activeTab);
+    if(EMB || esperandoHist || (h.pest||'')===pest) return;
+    if(h.vaui) esperandoHist = true;
+    else if(!pest){ esperandoHist = true; history.back(); }
+    else history[h.pest ? 'replaceState' : 'pushState']({...h, pest}, '');
+  }
+  window.addEventListener('popstate', e => {
+    const h = e.state || {}; if(h.vaui) return;
+    if(esperandoHist){ esperandoHist = false; cuadrarPestana(); return; }
+    if((h.pest||'inicio')!==activeTab) showTab(h.pest||'inicio');
+  });
+  function quitarHash(){ try{ history.replaceState({...history.state, pest: pestDe(activeTab)}, '', location.pathname + location.search); }catch(e){} }
 
   // formulario
   function updateFormEmoji(){
@@ -1625,18 +1638,17 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   // A cada uno le cuenta SOLO su parte. Reembolso (Saldar / Saldo inicial) aparece en el historial pero no cuenta como gasto/ingreso/deuda externa.
   const COMP_PAR = 'pareja';
   let comp = [], compPar = '', compUnsub = null;
+  let compPend = {}, compBorr = {};   // sin confirmar por la nube: {id: 1 = avisar a la pareja al enviarlo | 0 = no}
+  let motorComp = null, vistaComp = null, baseComp = false;   // vistaComp: lo último leído de la nube, por id
   const low = s => String(s||'').trim().toLowerCase();
   const miEmail = () => low(nubeUser ? nubeUser.email : (nubeCfg().email || ''));
-  const miRol = () => {
-    const e = miEmail();
-    if(!e) return '';
-    return /^lound/i.test(e) ? 'kike' : 'ines';
-  };
+  const miRol = () => VAComun.rolDe(miEmail());
   const otroRol = () => { const r = miRol(); return r ? (r==='kike' ? 'ines' : 'kike') : ''; };
   const pNom = () => miRol()==='ines' ? 'Kike' : 'Inés';
   const parDe = () => miRol() ? COMP_PAR : '';
   const parteDe = (g, r) => { const x = (g.partes||[]).find(p => low(p.e)===r); return x ? x.n : 0; };
-  (function(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list) && c.par===COMP_PAR){ comp = c.list; compPar = c.par; } }catch(e){} })();
+  function compLeerCache(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list) && c.par===COMP_PAR){ comp = c.list; compPar = c.par; compPend = c.pend || {}; compBorr = c.borr || {}; } }catch(e){} }
+  compLeerCache();
   const COMP_UI_KEY = P + 'va-mostrar-comp';
   function compUiOn(){
     try{ const v = localStorage.getItem(COMP_UI_KEY); if(v !== null) return v === '1'; }catch(e){}
@@ -1796,54 +1808,99 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     box.querySelector('.miaBox').hidden = rep!=='custom';
     box.querySelector('.mia').value = String(mia).replace('.', ',');
   }
-  function compCache(){ try{ localStorage.setItem(COMP_KEY, JSON.stringify({par: compPar, list: comp})); }catch(e){} }
+  function compCache(){ return VASync.guardar(COMP_KEY, {par: compPar, list: comp, pend: compPend, borr: compBorr}); }
   function compErr(e){
+    if(e && e.code === 'memoria-llena') return;   // ya lo dice el aviso de arriba
     console.warn('compartidos', e);
     $('#parInfo').textContent = /permission/i.test(e && (e.code||e.message) || '')
       ? 'La nube no deja leer los movimientos compartidos: faltan las nuevas reglas en Firebase o esta cuenta no está en la lista blanca.'
       : 'No hay conexión con los movimientos compartidos; se reintentará.';
   }
+  const PAR_INFO = $('#parInfo').textContent;
+  // Para mezclar, importe, quién paga y reparto van juntos: por separado podrían dejar un gasto que no suma.
+  const compReg = g => { const {importe, paga, partes, ...x} = g; return {...x, eur: [importe ?? null, paga ?? null, partes ?? null]}; };
+  const compDeReg = r => { const {eur, ...x} = r; return {...x, importe: eur[0], paga: eur[1], partes: eur[2]}; };
+  const compRegs = l => porId(l.filter(g => g && g.id).map(compReg));
+  // Aquí borrar sí es quitar el documento: lo que falta en la nube y no se ha tocado aquí, lo ha borrado la pareja.
+  const cfgComp = (uid, par) => ({
+    nombre: 'ahorros-comp', uid,
+    async leerNube(){
+      if(!vistaComp) vistaComp = porId(nube().compFetch ? await nube().compFetch(par) : []);
+      const clave = 'ahorros-comp:'+uid;
+      if(!baseComp){
+        if(!(await VASync.base.leer(clave))) await VASync.base.guardar(clave, {gastos: compRegs(comp.filter(g => !compPend[g.id]))});
+        baseComp = true;
+      }
+      return {gastos: compRegs(Object.values(vistaComp))};
+    },
+    leerLocal(){ if(VASync.memoriaLlena()) compCache(); return {gastos: compRegs(comp)}; },
+    borrados: () => ({gastos: Object.keys(compBorr)}),
+    olvidarBorrados(h){ h.gastos.forEach(id => delete compBorr[id]); compCache(); },
+    aplicar({gastos}){ comp = Object.values(gastos).map(compDeReg); const bien = compCache(); render(); compPintar(); return bien; },
+    async escribir({gastos}, leido){
+      const quien = miRol() === 'ines' ? 'Inés' : 'Kike', avisa = t => { if(VC() && VC().avisarPareja) VC().avisarPareja('ahorros', 'Ahorros compartido', quien+' '+t); };
+      await Promise.all(Object.values(gastos.subir).map(async r => {
+        const g = compDeReg(r), antes = leido.gastos[g.id];
+        const escrito = await nube().compSet(par, g, antes && compDeReg(antes));
+        if(vistaComp) vistaComp[g.id] = escrito || g;
+        if(compPend[g.id]){
+          delete compPend[g.id]; compCache();
+          const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
+          avisa(antes ? `ha editado «${g.concepto || 'Movimiento'}» · ${fmtRaw(g.importe)}`
+            : esSaldoIni ? `ha guardado saldo inicial · ${fmtRaw(g.importe)}` : g.tipo === 'reembolso' ? `ha saldado cuentas · ${fmtRaw(g.importe)}` : `ha añadido «${g.concepto || 'Movimiento'}» · ${fmtRaw(g.importe)}`);
+        }
+      }));
+      await Promise.all(gastos.borrar.map(async id => {
+        const g = compDeReg(leido.gastos[id]);
+        await nube().compDel(par, id); if(vistaComp) delete vistaComp[id];
+        if(compBorr[id]) avisa(`ha eliminado «${g.concepto || 'Movimiento'}»` + (g.importe ? ' · ' + fmtRaw(g.importe) : ''));
+      }));
+    },
+    alEstado(fase, e){
+      if(fase==='error') compErr(e);
+      else if(fase==='ok') $('#parInfo').textContent = PAR_INFO;
+    }
+  });
+  function compSoltar(){ if(compUnsub){ compUnsub(); compUnsub = null; } if(motorComp){ motorComp.parar(); motorComp = null; } vistaComp = null; baseComp = false; }
   function compArrancar(){
     const par = nubeUser ? parDe() : compPar;
     if(nubeUser && par===compPar && compUnsub){ render(); compPintar(); return; }
-    if(compUnsub){ compUnsub(); compUnsub = null; }
-    if(par!==compPar){ comp = []; compPar = par; compCache(); }
-    if(nubeUser && par && nube() && nube().compListen){
-      compUnsub = nube().compListen(par, list => { comp = list; compCache(); render(); compPintar(); }, compErr);
+    compSoltar();
+    if(par!==compPar){ comp = []; compPend = {}; compBorr = {}; compPar = par; compCache(); }
+    if(nubeUser && par && nube() && nube().compSet){
+      motorComp = VASync.motor(cfgComp(nubeUser.uid, par));
+      if(nube().compFetch) motorComp.ya();
+      if(nube().compListen) compUnsub = nube().compListen(par, (list, parcial) => {
+        if(!parcial) vistaComp = porId(list); else if(vistaComp) Object.assign(vistaComp, porId(list)); else return;
+        if(motorComp) motorComp.ya();
+      }, e => { compUnsub = null; vistaComp = null; compErr(e); }) || (() => {});
     }
     render(); compPintar();
   }
+  // Se guarda aquí y se manda a la nube; sin red queda pendiente (compPend / compBorr) y sale solo al volver.
+  function compEnviar(msg){
+    const m = motorComp;
+    m.ya().then(bien => toast(bien ? msg : m.fase()==='sin-red' ? 'Guardado aquí: '+pNom()+' lo verá cuando vuelva la conexión' : 'No se ha podido enviar a la nube: queda guardado aquí y se reintentará'));
+  }
   function compGuardar(g, msg){
-    if(!compPar || !nubeUser){ toast('Entra con Google para guardar movimientos compartidos'); return; }
-    const i = comp.findIndex(x => x.id===g.id); const esNuevo = i < 0;
+    if(!compPar || !motorComp){ toast('Entra con Google para guardar movimientos compartidos'); return; }
+    const i = comp.findIndex(x => x.id===g.id);
     if(i>=0) comp[i] = g; else comp.push(g);
-    compCache(); render(); compPintar();
-    nube().compSet(compPar, g).then(() => {
-      toast(msg);
-      if(VC() && VC().avisarPareja){
-        const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
-        const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
-        const txt = esNuevo
-          ? (esSaldoIni ? `${quien} ha guardado saldo inicial · ${fmtRaw(g.importe)}` : g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmtRaw(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmtRaw(g.importe)}`)
-          : `${quien} ha editado «${g.concepto || 'Movimiento'}» · ${fmtRaw(g.importe)}`;
-        VC().avisarPareja('ahorros', 'Ahorros compartido', txt);
-      }
-    }).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
+    compPend[g.id] = 1; delete compBorr[g.id];
+    compCache(); render(); compPintar(); compEnviar(msg);
   }
   function compBorrar(id){
-    if(!nubeUser){ toast('Entra con Google para borrar movimientos compartidos'); return; }
-    const g = comp.find(x => x.id===id);
+    if(!motorComp){ toast('Entra con Google para borrar movimientos compartidos'); return; }
     if(esCompExcluido(id)){ data.compExcluidos = data.compExcluidos.filter(x => x !== id); save(); }
-    comp = comp.filter(x => x.id!==id); compCache(); render(); compPintar();
-    nube().compDel(compPar, id).then(() => {
-      toast('Borrado (también para '+pNom()+')');
-      if(VC() && VC().avisarPareja){
-        const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
-        const con = (g && g.concepto) || 'Movimiento';
-        const impTxt = g && g.importe ? ' · ' + fmtRaw(g.importe) : '';
-        VC().avisarPareja('ahorros', 'Ahorros compartido', `${quien} ha eliminado «${con}»${impTxt}`);
-      }
-    }).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
+    comp = comp.filter(x => x.id!==id); compBorr[id] = 1; delete compPend[id];
+    compCache(); render(); compPintar(); compEnviar('Borrado (también para '+pNom()+')');
+  }
+  // Cambios en bloque de Test (demo, vaciar, copiar producción): misma cola, sin avisar a la pareja.
+  function compBloque(poner, quitar){
+    const ids = new Set([...poner.map(g => g.id), ...quitar]);
+    comp = comp.filter(g => !ids.has(g.id)).concat(poner); quitar.forEach(id => { compBorr[id] = 0; });
+    compCache(); render(); compPintar();
+    return motorComp ? motorComp.ya() : Promise.resolve(false);
   }
   compUI($('#fComp')); compUI($('#eComp'));
   $('#compChk').onchange = compFormVis;
@@ -1856,15 +1913,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     soloComp = $('#soloCompChk').checked;
     render(); compPintar();
   };
-  $('#compSaldar').onclick = () => {
-    const b = $('#compSaldar'), s = compSaldo();
-    if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = '¿Seguro?';
-      setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Saldar'; }, 3000); return; }
-    b.classList.remove('sure'); b.textContent = 'Saldar';
-    const yo = miRol(), otro = otroRol(), debe = s>0 ? otro : yo, cobra = s>0 ? yo : otro, n = Math.abs(s);
+  $('#compSaldar').onclick = () => VAUI.doble($('#compSaldar'), '¿Seguro?', () => {
+    const s = compSaldo(), yo = miRol(), otro = otroRol(), debe = s>0 ? otro : yo, cobra = s>0 ? yo : otro, n = Math.abs(s);
     compGuardar({id:'r'+Date.now().toString(36), tipo:'reembolso', fecha: todayIso(), concepto:'Saldar cuentas', importe:n,
       paga: debe, partes:[{e:cobra, n}, {e:debe, n:0}], creadoPor: miEmail(), ts: Date.now()}, 'Cuentas saldadas: '+fmt(n));
-  };
+  });
 
   // saldo inicial con pareja (p. ej. deuda arrastrada de Tricount el 01-01 sin ensuciar Gastado)
   let ciDir = 'debo';
@@ -1876,11 +1929,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#ciImporte').value = '';
     $('#ciConcepto').value = 'Saldo inicial Tricount';
     $('#ciFecha').value = data.inicio || todayIso();
-    $('#compInitBg').hidden = false;
+    abrirForm($('#compInitBg'));
     $('#ciImporte').focus();
   };
   $('#ciCancel').onclick = () => { $('#compInitBg').hidden = true; };
-  $('#compInitBg').onclick = e => { if(e.target.id==='compInitBg') $('#compInitBg').hidden = true; };
   $('#ciSave').onclick = () => {
     const imp = num($('#ciImporte').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#ciImporte').focus(); return; }
@@ -1924,7 +1976,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(pid){
         btn.textContent = '📈 Ver en Inversiones';
         btn.hidden = false;
-        btn.onclick = () => { location.href = '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(pid) + '&mov=' + encodeURIComponent(m.id); };
+        btn.onclick = () => VAUI.ir('../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(pid) + '&mov=' + encodeURIComponent(m.id));
         return;
       }
     }
@@ -1936,14 +1988,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(did || pid){
         btn.textContent = '🤝 Ver en Deudas';
         btn.hidden = false;
-        btn.onclick = () => { location.href = '../Deudas/#' + (did ? 'deuda=' + encodeURIComponent(did) : 'int=' + encodeURIComponent(pid)); };
+        btn.onclick = () => VAUI.ir('../Deudas/#' + (did ? 'deuda=' + encodeURIComponent(did) : 'int=' + encodeURIComponent(pid)));
         return;
       }
     }
     if(m.impEjercicioId){
       btn.textContent = '🧾 Ver en Impuestos';
       btn.hidden = false;
-      btn.onclick = () => { location.href = '../Impuestos/#ej=' + encodeURIComponent(m.impEjercicioId); };
+      btn.onclick = () => VAUI.ir('../Impuestos/#ej=' + encodeURIComponent(m.impEjercicioId));
       return;
     }
     btn.hidden = true; btn.onclick = null;
@@ -2011,12 +2063,12 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       setETipo(g.tipo||'gasto');
       llenarBolsas($('#eBolsaSel'), bolsaIniEdit(g), false);
       $('#eComp').hidden = false; compPoner($('#eComp'), g);
-      if($('#eCompExcl')) $('#eCompExcl').checked = esCompExcluido(g.id);
+      $('#eCompExcl').checked = esCompExcluido(g.id);
       eBolsaVis();
       $('#eImporte').value = String(g.importe).replace('.', ',');
       $('#eConcepto').value = g.concepto; $('#eEntidad').value = nombreInt(g); $('#eFecha').value = g.fecha;
       actualizarNavEdit();
-      $('#editBg').hidden = false; return;
+      abrirForm($('#editBg')); return;
     }
     editId = m.id; $('#eCobeeChk').checked = m.pago==='cobee';
     setEDeuSen(m);
@@ -2026,30 +2078,29 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#eImporte').value = String(m.importe).replace('.', ',');
     $('#eConcepto').value = m.concepto; $('#eEntidad').value = nombreInt(m); $('#eFecha').value = m.fecha;
     actualizarNavEdit();
-    $('#editBg').hidden = false;
+    abrirForm($('#editBg'));
   }
-  const EMB = document.documentElement.classList.contains('va-emb');
   function closeEdit(){ editId = null; editComp = null; editMovRef = null; $('#editBg').hidden = true; }
   $('#eCancel').onclick = closeEdit;
-  $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
   // [K 08-12, F9; 12-12] Única regla de aviso: el dinero no puede quedar en negativo. Comprueba cualquier alta, cambio o borrado que reste liquidez a una plataforma.
   function platNeg(t, intId, imp, prev){
     let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
     const cj = r && r.cajas; if(!cj) return null;
     const ef = (tipoM, pid, val) => !pid ? 0 : (tipoM==='inversion' ? (Number(val)||0) : tipoM==='rescate' ? -(Number(val)||0) : 0);
-    const pids = new Set();
-    if(intId && (t==='inversion' || t==='rescate')) pids.add(intId);
-    if(prev && prev.interlocutorId && (prev.tipo==='inversion' || prev.tipo==='rescate')) pids.add(prev.interlocutorId);
+    const nuevo = intFinal(intId), viejo = intFinal(prev && prev.interlocutorId), pids = new Set();
+    if(nuevo && (t==='inversion' || t==='rescate')) pids.add(nuevo);
+    if(viejo && (prev.tipo==='inversion' || prev.tipo==='rescate')) pids.add(viejo);
     for(const pid of pids){
-      if(typeof cj[pid] !== 'number') continue;
-      const antes = ef(prev && prev.tipo, prev && prev.interlocutorId === pid ? pid : '', prev && prev.importe);
-      const despues = ef(t, intId === pid ? pid : '', imp);
+      const suyas = Object.keys(cj).filter(k => typeof cj[k]==='number' && intFinal(k)===pid); if(!suyas.length) continue;
+      const disp = suyas.reduce((s, k) => s + cj[k], 0);
+      const antes = ef(prev && prev.tipo, viejo === pid ? pid : '', prev && prev.importe);
+      const despues = ef(t, nuevo === pid ? pid : '', imp);
       const delta = despues - antes;
       if(delta < -0.005){
-        const queda = cj[pid] + delta;
+        const queda = disp + delta;
         if(queda < -0.005){
           const nom = (VC() && VC().get(pid) && VC().get(pid).nombre) || (prev && prev.entidad) || 'la plataforma';
-          return { pid, nom, disp: cj[pid], queda };
+          return { pid, nom, disp, queda };
         }
       }
     }
@@ -2120,7 +2171,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
       if(!esDeuE) { delete o.deudaId; return; }
       const d0 = o.deudaId && VC() ? VC().getDeuda(o.deudaId) : null;
-      const mismoInt = d0 && (d0.interlocutorId ? d0.interlocutorId===ri.id : (ri.id==='int-kike'||ri.id==='int-ines'));
+      const mismoInt = d0 && (d0.interlocutorId ? intFinal(d0.interlocutorId)===ri.id : (ri.id==='int-kike'||ri.id==='int-ines'));
       const mismoSen = d0 && VC() && VC().sentidoDe(d0) === senE;
       if((!mismoInt || !mismoSen) && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, senE, true, !!editComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd) o.deudaId = dd.id; }
     };
@@ -2135,7 +2186,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(bolsasOn() && low(g.paga)===miRol() && bIdE && (!g.pago || esBolsaExenta(bIdE))) g.bolsaId = bIdE;
       else if(low(g.paga)===miRol()) delete g.bolsaId;
       ponInt(g);
-      const exclNuevo = !!($('#eCompExcl') && $('#eCompExcl').checked);
+      const exclNuevo = $('#eCompExcl').checked;
       const exclAntes = esCompExcluido(g.id);
       const soloCambioExcl = exclNuevo !== exclAntes
         && g.tipo === (editComp.tipo || 'gasto')
@@ -2162,7 +2213,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const defConE = esTrE ? ('Traspaso ' + bolsaNombre(bIdE) + ' → ' + bolsaNombre(bDestE)) : (tipoLabel[eTipo]||'Movimiento');
     Object.assign(m, {tipo: eTipo, importe: Math.round(imp*100)/100,
       concepto: ($('#eConcepto').value||'').trim() || defConE,
-      fecha: $('#eFecha').value || m.fecha});
+      fecha: $('#eFecha').value || m.fecha, ts: Date.now()});
     if(ent) m.entidad = ent; else delete m.entidad;
     if(esCbE) m.pago = 'cobee'; else delete m.pago;
     if(!$('#eBolsaBox').hidden){ if(bIdE && (!m.pago || esBolsaExenta(bIdE))) m.bolsaId = bIdE; else delete m.bolsaId; } else if(m.pago==='cobee') delete m.bolsaId;
@@ -2212,7 +2263,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const femC = ['inversion','deuda','amortizacion'].includes(tipo);
       compGuardar(g, (tipoLabel[tipo]||'Movimiento')+(femC ? ' compartida apuntada' : ' compartido apuntado')+' (también le sale a '+pNom()+')'); return;
     }
-    const mov = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto};
+    const mov = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto, ts: Date.now()};
     if(ent) mov.entidad = ent;
     if(ri.id) mov.interlocutorId = ri.id;
     if(deudaId) mov.deudaId = deudaId;
@@ -2290,14 +2341,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#presList').innerHTML = filas.map(f => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1'+(f===act?';font-weight:600':'')+'">'
       + esc(tramoTxt(f))+(f===act ? ' (ahora)' : f>act ? ' (futuro)' : '')+'</span><input data-per="'+f+'" data-va-priv-inp inputmode="decimal" autocomplete="off" style="width:110px" value="'
       + String(presEn(f)).replace('.',',')+'"></div>').join('');
-    $('#presBg').hidden = false;
+    abrirForm($('#presBg'));
   }
   $('#presTablaBtn').onclick = () => {
     if(typeof data[presK().bk]!=='number'){ toast('Primero pon el presupuesto de este periodo'); return; }
     presAbrir();
   };
   $('#presCancel').onclick = () => { $('#presBg').hidden = true; };
-  $('#presBg').onclick = e => { if(e.target.id==='presBg') $('#presBg').hidden = true; };
   $('#presSave').onclick = () => {
     const cambios = [];
     for(const inp of $('#presList').querySelectorAll('[data-per]')){
@@ -2356,6 +2406,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   };
 
   // ---------- pintar ----------
+  let armado = {};   // ✕ con el primer toque dado: si la lista se repinta antes del segundo, su fila nueva se queda con ese mismo botón y con lo que le quede de espera
   function movItem(m, withDate){
     const li = document.createElement('li');
     li.dataset.movId = m.id;
@@ -2395,6 +2446,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     });
     if(m.id===editId) li.classList.add('editing');
     li.querySelector('.mc').onclick = () => openEdit(m);
+    if(armado.id===m.id && armado.withDate===withDate && armado.del.classList.contains('sure')) li.querySelector('.del').replaceWith(armado.del);
     const del = li.querySelector('.del');
     del.onclick = () => {
       if(m.origen==='cobee'){ toast('Es la compensación de un gasto con Cobee: quita «Pagado con Cobee» en el gasto o borra el gasto'); return; }
@@ -2406,7 +2458,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           set.add(m.id);
           data.tcOcultos = [...set].sort();
         }
-        data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
+        borrarMovs([m.id]); save(); render();
         toast('Borrado');
       };
       const confirmarConPlat = () => {
@@ -2447,9 +2499,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         }
         return;
       }
-      if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
-        setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
-      confirmarConPlat();
+      armado = {id:m.id, withDate, del};
+      VAUI.doble(del, '¿Borrar?', confirmarConPlat);
     };
     return li;
   }
@@ -2587,8 +2638,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(bol && (!document.activeElement || !sbList.contains(document.activeElement))){
         const bs = listaBolsasLiquidas(), haySB = data.saldosBolsa && Object.keys(data.saldosBolsa).length > 0;
         sbList.innerHTML = bs.map(b => {
-          const rawV = haySB ? (data.saldosBolsa[sbKey(b.id)] !== undefined ? data.saldosBolsa[sbKey(b.id)] : data.saldosBolsa[b.id]) : undefined;
-          const valB = haySB ? (Number(rawV) || 0) : (b.id === '' ? (Number(data.saldoInicial) || 0) : 0);
+          const valB = haySB ? Object.keys(data.saldosBolsa).filter(k => (esSinBolsaKey(k) ? '' : intFinal(k)) === b.id).reduce((s, k) => s + (Number(data.saldosBolsa[k]) || 0), 0)
+            : b.id === '' ? (Number(data.saldoInicial) || 0) : 0;
           return `<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;font-size:.88rem">${esc(b.nombre)}</span><input data-sbolsa="${esc(b.id)}" data-va-priv-inp inputmode="decimal" autocomplete="off" style="width:120px" value="${String(valB).replace('.',',')}"></div>`;
         }).join('');
       }
@@ -2619,15 +2670,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
 
   function barsSvg(items, clickable){
-    const W=520, H=190, padL=8, padR=8, padT=18, padB=26;
+    const hasNeg = items.some(x=>x.val<0), hasPos = items.some(x=>x.val>0);
+    const W=520, H=190, padL=8, padR=8, padT=18, padB=hasNeg?38:26;   // en negativo, la cifra va bajo la barra y necesita sitio encima de la fecha
     const n=items.length, slot=(W-padL-padR)/n, bw=Math.min(34, slot*0.62);
     const maxAbs = Math.max(1, ...items.map(x=>Math.abs(x.val)));
-    const hasNeg = items.some(x=>x.val<0), hasPos = items.some(x=>x.val>0);
     const plotH = H-padT-padB;
     const zeroY = padT + (hasNeg && hasPos ? plotH/2 : hasNeg ? 0 : plotH);
     const scale = (hasNeg && hasPos ? plotH/2 : plotH) / maxAbs;
     let b = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ahorro por periodo">`;
-    b += `<line x1="${padL}" x2="${W-padR}" y1="${zeroY}" y2="${zeroY}" stroke="#d9d5ee" stroke-width="1"/>`;
+    b += `<line x1="${padL}" x2="${W-padR}" y1="${zeroY}" y2="${zeroY}" style="stroke:var(--va-borde-campo)" stroke-width="1"/>`;
     items.forEach((x,i)=>{
       const cx = padL + slot*i + slot/2, h = Math.max(2, Math.abs(x.val)*scale);
       const y = x.val>=0 ? zeroY-h : zeroY;
@@ -2658,8 +2709,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const X = i => padL + slot*i + slot/2;
     const pts = s.map((x,i)=>`${X(i)},${Y(x.acc)}`).join(' ');
     let l = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ahorro acumulado">
-      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8f7cf7" stop-opacity=".35"/><stop offset="1" stop-color="#8f7cf7" stop-opacity="0"/></linearGradient></defs>
-      <line x1="${padL}" x2="${W-padR}" y1="${Y(0)}" y2="${Y(0)}" stroke="#d9d5ee" stroke-dasharray="3 4"/>`;
+      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--va-marca2)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--va-marca2)" stop-opacity="0"/></linearGradient></defs>
+      <line x1="${padL}" x2="${W-padR}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--va-borde-campo)" stroke-dasharray="3 4"/>`;
     if(n>1) l += `<polygon points="${X(0)},${Y(0)} ${pts} ${X(n-1)},${Y(0)}" fill="url(#g)"/>
       <polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
     s.forEach((x,i)=>{ l += `<circle cx="${X(i)}" cy="${Y(x.acc)}" r="${i===n-1?5:3}" fill="var(--brand)" stroke="#fff" stroke-width="1.5"/>`; });
@@ -2693,10 +2744,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const l = document.createElement('a'); l.href = a.licencia_url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = a.licencia; c.append(l, ' · ');
       const p = document.createElement('a'); p.href = a.pagina; p.target = '_blank'; p.rel = 'noopener'; p.textContent = a.fuente; c.append(p);
     }
-    $('#zoom').hidden = false; history.pushState({zoom:1}, '');
+    $('#zoom').hidden = false;
   };
-  $('#zoom').onclick = e => { if(e.target.closest('a')) return; history.state && history.state.zoom ? history.back() : cerrarZoom(); };
-  window.addEventListener('popstate', cerrarZoom);
+  $('#zoomImg').onclick = cerrarZoom;
 
   function drawCalendar(){
     const y = calMonth.getFullYear(), mo = calMonth.getMonth();
@@ -2765,7 +2815,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 
   // ---------- copia de seguridad ----------
   // Ajustes arriba del fichero (antes quedaban al final, tras cientos de movimientos) [K 04-12]; mismas claves → Recuperar copia sigue igual
-  const copiaOrdenada = () => { const {movs, ...resto} = data; return {...ajustesDe(data), ...resto, movs}; };
+  const copiaOrdenada = () => { const {movs, borr, provis, ...resto} = data; return {...ajustesDe(data), ...resto, movs}; };
   function descargarSoloAhorros(){
     const blob = new Blob([JSON.stringify(copiaOrdenada(),null,1)],{type:'application/json'});
     const a = document.createElement('a');
@@ -2782,39 +2832,23 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   // Test: copiar de producción (espejo completo de ddvv + custo: movs, compartidos y todos los ajustes) [K 08-12, F1; arreglado 13-12]
   async function copiarDeProd(){
     if(!nubeUser || !nube() || !nube().fetchProd) return 'sin cuenta: entra con Google en Ahorros';
-    // Pausar el listener mientras copiamos y subimos para evitar carreras mid-batch con lápidas de Vaciar
-    const hadListen = !!nubeUnsub;
-    if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; }
-    try{
-      const prod = await nube().fetchProd(nubeUser.uid);
-      const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado).map(m => { const {ts, borrado, ...clean} = m; return clean; });
-      copiaAuto('antes copiar desde producción');
-      // Espejo real: reemplaza movs locales por los de producción y fuerza subida de todo (con borrado:false para pisar lápidas de Vaciar)
-      const c = nubeCfg(); const S = c.sync || (c.sync = {});
-      const vivosIds = new Set(movsVivos.map(m => m.id));
-      data.movs.forEach(m => { if(!vivosIds.has(m.id)) S[m.id] = firmaMov(m); });
-      movsVivos.forEach(m => { delete S[m.id]; });
-      delete c.aj; nubeGuardarCfg(c);
-      data.movs = movsVivos;
-      if(prod.ajustes){
-        aplicarAjustesCopia(prod.ajustes);
-        data.emojis = Object.assign({}, prod.ajustes.emojis || {});
-      }
-      save(); render(); compPintar(); updateFormEmoji();
-      // Espejo de compartidos: borra extras de Test y copia todos los de producción
-      const prodComp = Array.isArray(prod.comp) ? prod.comp.filter(g => g && g.id && !g.borrado) : [];
-      const prodCompIds = new Set(prodComp.map(g => g.id));
-      if(nube().compDel){ for(const g of comp.slice()){ if(!prodCompIds.has(g.id)){ try{ await nube().compDel(COMP_PAR, g.id); }catch(e){} } } }
-      if(nube().compSet){ for(const g of prodComp){ try{ await nube().compSet(COMP_PAR, Object.assign({}, g, {creadoPor: miEmail(), ts: Date.now()})); }catch(e){} } }
-      comp = prodComp; compPar = COMP_PAR; compCache(); render(); compPintar();
-      clearTimeout(pushT);
-      await enCola(subir);
-      return `${movsVivos.length} movimientos` + (prodComp.length ? `, ${prodComp.length} compartidos` : '') + (prod.ajustes ? ' y ajustes' : '');
-    } finally {
-      if(hadListen && nubeUser && nube() && nube().listen){
-        nubeUnsub = nube().listen(nubeUser.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
-      }
+    const prod = await nube().fetchProd(nubeUser.uid), ts = Date.now();
+    const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado).map(m => ({...limpiaMov(m), ts}));
+    copiaAuto('antes copiar desde producción');
+    // Espejo real: los de producción sustituyen a los de Test y los que sobran se borran
+    const vivosIds = new Set(movsVivos.map(m => m.id));
+    borrarMovs(data.movs.map(m => m.id).filter(id => !vivosIds.has(id)));
+    data.movs = movsVivos;
+    if(prod.ajustes){
+      aplicarAjustesCopia(prod.ajustes);
+      data.emojis = Object.assign({}, prod.ajustes.emojis || {});
     }
+    save(); render(); compPintar(); updateFormEmoji();
+    const prodComp = Array.isArray(prod.comp) ? prod.comp.filter(g => g && g.id && !g.borrado) : [];
+    const prodCompIds = new Set(prodComp.map(g => g.id));
+    await compBloque(prodComp.map(g => ({...g, creadoPor: miEmail(), ts})), comp.map(g => g.id).filter(id => !prodCompIds.has(id)));
+    await sincronizar();
+    return `${movsVivos.length} movimientos` + (prodComp.length ? `, ${prodComp.length} compartidos` : '') + (prod.ajustes ? ' y ajustes' : '');
   }
   if(TEST && $('#copyProdAh')){
     $('#copyProdAh').onclick = async () => {
@@ -2825,7 +2859,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado);
         copiaAuto('antes copiar desde producción');
         const ids = new Set(data.movs.map(m=>m.id)); let added = 0;
-        movsVivos.forEach(m => { const {ts, ...clean} = m; if(!ids.has(clean.id)){ data.movs.push(clean); ids.add(clean.id); added++; } });
+        movsVivos.forEach(m => { if(!ids.has(m.id)){ data.movs.push(limpiaMov(m)); ids.add(m.id); added++; } });
         if(prod.ajustes) aplicarAjustesCopia(prod.ajustes);
         if(prod.ajustes && prod.ajustes.emojis) Object.assign(data.emojis, prod.ajustes.emojis);
         save(); render(); compPintar(); updateFormEmoji();
@@ -2856,7 +2890,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   $('#recupFileBtn').onclick = () => $('#importFile').click();
   $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
-  $('#recupBg').onclick = e => { if(e.target.id==='recupBg') $('#recupBg').hidden = true; };
   $('#importFile').onchange = e => {
     const f = e.target.files[0]; if(!f) return;
     const r = new FileReader();
@@ -2881,17 +2914,22 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     };
     r.readAsText(f);
   };
-  // Fusiona una copia por id, sin borrar ni duplicar. Devuelve cuántos movimientos añade.
+  // Restaura una copia por id: sus movimientos vuelven como estaban; los que no trae no se tocan. Devuelve cuántos cambian.
   function fusionar(d, conAjustes=false){
-        if(!d || !Array.isArray(d.movs)) throw 0;
-        const ids = new Set(data.movs.map(m=>m.id)); let added=0;
-        d.movs.forEach(m => { if(m && m.id && !ids.has(m.id) && m.fecha && m.importe>0){ data.movs.push(m); added++; } });
+        if(!d || !Array.isArray(d.movs)) throw new Error('la copia no es válida');
+        copiaAuto(conAjustes ? 'ajustes restaurados desde archivo' : 'antes de restaurar una copia');
+        const pos = new Map(data.movs.map((m, i) => [m.id, i])), ts = Date.now(); let n = 0;
+        d.movs.forEach(m => {
+          if(!m || !m.id || m.borrado || !m.fecha || !(m.importe>0)) return;
+          const x = limpiaMov(m), i = pos.get(m.id);
+          if(i!==undefined && VASync.mismo(limpiaMov(data.movs[i]), x)) return;
+          if(i===undefined) pos.set(m.id, data.movs.length);
+          data.movs[pos.get(m.id)] = {...x, ts}; n++;
+        });
         if(d.emojis && typeof d.emojis==='object')
           Object.keys(d.emojis).forEach(k => { if(!data.emojis[k] && typeof d.emojis[k]==='string') data.emojis[k]=d.emojis[k]; });
-        if(conAjustes){
-          copiaAuto('ajustes restaurados desde archivo');
-          aplicarAjustesCopia(d);
-        } else {
+        if(conAjustes) aplicarAjustesCopia(d);
+        else {
           // punto de partida (inicio + saldo) y presupuesto: solo si la copia empieza antes
           if(d.inicio && d.inicio < data.inicio){
             data.inicio = d.inicio;
@@ -2903,7 +2941,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           if(typeof data.presupuestoMes!=='number' && typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
         }
         save(); render(); compPintar(); updateFormEmoji();
-        return added;
+        return n;
   }
 
   // ---------- Tricount ----------
@@ -2947,15 +2985,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     }
     const actuales = new Set(data.movs.map(m => m.id));
     const ocultos = new Set(normTcOcultos(data.tcOcultos));
-    const syncMap = (nubeCfg().sync) || {};
+    const borrado = id => id in data.borr || !!(vistaNube && vistaNube.movs[id] && vistaNube.movs[id].borrado);
     const nuevos = [];
     filas.forEach(f => {
       if(String(f.participant||'').trim()!==elegido) return;
-      const imp = Math.round(Math.abs(num(f.share))*100)/100;
+      const imp = Math.round(Math.abs(VAComun.leerNumero(f.share, 'cantidad').valor)*100)/100;   // lo escribe un programa: el punto es decimal
       const fecha = String(f.date||'').slice(0,10);
       if(!(imp>0) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return;
       const id = `tc-${f.registry}-${f.entry_id}`;
-      if(actuales.has(id) || ocultos.has(id) || syncMap[id]==='X') return;
+      if(actuales.has(id) || ocultos.has(id) || borrado(id)) return;
       actuales.add(id);
       nuevos.push({id, fecha, tipo: truthy(f.is_income)?'ingreso':'gasto',
         importe: imp, concepto: String(f.description||'Tricount').trim(), origen:'tricount'});
@@ -2992,6 +3030,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const CUBOS = 16;
   const cubo = id => { let h=0; for(const ch of String(id)) h = (h*31 + ch.charCodeAt(0))|0; return 'b'+pad(Math.abs(h)%CUBOS); };
 
+  // Versión que se escribe de un movimiento, visto lo que hay ahora mismo en la nube y lo último que se había leído de ella.
+  function movFinal(m, visto, enNube){
+    if(!enNube) return m;
+    let x = m;
+    if(m.borrado) x = {...enNube, ...m};   // la marca de borrado conserva el contenido
+    else if(!enNube.borrado && !VASync.igual(enNube, visto)) x = {...VASync.mezclarRegistro(visto && !visto.borrado ? visto : undefined, m, enNube), borrado:false};
+    return x.ts > (enNube.ts||0) ? x : {...x, ts: (enNube.ts||0)+1};
+  }
+
   function firebaseNube(){
     let M, auth, db;
     async function cargar(){
@@ -3001,7 +3048,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       auth = au.getAuth(app); db = fs.getFirestore(app);
     }
     const quien = u => u ? {uid:u.uid, email:u.email||'', name:u.displayName||''} : null;
+    // Sin cobertura, Firestore contesta a una colección con «vacío» desde su memoria en vez de fallar: eso no es una lectura
+    const leerCol = async (...ruta) => {
+      const s = await M.fs.getDocs(M.fs.collection(db, ...ruta));
+      if(s.metadata.fromCache) throw Object.assign(new Error('sin respuesta de la nube'), {code:'unavailable'});
+      return s;
+    };
     const plano = snap => { const out=[]; snap.forEach(d => { const m = d.data().m || {}; Object.keys(m).forEach(k => out.push(m[k])); }); return out; };
+    const lista = snap => { const out=[]; snap.forEach(d => out.push(d.data())); return out; };
+    const leerTodo = async (raiz, uid) => ({movs: plano(await leerCol(raiz,uid,'movs')), ajustes: (await VASync.leerDoc(M.fs, M.fs.doc(db,raiz,uid,'meta','ajustes'))).datos});
     return {
       async init(cb){ await cargar(); try{ await M.au.getRedirectResult(auth); }catch(e){} M.au.onAuthStateChanged(auth, u => cb(quien(u))); },
       async login(){
@@ -3010,40 +3065,38 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         catch(e){ if(/popup-blocked|operation-not-supported/.test(e&&e.code||'')){ await M.au.signInWithRedirect(auth, p); return null; } throw e; }
       },
       async logout(){ await cargar(); await M.au.signOut(auth); },
-      async fetchAll(uid){
-        const {fs} = M;
-        const movs = plano(await fs.getDocs(fs.collection(db,ROOT,uid,'movs')));
-        const aj = await fs.getDoc(fs.doc(db,ROOT,uid,'meta','ajustes'));
-        return {movs, ajustes: aj.exists() ? aj.data() : null};
-      },
-      async fetchProd(uid){
-        const {fs} = M;
-        const movs = plano(await fs.getDocs(fs.collection(db,'usuarios',uid,'movs')));
-        const aj = await fs.getDoc(fs.doc(db,'usuarios',uid,'meta','ajustes'));
-        const compSnap = await fs.getDocs(fs.collection(db,'compartidos','pareja','gastos'));
-        const compList = []; compSnap.forEach(d => compList.push(d.data()));
-        return {movs, ajustes: aj.exists() ? aj.data() : null, comp: compList};
-      },
-      async write(uid, ops){
-        const {fs} = M; const porCubo = {}; let ajustes = null;
-        ops.forEach(o => { if(o.ajustes) ajustes = o.ajustes; else (porCubo[cubo(o.mov.id)] ||= {})[o.mov.id] = o.mov; });
-        const b = fs.writeBatch(db);
-        Object.keys(porCubo).forEach(c => b.set(fs.doc(db,ROOT,uid,'movs',c), {m: porCubo[c]}, {merge:true}));
-        if(ajustes){
-          const ajW = Object.assign({}, ajustes);
-          if(ajW.saldosBolsa && typeof ajW.saldosBolsa==='object'){
-            const nb = normSaldosBolsa(ajW.saldosBolsa);
-            if(nb) ajW.saldosBolsa = nb; else delete ajW.saldosBolsa;
+      fetchAll: uid => leerTodo(ROOT, uid),
+      fetchProd: async uid => ({...await leerTodo('usuarios', uid), comp: lista(await leerCol('compartidos','pareja','gastos'))}),
+      // ops: [{mov}|{ajustes}]; visto: lo leído de la nube antes de mezclar. Devuelve lo escrito de verdad.
+      // Se relee dentro de la transacción: un móvil recién despertado puede tener la escucha atrasada y pisaría lo que se cambió en el otro.
+      async write(uid, ops, visto){
+        const {fs} = M, v = visto || {movs:{}, ajustes:null}, porCubo = {}; let aj = null;
+        ops.forEach(o => { if(o.ajustes) aj = o.ajustes; else (porCubo[cubo(o.mov.id)] ||= []).push(o.mov); });
+        const cubos = Object.keys(porCubo), ref = c => fs.doc(db,ROOT,uid,'movs',c), refAj = fs.doc(db,ROOT,uid,'meta','ajustes');
+        return fs.runTransaction(db, async tx => {
+          const docs = await Promise.all(cubos.map(c => tx.get(ref(c)))), dAj = aj && await tx.get(refAj), hecho = [];
+          cubos.forEach((c, i) => {
+            const enNube = (docs[i].exists() && docs[i].data().m) || {}, regs = {};
+            porCubo[c].forEach(m => { regs[m.id] = movFinal(m, v.movs[m.id], enNube[m.id]); hecho.push({mov: regs[m.id]}); });
+            VASync.ponerRegistros(fs, tx, ref(c), 'm', regs);
+          });
+          if(aj){
+            const n = dAj.exists() ? dAj.data() : null; let a = aj;
+            if(n && !VASync.igual(n, v.ajustes)) a = {...ajDeReg(VASync.mezclarRegistro(v.ajustes ? ajReg(v.ajustes) : undefined, ajReg(aj), ajReg(n))), ts: Math.max(aj.ts, (n.ts||0)+1)};
+            tx.set(refAj, VASync.clon(a)); hecho.push({ajustes: a});
           }
-          b.set(fs.doc(db,ROOT,uid,'meta','ajustes'), ajW);
-        }
-        await b.commit();
+          return hecho;
+        });
       },
-      compListen(par, cb, err){
-        const {fs} = M;
-        return fs.onSnapshot(fs.collection(db,ROOT_COMP,par,'gastos'), s => { const out=[]; s.forEach(d => out.push(d.data())); cb(out); }, err);
+      compFetch: async par => lista(await leerCol(ROOT_COMP,par,'gastos')),
+      // parcial: lo que hay en memoria sin haber hablado con el servidor (al abrir sin red llega vacío)
+      compListen(par, cb, err){ return M.fs.onSnapshot(M.fs.collection(db,ROOT_COMP,par,'gastos'), s => cb(lista(s), !!s.metadata.fromCache), err); },
+      // Firma quien escribe, aunque mezcle lo de la pareja o suba algo pendiente: las reglas lo exigen, y no dejan cambiar creadoPor
+      compSet(par, g, visto){
+        return VASync.actualizarDoc(M.fs, db, M.fs.doc(db,ROOT_COMP,par,'gastos',g.id), n => ({
+          ...(n && visto && !VASync.igual(n, visto) ? compDeReg(VASync.mezclarRegistro(compReg(visto), compReg(g), compReg(n))) : g),
+          creadoPor: n ? n.creadoPor : miEmail(), modPor: miEmail()}));
       },
-      async compSet(par, g){ const {fs} = M; await fs.setDoc(fs.doc(db,ROOT_COMP,par,'gastos',g.id), g); },
       async compDel(par, id){ const {fs} = M; await fs.deleteDoc(fs.doc(db,ROOT_COMP,par,'gastos',id)); },
       async copiaGuardar(uid, dia, obj){
         const {fs} = M;
@@ -3056,25 +3109,27 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           for(const viejo of ids.slice(3)) await fs.deleteDoc(fs.doc(db,ROOT,uid,'copias',viejo));
         }catch(e){}
       },
-      async copiasListar(uid){ const {fs} = M; const q = await fs.getDocs(fs.collection(db,ROOT,uid,'copias')); const out=[]; q.forEach(d => out.push(d.data())); return out; },
+      async copiasListar(uid){ return lista(await M.fs.getDocs(M.fs.collection(db,ROOT,uid,'copias'))); },
       listen(uid, cb, err){
         const {fs} = M;
-        const R = typeof ROOT==='string' ? ROOT : 'usuarios';
-        const u1 = fs.onSnapshot(fs.collection(db,R,uid,'movs'), s => cb({movs: plano(s)}), err);
-        const u2 = fs.onSnapshot(fs.doc(db,R,uid,'meta','ajustes'), d => cb({ajustes: d.exists() ? d.data() : null}), err);
+        const u1 = fs.onSnapshot(fs.collection(db,ROOT,uid,'movs'), s => cb({movs: plano(s)}), err);
+        const u2 = fs.onSnapshot(fs.doc(db,ROOT,uid,'meta','ajustes'), d => cb({ajustes: d.exists() ? d.data() : null}), err);
         return () => { u1(); u2(); };
       }
     };
   }
   let nubeObj = null;
   function nube(){ return window.VA_NUBE || (FIREBASE_CONFIG ? (nubeObj ||= firebaseNube()) : null); }   // VA_NUBE: solo pruebas locales
-  function nubeCfg(){ try{ return JSON.parse(localStorage.getItem(NUBE_KEY))||{}; }catch(e){ return {}; } }
+  function nubeCfg(){ try{ return JSON.parse(localStorage.getItem(NUBE_KEY))||{}; }catch(e){ return {}; } }   // {uid, email, desde, ok, copiaDia}
   function nubeGuardarCfg(c){ try{ localStorage.setItem(NUBE_KEY, JSON.stringify(c)); }catch(e){} }
 
-  // Retrocompatible con dispositivos en v6: si entidad está vacía o los campos v7 están por defecto, genera la misma firma exacta que v6
-  const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '')
-    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '') + (m.impEjercicioId ? '|ej:'+m.impEjercicioId : '') + (m.bolsaId ? '|b:'+m.bolsaId : '') + (m.bolsaDestinoId ? '|bd:'+m.bolsaDestinoId : '');   // [F2/Bolsas] campos nuevos solo si existen (firma Inés intacta)
-  const ajustesDe = d => {
+  // Vacío = no está: versiones anteriores dejaron campos con '' en la nube para poder quitarlos.
+  function limpiaMov(m){
+    const {borrado, ...x} = m;
+    Object.keys(x).forEach(k => { if(k!=='concepto' && (x[k]==='' || x[k]==null)) delete x[k]; });
+    return x;
+  }
+  function ajustesDe(d){
     const o = {presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
       saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
       verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
@@ -3085,32 +3140,37 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     o.compExcluidos = normCompExcl(d.compExcluidos);
     o.tcOcultos = normTcOcultos(d.tcOcultos);
     return o;
-  };
-  const firmaAj = a => {
-    const base = [a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||''];
-    if(a.verAvanzado || a.invertidoInicial || a.deudaInicial) base.push(!!a.verAvanzado, a.invertidoInicial||0, a.deudaInicial||0);
-    if((a.tramosSem||[]).length || (a.tramosMes||[]).length) base.push('t', a.tramosSem||[], a.tramosMes||[]);   // [F6] solo si hay tramos (firma anterior intacta)
-    const sb = normSaldosBolsa(a.saldosBolsa);
-    if(sb) base.push('sb', Object.keys(sb).sort().map(k => k+'='+sb[k]));
-    if(a.bolsaPresupuesto) base.push('bp', a.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(a.bolsaPresupuesto));
-    const ce = normCompExcl(a.compExcluidos);
-    if(ce.length) base.push('ce', ce);
-    const to = normTcOcultos(a.tcOcultos);
-    if(to.length) base.push('to', to);
-    return JSON.stringify(base);
-  };
+  }
+  // Para mezclar, las listas de los ajustes van como mapa: si cada móvil toca un elemento distinto, quedan los dos.
+  function ajReg(d){
+    const a = ajustesDe(d);
+    ['tramosSem','tramosMes'].forEach(k => { a[k] = Object.fromEntries(a[k].filter(t => t && t.desde).map(t => [t.desde, t.importe])); });
+    ['compExcluidos','tcOcultos'].forEach(k => { a[k] = Object.fromEntries(a[k].map(x => [x, true])); });
+    return a;
+  }
+  function ajDeReg(r){
+    const claves = k => Object.keys(r[k]||{}).sort(), a = Object.assign({}, r);
+    ['tramosSem','tramosMes'].forEach(k => { a[k] = claves(k).map(desde => ({desde, importe: r[k][desde]})); });
+    ['compExcluidos','tcOcultos'].forEach(k => { a[k] = claves(k); });
+    return ajustesDe(a);
+  }
+  function ponerAjustes(a){
+    delete data.saldosBolsa; data.bolsaPresupuesto = '';
+    Object.assign(data, a, {inicio: a.inicio || data.inicio, periodo: a.periodo==='mes' ? 'mes' : 'semana'});
+  }
 
-  let nubeUser = null, nubeUnsub = null, cola = Promise.resolve(), pushT = null, nubeError = '', nubeListo = false;
+  let nubeUser = null, nubeUnsub = null, nubeError = '', nubeListo = false;
   const SIN_ACCESO = 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.';
+  const SIN_SITIO = 'La memoria de este navegador está llena: lo último no ha quedado guardado en este dispositivo. No cierres la app hasta que desaparezca este aviso.';
   // Aviso arriba (mismos textos que Tareas): sin cuenta, sin acceso, otra cuenta, error de red (sin cobertura lo muestra #vaOffBanner común)
   function avisoNube(){
     const a = $('#avisoNube'); if(!a) return;
-    if(typeof navigator !== 'undefined' && navigator.onLine === false){ a.textContent = ''; a.hidden = true; return; }
-    const t = nubeError || (nubeListo && !nubeUser && nube() ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : '');
+    const t = VASync.memoriaLlena() ? SIN_SITIO : navigator.onLine === false ? ''
+      : nubeError || (nubeListo && !nubeUser && nube() ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : '');
     a.textContent = t; a.hidden = !t;
   }
   function nubeFallo(e){
-    if(typeof navigator !== 'undefined' && navigator.onLine === false){ nubeError = ''; avisoNube(); return; }
+    if(navigator.onLine === false || (e && e.code === 'memoria-llena')){ nubeError = ''; avisoNube(); return; }
     console.warn('nube', e);
     const det = String((e && (e.code || e.message)) || '').trim();
     const sinPermiso = /permission/i.test(det);
@@ -3119,14 +3179,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(sinPermiso){ const c = nubeCfg(); if(c.uid && !nubeOk(c)){ nubeGuardarCfg({}); } }   // cuenta que nunca llegó a sincronizar: no se queda ligada
     nubeEstado(nubeError);
   }
+  window.addEventListener('va-sync', avisoNube);
   window.addEventListener('offline', () => { nubeError = ''; avisoNube(); });
   window.addEventListener('online', () => {
     nubeError = ''; avisoNube();
-    if(nubeUser){ enCola(subir); try{ compArrancar(); }catch(e){} }
+    if(nubeUser) compArrancar(); else if(!nubeListo) nubeIniciar();   // se abrió sin red y la librería no llegó a cargar
   });
-  // ¿Esta cuenta llegó a sincronizar alguna vez en este navegador? (c.ok, o ya hay movimientos o ajustes sincronizados)
+  // ¿Esta cuenta llegó a sincronizar alguna vez en este navegador? (sync y aj: versión anterior)
   const nubeOk = c => !!(c.ok || Object.keys(c.sync||{}).length || c.aj!==undefined);
-  const enCola = fn => (cola = cola.then(fn).catch(nubeFallo));
 
   // Copia local antes de la primera sincronización (en este navegador y, si se puede, descargada).
   function copiaPrevia(descargar){
@@ -3139,101 +3199,137 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       try{ document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
     }
   }
-
-  // Fusiona lo de la nube con lo local. Nunca borra nada local que no se haya sincronizado antes
-  // (lo nuevo o cambiado aquí siempre gana y se sube); una nube vacía no toca nada.
-  // Copia local automática (máx. 5) antes de que la nube cambie ajustes o borre movimientos aquí [K 04-12]
-  function copiaAuto(motivo){
+  // Copia local automática antes de que la nube cambie ajustes o borre movimientos aquí [K 04-12]
+  function copiaAuto(motivo, d = data){
     try{
       const ks = []; for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith(COPIA_KEY+'#')) ks.push(k); }
       ks.sort().slice(0, Math.max(0, ks.length-1)).forEach(k => localStorage.removeItem(k));
-      localStorage.setItem(COPIA_KEY+'#'+new Date().toISOString(), JSON.stringify({fecha: new Date().toISOString(), motivo, data: JSON.parse(JSON.stringify(data))}));
+      localStorage.setItem(COPIA_KEY+'#'+new Date().toISOString(), JSON.stringify({fecha: new Date().toISOString(), motivo, data: d}));
     }catch(e){}
   }
-  function aplicarNube(remoto){
-    const rel = refrescarDesdeLocal();
-    const c = nubeCfg(); const S = c.sync || (c.sync = {}); let cambia = false;
-    if(remoto.movs){
-      const local = new Map(data.movs.map(m => [m.id, m]));
-      remoto.movs.forEach(r => {
-        if(!r || !r.id) return;
-        const l = local.get(r.id);
-        if(r.borrado){
-          if(!l) S[r.id] = 'X';
-          else if(S[r.id]===firmaMov(l) || S[r.id]==='X'){ if(!copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo'); copiaAuto.hecha = true; } local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo o ya marcado 'X'
-          return;                                                                              // si aquí es nuevo/cambiado, se queda
-        }
-        const {ts, borrado, ...mov} = r; const fr = firmaMov(mov);
-        if(!l){
-          if(S[r.id]===undefined){ local.set(r.id, mov); S[r.id] = fr; cambia = true; }
-          // S definido y sin local = borrado aquí (o ya borrado antes): no se resucita
-        } else if(firmaMov(l)===fr) S[r.id] = fr;
-        else if(S[r.id]===firmaMov(l)){ local.set(r.id, mov); S[r.id] = fr; cambia = true; }   // cambiado en otro dispositivo
-      });
-      if(cambia) data.movs = [...local.values()];
-    }
-    if(remoto.ajustes){
-      const ra = remoto.ajustes, la = ajustesDe(data), fl = firmaAj(la);
-      const emojisUnion = Object.assign({}, ra.emojis||{}, data.emojis);
-      if(c.aj===undefined || fl!==firmaAj(ra)) copiaAuto('ajustes cambiados desde la nube');
-      if(c.aj===undefined){
-        // primera vez en este navegador: si la nube ya tiene ajustes (de otro dispositivo), MANDA LA NUBE en todo;
-        // lo local solo rellena lo que la nube no tenga. Emoticonos: unión. (Antes solo cogía el inicio más antiguo
-        // y no traía periodo / presupuesto mensual / saldo → fallo [K 04-12].)
-        const has = v => v!==undefined && v!==null && v!=='';
-        if(has(ra.inicio)){ data.inicio = ra.inicio; data.saldoInicial = ra.saldoInicial||0; }
-        if(typeof ra.invertidoInicial==='number') data.invertidoInicial = ra.invertidoInicial;
-        if(typeof ra.deudaInicial==='number') data.deudaInicial = ra.deudaInicial;
-        if(typeof ra.verAvanzado==='boolean') data.verAvanzado = ra.verAvanzado;
-        if(typeof ra.presupuesto==='number') data.presupuesto = ra.presupuesto;
-        if(typeof ra.presupuestoMes==='number') data.presupuestoMes = ra.presupuestoMes;
-        if(ra.periodo==='mes' || ra.periodo==='semana') data.periodo = ra.periodo;
-        if(Array.isArray(ra.tramosSem)) data.tramosSem = ra.tramosSem;
-        if(Array.isArray(ra.tramosMes)) data.tramosMes = ra.tramosMes;
-        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; }
-        if(typeof ra.bolsaPresupuesto==='string') data.bolsaPresupuesto = ra.bolsaPresupuesto;
-        if(Array.isArray(ra.compExcluidos)) data.compExcluidos = normCompExcl(ra.compExcluidos);
-        if(Array.isArray(ra.tcOcultos)) data.tcOcultos = normTcOcultos(ra.tcOcultos);
-        if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
-        data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
-      } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
-        Object.assign(data, {presupuesto: ra.presupuesto, inicio: ra.inicio, saldoInicial: ra.saldoInicial||0,
-          invertidoInicial: ra.invertidoInicial||0, deudaInicial: ra.deudaInicial||0, verAvanzado: !!ra.verAvanzado,
-          emojis: ra.emojis||{}, periodo: ra.periodo==='mes' ? 'mes' : 'semana',
-          presupuestoMes: typeof ra.presupuestoMes==='number' ? ra.presupuestoMes : null,
-          pareja: ra.pareja||'', parejaNombre: ra.parejaNombre||'',
-          tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [], tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []});
-        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){ const nb = normSaldosBolsa(ra.saldosBolsa); if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa; } else delete data.saldosBolsa;
-        data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? ra.bolsaPresupuesto : '';
-        data.compExcluidos = normCompExcl(ra.compExcluidos);
-        data.tcOcultos = normTcOcultos(ra.tcOcultos);
-        c.aj = firmaAj(ra); cambia = cambia || fl!==c.aj;
-      } else { data.emojis = emojisUnion; }
-    }
-    nubeGuardarCfg(c);
-    if(cambia){ try{ guardarLocal(); }catch(e){} render(); compArrancar(); }
-    else if(rel){ render(); }
-  }
 
-  // Sube lo nuevo, lo cambiado y los borrados desde la última sincronización.
-  async function subir(){
-    if(!nubeUser) return;
-    if(refrescarDesdeLocal()) render();
-    const c = nubeCfg(); const S = c.sync || (c.sync = {}); const ops = [], nuevoS = {}; const ts = Date.now();
-    const ids = new Set();
-    data.movs.forEach(m => { ids.add(m.id); const f = firmaMov(m); if(S[m.id]!==f){ ops.push({mov:{...m, borrado:false, ts}}); nuevoS[m.id] = f; } });
-    Object.keys(S).forEach(id => { if(S[id]!=='X' && !ids.has(id)){ ops.push({mov:{id, borrado:true, ts}}); nuevoS[id] = 'X'; } });
-    const la = ajustesDe(data), fl = firmaAj(la);
-    if(fl!==c.aj) ops.push({ajustes: {...la, ts}});
-    if(!ops.length) return;
-    for(let i=0; i<ops.length; i+=400) await nube().write(nubeUser.uid, ops.slice(i, i+400));
-    const c2 = nubeCfg(); Object.assign(c2.sync || (c2.sync = {}), nuevoS); if(fl!==c.aj) c2.aj = fl; nubeGuardarCfg(c2);
-    nubeError = ''; nubeEstado();
+  // ---------- [K 30-12] Movimientos y ajustes por la sincronización común (sync.js) ----------
+  // Un movimiento que falta aquí solo se borra en la nube si está en data.borr. Los borrados de la nube son marcas (borrado:true); los ajustes son un registro más, «aj».
+  let motor = null, vistaNube = null, leido = null, baseLista = false, traerTodo = false, traeTodo = false;
+  const porId = l => Object.fromEntries(l.filter(x => x && x.id).map(x => [x.id, x]));
+  function verNube(r){ if(!vistaNube) return; (r.movs||[]).forEach(m => { if(m && m.id) vistaNube.movs[m.id] = m; }); if(r.ajustes) vistaNube.ajustes = r.ajustes; }
+
+  // Firmas de la versión anterior (c.sync, c.aj): solo para estrenar la base común en un navegador que ya sincronizaba con ella.
+  const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '')
+    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '') + (m.impEjercicioId ? '|ej:'+m.impEjercicioId : '') + (m.bolsaId ? '|b:'+m.bolsaId : '') + (m.bolsaDestinoId ? '|bd:'+m.bolsaDestinoId : '');
+  const firmaAj = a => {
+    const base = [a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||''];
+    if(a.verAvanzado || a.invertidoInicial || a.deudaInicial) base.push(!!a.verAvanzado, a.invertidoInicial||0, a.deudaInicial||0);
+    if((a.tramosSem||[]).length || (a.tramosMes||[]).length) base.push('t', a.tramosSem||[], a.tramosMes||[]);
+    const sb = normSaldosBolsa(a.saldosBolsa);
+    if(sb) base.push('sb', Object.keys(sb).sort().map(k => k+'='+sb[k]));
+    if(a.bolsaPresupuesto) base.push('bp', a.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : String(a.bolsaPresupuesto));
+    const ce = normCompExcl(a.compExcluidos);
+    if(ce.length) base.push('ce', ce);
+    const to = normTcOcultos(a.tcOcultos);
+    if(to.length) base.push('to', to);
+    return JSON.stringify(base);
+  };
+  // Base = lo último igual aquí y en la nube. Al abrir se ajusta a lo que de verdad ha cambiado la persona en este navegador.
+  async function prepararBase(uid, movs, aj){
+    const clave = 'ahorros:'+uid, c = nubeCfg(), guardada = await VASync.base.leer(clave), b = guardada || {movs:{}, ajustes:{}};
+    const local = ajReg(data), crudo = leido.ajustes;
+    if(!guardada) data.movs.forEach(m => {
+      const l = limpiaMov(m), r = movs[l.id], f = (c.sync||{})[l.id];
+      if(f===firmaMov(l)) b.movs[l.id] = r && f===firmaMov(r) ? Object.fromEntries(Object.entries(l).filter(([k, v]) => VASync.igual(v, r[k]))) : l;   // lo que la firma no miraba y no coincide: se suman los dos
+      else if(r && f===firmaMov(r)) b.movs[l.id] = r;
+    });
+    Object.keys(b.movs).forEach(id => { if(!leido.movs[id]) delete b.movs[id]; });   // falta en la nube sin marca de borrado: no es un borrado
+    // Primera vez aquí (o sin rastro de la última): manda la nube en lo que tenga; lo de aquí solo rellena huecos. Emoticonos, unión.
+    const primera = () => {
+      const has = v => v!==undefined && v!==null && v!=='', o = {};
+      Object.keys({...aj, ...local}).forEach(k => { o[k] = has(crudo[k]) ? local[k] : aj[k]; });
+      return {...o, emojis:{}};
+    };
+    if(!aj) b.ajustes = {};
+    else if(!nubeOk(c)) b.ajustes = {aj: primera()};
+    else if(data.provis) b.ajustes = {aj: data.provis};
+    else if(!guardada){
+      if(c.aj===firmaAj(ajustesDe(data))) b.ajustes = {aj: local};
+      else if(c.aj===firmaAj(crudo)) b.ajustes = {aj};
+      else if(c.aj===undefined) b.ajustes = {aj: primera()};
+    }
+    await VASync.base.guardar(clave, b);
   }
-  function nubePush(){ if(!nubeUser) return; clearTimeout(pushT); pushT = setTimeout(() => enCola(subir), 800); }
+  const cfgMotor = uid => ({
+    nombre: 'ahorros', uid,
+    async leerNube(){
+      if(!nubeUnsub){ const r = await nube().fetchAll(uid); vistaNube = {movs:{}, ajustes:null}; verNube(r); }   // con la escucha abierta, vistaNube ya está al día
+      leido = {movs: {...vistaNube.movs}, ajustes: vistaNube.ajustes};
+      const movs = {}, aj = leido.ajustes && ajReg(leido.ajustes);
+      Object.values(leido.movs).forEach(m => { if(!m.borrado) movs[m.id] = limpiaMov(m); });
+      if(!baseLista){ await prepararBase(uid, movs, aj); baseLista = true; }
+      return {movs, ajustes: aj ? {aj} : {}};
+    },
+    leerLocal(){
+      if(refrescarDesdeLocal()) render();
+      if(VASync.memoriaLlena()) guardarLocal();   // puede que ya quepa
+      traeTodo = traerTodo;
+      return traeTodo ? {movs:{}, ajustes:{}} : {movs: porId(data.movs.map(limpiaMov)), ajustes: {aj: ajReg(data)}};
+    },
+    borrados: () => ({movs: traeTodo ? [] : Object.keys(data.borr)}),
+    olvidarBorrados(h){ h.movs.forEach(id => delete data.borr[id]); guardarLocal(); },
+    aplicar({movs, ajustes}){
+      const antes = VASync.clon(data), otros = !!ajustes.aj && !VASync.igual(ajustes.aj, ajReg(data)), borra = data.movs.some(m => !movs[m.id]);
+      if(otros) ponerAjustes(ajDeReg(ajustes.aj));
+      data.movs = [...new Set([...data.movs.map(m => m.id), ...Object.keys(movs)])].map(id => movs[id]).filter(Boolean);
+      if(traeTodo) data.borr = {};
+      const bien = guardarLocal();
+      if(bien && !traeTodo){
+        if(otros) copiaAuto('ajustes cambiados desde la nube', antes);
+        else if(borra && !copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo', antes); copiaAuto.hecha = true; }
+      }
+      render(); compPintar();
+      return bien;
+    },
+    async escribir({movs, ajustes}){
+      const ahora = Date.now(), tras = (ts, r) => Math.max(ts || ahora, ((r && r.ts) || 0) + 1), ops = [];
+      if(movs){
+        Object.values(movs.subir).forEach(m => ops.push({mov:{...m, borrado:false, ts: tras(m.ts, leido.movs[m.id])}}));
+        movs.borrar.forEach(id => ops.push({mov:{id, borrado:true, ts: tras(0, leido.movs[id])}}));
+      }
+      if(ajustes) ops.push({ajustes: {...ajDeReg(ajustes.subir.aj), ts: tras(0, leido.ajustes)}});
+      for(let i=0; i<ops.length; i+=400){
+        const lote = ops.slice(i, i+400), r = await nube().write(uid, lote, leido), hecho = Array.isArray(r) ? r : lote;
+        if(!vistaNube) return;   // se ha cerrado la sesión mientras tanto
+        hecho.forEach(o => { const v = o.mov ? vistaNube.movs[o.mov.id] : vistaNube.ajustes, n = o.mov || o.ajustes; if(!(v && v.ts > n.ts)) verNube(o.mov ? {movs:[n]} : {ajustes:n}); });
+      }
+    },
+    alEstado(fase, e){
+      if(fase==='error') nubeFallo(e);
+      else if(fase==='sin-red'){ nubeError = ''; nubeEstado('Sin conexión: lo que apuntes se guarda en este dispositivo y se sube solo al volver la red.'); }
+      else if(fase==='ok'){ nubeError = ''; nubeEstado(); alSincronizar(); if(!nubeUnsub) escuchar(uid); }
+    }
+  });
+  function soltarEscucha(){ if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } }
+  function escuchar(uid){
+    nubeUnsub = nube().listen(uid, r => { verNube(r); if(motor) motor.ya(); }, e => { soltarEscucha(); nubeFallo(e); setTimeout(() => { if(motor) motor.ya(); }, 60000); }) || (() => {});
+  }
+  function alSincronizar(){
+    const c = nubeCfg();
+    if(!c.ok || c.sync || c.aj!==undefined){ c.ok = true; delete c.sync; delete c.aj; nubeGuardarCfg(c); }
+    if(data.provis){ delete data.provis; guardarLocal(); }
+    copiaDiaria(c);
+  }
+  // Copia diaria en la nube (usuarios/{uid}/copias/AAAA-MM-DD): movimientos, ajustes y compartidos [K 04-12]
+  let copiando = false;
+  async function copiaDiaria(c){
+    if(copiando || c.copiaDia===todayIso() || !nube().copiaGuardar) return;
+    copiando = true;
+    try{ await nube().copiaGuardar(nubeUser.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs, compartidos: comp});
+      const c2 = nubeCfg(); c2.copiaDia = todayIso(); nubeGuardarCfg(c2); }catch(e){ console.warn('copia-diaria', e); }
+    copiando = false;
+  }
+  function nubePush(){ if(motor) motor.marcar(); }
+  const sincronizar = () => motor ? motor.ya() : Promise.resolve(false);
 
   function nubeEstado(msg){
-    const c = nubeCfg(); avisoNube();
+    avisoNube();
     $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
     if($('#nubeForzarBtn')) $('#nubeForzarBtn').hidden = !nubeUser;
     if(msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: '+nubeUser.email+'. ' : '') + msg;
@@ -3242,84 +3338,39 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
 
   async function nubeForzarDescarga(){
-    if(!nubeUser || !nube()) return;
-    await enCola(async () => {
-      copiaAuto('antes de traer todo de la nube');
-      const rem = await nube().fetchAll(nubeUser.uid);
-      const c = nubeCfg();
-      const nuevoS = {};
-      const movs = [];
-      (rem.movs || []).forEach(r => {
-        if(!r || !r.id) return;
-        if(r.borrado){ nuevoS[r.id] = 'X'; return; }
-        const {ts, borrado, ...mov} = r;
-        movs.push(mov);
-        nuevoS[r.id] = firmaMov(mov);
-      });
-      data.movs = movs;
-      if(rem.ajustes){
-        const ra = rem.ajustes;
-        Object.assign(data, {
-          presupuesto: typeof ra.presupuesto==='number' ? ra.presupuesto : null,
-          inicio: ra.inicio || data.inicio,
-          saldoInicial: ra.saldoInicial || 0,
-          invertidoInicial: ra.invertidoInicial || 0,
-          deudaInicial: ra.deudaInicial || 0,
-          verAvanzado: !!ra.verAvanzado,
-          emojis: Object.assign({}, ra.emojis || {}),
-          periodo: ra.periodo === 'mes' ? 'mes' : 'semana',
-          presupuestoMes: typeof ra.presupuestoMes==='number' ? ra.presupuestoMes : null,
-          pareja: ra.pareja || '',
-          parejaNombre: ra.parejaNombre || '',
-          tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [],
-          tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []
-        });
-        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object'){
-          const nb = normSaldosBolsa(ra.saldosBolsa);
-          if(nb) data.saldosBolsa = nb; else delete data.saldosBolsa;
-        } else delete data.saldosBolsa;
-        data.bolsaPresupuesto = typeof ra.bolsaPresupuesto==='string' ? (ra.bolsaPresupuesto === '__sin__' ? SIN_BOLSA_KEY : ra.bolsaPresupuesto) : '';
-        data.compExcluidos = normCompExcl(ra.compExcluidos);
-        data.tcOcultos = normTcOcultos(ra.tcOcultos);
-        c.aj = firmaAj(ajustesDe(data));
-      }
-      c.sync = nuevoS; c.ok = true;
-      nubeGuardarCfg(c);
-      try{ guardarLocal(); }catch(e){}
-      render(); compArrancar();
-      nubeError = ''; nubeEstado();
-      toast('Datos actualizados desde la nube');
-    });
+    if(!motor) return;
+    copiaAuto('antes de traer todo de la nube');
+    soltarEscucha(); traerTodo = true;
+    const bien = await motor.ya(); traerTodo = false;
+    toast(bien ? 'Datos actualizados desde la nube' : 'No se ha podido leer la nube: tus datos siguen como estaban');
   }
 
   async function nubeArrancar(user){
     nubeListo = true; nubeError = '';
-    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); colaAhorros(); if(enlazarInterlocutores() + enlazarDeudas()) render(); return; }
+    if(motor){ motor.parar(); motor = null; } soltarEscucha(); vistaNube = null; baseLista = false;
+    if(!user){ nubeUser = null; nubeEstado(); compArrancar(); colaAhorros(); if(enlazarInterlocutores() + enlazarDeudas()) render(); return; }
     const c = nubeCfg();
     if(c.uid && c.uid!==user.uid && !nubeOk(c)){ nubeGuardarCfg({}); return nubeArrancar(user); }   // la otra cuenta nunca sincronizó: se libera
     if(c.uid && c.uid!==user.uid){
       nubeError = `Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`;
-      nubeEstado(`Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`);
+      nubeEstado(nubeError);
       $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true;
       if($('#nubeForzarBtn')) $('#nubeForzarBtn').hidden = true;
       return;
     }
-    if(!c.uid){ copiaPrevia(false); Object.assign(c, {uid:user.uid, email:user.email, desde:Date.now(), sync:{}}); delete c.aj; nubeGuardarCfg(c); }
+    if(!c.uid){ copiaPrevia(false); nubeGuardarCfg({uid:user.uid, email:user.email, desde:Date.now()}); }
     nubeUser = user; if(VC() && VC().setMiRol && miRol()) VC().setMiRol(miRol()); nubeEstado('Sincronizando…'); compArrancar();
-    await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir();
-      // copia diaria en la nube (usuarios/{uid}/copias/AAAA-MM-DD): movimientos + ajustes [K 04-12]
-      if(c2.copiaDia!==todayIso() && nube().copiaGuardar){ try{ await nube().copiaGuardar(user.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs});
-        const c3 = nubeCfg(); c3.copiaDia = todayIso(); nubeGuardarCfg(c3); }catch(e){ console.warn('copia-diaria', e); } } });
+    motor = VASync.motor(cfgMotor(user.uid));
+    await motor.ya();
+    if(nubeUser!==user) return;
+    colaAhorros();   // también si la nube falla: la orden no puede quedarse esperando
     if(nubeError) return;
-    if(nubeUnsub) nubeUnsub();
-    nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
-    nubeEstado();
-    colaAhorros();
     if(VC()) VC().setMiRol(miRol());
     if(enlazarInterlocutores() + enlazarDeudas()){ render(); }
   }
+  function nubeIniciar(){ if(FIREBASE_CONFIG && !window.VA_NUBE) nube().init(u => nubeArrancar(u)).catch(e => console.warn(e)); }
 
-  // ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
+  // ---------- Órdenes desde Comunes (copiar / demo / vaciar, solo en Test; restaurar, también en producción) [K 08-12, F1] ----------
   function demoAhorros(){
     const hoy = new Date(), mov = [];
     const f = (mAtras, dia) => iso(new Date(hoy.getFullYear(), hoy.getMonth()-mAtras, Math.min(dia, 28)));
@@ -3336,42 +3387,42 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const dPa2 = c.getDeuda('demo-deu-pareja');
       if(!dPa2 || dPa2.borrado) c.upsertDeuda({id:'demo-deu-pareja', sentido:'me_deben', compartido:true, estado:'abierta', principal:400, interes:0, nota:'Adelanto vacaciones pareja (demo)', demo:true, borrado:false});
     }
-    const rnd = (min, max) => Math.round((min + Math.random() * (max - min)) * 100) / 100;
+    const rnd = (min, max) => Math.round((min + Math.random() * (max - min)) / 5) * 5;
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
     // Histórico realista de 8 meses vista atrás con variación aleatoria natural en cada carga
     [7,6,5,4,3,2,1,0].forEach(m => {
-      add('nom-'+m, f(m,1), 'ingreso', rnd(2150, 2320), 'Nómina mensual', '', {bolsaId:'demo-cta-tr'});
-      add('merc1-'+m, f(m,3), 'gasto', rnd(54, 78), 'Mercadona', '', {bolsaId:'demo-cta-rev'});
-      add('merc2-'+m, f(m,12), 'gasto', rnd(38, 64), pick(['Mercadona', 'Lidl', 'Carrefour']), '', {bolsaId:'demo-cta-rev'});
-      add('merc3-'+m, f(m,21), 'gasto', rnd(24, 48), pick(['Frutería', 'Supermercado', 'Mercadona']), '', {bolsaId:'demo-cta-efe'});
-      add('gaso1-'+m, f(m,8), 'gasto', rnd(48, 66), 'Gasolina', '', {bolsaId:'demo-cta-rev'});
-      if(m % 2 === 0) add('gaso2-'+m, f(m,23), 'gasto', rnd(42, 58), 'Gasolina', '', {bolsaId:'demo-cta-rev'});
-      add('rest1-'+m, f(m,11), 'gasto', rnd(22, 46), pick(['Restaurante', 'Tapas', 'Pizzería']), '', {bolsaId:'demo-cta-rev'});
-      add('rest2-'+m, f(m,19), 'gasto', rnd(14, 34), pick(['Café y desayuno', 'Hamburguesería', 'Restaurante']), '', {bolsaId:'demo-cta-efe'});
-      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix', '', {bolsaId:'demo-cta-tr'});
-      add('gym-'+m, f(m,6), 'gasto', 34.9, 'Gimnasio', '', {bolsaId:'demo-cta-tr'});
-      add('inet-'+m, f(m,15), 'gasto', 38.5, 'Fibra y móvil', '', {bolsaId:'demo-cta-tr'});
-      add('luz-'+m, f(m,20), 'gasto', rnd(49, 76), 'Luz', '', {bolsaId:'demo-cta-tr'});
-      add(m === 0 ? 'trasp-1' : ('trasp-' + m), f(m,4), 'traspaso', rnd(280, 420), 'Traspaso Trade Republic → Revolut', '', {bolsaId:'demo-cta-tr', bolsaDestinoId:'demo-cta-rev'});
-      add('cobee1-'+m, f(m,7), 'gasto', rnd(9.2, 13.5), 'Menú del día (Cobee)', '', {pago:'cobee'});
-      add('cobee2-'+m, f(m,16), 'gasto', rnd(7.5, 12.4), pick(['Comida oficina (Cobee)', 'Cafetería (Cobee)']), '', {pago:'cobee'});
-      if(m > 0) add('inv-r4-'+m, f(m,5), 'inversion', 700, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-tr'});
-      if(m % 2 === 1) add('int-tr-'+m, f(m,28), 'ingreso', rnd(6.5, 14.2), 'Intereses Trade Republic', '', {bolsaId:'demo-cta-tr'});
+      add('nom-'+m, f(m,1), 'ingreso', 2000, 'Nómina mensual', '', {bolsaId:'demo-cta-tr'});
+      add('merc1-'+m, f(m,3), 'gasto', rnd(50, 80), 'Mercadona', '', {bolsaId:'demo-cta-rev'});
+      add('merc2-'+m, f(m,12), 'gasto', rnd(40, 60), pick(['Mercadona', 'Lidl', 'Carrefour']), '', {bolsaId:'demo-cta-rev'});
+      add('merc3-'+m, f(m,21), 'gasto', rnd(25, 45), pick(['Frutería', 'Supermercado', 'Mercadona']), '', {bolsaId:'demo-cta-efe'});
+      add('gaso1-'+m, f(m,8), 'gasto', rnd(40, 60), 'Gasolina', '', {bolsaId:'demo-cta-rev'});
+      if(m % 2 === 0) add('gaso2-'+m, f(m,23), 'gasto', rnd(40, 60), 'Gasolina', '', {bolsaId:'demo-cta-rev'});
+      add('rest1-'+m, f(m,11), 'gasto', rnd(20, 45), pick(['Restaurante', 'Tapas', 'Pizzería']), '', {bolsaId:'demo-cta-rev'});
+      add('rest2-'+m, f(m,19), 'gasto', rnd(15, 35), pick(['Café y desayuno', 'Hamburguesería', 'Restaurante']), '', {bolsaId:'demo-cta-efe'});
+      add('netf-'+m, f(m,5), 'gasto', 10, 'Netflix', '', {bolsaId:'demo-cta-tr'});
+      add('gym-'+m, f(m,6), 'gasto', 30, 'Gimnasio', '', {bolsaId:'demo-cta-tr'});
+      add('inet-'+m, f(m,15), 'gasto', 40, 'Fibra y móvil', '', {bolsaId:'demo-cta-tr'});
+      add('luz-'+m, f(m,20), 'gasto', rnd(50, 75), 'Luz', '', {bolsaId:'demo-cta-tr'});
+      add(m === 0 ? 'trasp-1' : ('trasp-' + m), f(m,4), 'traspaso', 300, 'Traspaso Trade Republic → Revolut', '', {bolsaId:'demo-cta-tr', bolsaDestinoId:'demo-cta-rev'});
+      add('cobee1-'+m, f(m,7), 'gasto', 10, 'Menú del día (Cobee)', '', {pago:'cobee'});
+      add('cobee2-'+m, f(m,16), 'gasto', 10, pick(['Comida oficina (Cobee)', 'Cafetería (Cobee)']), '', {pago:'cobee'});
+      if(m > 0) add('inv-r4-'+m, f(m,5), 'inversion', 100, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-tr'});
+      if(m % 2 === 1) add('int-tr-'+m, f(m,28), 'ingreso', 10, 'Intereses Trade Republic', '', {bolsaId:'demo-cta-tr'});
     });
-    add('sinbolsa1', f(0,2), 'gasto', rnd(12, 22), 'Café sin bolsa asignada');   // flujo «Sin bolsa»
-    add('sinbolsa2', f(2,14), 'gasto', rnd(18, 35), 'Compra rápida sin bolsa');
+    add('sinbolsa1', f(0,2), 'gasto', rnd(10, 20), 'Café sin bolsa asignada');   // flujo «Sin bolsa»
+    add('sinbolsa2', f(2,14), 'gasto', rnd(20, 35), 'Compra rápida sin bolsa');
     add('wall1', f(1,22), 'ingreso', rnd(35, 65), 'Venta Wallapop', '', {bolsaId:'demo-cta-rev'});
-    add('wall2', f(4,18), 'ingreso', rnd(45, 95), 'Venta bicicleta Wallapop', '', {bolsaId:'demo-cta-rev'});
+    add('wall2', f(4,18), 'ingreso', rnd(50, 90), 'Venta bicicleta Wallapop', '', {bolsaId:'demo-cta-rev'});
     add('ocio-1', f(3,24), 'gasto', rnd(65, 120), 'Entradas concierto', '', {bolsaId:'demo-cta-rev'});
-    add('ropa-1', f(5,17), 'gasto', rnd(48, 89), 'Ropa y zapatillas', '', {bolsaId:'demo-cta-rev'});
-    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4', {bolsaId:'demo-cta-rev'});
-    add('inv-r4-mes', f(0,5), 'inversion', 700, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-rev'});   // flujo bolsa → inversión
-    add('inv-ct', f(6,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
-    add('inv-ct2', f(2,6), 'inversion', 900, 'Refuerzo Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
+    add('ropa-1', f(5,17), 'gasto', rnd(50, 90), 'Ropa y zapatillas', '', {bolsaId:'demo-cta-rev'});
+    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 1000, 'Aportación histórica (antes del inicio)', 'Renta 4', {bolsaId:'demo-cta-rev'});
+    add('inv-r4-mes', f(0,5), 'inversion', 100, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-rev'});   // flujo bolsa → inversión
+    add('inv-ct', f(6,6), 'inversion', 500, 'Aportación Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
+    add('inv-ct2', f(2,6), 'inversion', 500, 'Refuerzo Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
     add('inv-tr', f(5,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});   // mismo interlocutor cuenta → plataforma
-    add('inv-tr2', f(2,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});
-    add('inv-cr', f(4,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
-    add('inv-cr2', f(1,4), 'inversion', 350, 'Aporte cripto mensual', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
+    add('inv-tr2', f(2,10), 'inversion', 1000, 'Liquidez Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});
+    add('inv-cr', f(4,4), 'inversion', 200, 'Compra cripto', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
+    add('inv-cr2', f(1,4), 'inversion', 100, 'Aporte cripto mensual', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
     add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic', {bolsaId:'demo-cta-tr'});
     add('deu-pa', f(6,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-tr'});
     [5,4,3,2,1,0].forEach(m => add('amo-pa-'+m, f(m,2), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'}));
@@ -3382,28 +3433,29 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     add('amo-cer', f(4,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
     add('deu-par', f(3,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
     add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
-    add('renta-24', f(5,25), 'gasto', 121.5, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
-    add('renta-25', f(1,25), 'ingreso', 210.2, 'Devolución Renta 2025', '', {bolsaId:'demo-cta-tr', impEjercicioId:'ejer-2025'});
+    add('renta-24', f(5,25), 'gasto', 120, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
+    add('renta-25', f(1,25), 'ingreso', 210, 'Devolución Renta 2025', '', {bolsaId:'demo-cta-tr', impEjercicioId:'ejer-2025'});
     copiaAuto('antes de cargar demo');
     const ids = new Set(data.movs.map(m => m.id)); let n = 0;
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
     enlazarInterlocutores();
     if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-7, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-7, 1))); }
-    data.saldosBolsa = { 'demo-cta-rev': 1450, 'demo-cta-tr': 3800, 'demo-cta-efe': 220, 'sin_bolsa': 300 };
-    data.saldoInicial = 5770;
-    if(typeof data.presupuesto!=='number') data.presupuesto = 250;
-    if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1200;
-    { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1350}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo
+    data.saldosBolsa = { 'demo-cta-rev': 1000, 'demo-cta-tr': 3000, 'demo-cta-efe': 200, 'sin_bolsa': 300 };
+    data.saldoInicial = 4500;
+    if(typeof data.presupuesto!=='number') data.presupuesto = 200;
+    if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
+    { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1100}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo
     save(); render();
     return n;
   }
   async function colaAhorros(){
-    if(!window.VAComun || !TEST) return;
+    if(!window.VAComun || !window.VAComun.cola.activa('Ahorros')) return;
+    if(!TEST && window.VAComun.cola.leer().cmd!=='restaurar') return;
     await window.VAComun.cola.ejecutar('Ahorros', {
       copiar: copiarDeProd,
       demo: async () => {
         const n = demoAhorros(); let c = '';
-        if(nubeUser && miRol() && nube().compSet){
+        if(motorComp && miRol()){
           const yo = miRol(), otro = otroRol(), hoyD = new Date();
           const fC = (mA, d) => { const x = iso(new Date(hoyD.getFullYear(), hoyD.getMonth()-mA, Math.min(d, 28))); return x <= todayIso() ? x : todayIso(); };
           const comps = [
@@ -3411,83 +3463,44 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
             {id:'demo-c-super', tipo:'gasto', fecha: fC(0,4), concepto:'Compra súper desigual (demo)', importe: 90, paga: otro, partes:[{e:yo, n:60}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-blabla', tipo:'ingreso', fecha: fC(0,3), concepto:'BlaBlaCar compartido (demo)', importe: 40, paga: yo, partes:[{e:yo, n:20}, {e:otro, n:20}], creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-saldar', tipo:'reembolso', fecha: fC(0,2), concepto:'Pago parcial saldar (demo)', importe: 15, paga: otro, partes:[{e:yo, n:15}, {e:otro, n:0}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-viaje1', tipo:'gasto', fecha: fC(1,14), concepto:'Hotel escapada fin de semana (demo)', importe: 180, paga: yo, partes:[{e:yo, n:90}, {e:otro, n:90}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-super1', tipo:'gasto', fecha: fC(1,20), concepto:'Compra casa mensual (demo)', importe: 112, paga: otro, partes:[{e:yo, n:56}, {e:otro, n:56}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-blabla2', tipo:'ingreso', fecha: fC(2,11), concepto:'BlaBlaCar vuelta (demo)', importe: 36, paga: otro, partes:[{e:yo, n:18}, {e:otro, n:18}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-cena2', tipo:'gasto', fecha: fC(2,19), concepto:'Cena aniversario (demo)', importe: 84, paga: yo, partes:[{e:yo, n:42}, {e:otro, n:42}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-luz1', tipo:'gasto', fecha: fC(3,15), concepto:'Factura luz y gas piso (demo)', importe: 96, paga: otro, partes:[{e:yo, n:48}, {e:otro, n:48}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-viaje1', tipo:'gasto', fecha: fC(1,14), concepto:'Hotel escapada fin de semana (demo)', importe: 200, paga: yo, partes:[{e:yo, n:100}, {e:otro, n:100}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-super1', tipo:'gasto', fecha: fC(1,20), concepto:'Compra casa mensual (demo)', importe: 100, paga: otro, partes:[{e:yo, n:50}, {e:otro, n:50}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-blabla2', tipo:'ingreso', fecha: fC(2,11), concepto:'BlaBlaCar vuelta (demo)', importe: 40, paga: otro, partes:[{e:yo, n:20}, {e:otro, n:20}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-cena2', tipo:'gasto', fecha: fC(2,19), concepto:'Cena aniversario (demo)', importe: 80, paga: yo, partes:[{e:yo, n:40}, {e:otro, n:40}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-luz1', tipo:'gasto', fecha: fC(3,15), concepto:'Factura luz y gas piso (demo)', importe: 100, paga: otro, partes:[{e:yo, n:50}, {e:otro, n:50}], creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-saldar2', tipo:'reembolso', fecha: fC(3,25), concepto:'Saldar mes anterior (demo)', importe: 50, paga: yo, partes:[{e:yo, n:0}, {e:otro, n:50}], creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-viaje2', tipo:'gasto', fecha: fC(4,9), concepto:'Gasolina y peajes viaje (demo)', importe: 74, paga: yo, partes:[{e:yo, n:37}, {e:otro, n:37}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-viaje2', tipo:'gasto', fecha: fC(4,9), concepto:'Gasolina y peajes viaje (demo)', importe: 80, paga: yo, partes:[{e:yo, n:40}, {e:otro, n:40}], creadoPor: miEmail(), ts: Date.now()},
             {id:'demo-c-hipo-ini', tipo:'deuda', fecha: fC(5,1), concepto:'Hipoteca piso (demo)', importe: 120000, paga: yo, partes:[{e:yo, n:60000}, {e:otro, n:60000}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-hipo-c5', tipo:'amortizacion', fecha: fC(4,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-hipo-c4', tipo:'amortizacion', fecha: fC(3,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-hipo-c3', tipo:'amortizacion', fecha: fC(2,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-hipo-c2', tipo:'amortizacion', fecha: fC(1,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
-            {id:'demo-c-hipo-c1', tipo:'amortizacion', fecha: fC(0,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()}
+            {id:'demo-c-hipo-c5', tipo:'amortizacion', fecha: fC(4,1), concepto:'Cuota hipoteca (demo)', importe: 600, paga: yo, partes:[{e:yo, n:300}, {e:otro, n:300}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c4', tipo:'amortizacion', fecha: fC(3,1), concepto:'Cuota hipoteca (demo)', importe: 600, paga: yo, partes:[{e:yo, n:300}, {e:otro, n:300}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c3', tipo:'amortizacion', fecha: fC(2,1), concepto:'Cuota hipoteca (demo)', importe: 600, paga: yo, partes:[{e:yo, n:300}, {e:otro, n:300}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c2', tipo:'amortizacion', fecha: fC(1,1), concepto:'Cuota hipoteca (demo)', importe: 600, paga: yo, partes:[{e:yo, n:300}, {e:otro, n:300}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c1', tipo:'amortizacion', fecha: fC(0,1), concepto:'Cuota hipoteca (demo)', importe: 600, paga: yo, partes:[{e:yo, n:300}, {e:otro, n:300}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()}
           ];
-          let okC = 0, errC = '';
-          for(const g of comps){
-            try{
-              await nube().compSet(COMP_PAR, g);
-              const idx = comp.findIndex(x => x.id===g.id); if(idx>=0) comp[idx] = g; else comp.push(g);
-              okC++;
-            }catch(e){ errC = e.code||e.message; }
-          }
-          compPar = COMP_PAR; compCache(); render(); compPintar();
-          c = okC ? ` + ${okC} compartidos` : ` (compartidos no guardados: ${errC})`;
+          c = await compBloque(comps, []) ? ` + ${comps.length} compartidos` : ' (compartidos pendientes de enviar)';
         }
-        await enCola(subir);
+        await sincronizar();
         return `${n} movimientos demo${c}`;
       },
       vaciar: async () => {
         copiaAuto('antes de vaciar Test');
-        const n = data.movs.length; data.movs = []; save(); render();
-        let c = 0;
-        if(nubeUser && compPar && nube().compDel){ for(const g of comp.slice()){ try{ await nube().compDel(compPar, g.id); c++; }catch(e){} } comp = []; compCache(); }
-        await enCola(subir);
+        const n = data.movs.length, c = motorComp ? comp.length : 0; borrarMovs(data.movs.map(m => m.id)); save(); render();
+        if(c) await compBloque([], comp.map(g => g.id));
+        await sincronizar();
         return `${n} movimientos borrados` + (c ? ` y ${c} compartidos` : '');
       },
       restaurar: async d => {
         if(!d || !d.ahorros) return 'la copia no trae Ahorros';
-        const n = fusionar(d.ahorros, false); await enCola(subir);
-        return `+${n} movimientos (fusión sin borrar)`;
+        const n = fusionar(d.ahorros, false), subido = await sincronizar();
+        if(VASync.memoriaLlena()) throw new Error('no cabe en la memoria de este navegador');
+        return `+${n} movimientos (fusión sin borrar)` + (motor && !subido ? '; se subirán a la nube al volver la conexión' : '');
       }
     });
   }
   // ---------- [K 08-12, F7] Movimiento desde una notificación del móvil ----------
   // MacroDroid abre …/Ahorros/#n=<app>|<título>|<texto>. Lo que va tras # no sale del móvil (no llega al servidor).
-  // Se rellena el formulario y [K] confirma con «Añadir». Reglas por banco en NOTIF_REGLAS (con muestras reales); si ninguna encaja, lector genérico.
+  // La lee y la guarda en la Bandeja la pieza común (comun.js).
   const NOTIF_RARAS = P + 'va-notif-raras';
-  const NOTIF_REGLAS = [];   // {app: /regex de la app/, re: /regex del texto/, f: match => ({tipo, importe, concepto, pago})}
-  function numNotif(t){
-    t = String(t).replace(/\s/g, '');
-    if(t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
-    else if(t.includes(',')) t = t.replace(',', '.');
-    else if(/\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
-    const n = parseFloat(t); return isNaN(n) ? null : Math.round(n*100)/100;
-  }
-  function leerNotif(raw){
-    const partes = String(raw).split('|'), app = (partes.length >= 3 ? partes[0] : '').trim();
-    const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
-    const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length-1]).trim();
-    const todo = (titulo + ' ' + texto).trim();
-    for(const r of NOTIF_REGLAS){ if(r.app.test(app)){ const mm = todo.match(r.re); if(mm){ const o = r.f(mm); if(o && o.importe > 0) return Object.assign({app, raw: todo, regla: true}, o); } } }
-    const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b)/i) || todo.match(/(?:€|EUR)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
-    if(!mImp) return {app, raw: todo, importe: null};
-    const importe = numNotif(mImp[2]);
-    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || mImp[1] === '+';
-    let concepto = '';
-    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
-    if(mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
-    if(!concepto) concepto = titulo && !/€|\d/.test(titulo) ? titulo : (app || 'Notificación');
-    const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
-    return {app, raw: todo, importe, tipo: entra ? 'ingreso' : 'gasto', concepto, pago, regla: false};
-  }
-  function guardarRara(o){
-    const ts = new Date().toISOString();
-    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); l.push({ts, app: o.app, texto: o.raw, propuesta: o.importe > 0 ? {tipo: o.tipo, importe: o.importe, concepto: o.concepto, pago: o.pago||''} : null}); localStorage.setItem(NOTIF_RARAS, JSON.stringify(l.slice(-50))); }catch(e){}
-    pintarRaras(); return ts;
-  }
   function pintarRaras(){
     let l = []; try{ l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); }catch(e){}
     $('#notifRarasCard').hidden = !l.length;
@@ -3500,7 +3513,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function recibirNotif(){
     const h = location.hash || ''; if(!/^#n=/.test(h)) return;
     let raw = h.slice(3); try{ raw = decodeURIComponent(raw.replace(/\+/g, '%20')); }catch(e){}
-    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    quitarHash();
     const C = VC();
     const it = C && C.recibirEnBandeja ? C.recibirEnBandeja(raw) : null;
     const pend = C && C.bandeja ? C.bandeja(false).length : 1;
@@ -3509,7 +3522,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#notifDup').hidden = true;
     $('#notifEstado').textContent = (it && it.emparejado ? 'Emparejada como traspaso en la Bandeja.' : 'Guardada en la Bandeja sin tocar el formulario.') + ' Tienes ' + pend + ' pendiente(s) por revisar en 🔔.';
   }
-  window.addEventListener('va-bandeja-aplicada', () => { data = load(); save(); render(); compPintar(); toast('Movimientos de la Bandeja guardados'); });
+  window.addEventListener('va-bandeja-aplicada', () => { refrescarDesdeLocal(); save(); render(); compPintar(); toast('Movimientos de la Bandeja guardados'); });
   window.addEventListener('hashchange', recibirNotif);
   setTimeout(recibirNotif, 300); pintarRaras();
 
@@ -3535,7 +3548,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     cs.sort((a,b)=> String(b.fecha).localeCompare(String(a.fecha)));
     if(!cs.length){ box.innerHTML = '<p class="small" style="margin-top:0">No hay copias automáticas guardadas todavía.</p>'; return; }
     const val = v => typeof v==='number' ? fmt(v) : '—';
-    box.innerHTML = '<label style="margin-top:0">Copias automáticas (nube y navegador)</label>' + cs.map((c,i) => `<div class="small" style="border:1px solid #e6e2f5;border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink)">
+    box.innerHTML = '<label style="margin-top:0">Copias automáticas (nube y navegador)</label>' + cs.map((c,i) => `<div class="small" style="border:1px solid var(--va-borde);border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink)">
       <b style="display:block;margin-bottom:4px">${esc(c.nombre)}${c.fecha ? ' · '+esc(new Date(c.fecha).toLocaleString('es-ES')) : ''}</b>
       Modo: ${c.d.periodo==='mes' ? 'mensual' : 'semanal'} · Presupuesto semanal: ${val(c.d.presupuesto)} · Presupuesto mensual: ${val(c.d.presupuestoMes)}<br>
       Desde: ${esc(c.d.inicio||'—')} · Ahorrado ese día: ${val(c.d.saldoInicial||0)}
@@ -3556,17 +3569,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   if($('#nubeForzarBtn')) $('#nubeForzarBtn').onclick = async () => {
     if(!nubeUser) return;
     const msg = 'Se guardará una copia local automática y se sustituirán los datos de este dispositivo por los de la nube (Firestore). ¿Continuar?';
-    const C = VC();
-    const ok = (C && C.dlg) ? await C.dlg({ titulo: 'Traer todo de la nube', texto: msg, ok: 'Traer de la nube' }) : confirm(msg);
-    if(ok) await nubeForzarDescarga();
+    if(await VC().dlg({ titulo: 'Traer todo de la nube', texto: msg, ok: 'Traer de la nube' })) await nubeForzarDescarga();
   };
   $('#nubeLogout').onclick = async () => {
     try{ await nube().logout(); }catch(e){}
     nubeArrancar(null); toast('Sesión cerrada. Los datos siguen en este dispositivo.');
   };
-  if(FIREBASE_CONFIG && !window.VA_NUBE) nube().init(u => nubeArrancar(u)).catch(e => console.warn(e));
-
-  let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
+  nubeIniciar();
 
   let pendImpEjId = '';
   // [K 14-12] Utilidad puntual y reversible (#backfill2026) para enriquecer carga_2026 (< 2026-12-01) sin tocar >= 2026-12-01
@@ -3618,27 +3627,23 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   $('#bf26CobeeChk').onchange = bf26Pintar;
   $('#bf26Refresh').onclick = bf26Pintar;
-  $('#bf26Close').onclick = () => {
-    $('#bf26Bg').hidden = true;
-    if((location.hash || '').replace(/^#/, '') === 'backfill2026'){
-      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-    }
-  };
-  $('#bf26Bg').onclick = e => { if(e.target.id === 'bf26Bg') $('#bf26Close').click(); };
+  $('#bf26Close').onclick = () => { $('#bf26Bg').hidden = true; };
   $('#bf26Run').onclick = async () => {
     const C = VC(); if(!C){ toast('Falta módulo Comunes'); return; }
-    const s = bf26Scan(), conCb = $('#bf26CobeeChk').checked;
+    let s = bf26Scan(); const conCb = $('#bf26CobeeChk').checked;
     const total = s.rv.length + s.tr.length + (conCb ? s.cb.length : 0);
     if(!total){ toast('No hay movimientos pendientes de clasificar'); bf26Pintar(); return; }
     // 1) Copia de seguridad obligatoria (local + descarga archivo JSON unificado)
     copiaAuto('antes backfill bolsas 2026');
+    $('#bf26Run').disabled = true;
     try{
-      const payload = window.VABackup ? window.VABackup.buildUnifiedPayload('ahorros', copiaOrdenada()) : copiaOrdenada();
+      const payload = await VABackup.buildUnifiedPayload('ahorros', copiaOrdenada());
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
       a.download = (TEST ? 'vidaadulta-test' : 'vidaadulta') + '-antes-backfill-2026-' + todayIso() + '.json';
       document.body.appendChild(a); a.click(); a.remove();
-    }catch(e){}
+    }catch(e){ console.warn('copia previa', e); toast('No se ha podido hacer la copia previa: no se ha cambiado nada'); bf26Pintar(); return; }
+    s = bf26Scan();   // la copia tarda: mientras, puede haber llegado algo de la nube
     // 2) Asegurar interlocutores Revolut y Trade Republic sin duplicar
     const asegurarBolsa = nom => {
       let o = C.buscarPorNombre(nom);
@@ -3660,7 +3665,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#bf26Run').disabled = true; $('#bf26Run').textContent = 'Sincronizando…';
     if(C.subirYa){ try{ await C.subirYa(); }catch(e){} }
     save(); render(); compPintar();
-    if(nubeUser){ clearTimeout(pushT); await enCola(subir); }
+    await sincronizar();
     bf26Pintar();
     toast(`Backfill aplicado: ${s.rv.length} Revolut · ${s.tr.length} TR` + (conCb ? ` · ${s.cb.length} Cobee` : ''));
   };
@@ -3670,21 +3675,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     let n = 0;
     undo.items.forEach(u => {
       const m = byId.get(u.id); if(!m) return;
-      // Escribimos '' explícito para que Firestore { merge: true } sobrescriba el campo anterior en la nube
-      m.bolsaId = u.prevBolsaId || '';
-      m.pago = u.prevPago || '';
-      n++;
+      if(u.prevBolsaId) m.bolsaId = u.prevBolsaId; else delete m.bolsaId;
+      if(u.prevPago) m.pago = u.prevPago; else delete m.pago;
+      m.ts = Date.now(); n++;
     });
     $('#bf26Undo').disabled = true; $('#bf26Undo').textContent = 'Revirtiendo…';
     save(); render(); compPintar();
-    if(nubeUser){ clearTimeout(pushT); await enCola(subir); }
-    // Limpiar propiedades vacías en local tras subir (misma firmaMov)
-    undo.items.forEach(u => {
-      const m = byId.get(u.id); if(!m) return;
-      if(!m.bolsaId) delete m.bolsaId;
-      if(!m.pago) delete m.pago;
-    });
-    try{ localStorage.setItem(KEY, JSON.stringify(data)); localStorage.removeItem(BF_UNDO_KEY); }catch(e){}
+    await sincronizar();
+    try{ localStorage.removeItem(BF_UNDO_KEY); }catch(e){}
     $('#bf26Undo').disabled = false;
     render(); compPintar(); bf26Pintar();
     toast(`Backfill revertido (${n} movimientos restaurados)`);
@@ -3695,13 +3693,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(EMB) return;
     const h = (location.hash || '').replace(/^#/, '');
     if(!h || h.startsWith('n=')) return;
-    if(h === 'backfill2026'){ bf26Abrir(); return; }
+    if(h === 'backfill2026'){ quitarHash(); bf26Abrir(); return; }
     if(h === 'patrimonio'){
       const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
       aplicarPatPliegue(false);
       try{ localStorage.setItem(PAT_PLEG_KEY, '0'); }catch(e){}
       setTimeout(() => { const el = $('#patCard'); if(el && !el.hidden) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
-      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      quitarHash();
       return;
     }
     const p = new URLSearchParams(h);
@@ -3717,7 +3715,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
           if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); }
         }, 60);
       }
-      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      quitarHash();
       return;
     }
     if(nuevo === 'deuda'){
@@ -3732,7 +3730,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if($('#deuSen') && !$('#deuSen').disabled){ $('#deuSen').value = sen; rotularDeuda(sen); }
       $('#fecha').value = todayIso();
       setTimeout(() => { $('#importe').focus(); }, 60);
-      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      quitarHash();
       return;
     }
     if(nuevo === 'renta'){
@@ -3746,12 +3744,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       $('#fecha').value = todayIso();
       updateFormEmoji();
       setTimeout(() => { $('#importe').focus(); }, 60);
-      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      quitarHash();
     }
   }
   window.addEventListener('hashchange', aplicarHashNavAhorros);
 
   if(TEST){ $('#testbar').hidden = false; document.querySelector('header h1').textContent = 'Ahorros · PRUEBA'; document.title += ' (prueba)'; }
+  if(history.state && history.state.pest) showTab(history.state.pest);   // al recargar, o al volver con atrás desde otra app, sigue en su pestaña
   updateFormEmoji();
   render();
   compPintar();
@@ -3762,7 +3761,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
     const m = data.movs.find(x => x.id===id) || compMovs().find(x => x.compId===id || x.id===id);
     if(m){ openEdit(m); VC().embebido('#editBg'); } else VC().embebido('#editBg', 'no-encontrado');
-    $('#editBg').addEventListener('click', e => { if(e.target === $('#editBg')) closeEdit(); });
   }
 })();
 </script>

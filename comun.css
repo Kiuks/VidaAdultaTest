@@ -1,0 +1,76 @@
+/* Base común de aspecto de VidaAdulta. Cada app hace apuntar las variables de su :root a estas; los temas de temporada (temas.js) van encima.
+   Todos los textos cumplen contraste AA (≥ 4,5) sobre tarjeta, fondo y su propio fondo claro. */
+:root{
+  --va-marca:#0c3a6d;          /* azul marino: cabeceras, botones, títulos */
+  --va-marca2:#174d8a;         /* segundo tono: degradado de cabecera, bordes activos */
+  --va-marca-tenue:#e6effa;    /* fondo de lo seleccionado, chips */
+  --va-gris-tenue:#eef2f7;     /* botón secundario, fondo neutro */
+  --va-fondo:#f3f6fa;
+  --va-tarjeta:#fff;
+  --va-texto:#172233;
+  --va-suave:#56657b;          /* texto secundario */
+  --va-borde:#e3e8ef;
+  --va-borde-campo:#cfd8e3;
+
+  --va-bien:#137a4b;   --va-bien-fondo:#e3f5ec;    /* ingresos, ganancias, hecho */
+  --va-mal:#c02a37;    --va-mal-fondo:#fdecee;     /* gastos, pérdidas, borrar, saldo negativo */
+  --va-aviso:#8a5200;  --va-aviso-fondo:#fff3db;   /* atención */
+  --va-info:#2257b5;   --va-info-fondo:#e8f0fc;    /* neutro con color (inversión) */
+  /* Los mismos sobre el azul de la cabecera, donde los de arriba no se leen */
+  --va-bien-claro:#86efac; --va-mal-claro:#ffb3b8; --va-aviso-claro:#fcd34d;
+
+  --va-radio:14px; --va-radio-s:10px; --va-radio-hoja:18px;
+  --va-sombra:0 1px 4px rgba(12,24,42,.08);
+  --va-sombra-alta:0 10px 40px rgba(12,24,42,.28);
+  --va-velo:rgba(12,24,42,.52);
+  --va-letra:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+
+  /* Capas. Los pop-ups van de 1000 en adelante, por orden de apertura: el número lo pone ui.js */
+  --va-capa-nav:25; --va-capa-barras:30; --va-capa-pop:1000; --va-capa-toast:1500;
+}
+
+/* ---------- Pop-ups ---------- */
+/* Fondo + hoja que sube desde abajo: <div class="va-pop" hidden><div class="va-hoja">…</div></div> */
+.va-pop{position:fixed;inset:0;z-index:var(--va-capa-pop);background:var(--va-velo);display:flex;align-items:flex-end;justify-content:center}
+.va-pop[hidden]{display:none}
+.va-hoja{background:var(--va-tarjeta);color:var(--va-texto);font-family:var(--va-letra);width:100%;max-width:560px;max-height:90vh;overflow:auto;overscroll-behavior:contain;
+  border-radius:var(--va-radio-hoja) var(--va-radio-hoja) 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box}
+/* Cabecera de la hoja: título a la izquierda, ✕ a la derecha */
+.va-cab{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--va-marca);font-weight:700;font-size:17px}
+.va-cab>:first-child{flex:1}
+/* Aviso o pregunta corta, centrado: <dialog class="va-dialogo"> */
+.va-dialogo{border:0;border-radius:16px;padding:16px;width:min(100vw - 36px,420px);max-height:88vh;overflow:auto;box-sizing:border-box;
+  background:var(--va-tarjeta);color:var(--va-texto);font-family:var(--va-letra);box-shadow:var(--va-sombra-alta)}
+.va-dialogo::backdrop{background:var(--va-velo)}
+.va-tit{font-weight:700;font-size:16px;color:var(--va-marca);margin-bottom:6px;overflow:hidden}
+.va-txt{font-size:14px;line-height:1.45;white-space:pre-line}
+.va-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+[data-va-hoja]{outline:0}
+
+/* ✕: la misma en todos. Doble clase para mandar sobre «.cabecera button» de cada app */
+button.va-x.va-x{flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--va-x-fondo,var(--va-gris-tenue));color:var(--va-x-texto,var(--va-marca));
+  font:400 16px/1 var(--va-letra);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+/* La que añade ui.js cuando la hoja no trae: flota a la derecha del título y no se va al bajar */
+button.va-x-nueva.va-x{float:right;position:sticky;top:0;z-index:5;margin:-6px -6px 2px 8px}
+/* Visores a oscuras (foto, vídeo) */
+.va-visor{--va-x-fondo:rgba(255,255,255,.16);--va-x-texto:#fff}
+
+/* ---------- Botones ---------- */
+.va-btn{border:0;border-radius:var(--va-radio-s);padding:10px 14px;font:700 14px/1.3 var(--va-letra);background:var(--va-marca);color:#fff;cursor:pointer}
+.va-btn.sec{background:var(--va-gris-tenue);color:var(--va-marca)}
+.va-btn.peligro{background:var(--va-mal);color:#fff}
+.va-btn:disabled{opacity:.45;cursor:default}
+/* Esperando el segundo toque de VAUI.doble */
+button.sure.sure{background:var(--va-mal);color:#fff}
+
+/* ---------- Mensaje flotante ---------- */
+.va-toast{position:fixed;inset:auto auto calc(84px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);z-index:var(--va-capa-toast);margin:0;border:0;box-sizing:border-box;
+  width:max-content;max-width:calc(100vw - 24px);padding:10px 15px;border-radius:12px;background:var(--va-texto);color:#fff;font:500 14px/1.35 var(--va-letra);text-align:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.22);pointer-events:none}
+.va-toast.con-accion{pointer-events:auto;cursor:pointer;text-align:left}
+.va-toast button{margin-left:12px;border:0;background:none;padding:0;color:#9cc7ff;font:700 14px/1.35 var(--va-letra);cursor:pointer}
+.va-toast[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .va-toast{animation:vaToastEntra .18s ease-out}
+  @keyframes vaToastEntra{from{opacity:0;transform:translate(-50%,8px)}}
+}

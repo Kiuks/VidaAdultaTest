@@ -10,14 +10,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Inversiones · VidaAdulta</title>
+<link rel="stylesheet" href="../comun.css">
 <style>
   :root{
-    --bg:#f3f6fa; --card:#ffffff; --ink:#172233; --muted:#68778d;
-    --brand:#0c3a6d; --brand2:#1e5fa8; --accent:#2563eb;
-    --neto:#0c3a6d; --bruto:#168f5c; --inv:#64748b; --tax:#d6404d;
-    --green:#168f5c; --green-bg:#e2f6ec; --red:#d6404d; --red-bg:#fde8ea;
-    --amber:#b86b07; --amber-bg:#fff3db; --dark:#1e293b;
-    --line:#e3eaf3; --radius:16px;
+    --bg:var(--va-fondo); --card:var(--va-tarjeta); --ink:var(--va-texto); --muted:var(--va-suave);
+    --brand:var(--va-marca); --brand2:var(--va-marca2); --accent:var(--va-info);
+    --neto:var(--va-marca); --bruto:var(--va-bien); --inv:#64748b; --tax:var(--va-mal);
+    --green:var(--va-bien); --green-bg:var(--va-bien-fondo); --red:var(--va-mal); --red-bg:var(--va-mal-fondo);
+    --amber:var(--va-aviso); --amber-bg:var(--va-aviso-fondo); --dark:#1e293b;
+    --line:var(--va-borde); --radius:16px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);
@@ -40,17 +41,17 @@
   #hdrModeSeg button[data-hmode="bruto"].on{background:var(--bruto);color:#fff}
   .hbtn:active{background:rgba(255,255,255,.26)}
   .total{font-size:2.1rem;font-weight:750;margin-top:4px;letter-spacing:-.5px;line-height:1.1;color:#fff}
-  .total.is-bruto{color:#86efac}
+  .total.is-bruto{color:var(--va-bien-claro)}
   .total-sub{font-size:.76rem;margin-top:6px;display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
   .hpill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:.74rem;font-weight:650;line-height:1.2}
   .hpill .dot{width:7px;height:7px;border-radius:50%;flex:none}
   .hpill.neto{background:rgba(255,255,255,.94);color:var(--neto)}
   .hpill.neto .dot{background:var(--neto)}
-  .hpill.bruto{background:#e2f6ec;color:var(--bruto)}
+  .hpill.bruto{background:var(--green-bg);color:var(--bruto)}
   .hpill.bruto .dot{background:var(--bruto)}
   .hpill.inv{background:#eef2f6;color:var(--inv)}
   .hpill.inv .dot{background:var(--inv)}
-  .pill-tax{display:inline-flex;align-items:center;gap:4px;background:var(--red-bg);border:1px solid rgba(214,64,77,.35);
+  .pill-tax{display:inline-flex;align-items:center;gap:4px;background:var(--red-bg);border:1px solid rgba(192,42,55,.35);
     color:var(--tax);border-radius:999px;padding:3px 9px;font-size:.74rem;font-weight:700;cursor:pointer;line-height:1.2}
   .pill-tax .dot{width:7px;height:7px;border-radius:50%;background:var(--tax);flex:none}
   .hmeta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:.76rem;opacity:.92}
@@ -97,7 +98,7 @@
   .badge.ok{background:var(--green-bg);color:var(--green)}
   .badge.warn{background:var(--amber-bg);color:var(--amber)}
   .badge.err{background:var(--red-bg);color:var(--red)}
-  .badge.sub{background:#eef2f7;color:var(--brand);font-weight:700}
+  .badge.sub{background:var(--va-gris-tenue);color:var(--brand);font-weight:700}
   .tag-bn{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;
     font-size:.66rem;font-weight:800;line-height:1;vertical-align:1px;flex:none}
   .tag-bn.b{background:#e4eefc;color:var(--neto);border:1px solid #bfd6f6}
@@ -192,15 +193,17 @@
   .li-val .s{font-size:.73rem}
   .iconbtn{border:0;background:var(--bg);color:var(--brand);border-radius:8px;width:30px;height:30px;font-size:.9rem;cursor:pointer;flex:none}
   .del{border:0;background:none;color:#b8c4d6;font-size:1.05rem;padding:5px 7px;cursor:pointer;flex:none}
-  .del.sure{color:#fff;background:var(--red);border-radius:8px;font-size:.76rem;font-weight:700;padding:5px 8px}
+  .del.sure{border-radius:8px;font-size:.76rem;font-weight:700;padding:5px 8px}
+  .num-aviso{font-size:.74rem;line-height:1.35;margin:4px 2px 0;color:var(--amber);overflow-wrap:anywhere}
+  .num-aviso.mal{color:var(--red)}
+  #rentaPend>summary{display:list-item;padding:0;background:none;cursor:pointer}   /* con tema puesto perdería la flecha */
   .empty{color:var(--muted);text-align:center;font-size:.86rem;padding:14px 6px}
   /* modales */
-  .modal-bg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:800;display:flex;align-items:flex-end;justify-content:center}
-  .modal{background:#fff;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;border-radius:20px 20px 0 0;
+  .modal-bg{position:fixed;inset:0;background:var(--va-velo);display:flex;align-items:flex-end;justify-content:center}
+  .modal{background:var(--card);width:100%;max-width:580px;max-height:90vh;overflow-y:auto;border-radius:20px 20px 0 0;
     padding:16px 16px calc(22px + env(safe-area-inset-bottom))}
   .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .modal-head h3{margin:0;font-size:1rem;color:var(--brand)}
-  .modal-head button{border:0;background:var(--bg);color:var(--brand);width:32px;height:32px;border-radius:50%;font-size:1rem;cursor:pointer}
   /* pestañas inferiores */
   nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:center;
     box-shadow:0 -4px 16px rgba(12,58,109,.08);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
@@ -209,10 +212,6 @@
   nav.tabs button span{font-size:1.3rem;filter:grayscale(1);opacity:.62}
   nav.tabs button.on{color:var(--brand);font-weight:700}
   nav.tabs button.on span{filter:none;opacity:1}
-  #toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);
-    background:#172233;color:#fff;padding:10px 15px;border-radius:12px;font-size:.84rem;z-index:1240;
-    max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .2s}
-  #toast.on{opacity:1}
 </style>
 </head>
 <body class="tab-cartera">
@@ -253,6 +252,7 @@
         <button type="button" data-esc="multa">Riesgo multa (Art. 191)</button>
       </div>
     </div>
+    <div id="avisoDivisa" class="alert-box" style="margin-top:8px" hidden></div>
   </div>
 
   <!-- Filtro común (Cartera, Gráfica, Operaciones): toca barras de Clase / Activo / Cuenta -->
@@ -300,13 +300,10 @@
 
   <!-- ==================== PESTAÑA 2: CARTERA ==================== -->
   <section class="page" data-page="cartera">
-    <div id="bridgeAlertsBox" hidden></div>
-
-
     <div class="card" id="cardLiq">
       <h2 data-pleg="liq">
         <span><span class="caret">▾</span> Liquidez en brókers <span id="liqTotal" class="num muted" style="font-weight:400"></span></span>
-        <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" hidden title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí desde la fecha de corte (Ajustes) entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
+        <button id="cartSyncBridgeBtn" class="btn sm sec" type="button" hidden title="Vuelve a leer Ahorros: cada «Inversión» o «Rescate» apuntado allí entra aquí como aportación o retirada en la cuenta de su «Dónde / Con quién»">↻ Traer de Ahorros</button>
       </h2>
       <div class="pleg-body">
         <ul id="cajaCuentasList" class="list"></ul>
@@ -409,14 +406,6 @@
 
     <div class="card">
       <h2>Precios</h2>
-      <div hidden>
-      <label for="ajFechaPuente">Fecha de inicio del puente desde Ahorros</label>
-      <div class="row">
-        <input id="ajFechaPuente" type="date">
-        <button id="ajSavePuente" class="btn sm" type="button">Guardar</button>
-      </div>
-      <div class="small">Solo las inversiones/rescates de Ahorros con fecha igual o posterior entran automáticamente en INV_CAJA (lo anterior entra por histórico de brókers sin duplicar).</div>
-      </div>
       <div class="small">Las aportaciones y rescates se apuntan en Ahorros (Inversión / Rescate, con su plataforma); aquí se leen todos, también los anteriores al inicio.</div>
 
       <label for="ajClavePrecios" style="margin-top:12px">Clave de precios cifrados (precios.json)</label>
@@ -455,6 +444,7 @@
         <button id="dlCsvTplBtn" class="btn sec" type="button" style="margin:0">Plantilla CSV</button>
       </div>
       <input id="impFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+      <div id="impAvisos" class="alert-box" style="margin-top:8px;white-space:pre-line;overflow-wrap:anywhere" hidden></div>
     </div>
 
     <div class="card">
@@ -508,7 +498,7 @@
   <div class="modal">
     <div class="modal-head"><h3 id="hlineModalTitle">Añadir línea horizontal</h3><button type="button" data-close="hlineBg">✕</button></div>
     <div class="grid2">
-      <div><label for="hlineVal">Importe (€)</label><input id="hlineVal" type="text" inputmode="decimal" data-va-priv-inp placeholder="Ej. 50000"></div>
+      <div><label for="hlineVal">Importe (€)</label><input id="hlineVal" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="Ej. 50000"></div>
       <div><label for="hlineLbl">Etiqueta (opcional)</label><input id="hlineLbl" type="text" placeholder="Ej. Objetivo piso"></div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -550,7 +540,7 @@
     <div id="bbActiveList" style="margin-top:8px"></div>
     <div class="row" style="margin-top:10px">
       <input id="bbNewN" type="number" min="2" max="500" placeholder="Periodo N">
-      <input id="bbNewS" type="text" inputmode="decimal" placeholder="σ (ej. 2)">
+      <input id="bbNewS" type="text" inputmode="decimal" data-num="cantidad" data-aviso="#bbWarn" placeholder="σ (ej. 2)">
       <button id="bbAddBtn" class="btn sm" type="button" style="flex:none">Añadir</button>
     </div>
     <div id="bbWarn" class="ind-warn" hidden></div>
@@ -575,16 +565,16 @@
     <div id="opSrcBox" hidden>
       <div class="grid2">
         <div><label for="opSrcActivo" id="opSrcActivoLbl">Activo origen (sale)</label><input id="opSrcActivo" type="text" autocomplete="off" placeholder="Activo origen"></div>
-        <div><label for="opSrcQty" id="opSrcQtyLbl">Cantidad saliente</label><input id="opSrcQty" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+        <div><label for="opSrcQty" id="opSrcQtyLbl">Cantidad saliente</label><input id="opSrcQty" type="text" inputmode="decimal" data-num="cantidad" data-va-priv-inp placeholder="0"></div>
       </div>
     </div>
     <div class="grid2">
       <div><label for="opActivo" id="opActivoLbl">Activo</label><input id="opActivo" type="text" autocomplete="off" placeholder="Activo"></div>
-      <div><label for="opQty" id="opQtyLbl">Cantidad / Participaciones</label><input id="opQty" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+      <div><label for="opQty" id="opQtyLbl">Cantidad / Participaciones</label><input id="opQty" type="text" inputmode="decimal" data-num="cantidad" data-va-priv-inp placeholder="0"></div>
     </div>
     <div class="grid3">
-      <div><label for="opPrecio" id="opPrecioLbl">Precio unitario</label><input id="opPrecio" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
-      <div><label for="opCom">Comisión</label><input id="opCom" type="text" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+      <div><label for="opPrecio" id="opPrecioLbl">Precio unitario</label><input id="opPrecio" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="0"></div>
+      <div><label for="opCom">Comisión</label><input id="opCom" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="0"></div>
       <div><label for="opDiv">Divisa</label><select id="opDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
     </div>
     <div id="opComDivBox" hidden style="margin-top:6px">
@@ -592,7 +582,7 @@
       <input id="opComDiv" type="text" autocomplete="off" placeholder="EUR, USD, ETH, SOL, BTC…">
     </div>
     <div class="grid2">
-      <div><label for="opFx">Tipo cambio a EUR (1 div = X €)</label><input id="opFx" type="text" inputmode="decimal" value="1"></div>
+      <div><label for="opFx">Tipo cambio a EUR (1 div = X €)</label><input id="opFx" type="text" inputmode="decimal" data-num="cantidad" value="1"></div>
       <div><label for="opFisc">Fiscalidad (de la cuenta)</label><select id="opFisc" disabled title="Se hereda del maestro de cuenta (Comunes / Ajustes)"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
     </div>
     <label for="opNota">Nota (opcional)</label>
@@ -617,14 +607,14 @@
     </div>
     <div class="grid2">
       <div><label for="cjCuenta">Cuenta / Bróker</label><input id="cjCuenta" type="text" autocomplete="off" placeholder="Sin asignar"></div>
-      <div><label for="cjImporte">Importe</label><input id="cjImporte" type="text" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
+      <div><label for="cjImporte">Importe</label><input id="cjImporte" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="0,00"></div>
     </div>
     <div class="grid2">
       <div><label for="cjDiv">Divisa</label><select id="cjDiv"><option value="EUR">EUR</option><option value="USD">USD</option></select></div>
-      <div><label for="cjFx">Cambio a EUR</label><input id="cjFx" type="text" inputmode="decimal" value="1"></div>
+      <div><label for="cjFx">Cambio a EUR</label><input id="cjFx" type="text" inputmode="decimal" data-num="cantidad" value="1"></div>
     </div>
     <div class="grid2" id="cjRetBox">
-      <div><label for="cjRet">Retención en origen (si llega con el impuesto pagado)</label><input id="cjRet" type="text" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
+      <div><label for="cjRet">Retención en origen (si llega con el impuesto pagado)</label><input id="cjRet" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="0,00"></div>
       <div class="small" style="align-self:end">Pon el dividendo BRUTO arriba: en liquidez entra bruto − retención y la retención se descuenta en Impuestos.</div>
     </div>
     <label for="cjConcepto">Concepto</label>
@@ -663,7 +653,7 @@
     <div id="actPrecioInfo" class="small" style="margin-top:8px"></div>
     <div id="actManBox" hidden>
       <label for="actPrecioMan">Precio manual (solo si no hay precio automático)</label>
-      <input id="actPrecioMan" type="text" inputmode="decimal" data-va-priv-inp placeholder="Opcional">
+      <input id="actPrecioMan" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="Opcional">
     </div>
     <div class="row" style="margin-top:10px">
       <button id="actSaveBtn" class="btn" type="button" style="margin:0">Guardar</button>
@@ -680,7 +670,7 @@
   <div class="modal">
     <div class="modal-head"><h3 id="pxModalTitle">Precio manual</h3><button type="button" data-close="pxBg">✕</button></div>
     <div class="grid2">
-      <div><label for="pxVal">Precio (en la divisa del activo)</label><input id="pxVal" type="text" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
+      <div><label for="pxVal">Precio (en la divisa del activo)</label><input id="pxVal" type="text" inputmode="decimal" data-num="importe" data-va-priv-inp placeholder="0,00"></div>
       <div><label for="pxFecha">Fecha del precio</label><input id="pxFecha" type="date"></div>
     </div>
     <div class="small" id="pxHint"></div>
@@ -696,6 +686,7 @@
 <div id="recupBg" class="modal-bg" hidden>
   <div class="modal">
     <div class="modal-head"><h3>Recuperar copia</h3><button type="button" data-close="recupBg">✕</button></div>
+    <div class="small" style="margin-top:0">Vuelve todo lo que trae la copia, también lo que hayas cambiado o borrado después. Lo que hayas añadido después no se borra.</div>
     <button id="recupFileBtn" class="btn" type="button">Elegir archivo JSON de copia</button>
     <h3>Copias automáticas (nube y navegador)</h3>
     <ul id="recupList" class="list"></ul>
@@ -712,12 +703,14 @@
     <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
   </div>
 </nav>
-<div id="toast"></div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="../temas.js"></script>
+<script src="../sync.js"></script>
+<script src="../ui.js"></script>
 <script src="../comun.js"></script>
-<script src="../menu.js"></script>
 <script src="../backup.js"></script>
+<script src="../menu.js"></script>
 <script src="engine.js"></script>
 <script>
 (() => {
@@ -732,7 +725,6 @@
   const NUBE_KEY = P + 'va-inv-nube';
   const COPIA_KEY = P + 'va-inv-copia-auto';
   const PRICES_KEY = P + 'va-inv-precios';
-  const LINKS_KEY = P + 'va-inv-links';
   const AHORROS_KEY = P + 'va-ahorros-v1';
 
   if (ES_TEST) {
@@ -772,31 +764,88 @@
       if ($('#taxBg') && !$('#taxBg').hidden) $('#taxDetailBtn').onclick();
       if ($('#actBg') && !$('#actBg').hidden) pintarPrecioActivo();
       if ($('#pxBg') && !$('#pxBg').hidden) pintarPxList();
+      $$('.modal-bg:not([hidden]) [data-num]').forEach(avisarNumero);
     } catch (e) {}
   });
   const uid = pre => pre + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const fmtDMY = iso => { if (!iso) return ''; const [y, m, d] = String(iso).split('-'); return `${d}/${m}/${y}`; };
 
-  let toastT = null;
-  function toast(msg) {
-    const t = $('#toast');
-    t.textContent = msg;
-    t.classList.add('on');
-    clearTimeout(toastT);
-    toastT = setTimeout(() => t.classList.remove('on'), 2800);
+  const { toast, doble } = window.VAUI;
+
+  // ---------- Campos de número ----------
+  // data-num dice cómo se lee (leerNumero en engine.js) y data-aviso dónde se avisa, si no es justo debajo. Si lo escrito no es un número o tiene dos lecturas, se dice debajo del campo mientras se escribe.
+  const enCripto = i => i.id === 'opCom' && opFormTipo === 'permuta' && !/^(EUR|USD)?$/i.test($('#opComDiv').value.trim());   // la comisión son unidades de esa cripto
+  const leerCampo = i => i.value.trim() ? E.leerNumero(i.value, enCripto(i) ? 'cantidad' : i.dataset.num) : { valor: 0, valido: true, aviso: '' };
+  const num = sel => leerCampo($(sel)).valor;
+  function avisarNumero(i) {
+    const n = leerCampo(i), mal = !n.valido || n.valor < 0;
+    const txt = !n.valido ? (esPriv() ? 'No es un número.' : `«${i.value.trim()}» no es un número.`)
+      : mal ? 'No puede ser negativo.'
+      : n.aviso && esPriv() ? 'Se puede leer de dos maneras: pon los decimales con coma y los miles sin punto.' : n.aviso;
+    let a = i.dataset.aviso ? $(i.dataset.aviso) : i.nextElementSibling;
+    if (!a || !(i.dataset.aviso || a.matches('.num-aviso'))) {
+      if (!txt) return true;
+      a = document.createElement('div'); a.className = 'num-aviso'; a.setAttribute('role', 'status'); i.after(a);
+    }
+    a.classList.toggle('mal', mal); a.textContent = txt; a.hidden = !txt;
+    return !mal;
+  }
+  document.addEventListener('input', e => { if (e.target.matches('[data-num]')) avisarNumero(e.target); });
+  function numerosOk(bg) {
+    const mal = [...bg.querySelectorAll('[data-num]')].filter(i => !i.closest('[hidden]') && !avisarNumero(i));
+    if (mal.length) { toast('Corrige el número marcado'); mal[0].focus(); }
+    return !mal.length;
+  }
+
+  // ---------- Formularios: si se cierran con algo escrito y sin guardar, se pregunta ----------
+  const huellas = new Map();
+  const huella = bg => JSON.stringify([...bg.querySelectorAll('input,select,.seg button.on')].map(e => e._vaMcApi ? e._vaMcApi.getVal() : e.type === 'checkbox' ? e.checked : e.value || e.dataset.opt));
+  function abrirForm(bg) { bg.querySelectorAll('[data-num]').forEach(avisarNumero); huellas.set(bg, huella(bg)); bg.hidden = false; }
+  async function cerrarForm(bg) {
+    if (huellas.has(bg) && huella(bg) !== huellas.get(bg) && !(await window.VAUI.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true }))) return;
+    huellas.delete(bg);
+    bg.hidden = true;
+    if (bg.id === 'actBg') onActCreated = null;
+  }
+
+  // ---------- Divisa y cambio a euros de un apunte: sin cambio nunca se da por hecho 1:1 ----------
+  const cambioDe = x => Number(x.tipoCambioEUR) > 0 ? Number(x.tipoCambioEUR) : E.getFxToEur(x.divisa || 'EUR', prices, x.fecha);   // null = no hay
+  const fmtCambio = (importe, fx, f = fmt) => fx === null ? 'Sin cambio' : f(importe * fx);
+  function ponerDivisa(sel, d) {
+    const s = $(sel); d = d || 'EUR';
+    if (![...s.options].some(o => o.value === d)) s.add(new Option(d, d));
+    s.value = d;
+  }
+  // Sin cambio descargado se deja vacío: lo que se guarde en el apunte ya no se distingue de un cambio bueno
+  function sugerirCambio(div, fx, fecha) {
+    const d = $(div).value, hay = Number(((prices.fx || {}).latest || {})['EUR' + d]) > 0;
+    $(fx).value = d === 'EUR' ? '1' : hay ? E.getFxToEur(d, prices, $(fecha).value || todayIso()).toFixed(4).replace('.', ',') : '';
+    avisarNumero($(fx));
+  }
+  function ponerCambio(x, div, fx, fecha) {
+    if (x && Number(x.tipoCambioEUR) > 0) $(fx).value = String(x.tipoCambioEUR).replace('.', ',');
+    else sugerirCambio(div, fx, fecha);
+  }
+  // Lo escrito en el formulario; vacío solo vale en euros
+  function leerCambio(div, fx) {
+    const c = num(fx) || ($(div).value === 'EUR' ? 1 : 0);
+    if (!c) { toast('Pon el cambio de ' + $(div).value + ' a euros'); $(fx).focus(); }
+    return c;
   }
 
   // ---------- Estado local ----------
   function emptyState() {
     return {
       v: 1,
-      config: { fechaInicioPuente: todayIso(), clavePrecios: '', perdidasArrastradas: [] },
+      config: { clavePrecios: '', perdidasArrastradas: [] },
       cuentas: [], activos: [], caja: [], ops: [], precios: [], perdidas: []
     };
   }
+  let guardado = null, copiaDanada = false;   // guardado: último texto que esta pestaña ha visto en la memoria del navegador
   function loadState() {
+    guardado = localStorage.getItem(KEY);
     try {
-      const raw = JSON.parse(localStorage.getItem(KEY));
+      const raw = JSON.parse(guardado);
       if (raw && typeof raw === 'object') {
         const s = emptyState();
         s.config = Object.assign(s.config, raw.config || {});
@@ -810,6 +859,7 @@
         return s;
       }
     } catch (e) {}
+    copiaDanada = guardado !== null;
     return emptyState();
   }
 
@@ -857,7 +907,7 @@
       const id = 'op-' + c.id;
       if (!opIds.has(id)) {
         state.ops.push({ id, fecha: c.fecha, cuentaId: c.cuentaId || '', activoId: c.activoId || '', tipo: c.tipo === 'dividendo' ? 'dividendo_staking' : 'comision',
-          cantidad: 0, precioUnitario: E.r2(Number(c.importe) || 0), comision: 0, divisa: c.divisa || 'EUR', tipoCambioEUR: Number(c.tipoCambioEUR) || 1,
+          cantidad: 0, precioUnitario: E.r2(Number(c.importe) || 0), comision: 0, divisa: c.divisa || 'EUR', tipoCambioEUR: Number(c.tipoCambioEUR) || ((c.divisa || 'EUR') === 'EUR' ? 1 : 0),
           mueveCaja: true, origenCaja: true, nota: c.concepto || '', ts });
         opIds.add(id);
       }
@@ -917,7 +967,7 @@
         }
       }
     } catch (e) {}
-    return { fx: { latest: { EURUSD: 1.08 } }, assets: {} };
+    return { fx: {}, assets: {} };
   })();
   idbGetPrices().then(p => {
     if (p && p.assets && Object.keys(p.assets).length > Object.keys((prices && prices.assets) || {}).length) {
@@ -978,27 +1028,60 @@
   let ahMovs = [];
   try { const loc = JSON.parse(localStorage.getItem(AHORROS_KEY)); if (loc && Array.isArray(loc.movs)) ahMovs = loc.movs; } catch (e) {}
   const perdidasImp = () => (window.VAComun ? window.VAComun.impPerdidas() : (state.perdidas || [])).filter(p => p && !p.borrado);
+  // Las pérdidas y las Rentas presentadas son datos de Impuestos (comun.js los sincroniza): aquí solo se leen, no se copian a la configuración.
   const vistaState = () => Object.assign({}, state, { caja: E.cajaVista(state, ahMovs),
-    config: Object.assign({}, state.config, { perdidasArrastradas: perdidasImp().map(p => ({ id: p.id, anio: p.ejercicio, importe: p.importe, fiscalidad: 'blanco', nota: p.nota }))
+    config: Object.assign({}, state.config, { ejerciciosDeclarados: window.VAComun ? window.VAComun.impEjercicios() : [],
+      perdidasArrastradas: perdidasImp().map(p => ({ id: p.id, anio: p.ejercicio, importe: p.importe, tipo: p.tipo, fiscalidad: 'blanco', nota: p.nota }))
       .concat((state.config.perdidasArrastradas || []).filter(p => p && p.fiscalidad === 'negro')) }) });
   async function releerAhorros(pintar = true) {
     const nuevos = await readAhorrosMovs();
     if (JSON.stringify(nuevos.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado])) !== JSON.stringify(ahMovs.map(m => [m.id, m.ts, m.importe, m.fecha, m.tipo, m.interlocutorId, m.borrado]))) { ahMovs = nuevos; if (pintar) render(); }
   }
-  window.addEventListener('storage', ev => { if (ev.key === AHORROS_KEY) releerAhorros(); });
-  function saveLinksIndex() {
-    try {
-      const linked = state.caja.filter(c => c && !c.borrado && c.ahorrosMovId).map(c => c.ahorrosMovId);
-      localStorage.setItem(LINKS_KEY, JSON.stringify({ updated: Date.now(), ids: linked }));
-    } catch (e) {}
+  window.addEventListener('storage', ev => { if (ev.key === AHORROS_KEY) releerAhorros(); else if (ev.key === KEY && absorberOtraPestana()) render(); });
+  // ---------- Piezas de la sincronización (sync.js): los datos como { colección: { id: registro } } ----------
+  const COLS = ['activos', 'caja', 'ops', 'precios'];
+  let motor = null;
+  const conMarca = x => Object.assign({ borrado: false }, x);
+  const porId = lista => { const m = {}; (lista || []).forEach(x => { if (x && x.id) m[x.id] = conMarca(x); }); return m; };
+  // La configuración es un registro más. Su fecha es «rev», que solo avanza al cambiar algo: la versión anterior pone «ts» nuevo
+  // en cada subida aunque lo que suba sea viejo, así que una configuración sin «rev» no gana a otra que ya lo tiene.
+  function aMapas(d) {
+    const out = { config: {} }; COLS.forEach(c => { out[c] = porId(d[c]); });
+    if (d.config) { const { rev, ts, ...resto } = d.config; out.config.config = Object.assign(resto, { ts: Number(rev) || (state.config.rev ? 0 : Number(ts) || 0) }); }
+    return out;
+  }
+  // Conserva el orden y los objetos que ya había (las pantallas abiertas apuntan a ellos)
+  function aLista(lista, mapa) {
+    const vistos = new Set(), out = [];
+    (lista || []).forEach(x => {
+      const n = x && mapa[x.id]; if (!n || vistos.has(x.id)) return; vistos.add(x.id);
+      if (!window.VASync.igual(x, n)) { Object.keys(x).forEach(k => { delete x[k]; }); Object.assign(x, n); }
+      out.push(x);
+    });
+    Object.keys(mapa).forEach(id => { if (!vistos.has(id)) out.push(mapa[id]); });
+    return out;
+  }
+  function ponerMapas(m) {
+    COLS.forEach(c => { state[c] = aLista(state[c], m[c] || {}); });
+    if (m.config && m.config.config) { const { ts, ...resto } = m.config.config; state.config = Object.assign({ clavePrecios: '', perdidasArrastradas: [] }, resto, { rev: ts, ts }); }
+  }
+  // Otra pestaña (o la Bandeja) ha guardado desde la última vez: se mezcla con lo de aquí en vez de pisarlo.
+  function absorberOtraPestana() {
+    const txt = localStorage.getItem(KEY); if (!txt || txt === guardado) return false;
+    let suya, antes = {}; try { suya = aMapas(JSON.parse(txt)); } catch (e) { return false; }
+    try { antes = aMapas(JSON.parse(guardado) || {}); } catch (e) {}
+    const yo = aMapas(state), final = {}; let cambia = false;
+    Object.keys(yo).forEach(c => { const f = window.VASync.fusion3({ base: antes[c], local: yo[c], remoto: suya[c], marcas: true }); final[c] = f.final; cambia = cambia || f.cambiaLocal; });
+    guardado = txt; if (cambia) ponerMapas(final);
+    return cambia;
   }
   function save(pushCloud = true) {
+    absorberOtraPestana();
     cuentasAlComun();
-    migrarF3();
-    if (window.VAComun && window.VAComun.guardarSeguro) window.VAComun.guardarSeguro(KEY, JSON.stringify(state));
-    else { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-    saveLinksIndex();
-    if (pushCloud) nubePush();
+    const migrado = migrarF3(), txt = JSON.stringify(state), ok = window.VASync.guardar(KEY, txt);
+    if (ok) guardado = txt;
+    if (motor && (pushCloud || migrado)) motor.marcar();
+    return ok;
   }
   function savePrices() {
     idbSetPrices(prices).catch(() => {});
@@ -1010,6 +1093,7 @@
     activeTab = t;
     document.body.className = document.body.className.replace(/\btab-\w+\b/g, '').trim() + ' tab-' + t;
     if (t !== 'grafica') document.body.classList.remove('chart-fs');
+    cuadrarPestana();
     $$('[data-page]').forEach(p => { p.hidden = p.dataset.page !== t; });
     $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     $('#globalFilterCard').hidden = (t === 'ajustes');
@@ -1018,8 +1102,28 @@
     window.scrollTo(0, 0);
   }
   $$('[data-tab]').forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
-  $$('[data-close]').forEach(b => { b.onclick = () => { $('#' + b.dataset.close).hidden = true; }; });
-  $$('.modal-bg').forEach(bg => { bg.onclick = e => { if (e.target === bg) bg.hidden = true; }; });
+  // Atrás del móvil: desde otra pestaña vuelve a Cartera, y desde Cartera sale. Una sola entrada de historial ({ pest }), debajo de las de los pop-ups (ui.js).
+  let esperandoHist = false;   // hay un viaje del historial a medias o la entrada de un pop-up por retirar: al terminar se vuelve a mirar
+  function cuadrarPestana() {
+    const h = history.state || {}, pest = activeTab === 'cartera' ? '' : activeTab;
+    if (esperandoHist || (h.pest || '') === pest) return;
+    if (h.vaui) esperandoHist = true;
+    else if (!pest) { esperandoHist = true; history.back(); }
+    else history[h.pest ? 'replaceState' : 'pushState'](Object.assign({}, h, { pest }), '');
+  }
+  window.addEventListener('popstate', e => {
+    const h = e.state || {}; if (h.vaui) return;
+    if (esperandoHist) { esperandoHist = false; cuadrarPestana(); return; }
+    if ((h.pest || 'cartera') !== activeTab) showTab(h.pest || 'cartera');
+  });
+
+  ['taxBg', 'rngBg', 'smaBg', 'bbBg', 'recupBg'].forEach(id => window.VAUI.popup($('#' + id)));
+  ['hlineBg', 'opBg', 'cajaBg', 'actBg', 'pxBg'].forEach(id => { const bg = $('#' + id); window.VAUI.popup(bg, { cerrar: () => cerrarForm(bg) }); });
+  function pantallaCompleta(si) {
+    document.body.classList.toggle('chart-fs', si);
+    setTimeout(() => { if (tvChart) { tvChart.applyOptions({ width: $('#tvContainer').clientWidth, height: $('#tvContainer').clientHeight }); redrawOverlay(); } }, 50);
+  }
+  window.VAUI.popup(document.body, { clase: 'chart-fs', x: false, fuera: false, foco: false, cerrar: () => pantallaCompleta(false) });
   $('#avisoNube').onclick = () => showTab('ajustes');
 
   // ---------- Render principal ----------
@@ -1083,19 +1187,20 @@
     $('#hdrTax').textContent = fmt(pf.impuestos.totalImpuestos);
     const rEl = $('#hdrRent');
     const usaAport = pf.inversionInicialModo === 'aportado' || pf.inversionInicialModo === 'mixto';
-    const rentShown = hdrMode === 'neto' ? E.r2(pf.netoTotal - invBase) : pf.rentabilidadEUR;
+    const rentShown = hdrMode === 'neto' ? E.r2(pf.netoAntesRenta - invBase) : pf.rentabilidadEUR;
     const rentPctShown = usaAport
       ? (invBase > 0 ? E.r2((rentShown / invBase) * 100) : 0)
       : (pf.costePosiciones > 0
-        ? E.r2(((hdrMode === 'neto' ? (pf.netoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0)) : (pf.brutoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))) - pf.costePosiciones) / pf.costePosiciones * 100)
+        ? E.r2(((hdrMode === 'neto' ? (pf.netoAntesRenta - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0)) : (pf.brutoTotal - (filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))) - pf.costePosiciones) / pf.costePosiciones * 100)
         : 0);
     rEl.textContent = `${fmtS(rentShown)} (${fmtPct(rentPctShown)})`;
-    rEl.style.color = rentShown < -0.005 ? '#ffb3b8' : '#b8f5d8';
+    rEl.style.color = rentShown < -0.005 ? 'var(--va-mal-claro)' : 'var(--va-bien-claro)';
     $('#hdrPriceTs').textContent = prices && prices.generado
       ? 'Precios: ' + new Date(prices.generado).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
       : 'Precios: manual / coste';
 
     renderGlobalFilters();
+    renderAvisoDivisa(pf.avisosDivisa);
     renderOperaciones();
     renderCartera(pfCart);
     renderAjustes();
@@ -1108,6 +1213,17 @@
     if (activeTab === 'grafica') renderChart();
     else if (lastSeries && lastSeries.dates && lastSeries.dates.length) updateLegendRange(lastSeries.dates[0], lastSeries.dates[lastSeries.dates.length - 1]);
     else $('#legValues').innerHTML = legendValuesHtml(0, 0, 0);
+  }
+
+  function renderAvisoDivisa(avisos) {
+    const con = (...ef) => avisos.filter(a => ef.includes(a.efecto)), divisas = l => [...new Set(l.map(a => a.divisa))].join(', ');
+    const n = (l, uno, varios) => { const k = new Set(l.map(a => a.ambito + a.id)).size; return k ? `${k} ${k === 1 ? uno : varios}` : ''; };
+    const falta = con('excluido', 'coste'), aprox = con('aproximado');
+    const txt = [
+      falta.length && `Falta el cambio de ${divisas(falta)} a euros: ${[n(con('excluido'), 'apunte no se cuenta', 'apuntes no se cuentan'), n(con('coste'), 'posición va a precio de coste', 'posiciones van a precio de coste')].filter(Boolean).join(' y ')}.`,
+      aprox.length && `Cambio de ${divisas(aprox)} aproximado: faltan los precios.`
+    ].filter(Boolean).join(' ');
+    $('#avisoDivisa').textContent = txt; $('#avisoDivisa').hidden = !txt;
   }
 
   // ---------- Filtros globales (solo Blanco / Negro + escenarios Negro) ----------
@@ -1145,7 +1261,13 @@
       html += `<div style="margin-bottom:10px"><b>Bloque Blanco (IRPF ahorro 19 / 21 / 23 / 27 / 30 %)</b>
         <div class="small">Plusvalía latente FIFO: <b>${fmtS(b.plusvaliaLatente)}</b><br>
         Pérdidas arrastradas compensadas: <b>${b.perdidasCompensadas > 0 ? '−' + fmt(b.perdidasCompensadas) : fmt(0)}</b><br>
-        Base liquidable ahorro: <b>${fmt(b.baseImponible)}</b> → Impuesto IRPF: <b class="neg">${fmt(b.cuotaIRPF)}</b></div></div>`;
+        Base liquidable ahorro: <b>${fmt(b.baseImponible)}</b> → Impuesto IRPF: <b class="neg">${fmt(b.cuotaIRPF)}</b></div>`;
+      if (b.detalleRenta.length) {
+        html += `<details id="rentaPend" class="small"><summary>Renta pendiente de lo ya vendido: <b class="${b.pendienteRenta ? 'neg' : ''}">${fmt(b.pendienteRenta)}</b></summary><ul class="list">` + b.detalleRenta.map(a =>
+          `<li><div class="li-main" style="cursor:default"><div class="li-title">Ejercicio ${a.anio}${a.enCurso ? ' (en curso)' : ''}</div><div class="li-sub">Ventas ${fmtS(a.ventas)} · Dividendos ${fmt(a.dividendos)}${a.compensadas ? ' · Compensado −' + fmt(a.compensadas) : ''}<br>Base ${fmt(a.base)} · Cuota ${fmt(a.cuota)} · Retenido ${fmt(a.retenciones)}${a.retencionExtranjera - a.dobleImposicion > 0.005 ? `<br>De lo retenido fuera de España solo se descuentan ${fmt(a.dobleImposicion)}` : ''}</div></div><div class="li-val"><div class="v ${a.pendiente ? 'neg' : ''}">${fmt(a.pendiente)}</div>${a.resultado < 0 ? '<div class="s muted">a devolver: no suma</div>' : ''}</div></li>`
+        ).join('') + '</ul></details>';
+      }
+      html += '</div>';
     }
     if (filtros.incluirNegro) {
       const tituloN = n.escenario === 'declarar' ? 'Bloque Negro · Opción declarar (Art. 27 LGT)'
@@ -1230,71 +1352,12 @@
       });
     }
 
-    // Alertas puente Ahorros
-    const alerts = [];   // [F2] el puente desaparece: el dinero se lee de Ahorros, no hay copias que desincronizar
-    const ab = $('#bridgeAlertsBox');
-    if (!alerts.length) { ab.hidden = true; ab.innerHTML = ''; }
-    else {
-      ab.hidden = false;
-      ab.innerHTML = alerts.map(c => {
-        const isDel = c.estadoOrigen === 'origen_borrado';
-        const nv = c.ahorrosNuevo;
-        return `<div class="alert-box ${isDel ? 'err' : ''}" style="margin-bottom:8px">
-          <b>${isDel ? '🔴 Movimiento borrado en Ahorros' : '🟠 Movimiento editado en Ahorros'}</b>
-          <div>${esc(c.concepto || 'Apunte de caja')} · ${fmtDMY(c.fecha)} · ${fmt(c.importe)}${nv ? ` → Nuevo: ${fmtDMY(nv.fecha)} · ${fmt(nv.importe)}` : ''}</div>
-          <div class="btns">
-            ${isDel
-              ? `<button type="button" class="btn sm red" data-br-del="${esc(c.id)}">Borrar de INV_CAJA</button>
-                 <button type="button" class="btn sm sec" data-br-keep="${esc(c.id)}">Conservar y desvincular</button>`
-              : `<button type="button" class="btn sm" data-br-apply="${esc(c.id)}">Aplicar cambio de Ahorros</button>
-                 <button type="button" class="btn sm sec" data-br-ign="${esc(c.id)}">Ignorar aviso</button>`}
-          </div>
-        </div>`;
-      }).join('');
-      ab.querySelectorAll('[data-br-apply]').forEach(b => {
-        b.onclick = () => {
-          const c = state.caja.find(x => x.id === b.dataset.brApply);
-          if (!c || !c.ahorrosNuevo) return;
-          const nv = c.ahorrosNuevo;
-          Object.assign(c, { fecha: nv.fecha, importe: nv.importe, tipo: nv.tipo === 'inversion' ? 'aportacion' : 'retirada', concepto: nv.concepto || c.concepto, ahorrosSnap: nv, estadoOrigen: 'ok', ts: Date.now() });
-          delete c.ahorrosNuevo;
-          save(); render(); toast('Apunte sincronizado con Ahorros');
-        };
-      });
-      ab.querySelectorAll('[data-br-ign]').forEach(b => {
-        b.onclick = () => {
-          const c = state.caja.find(x => x.id === b.dataset.brIgn);
-          if (!c) return;
-          if (c.ahorrosNuevo) c.ahorrosSnap = c.ahorrosNuevo;
-          delete c.ahorrosNuevo;
-          c.estadoOrigen = 'ok'; c.ts = Date.now();
-          save(); render(); toast('Aviso descartado');
-        };
-      });
-      ab.querySelectorAll('[data-br-del]').forEach(b => {
-        b.onclick = () => {
-          const c = state.caja.find(x => x.id === b.dataset.brDel);
-          if (!c) return;
-          c.borrado = true; c.ts = Date.now();
-          save(); render(); toast('Apunte de caja borrado');
-        };
-      });
-      ab.querySelectorAll('[data-br-keep]').forEach(b => {
-        b.onclick = () => {
-          const c = state.caja.find(x => x.id === b.dataset.brKeep);
-          if (!c) return;
-          c.ahorrosMovId = null; c.estadoOrigen = 'ok'; c.ts = Date.now();
-          save(); render(); toast('Desvinculado de Ahorros y conservado');
-        };
-      });
-    }
-
     // Posiciones abiertas (3 líneas a la derecha, sin lápiz ✎, mini B/N solo si ambos bloques activos)
     const valActivos = useNeto
-      ? E.r2(pf.netoTotal - (pf.filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))
+      ? E.r2(pf.netoAntesRenta - (pf.filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0))
       : E.r2(pf.brutoTotal - (pf.filtros.incluirEfectivo ? pf.efectivoTotalEUR : 0));
     $('#cartResumen').innerHTML = pf.posiciones.length
-      ? `Invertido en activos: <b>${fmt(pf.costePosiciones)}</b> · ${useNeto ? 'Valor neto' : 'Valor bruto'}: <b style="color:${useNeto ? 'var(--neto)' : 'var(--bruto)'}">${fmt(valActivos)}</b> · Impuestos bloque: <b class="neg">${fmt(pf.impuestos.totalImpuestos)}</b>`
+      ? `Invertido en activos: <b>${fmt(pf.costePosiciones)}</b> · ${useNeto ? 'Valor neto' : 'Valor bruto'}: <b style="color:${useNeto ? 'var(--neto)' : 'var(--bruto)'}">${fmt(valActivos)}</b> · Impuestos bloque: <b class="neg">${fmt(pf.impuestos.totalImpuestos - pf.impuestos.blanco.pendienteRenta)}</b>`
       : 'Sin posiciones abiertas con los filtros actuales.';
     const ul = $('#posList');
     if (!pf.posiciones.length) {
@@ -1360,7 +1423,7 @@
 
     // Liquidez en brókers
     const cl = $('#cajaCuentasList');
-    const totalRef = useNeto ? pf.netoTotal : pf.brutoTotal;
+    const totalRef = useNeto ? pf.netoAntesRenta : pf.brutoTotal;
     $('#liqTotal').textContent = pf.filtros.incluirEfectivo && pf.cajasPorCuenta.length ? '· ' + fmt(pf.cajasPorCuenta.reduce((s, c) => s + (Number(c.saldoEUR) || 0), 0)) : '';
     if (!pf.filtros.incluirEfectivo) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Efectivo fuera del filtro de Distribución</li>';
@@ -1584,7 +1647,7 @@
       : (lastPortfolio ? (hdrMode === 'neto' ? lastPortfolio.netoTotal : lastPortfolio.brutoTotal) : '');
     $('#hlineVal').value = defVal !== '' ? String(defVal).replace('.', ',') : '';
     $('#hlineLbl').value = hl ? (hl.label || '') : '';
-    $('#hlineBg').hidden = false;
+    abrirForm($('#hlineBg'));
   }
 
   function openRangeModal(clickedIso = null) {
@@ -1679,7 +1742,7 @@
         const lx = Math.min(x1, x2), rx = Math.max(x1, x2);
         const iLeft = i1 <= i2 ? i1 : i2, iRight = i1 <= i2 ? i2 : i1;
         const posDiff = (mainArr[iRight] - mainArr[iLeft]) >= 0;
-        const shade = posDiff ? 'rgba(22,143,92,0.13)' : 'rgba(214,64,77,0.13)';
+        const shade = posDiff ? 'rgba(19,122,75,0.13)' : 'rgba(192,42,55,0.13)';
         s += `<g clip-path="url(#tvPlotClip)">
           <rect x="${lx.toFixed(1)}" y="0" width="${Math.max(1, rx - lx).toFixed(1)}" height="${plotH}" fill="${shade}"/>
           <line x1="${x1.toFixed(1)}" y1="0" x2="${x1.toFixed(1)}" y2="${plotH}" stroke="#0c3a6d" stroke-width="1.8" stroke-dasharray="5,3"/>
@@ -2151,10 +2214,10 @@
     const mainArr = hdrMode === 'neto' ? neto : bruto;
     const secArr = hdrMode === 'neto' ? bruto : neto;
 
-    // Serie principal (Área) — paleta unificada (#0c3a6d Neto / #168f5c Bruto)
+    // Serie principal (Área) — paleta unificada (#0c3a6d Neto / #137a4b Bruto)
     const mainSeries = chart.addAreaSeries({
-      lineColor: hdrMode === 'neto' ? '#0c3a6d' : '#168f5c',
-      topColor: hdrMode === 'neto' ? 'rgba(12,58,109,0.24)' : 'rgba(22,143,92,0.24)',
+      lineColor: hdrMode === 'neto' ? '#0c3a6d' : '#137a4b',
+      topColor: hdrMode === 'neto' ? 'rgba(12,58,109,0.24)' : 'rgba(19,122,75,0.24)',
       bottomColor: 'rgba(255,255,255,0.0)',
       lineWidth: 2.4,
       priceLineVisible: false
@@ -2164,7 +2227,7 @@
 
     // Serie secundaria (Bruto o Neto)
     const secSeries = chart.addLineSeries({
-      color: hdrMode === 'neto' ? '#168f5c' : '#0c3a6d',
+      color: hdrMode === 'neto' ? '#137a4b' : '#0c3a6d',
       lineWidth: 1.6,
       lineStyle: window.LightweightCharts.LineStyle.Dashed,
       priceLineVisible: false
@@ -2290,7 +2353,7 @@
     const slice = arr.slice(s, e + 1);
     const mn = Math.min(...slice), mx = Math.max(...slice), rng = (mx - mn) || 1;
     const pts = slice.map((v, i) => `${(p + (i / Math.max(1, slice.length - 1)) * (W - 2 * p)).toFixed(1)},${(H - p - ((v - mn) / rng) * (H - 2 * p)).toFixed(1)}`).join(' ');
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><polyline points="${pts}" fill="none" stroke="${hdrMode === 'neto' ? '#0c3a6d' : '#168f5c'}" stroke-width="2.4"/></svg>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><polyline points="${pts}" fill="none" stroke="${hdrMode === 'neto' ? '#0c3a6d' : '#137a4b'}" stroke-width="2.4"/></svg>`;
   }
 
   // ---------- Matchcodes de Indicadores (SMA X y Bollinger) ----------
@@ -2390,7 +2453,7 @@
         return `<div class="ind-act-item">
           <div class="row" style="gap:5px;flex:1">
             <input type="number" min="2" max="500" id="bbInlineN" value="${b.period}" style="padding:5px 7px;font-size:.84rem">
-            <input type="text" inputmode="decimal" id="bbInlineS" value="${String(b.mult).replace('.', ',')}" style="padding:5px 7px;font-size:.84rem">
+            <input type="text" inputmode="decimal" id="bbInlineS" data-num="cantidad" data-aviso="#bbWarn" value="${String(b.mult).replace('.', ',')}" style="padding:5px 7px;font-size:.84rem">
             <button type="button" class="btn sm" id="bbInlineOk" style="flex:none">OK</button>
           </div>
           <button type="button" class="del" data-bb-del="${esc(k)}">✕</button>
@@ -2412,7 +2475,7 @@
     if (okBtn) {
       okBtn.onclick = () => {
         const n = Math.floor(Number($('#bbInlineN').value));
-        const s = normSigma(E.parseNum($('#bbInlineS').value));
+        const s = normSigma(num('#bbInlineS'));
         if (!(n >= 2 && n <= 500) || !(s > 0 && s <= 10)) { showBbWarn('Indica N (2–500) y σ (> 0)'); return; }
         const nk = bbKey({ period: n, mult: s });
         if (nk !== editingBbKey && activeBollingers.some(x => bbKey(x) === nk)) { showBbWarn('Bollinger ya activa'); return; }
@@ -2445,7 +2508,7 @@
   });
   $('#bbAddBtn').onclick = () => {
     const n = Math.floor(Number($('#bbNewN').value));
-    const s = normSigma(E.parseNum($('#bbNewS').value));
+    const s = normSigma(num('#bbNewS'));
     if (!(n >= 2 && n <= 500) || !(s > 0 && s <= 10)) { showBbWarn('Indica N (2–500) y σ (> 0)'); return; }
     const obj = { period: n, mult: s };
     if (activeBollingers.some(x => bbKey(x) === bbKey(obj))) { showBbWarn('Bollinger ya activa'); return; }
@@ -2485,10 +2548,7 @@
     $$('#rangeSeg button').forEach(x => x.classList.remove('on'));
     renderChart();
   };
-  $('#fsChartBtn').onclick = () => {
-    document.body.classList.toggle('chart-fs');
-    setTimeout(() => { if (tvChart) { tvChart.applyOptions({ width: $('#tvContainer').clientWidth, height: $('#tvContainer').clientHeight }); redrawOverlay(); } }, 50);
-  };
+  $('#fsChartBtn').onclick = () => pantallaCompleta(!document.body.classList.contains('chart-fs'));
   $('#indBmsb').onclick = () => {
     bmsbOn = !bmsbOn;
     if (bmsbOn && lastSeries && lastSeries.dates.length < 140) toast('BMSB requiere al menos 21 semanas de histórico');
@@ -2521,7 +2581,8 @@
     if (chartTool) toast('Toca/arrastra en la gráfica (snap a curva) o toca el eje derecho para precio manual');
   };
   $('#hlineSaveBtn').onclick = () => {
-    const v = E.parseNum($('#hlineVal').value);
+    if (!numerosOk($('#hlineBg'))) return;
+    const v = num('#hlineVal');
     if (!(v > 0)) { toast('Pon un importe válido'); return; }
     const lbl = ($('#hlineLbl').value || '').trim();
     if (editHLineId) {
@@ -2594,7 +2655,7 @@
     $('#pxFecha').value = todayIso();
     $('#pxHint').textContent = `Divisa: ${a.divisa || 'EUR'} · Fuente actual: ${a.fuentePrecio || 'yahoo'} · Con varias fechas, la gráfica une los puntos`;
     pintarPxList();
-    $('#pxBg').hidden = false;
+    abrirForm($('#pxBg'));
     $('#pxVal').focus();
   }
   function guardarPrecio(a, precio, fecha) {
@@ -2610,13 +2671,15 @@
     pts.forEach(p => {
       const li = document.createElement('li');
       li.innerHTML = `<div class="li-main"><div class="li-sub num">${fmtDMY(p.fecha)} · ${fmtPx(p.precio)} ${esc(p.divisa || '')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
-      li.querySelector('.del').onclick = () => { p.borrado = true; p.ts = Date.now(); save(); render(); pintarPxList(); toast('Precio borrado'); };
+      const del = li.querySelector('.del');
+      del.onclick = () => doble(del, '¿Borrar?', () => { p.borrado = true; p.ts = Date.now(); save(); render(); pintarPxList(); toast('Precio borrado'); });
       ul.appendChild(li);
     });
   }
   $('#pxSaveBtn').onclick = () => {
     const a = state.activos.find(x => x.id === pxActivoId); if (!a) return;
-    const v = E.parseNum($('#pxVal').value);
+    if (!numerosOk($('#pxBg'))) return;
+    const v = num('#pxVal');
     if (!(v > 0)) { toast('Pon un precio mayor que 0'); return; }
     guardarPrecio(a, v, $('#pxFecha').value);
     a.fuentePrecio = 'manual'; a.ts = Date.now();
@@ -2673,23 +2736,22 @@
         const o = it.obj, a = activosMap.get(o.activoId), c = cuentasMap.get(o.cuentaId);
         const fisc = E.getOpFiscalidad(o, cuentasMap);
         const esDivCash = o.origenCaja || (o.tipo === 'dividendo_staking' && !(Number(o.cantidad) > 0));
-        const tot = ((Number(o.cantidad) || 0) * (Number(o.precioUnitario) || 0) + (o.tipo === 'compra' ? (Number(o.comision) || 0) : -(Number(o.comision) || 0))) * (Number(o.tipoCambioEUR) || 1);
-        const totCj = esDivCash ? (o.tipo === 'comision' ? -1 : 1) * ((Number(o.precioUnitario) || 0) - (Number(o.retencion) || 0) - (o.origenCaja ? 0 : (Number(o.comision) || 0))) * (Number(o.tipoCambioEUR) || 1) : null;
+        const tot = ((Number(o.cantidad) || 0) * (Number(o.precioUnitario) || 0) + (o.tipo === 'compra' ? (Number(o.comision) || 0) : -(Number(o.comision) || 0)));
+        const totCj = esDivCash ? (o.tipo === 'comision' ? -1 : 1) * ((Number(o.precioUnitario) || 0) - (Number(o.retencion) || 0) - (o.origenCaja ? 0 : (Number(o.comision) || 0))) : null;
         const tLbl = o.origenCaja ? (o.tipo === 'comision' ? 'Comisión' : 'Dividendo') : ({ compra: 'Compra', venta: 'Venta', traspaso: 'Traspaso', dividendo_staking: 'Div/Staking', comision: 'Comisión' }[o.tipo] || o.tipo);
         li.innerHTML = `<div class="li-main">
           <div class="li-title">${tLbl} · ${esc(a ? (a.nombre || a.simbolo) : o.activoId)} <span class="badge ${fisc}">${fisc === 'negro' ? 'Negro' : 'Blanco'}</span></div>
           <div class="li-sub num">${fmtDMY(o.fecha)} · ${esc(c ? c.nombre : 'Sin cuenta')} · ${esDivCash ? `${fmtPx(o.precioUnitario)} ${esc(o.divisa || 'EUR')}` : `${fmtQty(o.cantidad)} u. × ${fmtPx(o.precioUnitario)} ${esc(o.divisa || 'EUR')}`}${o.comisionMoneda && Number(o.comisionCantidad) > 0 ? ` · com. ${fmtQty(o.comisionCantidad)} ${esc(o.comisionMoneda)}` : ''}${o.nota ? ' · ' + esc(o.nota) : ''}</div>
         </div>
-        <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmt(totCj !== null ? totCj : tot)}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
+        <div class="li-val num"><div class="v ${totCj !== null ? (totCj < 0 ? 'neg' : 'pos') : ''}">${fmtCambio(totCj !== null ? totCj : tot, cambioDe(o))}</div><div class="s muted">${o.grupoId ? 'Permuta' : tLbl}</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
         li.querySelector('.li-main').onclick = () => o.origenCaja ? openCajaModal(o) : openOpModal(o);
         const del = li.querySelector('.del');
-        del.onclick = async () => {
-          if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
+        del.onclick = () => doble(del, '¿Borrar?', async () => {
           const sn = snapInv(); const oo = state.ops.find(x => x.id === o.id) || o; oo.borrado = true; oo.ts = Date.now();
           if (!(await okNegativo(sn))) return;
           save(); render(); toast('Operación borrada');
-        };
+        });
       } else {
         const c = it.obj, cta = cuentasMap.get(c.cuentaId);
         if (c.ahorrosId) li.dataset.ahId = c.ahorrosId;
@@ -2699,17 +2761,16 @@
           <div class="li-title">Caja · ${esc(c.concepto || c.tipo)}${sem}</div>
           <div class="li-sub">${fmtDMY(c.fecha)} · ${esc(cta ? cta.nombre : 'Sin asignar')}</div>
         </div>
-        <div class="li-val num"><div class="v ${signo === '+' ? 'pos' : 'neg'}">${signo}${fmt(c.importe * (c.tipoCambioEUR || 1))}</div><div class="s muted">Liquidez</div></div>
+        <div class="li-val num"><div class="v ${signo === '+' ? 'pos' : 'neg'}">${fmtCambio(c.importe, cambioDe(c), v => signo + fmt(v))}</div><div class="s muted">Liquidez</div></div>
         <button type="button" class="del" aria-label="Borrar">✕</button>`;
         li.querySelector('.li-main').onclick = () => c.deAhorros ? editarEnAhorros(c.ahorrosId) : openCajaModal(c);
         const del = li.querySelector('.del');
         if (c.deAhorros) del.hidden = true;
-        del.onclick = async () => {
-          if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; }
+        del.onclick = () => doble(del, '¿Borrar?', async () => {
           const sn = snapInv(); const cc = state.caja.find(x => x.id === c.id) || c; cc.borrado = true; cc.ts = Date.now();
           if (!(await okNegativo(sn))) return;
           save(); render(); toast('Apunte de caja borrado');
-        };
+        });
       }
       ul.appendChild(li);
     });
@@ -2737,6 +2798,7 @@
     $('#opActivoLbl').textContent = t === 'traspaso' ? 'Fondo destino (entra)' : t === 'permuta' ? 'Cripto entrante (compra)' : 'Activo';
     $('#opPrecioLbl').textContent = t === 'permuta' ? 'Valor total permuta' : 'Precio unitario';
     $('#opMueveCajaRow').hidden = esDual;
+    avisarNumero($('#opCom'));
     if (keepVals) {
       fillOpSelects(mcVal($('#opCuenta')), mcVal($('#opActivo')), mcVal($('#opSrcActivo')));
       syncOpFisc();
@@ -2851,10 +2913,7 @@
     const c = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
     if (c) {
       $('#opFisc').value = c.fiscalidad === 'negro' ? 'negro' : 'blanco';
-      if (c.divisa) {
-        $('#opDiv').value = c.divisa;
-        if ($('#opDiv').onchange) $('#opDiv').onchange();
-      }
+      if (c.divisa) { ponerDivisa('#opDiv', c.divisa); $('#opDiv').onchange(); }
     }
   }
   let onActCreated = null;
@@ -2914,11 +2973,9 @@
       onCreate: txt => abrirCrearCuentaPara($('#cjCuenta'), id => { mcSet($('#cjCuenta'), id); }, txt)
     });
   }
-  $('#opDiv').onchange = () => {
-    const d = $('#opDiv').value || 'EUR';
-    if (d === 'EUR') $('#opFx').value = '1';
-    else $('#opFx').value = E.getFxToEur(d, prices, $('#opFecha').value || todayIso()).toFixed(4).replace('.', ',');
-  };
+  $('#opDiv').onchange = () => sugerirCambio('#opDiv', '#opFx', '#opFecha');
+  $('#cjDiv').onchange = () => sugerirCambio('#cjDiv', '#cjFx', '#cjFecha');
+  $('#opComDiv').addEventListener('change', () => avisarNumero($('#opCom')));
 
   function openOpModal(op = null) {
     editOpId = op ? op.id : null;
@@ -2930,31 +2987,32 @@
     $('#opQty').value = op ? String(op.cantidad).replace('.', ',') : '';
     $('#opPrecio').value = op ? String(op.precioUnitario).replace('.', ',') : '';
     $('#opCom').value = op && op.comision ? String(op.comision).replace('.', ',') : '0';
-    $('#opDiv').value = (op && op.divisa) || 'EUR';
-    $('#opFx').value = String((op && op.tipoCambioEUR) || 1).replace('.', ',');
+    ponerDivisa('#opDiv', op && op.divisa);
+    ponerCambio(op, '#opDiv', '#opFx', '#opFecha');
     if ($('#opComDiv')) $('#opComDiv').value = (op && op.comisionMoneda) || $('#opDiv').value || 'EUR';
     if (!(op && op.cuentaId)) syncOpFisc();
     const cSel = state.cuentas.find(x => x.id === mcVal($('#opCuenta')));
     $('#opFisc').value = (cSel && cSel.fiscalidad === 'negro') ? 'negro' : (cSel ? 'blanco' : ((op && op.fiscalidad === 'negro') ? 'negro' : 'blanco'));
     $('#opNota').value = (op && op.nota) || '';
     $('#opMueveCaja').checked = op ? !!op.mueveCaja : true;
-    $('#opBg').hidden = false;
+    abrirForm($('#opBg'));
   }
   $('#newOpBtn').onclick = () => openOpModal(null);
   $('#cartAddOpBtn').onclick = () => openOpModal(null);
   $('#opSaveBtn').onclick = async () => {
+    if (!numerosOk($('#opBg'))) return;
     const sn = snapInv();
     const fecha = $('#opFecha').value || todayIso(), cuentaId = mcVal($('#opCuenta')), activoId = mcVal($('#opActivo'));
-    const qty = E.parseNum($('#opQty').value), px = E.parseNum($('#opPrecio').value), com = E.parseNum($('#opCom').value);
-    const divisa = $('#opDiv').value || 'EUR', fx = E.parseNum($('#opFx').value) || 1;
+    const qty = num('#opQty'), px = num('#opPrecio'), com = num('#opCom'), divisa = $('#opDiv').value;
     const nota = ($('#opNota').value || '').trim(), mueveCaja = $('#opMueveCaja').checked;
     if (!cuentaId) { toast('Crea primero una cuenta'); return; }
     if (!activoId) { toast('Crea primero un activo'); return; }
     if (!(qty > 0) && opFormTipo !== 'dividendo_staking') { toast('Pon una cantidad válida'); return; }
-    if (px < 0 || com < 0 || !(fx > 0) || (opFormTipo === 'dividendo_staking' && !(qty > 0) && !(px > 0))) { toast('Revisa precio, comisión y tipo de cambio'); return; }
+    if (opFormTipo === 'dividendo_staking' && !(qty > 0) && !(px > 0)) { toast('Pon el importe o la cantidad cobrada'); return; }
+    const fx = leerCambio('#opDiv', '#opFx'); if (!fx) return;
 
     if (opFormTipo === 'permuta') {
-      const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
+      const srcId = mcVal($('#opSrcActivo')), srcQty = num('#opSrcQty');
       if (!srcId || srcId === activoId || !(srcQty > 0) || !(px > 0)) { toast('Indica activo/cantidad saliente, entrante y valor total'); return; }
       const comMon = String(($('#opComDiv') && $('#opComDiv').value) || divisa || 'EUR').trim().toUpperCase();
       let comEnDiv = com;
@@ -2964,6 +3022,7 @@
         let comAct = null;
         if (comMon === 'EUR' || comMon === 'USD') {
           const fxCom = comMon === 'EUR' ? 1 : E.getFxToEur('USD', prices, fecha);
+          if (!fxCom) { toast('Sin cambio del dólar en esa fecha: pon la comisión en euros'); return; }
           comEUR = com * fxCom;
         } else {
           const srcAct = state.activos.find(x => x && !x.borrado && x.id === srcId);
@@ -2972,11 +3031,12 @@
           let pxUnitEUR = 0;
           if (srcAct && String(srcAct.simbolo || '').toUpperCase() === comMon) pxUnitEUR = (px / srcQty) * fx;
           else if (dstAct && String(dstAct.simbolo || '').toUpperCase() === comMon) pxUnitEUR = (px / qty) * fx;
-          else if (comAct) pxUnitEUR = E.getAssetPriceEUR(comAct, prices, fecha, null) || 0;
+          else if (comAct) pxUnitEUR = E.getAssetPriceEUR(comAct, prices, fecha, null).priceEUR;
           else {
             const tmpAct = { id: '', simbolo: comMon, clase: 'cripto', divisa: 'USD' };
-            pxUnitEUR = E.getAssetPriceEUR(tmpAct, prices, fecha, null) || 0;
+            pxUnitEUR = E.getAssetPriceEUR(tmpAct, prices, fecha, null).priceEUR;
           }
+          if (!(pxUnitEUR > 0)) { toast(`Sin precio de ${comMon} en esa fecha: pon la comisión en euros o dólares`); return; }
           comEUR = com * pxUnitEUR;
         }
         comEnDiv = fx > 0 ? comEUR / fx : comEUR;
@@ -2995,7 +3055,7 @@
     const prevOp = editOpId ? state.ops.find(x => x.id === editOpId) : null;
     const base = Object.assign({}, prevOp || {}, { id: editOpId || uid('op'), fecha, cuentaId, activoId, tipo: opFormTipo, cantidad: qty, precioUnitario: px, comision: com, divisa, tipoCambioEUR: fx, nota, mueveCaja: opFormTipo === 'traspaso' ? false : mueveCaja, borrado: false, ts: Date.now() });
     if (opFormTipo === 'traspaso') {
-      const srcId = mcVal($('#opSrcActivo')), srcQty = E.parseNum($('#opSrcQty').value);
+      const srcId = mcVal($('#opSrcActivo')), srcQty = num('#opSrcQty');
       if (!srcId || srcId === activoId || !(srcQty > 0)) { toast('Indica fondo origen y participaciones salientes'); return; }
       base.activoOrigenId = srcId; base.cantidadOrigen = srcQty;
     }
@@ -3013,6 +3073,7 @@
     if (sn) { state.ops = sn.ops; state.caja = sn.caja; }
     try { const vs = vistaState(); return E.revisarCuentas(vs, vs.caja, prices); } finally { state.ops = o.ops; state.caja = o.caja; }
   }
+  let pregunta = null;   // mientras se pregunta, el cambio está sin confirmar: no se sincroniza
   async function okNegativo(sn) {
     let antes, despues;
     try { antes = revisarCon(sn); despues = revisarCon(null); } catch (e) { return true; }
@@ -3020,7 +3081,8 @@
     if (!nuevos.length) return true;
     const nom = k => ((state.cuentas.find(c => c.id === k) || {}).nombre) || 'Sin asignar';
     const txt = nuevos.map(k => `${nom(k)}: en negativo desde ${fmtDMY(despues[k].fecha)} (${fmt(despues[k].saldoEUR)})`).join('\n');
-    const si = window.VAComun && window.VAComun.dlg ? await window.VAComun.dlg({ titulo: '⚠ Saldo negativo', texto: txt + '\n\nFalta apuntar una aportación en Ahorros, o sobra una compra o un rescate.', ok: 'Guardar igualmente', cancelar: 'Revisar' }) : true;
+    pregunta = window.VAUI.confirmar({ titulo: '⚠ Saldo negativo', texto: txt + '\n\nFalta apuntar una aportación en Ahorros, o sobra una compra o un rescate.', ok: 'Guardar igualmente', cancelar: 'Revisar' });
+    const si = await pregunta; pregunta = null;
     if (!si) { state.ops = sn.ops; state.caja = sn.caja; return false; }
     return true;
   }
@@ -3036,7 +3098,6 @@
   // [F3] El modal «Mov. caja» guarda dividendo/comisión como INV_OP (origenCaja). Recibe un apunte de caja o una op.
   function openCajaModal(c = null) {
     if (c && c.origenCaja) c = { id: c.id, fecha: c.fecha, tipo: c.tipo === 'comision' ? 'comision' : 'dividendo', cuentaId: c.cuentaId, importe: c.precioUnitario, divisa: c.divisa, tipoCambioEUR: c.tipoCambioEUR, concepto: c.nota, retencion: c.retencion, esOp: true };
-    setTimeout(() => { $('#cjRet').value = c && c.retencion ? String(c.retencion).replace('.', ',') : ''; $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; }, 0);
     const cuentas = state.cuentas.filter(x => x && !x.borrado);
     editCajaId = c ? c.id : null;
     $('#cajaModalTitle').textContent = c ? 'Editar movimiento de caja' : 'Nuevo movimiento de caja';
@@ -3044,25 +3105,28 @@
     $('#cjTipo').value = (c && c.tipo) || 'dividendo';
     mcSet($('#cjCuenta'), (c && c.cuentaId) || (cuentas[0] ? cuentas[0].id : ''));
     $('#cjImporte').value = c ? String(c.importe).replace('.', ',') : '';
-    $('#cjDiv').value = (c && c.divisa) || 'EUR';
-    $('#cjFx').value = String((c && c.tipoCambioEUR) || 1).replace('.', ',');
+    ponerDivisa('#cjDiv', c && c.divisa);
+    ponerCambio(c, '#cjDiv', '#cjFx', '#cjFecha');
+    $('#cjRet').value = c && c.retencion ? String(c.retencion).replace('.', ',') : '';
+    $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo';
     $('#cjConcepto').value = (c && c.concepto) || '';
-    $('#cajaBg').hidden = false;
+    abrirForm($('#cajaBg'));
   }
   $('#newCajaBtn').onclick = () => openCajaModal(null);
   $('#cjTipo').addEventListener('change', () => { $('#cjRetBox').hidden = $('#cjTipo').value !== 'dividendo'; });
   $('#cartAddCajaBtn').onclick = () => openCajaModal(null);
   $('#cjSaveBtn').onclick = async () => {
     const sn = snapInv();
-    const imp = E.parseNum($('#cjImporte').value); if (!(imp > 0)) { toast('Pon un importe mayor que 0'); return; }
-    const tipoCj = $('#cjTipo').value;
+    if (!numerosOk($('#cajaBg'))) return;
+    const imp = num('#cjImporte'); if (!(imp > 0)) { toast('Pon un importe mayor que 0'); return; }
+    const tipoCj = $('#cjTipo').value, divisa = $('#cjDiv').value, tipoCambioEUR = leerCambio('#cjDiv', '#cjFx'); if (!tipoCambioEUR) return;
     if (tipoCj === 'dividendo' || tipoCj === 'comision') {
       const prevOp = editCajaId ? state.ops.find(x => x.id === editCajaId) : null;
       const prevCj = !prevOp && editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
       if (prevCj) { prevCj.borrado = true; prevCj.ts = Date.now(); }
       const op = Object.assign({}, prevOp || {}, { id: prevOp ? prevOp.id : uid('op'), fecha: $('#cjFecha').value || todayIso(), cuentaId: mcVal($('#cjCuenta')),
         activoId: (prevOp && prevOp.activoId) || '', tipo: tipoCj === 'dividendo' ? 'dividendo_staking' : 'comision', cantidad: 0, precioUnitario: E.r2(imp), comision: 0,
-        divisa: $('#cjDiv').value || 'EUR', tipoCambioEUR: E.parseNum($('#cjFx').value) || 1, mueveCaja: true, origenCaja: true, retencion: tipoCj === 'dividendo' ? E.r2(E.parseNum($('#cjRet').value) || 0) : 0,
+        divisa, tipoCambioEUR, mueveCaja: true, origenCaja: true, retencion: tipoCj === 'dividendo' ? E.r2(num('#cjRet')) : 0,
         nota: ($('#cjConcepto').value || '').trim() || (tipoCj === 'dividendo' ? 'Dividendo' : 'Comisión de custodia'), ts: Date.now() });
       if (prevOp) Object.assign(prevOp, op); else state.ops.push(op);
       if (!(await okNegativo(sn))) return;
@@ -3071,8 +3135,8 @@
     const existing = editCajaId ? state.caja.find(x => x.id === editCajaId) : null;
     const obj = Object.assign({}, existing || {}, {
       id: editCajaId || uid('cj'), fecha: $('#cjFecha').value || todayIso(), tipo: $('#cjTipo').value,
-      cuentaId: mcVal($('#cjCuenta')), importe: E.r2(imp), divisa: $('#cjDiv').value || 'EUR',
-      tipoCambioEUR: E.parseNum($('#cjFx').value) || 1, concepto: ($('#cjConcepto').value || '').trim() || 'Movimiento de caja',
+      cuentaId: mcVal($('#cjCuenta')), importe: E.r2(imp), divisa,
+      tipoCambioEUR, concepto: ($('#cjConcepto').value || '').trim() || 'Movimiento de caja',
       ahorrosMovId: existing ? (existing.ahorrosMovId || null) : null, estadoOrigen: existing ? (existing.estadoOrigen || 'ok') : 'ok', ts: Date.now()
     });
     if (existing) Object.assign(existing, obj); else state.caja.push(obj);
@@ -3082,7 +3146,6 @@
 
   function renderAjustes() {
     if (window.VAComun && window.VAComun.pintarAjustesNotif) window.VAComun.pintarAjustesNotif($('#ajNotifInv'), 'inversiones');
-    if (document.activeElement !== $('#ajFechaPuente')) $('#ajFechaPuente').value = state.config.fechaInicioPuente || todayIso();
     if (document.activeElement !== $('#ajClavePrecios')) $('#ajClavePrecios').value = state.config.clavePrecios || '';
     const nPrices = Object.keys((prices && prices.assets) || {}).length;
     $('#ajPreciosInfo').textContent = prices && prices.generado
@@ -3099,9 +3162,9 @@
       let w8Badge = '', w8Sub = '';
       if (w8 && w8.activo) {
         if (w8.estado === 'caducado') {
-          w8Badge = ' <span class="badge" style="background:rgba(239,68,68,.16);color:#b91c1c">W-8BEN caducado</span>';
+          w8Badge = ' <span class="badge" style="background:rgba(239,68,68,.16);color:var(--va-mal)">W-8BEN caducado</span>';
         } else if (w8.estado === 'pronto') {
-          w8Badge = ' <span class="badge" style="background:rgba(245,158,11,.18);color:#b45309">W-8BEN caduca pronto</span>';
+          w8Badge = ' <span class="badge" style="background:rgba(245,158,11,.18);color:var(--va-aviso)">W-8BEN caduca pronto</span>';
         } else if (w8.estado === 'pendiente') {
           w8Badge = ' <span class="badge" style="background:rgba(59,130,246,.15);color:#1d4ed8">W-8BEN pendiente</span>';
         } else {
@@ -3113,7 +3176,7 @@
       li.innerHTML = `<div class="li-main"><div class="li-title">${esc(c.nombre)} <span class="badge ${c.fiscalidad}">${c.fiscalidad === 'negro' ? 'Negro' : 'Blanco'}</span>${w8Badge}</div><div class="li-sub">Divisa: ${esc(c.divisa || 'EUR')}${esc(w8Sub)}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       li.querySelector('.li-main').onclick = () => openCuentaModal(c);
       const del = li.querySelector('.del');
-      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } c.borrado = true; c.ts = Date.now(); save(); render(); toast('Cuenta borrada'); };
+      del.onclick = () => doble(del, '¿Borrar?', () => { c.borrado = true; c.ts = Date.now(); save(); render(); toast('Cuenta borrada'); });
       cl.appendChild(li);
     });
 
@@ -3126,7 +3189,7 @@
       li.innerHTML = `<div class="li-main"><div class="li-title">${p.ejercicio} · ${fmt(p.importe)} <span class="badge sub">${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}</span></div><div class="li-sub">${esc(p.nota || 'Compensable 4 años')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       li.querySelector('.li-main').style.cursor = 'pointer'; li.querySelector('.li-main').onclick = () => editarPerdida(p.id);
       const del = li.querySelector('.del');
-      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } window.VAComun.upsertPerdida(Object.assign({}, p, { borrado: true })); render(); toast('Pérdida borrada'); };
+      del.onclick = () => doble(del, '¿Borrar?', () => { window.VAComun.upsertPerdida(Object.assign({}, p, { borrado: true })); render(); toast('Pérdida borrada'); });
       pl.appendChild(li);
     });
     // Pérdidas de negro antiguas: no son de la Renta, solo cuentan en la simulación del bloque negro
@@ -3134,7 +3197,7 @@
       const li = document.createElement('li');
       li.innerHTML = `<div class="li-main"><div class="li-title">${p.anio} · ${fmt(p.importe)} <span class="badge negro">Negro</span></div><div class="li-sub">${esc(p.nota || '')} · solo simulación del bloque negro (no declarada)</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
       const del = li.querySelector('.del');
-      del.onclick = () => { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '¿Borrar?'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '✕'; }, 3000); return; } state.config.perdidasArrastradas = state.config.perdidasArrastradas.filter(x => x.id !== p.id); state.config.ts = Date.now(); save(); render(); toast('Pérdida borrada'); };
+      del.onclick = () => doble(del, '¿Borrar?', () => { state.config.perdidasArrastradas = state.config.perdidasArrastradas.filter(x => x.id !== p.id); state.config.ts = Date.now(); save(); render(); toast('Pérdida borrada'); });
       pl.appendChild(li);
     });
   }
@@ -3174,14 +3237,13 @@
     $('#actNombre').value = a ? (a.nombre || '') : (esTicker ? '' : ini);
     $('#actClase').value = (a && a.clase) || defClase || 'accion';
     $('#actSector').value = (a && a.sector) || ''; $('#actMercado').value = (a && a.mercado) || '';
-    $('#actDiv').value = (a && a.divisa) || (defClase === 'cripto' ? 'USD' : 'EUR');
+    ponerDivisa('#actDiv', (a && a.divisa) || (defClase === 'cripto' ? 'USD' : 'EUR'));
     { const u = a ? E.precioManualEn(a, null) : null; $('#actPrecioMan').value = u ? String(u.precio).replace('.', ',') : ''; }
     $('#actTrasp').checked = a ? !!a.traspasable : (defClase === 'fondo');
     $('#actDelBtn').hidden = !a || opsDeActivo(a.id) > 0;
     $('#actSaveBtn').textContent = volver ? 'Guardar y volver' : 'Guardar';
-    $('#actBg').style.zIndex = volver ? '850' : '';
     pintarPrecioActivo();
-    $('#actBg').hidden = false;
+    abrirForm($('#actBg'));
   }
   $('#actClase').onchange = pintarPrecioActivo;
   $('#actSimbolo').oninput = pintarPrecioActivo;
@@ -3189,6 +3251,7 @@
   $('#actSaveBtn').onclick = () => {
     const simbolo = ($('#actSimbolo').value || '').trim(); if (!simbolo) { toast('Pon el ticker o ISIN'); return; }
     const nombre = ($('#actNombre').value || '').trim(); if (!nombre) { toast('Pon el nombre'); return; }
+    if (!numerosOk($('#actBg'))) return;
     const prev = editActId ? state.activos.find(x => x.id === editActId) : null;
     const clase = $('#actClase').value;
     const obj = Object.assign({}, prev || {}, {
@@ -3196,7 +3259,7 @@
       sector: ($('#actSector').value || '').trim(), mercado: ($('#actMercado').value || '').trim(),
       divisa: $('#actDiv').value, traspasable: clase === 'fondo' && $('#actTrasp').checked, borrado: false, ts: Date.now()
     });
-    const pm = E.parseNum($('#actPrecioMan').value);
+    const pm = num('#actPrecioMan');
     const ultPm = prev ? E.precioManualEn(prev, null) : null;
     if (!$('#actManBox').hidden && pm > 0) { if (!ultPm || Math.abs(ultPm.precio - pm) > 1e-9) guardarPrecio(obj, pm, todayIso()); obj.fuentePrecio = 'manual'; }
     else {
@@ -3209,9 +3272,7 @@
   $('#actDelBtn').onclick = () => {
     const a = state.activos.find(x => x.id === editActId);
     if (!a || opsDeActivo(a.id) > 0) return;
-    const b = $('#actDelBtn');
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Borrar activo'; }, 3000); return; }
-    a.borrado = true; a.ts = Date.now(); $('#actBg').hidden = true; save(); render(); toast('Activo borrado');
+    doble($('#actDelBtn'), '¿Seguro?', () => { a.borrado = true; a.ts = Date.now(); $('#actBg').hidden = true; save(); render(); toast('Activo borrado'); });
   };
 
   // Tarjetas plegables de Cartera (recordado por navegador)
@@ -3229,7 +3290,6 @@
   });
 
   $('#addPerdBtn').onclick = () => editarPerdida(null);
-  $('#ajSavePuente').onclick = () => { const f = $('#ajFechaPuente').value; if (!f) { toast('Elige una fecha'); return; } state.config.fechaInicioPuente = f; save(); syncAhorrosBridge(true); };
   $('#ajSaveClave').onclick = () => { state.config.clavePrecios = ($('#ajClavePrecios').value || '').trim(); save(); refreshPrices(true); };
 
   // ---------- Importador JSON / CSV + Copias ----------
@@ -3246,11 +3306,12 @@
         const txt = String(r.result || '');
         if (/\.csv$/i.test(f.name) || (!txt.trim().startsWith('{') && txt.includes(';'))) {
           const parsed = E.parseGenericOpsCsv(txt);
-          if (!parsed.rows.length) { toast(parsed.errors[0] || 'CSV sin filas válidas'); return; }
+          pintarErroresCsv(parsed.errors);
+          if (!parsed.rows.length) { toast(parsed.errors[0] || 'CSV sin filas válidas'); ev.target.value = ''; return; }
           const added = mergeCsvRows(parsed.rows);
-          save(); render(); toast(`Importadas ${added} operaciones CSV` + (parsed.errors.length ? ` (${parsed.errors.length} avisos)` : ''));
+          save(); render(); toast(`Importadas ${added} operaciones CSV` + (parsed.errors.length ? ` · ${parsed.errors.length} sin importar` : ''));
         } else {
-          const cnt = mergeBackupJson(JSON.parse(txt), false);
+          const cnt = mergeBackupJson(JSON.parse(txt));
           save(); render(); toast(`Importado JSON: ${cnt.ops} ops, ${cnt.caja} caja, ${cnt.activos} activos`);
         }
       } catch (e) { toast('Archivo no válido para importar'); }
@@ -3258,6 +3319,10 @@
     };
     r.readAsText(f);
   };
+  function pintarErroresCsv(errores) {
+    const b = $('#impAvisos'), n = errores.length;
+    b.hidden = !n; b.textContent = n ? `Sin importar (${n}):\n${errores.slice(0, 20).join('\n')}${n > 20 ? `\n… y ${n - 20} más` : ''}` : '';
+  }
   function ensureCuentaByName(nombre, fisc = 'blanco', div = 'EUR') {
     const n = E.norm(nombre || 'Principal');
     let c = state.cuentas.find(x => x && !x.borrado && E.norm(x.nombre) === n);
@@ -3281,24 +3346,38 @@
     });
     return added;
   }
-  function mergeBackupJson(d, conConfig = true) {
+  // Importar: añade lo que falta y revive lo borrado, sin tocar lo que ya hay. Restaurar: además vuelve a dejar como en la copia
+  // lo que se cambió después. Ninguna de las dos borra lo que se ha añadido después.
+  function mergeBackupJson(d, restaurar = false) {
     if (!d || typeof d !== 'object') throw new Error('JSON inválido');
+    if (restaurar) copiaAutoLocal('antes de restaurar');
+    const ahora = Date.now(), distinto = (a, b) => !window.VASync.mismo(conMarca(a), conMarca(b));
     const mergeArr = (target, incoming) => {
-      if (!Array.isArray(incoming)) return 0;
-      const ids = new Set(target.map(x => x.id)); let n = 0;
-      incoming.forEach(x => {
+      const por = new Map(target.filter(x => x && x.id).map(x => [x.id, x])); let n = 0;
+      (Array.isArray(incoming) ? incoming : []).forEach(x => {
         if (!x || !x.id) return;
-        if (!ids.has(x.id)) { target.push(x); ids.add(x.id); n++; return; }
-        // lo que «Vaciar» dejó borrado vuelve si la copia lo trae vivo
-        const i = target.findIndex(y => y && y.id === x.id);
-        if (i >= 0 && target[i].borrado && !x.borrado) { target[i] = Object.assign({}, x, { ts: Math.max(Date.now(), (Number(target[i].ts) || 0) + 1) }); n++; }
+        const ya = por.get(x.id);
+        if (ya && (x.borrado || !(ya.borrado || (restaurar && distinto(ya, x))))) return;
+        const nuevo = ya || (restaurar && !x.borrado) ? Object.assign({}, x, { ts: Math.max(ahora, (Number(ya && ya.ts) || 0) + 1) }) : x;   // fecha nueva: gana a la de la nube
+        if (ya) target[target.indexOf(ya)] = nuevo; else target.push(nuevo);
+        por.set(x.id, nuevo); n++;
       });
       return n;
     };
-    if (window.VAComun && Array.isArray(d.cuentas)) window.VAComun.importarPlataformas(d.cuentas, true);
-    const out = { cuentas: mergeArr(state.cuentas, d.cuentas), activos: mergeArr(state.activos, d.activos), caja: mergeArr(state.caja, d.caja), ops: mergeArr(state.ops, d.ops),
+    if (window.VAComun && Array.isArray(d.cuentas)) {
+      const hoy = new Map(state.cuentas.map(c => [c.id, c]));
+      window.VAComun.importarPlataformas(restaurar ? d.cuentas.map(c => (c && !c.borrado && hoy.has(c.id) && distinto(hoy.get(c.id), c) ? Object.assign({}, c, { ts: Math.max(ahora, (Number(hoy.get(c.id).ts) || 0) + 1) }) : c)) : d.cuentas, true);
+      state.cuentas = window.VAComun.plataformas();
+    }
+    const out = { activos: mergeArr(state.activos, d.activos), caja: mergeArr(state.caja, d.caja), ops: mergeArr(state.ops, d.ops),
       precios: mergeArr(state.precios, d.precios), perdidas: mergeArr(state.perdidas, d.perdidas) };
-    if (conConfig && d.config) { copiaAutoLocal('recuperar copia'); state.config = Object.assign({}, state.config, d.config); }
+    if (restaurar && d.config) {
+      const { rev, ts, ...cfg } = d.config, sc = state.config;
+      if (!cfg.clavePrecios) delete cfg.clavePrecios;
+      const perd = cfg.perdidasArrastradas || [], ids = new Set(perd.map(p => p && p.id));
+      state.config = Object.assign({}, sc, cfg, { perdidasArrastradas: perd.concat((sc.perdidasArrastradas || []).filter(p => p && !ids.has(p.id))) });
+      ['stakingBase', 'divBase'].forEach(k => { if (sc[k] || cfg[k]) state.config[k] = Object.assign({}, cfg[k], sc[k]); });   // lo ya propuesto en la Bandeja no se vuelve a proponer
+    }
     return out;
   }
   function copiaAutoLocal(motivo) {
@@ -3332,7 +3411,7 @@
     list.slice(0, 10).forEach(it => {
       const li = document.createElement('li');
       li.innerHTML = `<div class="li-main"><div class="li-title">${esc(it.origen)}</div><div class="li-sub">${new Date(it.fecha).toLocaleString('es-ES')}</div></div><button type="button" class="btn sm sec">Restaurar</button>`;
-      li.querySelector('button').onclick = () => { copiaAutoLocal('antes de restaurar'); state = Object.assign(emptyState(), it.data); $('#recupBg').hidden = true; save(); render(); toast('Copia restaurada'); };
+      li.querySelector('button').onclick = () => { mergeBackupJson(it.data, true); $('#recupBg').hidden = true; save(); render(); toast('Copia restaurada; lo añadido después se conserva'); };
       ul.appendChild(li);
     });
   };
@@ -3351,7 +3430,7 @@
             onDone: msg => toast(msg)
           });
         } else {
-          mergeBackupJson(parsed, true); save(); render(); toast('Copia recuperada');
+          mergeBackupJson(parsed, true); save(); render(); toast('Copia restaurada; lo añadido después se conserva');
         }
       } catch (e) { toast('Copia JSON no válida'); }
       ev.target.value = '';
@@ -3360,17 +3439,23 @@
   };
 
   // ---------- Precios ----------
+  // precios.json es el histórico (cambia una vez al mes) y precios_dia.json lo reciente. El que falte (aún sin publicar, sin red) se suple con lo guardado aquí.
+  async function bajarPrecios(pass) {
+    const [historico, dia] = await Promise.all(['precios.json', 'precios_dia.json'].map(async f => {
+      try { const r = await fetch('./' + f, { cache: 'no-cache' }); return r.ok ? await E.decryptPricesEnvelope(await r.json(), pass) : null; }
+      catch (e) { console.warn(f, e); return null; }
+    }));
+    if (!historico && !dia) return null;
+    const guardados = Object.assign({}, prices, { generado: prices.publicado || '' });   // «generado» también lo mueve la cripto en vivo
+    const p = E.unirPrecios(historico || guardados, dia || guardados);
+    return Object.assign(p, { publicado: p.generado });
+  }
   async function refreshPrices(showToast = true) {
     let okEncrypted = false, okCrypto = false;
     const pass = (state.config && state.config.clavePrecios) || '';
     if (pass) {
-      try {
-        const r = await fetch('./precios.json?' + Date.now(), { cache: 'no-store' });
-        if (r.ok) {
-          const dec = await E.decryptPricesEnvelope(await r.json(), pass);
-          if (dec && dec.assets) { prices = Object.assign({ fx: { latest: { EURUSD: 1.08 } }, aliases: {}, assets: {} }, dec); okEncrypted = true; }
-        }
-      } catch (e) { console.warn('precios.json', e); }
+      const p = await bajarPrecios(pass);
+      if (p) { prices = Object.assign({ fx: {}, aliases: {}, assets: {} }, p); okEncrypted = true; }
     }
     const cgAssets = state.activos.filter(a => a && !a.borrado && a.fuentePrecio === 'coingecko' && a.coingeckoId);
     if (cgAssets.length) {
@@ -3671,32 +3756,32 @@
       return p.priceEUR > 10 ? p.priceEUR : fallback;
     };
     const ops = [
-      // 1) 2020: Acciones EE.UU. en Clicktrade (~1.500-1.850 € cada una)
-      { id: 'op-d-aapl', fecha: '2020-01-31', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 24, precioUnitario: 77.15, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-amzn', fecha: '2020-02-28', cuentaId: 'demo-cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 20, precioUnitario: 102.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-msft', fecha: '2020-05-01', cuentaId: 'demo-cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 10, precioUnitario: 167.2, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-goog', fecha: '2020-09-25', cuentaId: 'demo-cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 20, precioUnitario: 81.1, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: tsNow },
-      // 2) 2021: Dos fondos por 2.000 € cada uno (4.000 € total) con pérdidas -> traspaso neutro al S&P 500 (arrastra coste 4.000 €!)
-      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'demo-cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'demo-cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 40, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 40, tipo: 'traspaso', cantidad: E.r8(1400 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 2.000 €)', mueveCaja: false, ts: tsNow },
-      // 3) Septiembre 2023: 3.000 € al S&P 500
-      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(3000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 3.000 € S&P 500', mueveCaja: false, ts: tsNow },
+      // 1) 2020: Acciones EE.UU. en Clicktrade
+      { id: 'op-d-aapl', fecha: '2020-02-10', cuentaId: 'demo-cta-ct', activoId: 'act-aapl', tipo: 'compra', cantidad: 10, precioUnitario: 80, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Apple', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-amzn', fecha: '2020-03-10', cuentaId: 'demo-cta-ct', activoId: 'act-amzn', tipo: 'compra', cantidad: 10, precioUnitario: 95, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Amazon', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-msft', fecha: '2020-05-11', cuentaId: 'demo-cta-ct', activoId: 'act-msft', tipo: 'compra', cantidad: 5, precioUnitario: 185, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Microsoft', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-goog', fecha: '2020-10-12', cuentaId: 'demo-cta-ct', activoId: 'act-googl', tipo: 'compra', cantidad: 10, precioUnitario: 78, comision: 5, divisa: 'USD', tipoCambioEUR: 0.90, fiscalidad: 'blanco', nota: 'Compra inicial Google', mueveCaja: false, ts: tsNow },
+      // 2) 2021: dos fondos de 1.000 € con pérdidas -> traspaso neutro al S&P 500 (arrastra el coste)
+      { id: 'op-d-f1', fecha: '2021-03-15', cuentaId: 'demo-cta-r4', activoId: 'act-oldf1', tipo: 'compra', cantidad: 20, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 1 (2021)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-f2', fecha: '2021-03-15', cuentaId: 'demo-cta-r4', activoId: 'act-oldf2', tipo: 'compra', cantidad: 20, precioUnitario: 50, comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Fondo 2 (2021)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-tr1', fecha: '2021-11-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf1', cantidadOrigen: 20, tipo: 'traspaso', cantidad: E.r8(800 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 1 -> S&P 500 (arrastra 1.000 €)', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-tr2', fecha: '2021-11-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', activoOrigenId: 'act-oldf2', cantidadOrigen: 20, tipo: 'traspaso', cantidad: E.r8(800 / navOn('2021-11-15', 52)), precioUnitario: E.r2(navOn('2021-11-15', 52)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Traspaso neutro Fondo 2 -> S&P 500 (arrastra 1.000 €)', mueveCaja: false, ts: tsNow },
+      // 3) 2023: 1.000 € al S&P 500
+      { id: 'op-d-sp23', fecha: '2023-09-15', cuentaId: 'demo-cta-r4', activoId: 'act-sp500', tipo: 'compra', cantidad: E.r8(1000 / navOn('2023-09-15', 58)), precioUnitario: E.r2(navOn('2023-09-15', 58)), comision: 0, divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte 1.000 € S&P 500', mueveCaja: false, ts: tsNow },
       // 4) Cripto (Negro): compras escalonadas 2021-2025 + permuta BTC->USDC 2024
-      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.12, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.06, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.5, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1.2, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.8657, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 4.5, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2.2488, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'demo-cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 6.63, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.107, precioUnitario: 76000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow },
-      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'demo-cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 7546, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow }
+      { id: 'op-d-btc1', fecha: '2021-05-10', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.1, precioUnitario: 36000, comision: 8, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra BTC 2021', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-btc2', fecha: '2022-11-15', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.1, precioUnitario: 17000, comision: 5, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra BTC 2022', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-btc3', fecha: '2023-06-10', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'compra', cantidad: 0.05, precioUnitario: 26000, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra BTC 2023', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth1', fecha: '2021-06-15', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1, precioUnitario: 2300, comision: 5, divisa: 'USD', tipoCambioEUR: 0.84, fiscalidad: 'negro', nota: 'Compra ETH 2021', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth2', fecha: '2022-07-10', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 1, precioUnitario: 1200, comision: 4, divisa: 'USD', tipoCambioEUR: 0.98, fiscalidad: 'negro', nota: 'Compra ETH 2022', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-eth3', fecha: '2024-02-10', cuentaId: 'demo-cta-cr', activoId: 'act-eth', tipo: 'compra', cantidad: 0.5, precioUnitario: 2500, comision: 4, divisa: 'USD', tipoCambioEUR: 0.93, fiscalidad: 'negro', nota: 'Compra ETH 2024', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sol1', fecha: '2023-10-15', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 10, precioUnitario: 24, comision: 2, divisa: 'USD', tipoCambioEUR: 0.95, fiscalidad: 'negro', nota: 'Compra SOL 2023', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-sol2', fecha: '2025-01-20', cuentaId: 'demo-cta-cr', activoId: 'act-sol', tipo: 'compra', cantidad: 2, precioUnitario: 195, comision: 2, divisa: 'USD', tipoCambioEUR: 0.96, fiscalidad: 'negro', nota: 'Compra SOL 2025', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-hype', fecha: '2025-03-10', cuentaId: 'demo-cta-cr', activoId: 'act-hype', tipo: 'compra', cantidad: 10, precioUnitario: 20, comision: 1, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', nota: 'Compra HYPE', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-perm1', fecha: '2024-11-20', cuentaId: 'demo-cta-cr', activoId: 'act-btc', tipo: 'venta', cantidad: 0.05, precioUnitario: 80000, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow },
+      { id: 'op-d-perm2', fecha: '2024-11-20', cuentaId: 'demo-cta-cr', activoId: 'act-usdc', tipo: 'compra', cantidad: 4000, precioUnitario: 1, comision: 0, divisa: 'USD', tipoCambioEUR: 0.92, fiscalidad: 'negro', grupoId: 'perm-demo', nota: 'Permuta BTC->USDC 2024', mueveCaja: false, ts: tsNow }
     ];
-    // 5) DCA mensual de 700 €/mes al S&P 500 desde febrero 2024 hasta noviembre 2026 (34 aportes)
+    // 5) Aporte mensual de 200 € al S&P 500 desde febrero 2024 hasta noviembre 2026 (34 aportes)
     const hoy = todayIso();
     for (let y = 2024; y <= 2026; y++) {
       const mStart = y === 2024 ? 2 : 1;
@@ -3707,8 +3792,8 @@
         const nav = navOn(f, 68 + (y - 2024) * 6 + m * 0.4);
         ops.push({
           id: `op-d-dca-${y}${pad(m)}`, fecha: f, cuentaId: 'demo-cta-r4', activoId: 'act-sp500',
-          tipo: 'compra', cantidad: E.r8(700 / nav), precioUnitario: E.r2(nav), comision: 0,
-          divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte mensual 700 € S&P 500', mueveCaja: false, ts: tsNow
+          tipo: 'compra', cantidad: E.r8(200 / nav), precioUnitario: E.r2(nav), comision: 0,
+          divisa: 'EUR', tipoCambioEUR: 1, fiscalidad: 'blanco', nota: 'Aporte mensual 200 € S&P 500', mueveCaja: false, ts: tsNow
         });
       }
     }
@@ -3779,7 +3864,7 @@
     }
     state = {
       v: 1,
-      config: { fechaInicioPuente: todayIso(), clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [], ts: tsNow },
+      config: { clavePrecios: state.config.clavePrecios || '', perdidasArrastradas: [], ts: tsNow },
       cuentas: withTombstones(state.cuentas, demoCuentas),
       activos: withTombstones(state.activos, demoActivos),
       caja: withTombstones(state.caja, demoCaja),
@@ -3847,16 +3932,14 @@
       toast(/permission/i.test(e && (e.code || e.message) || '') ? 'Esta cuenta de test no tiene permiso para leer producción' : 'No se pudo leer producción');
     }
   };
-  $('#clearTestBtn').onclick = () => {
-    const b = $('#clearTestBtn');
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro? Vaciar'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Vaciar pruebas'; }, 3000); return; }
-    b.classList.remove('sure'); b.textContent = 'Vaciar pruebas';
+  $('#clearTestBtn').onclick = () => doble($('#clearTestBtn'), '¿Seguro? Vaciar', vaciarPruebas);
+  function vaciarPruebas() {
     const tsNow = Date.now();
     const keepKey = state.config.clavePrecios || '';
     const markDel = arr => (arr || []).filter(x => x && x.id).map(x => Object.assign({}, x, { borrado: true, ts: tsNow }));
     state = {
       v: 1,
-      config: { fechaInicioPuente: todayIso(), clavePrecios: keepKey, perdidasArrastradas: [], ts: tsNow },
+      config: { clavePrecios: keepKey, perdidasArrastradas: [], ts: tsNow },
       cuentas: markDel(state.cuentas),
       activos: markDel(state.activos),
       caja: markDel(state.caja),
@@ -3865,20 +3948,21 @@
       perdidas: markDel(state.perdidas)
     };
     save(); render(); toast('Datos de prueba vaciados');
-  };
+  }
 
   // ---------- Órdenes de Test desde Comunes (los botones de aquí quedan ocultos) [K 08-12, F1] ----------
   let colaHecha = false;
   async function colaInv() {
-    if (!ES_TEST || !window.VAComun || colaHecha || !window.VAComun.cola.activa('Inversiones')) return;
+    if (!window.VAComun || colaHecha || !window.VAComun.cola.activa('Inversiones')) return;
+    if (!ES_TEST && window.VAComun.cola.leer().cmd !== 'restaurar') return;   // copiar, demo y vaciar solo existen en Test
     colaHecha = true;
-    const flush = async () => { if (nubeUser) { clearTimeout(pushT); await enCola(subir); } };
+    const flush = async () => { if (motor) await motor.ya(); };
     const cuenta = () => `${state.ops.filter(o => o && !o.borrado).length} ops, ${state.caja.filter(o => o && !o.borrado).length} caja`;
     await window.VAComun.cola.ejecutar('Inversiones', {
       copiar: async () => { if (!nubeUser) return 'sin cuenta: entra con Google en Inversiones'; await $('#copyProdBtn').onclick(); await flush(); return cuenta(); },
       demo: async () => { $('#loadDemoBtn').onclick(); await flush(); return cuenta() + ' demo'; },
-      vaciar: async () => { const b = $('#clearTestBtn'); b.onclick(); b.onclick(); await flush(); return 'todo marcado como borrado'; },
-      restaurar: async d => { if (!d || !d.inversiones) return 'la copia no trae Inversiones'; const c = mergeBackupJson(d.inversiones, false); save(); render(); await flush(); return `+${c.ops} ops, +${c.caja} caja, +${c.activos} activos`; }
+      vaciar: async () => { vaciarPruebas(); await flush(); return 'todo marcado como borrado'; },
+      restaurar: async d => { if (!d || !d.inversiones) return 'la copia no trae Inversiones'; const c = mergeBackupJson(d.inversiones, true); save(); render(); await flush(); return `+${c.ops} ops, +${c.caja} caja, +${c.activos} activos`; }
     });
   }
   if (window.VAComun && window.VAComun.cola.activa('Inversiones')) setTimeout(colaInv, 9000);
@@ -3893,6 +3977,8 @@
       M = { au, fs }; const app = a.getApps().length ? a.getApp() : a.initializeApp(FIREBASE_CONFIG); auth = au.getAuth(app); db = fs.getFirestore(app);
     }
     const quien = u => u ? { uid: u.uid, email: u.email || '', name: u.displayName || '' } : null;
+    // Sin conexión, el SDK puede contestar con una lista vacía en vez de fallar: eso no es «no hay datos»
+    const servidor = snap => { if (snap.metadata && snap.metadata.fromCache) throw Object.assign(new Error('sin respuesta de la nube'), { code: 'unavailable' }); return snap; };
     const planoItems = snap => { const out = []; snap.forEach(d => { const m = d.data().items || {}; Object.keys(m).forEach(k => out.push(m[k])); }); return out; };
     const planoMovs = snap => { const out = []; snap.forEach(d => { const m = d.data().m || {}; Object.keys(m).forEach(k => out.push(m[k])); }); return out; };
     return {
@@ -3901,34 +3987,41 @@
       async logout() { await cargar(); await M.au.signOut(auth); },
       async fetchAll(uidStr, rootCol = ROOT) {
         const { fs } = M;
-        const [cfg, mae, cjSnap, opSnap, pxSnap, perdDoc] = await Promise.all([
+        const [cfg, mae, cjSnap, opSnap, pxSnap] = (await Promise.all([
           fs.getDoc(fs.doc(db, rootCol, uidStr, 'inv_meta', 'config')),
           fs.getDoc(fs.doc(db, rootCol, uidStr, 'inv_meta', 'maestros')),
           fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_caja')),
           fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_ops')),
-          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_precios')),
-          fs.getDoc(fs.doc(db, rootCol, uidStr, 'imp', 'perdidas'))
-        ]);
-        const perdItems = perdDoc.exists() ? Object.values(perdDoc.data().items || {}) : [];
-        return { config: cfg.exists() ? cfg.data() : null, maestros: mae.exists() ? mae.data() : null, caja: planoItems(cjSnap), ops: planoItems(opSnap), precios: planoItems(pxSnap), perdidas: perdItems };
+          fs.getDocs(fs.collection(db, rootCol, uidStr, 'inv_precios'))
+        ])).map(servidor);
+        return { config: cfg.exists() ? cfg.data() : null, maestros: mae.exists() ? mae.data() : null, caja: planoItems(cjSnap), ops: planoItems(opSnap), precios: planoItems(pxSnap) };
       },
       async fetchProd(uidStr) { return this.fetchAll(uidStr, 'usuarios'); },
-      async write(uidStr, payload) {
-        const { fs } = M; const b = fs.writeBatch(db);
-        if (payload.config) b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'config'), payload.config);
-        const normW = x => Object.assign({ borrado: false }, x);
-        if (payload.maestros) {
-          const mW = Object.assign({}, payload.maestros);
-          if (Array.isArray(mW.activos)) mW.activos = mW.activos.map(normW);
-          b.set(fs.doc(db, ROOT, uidStr, 'inv_meta', 'maestros'), mW);
-        }
-        if (payload.caja && payload.caja.length) { const por = {}; payload.caja.forEach(x => { (por[hashCubo(x.id, CUBOS_CAJA)] ||= {})[x.id] = normW(x); }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_caja', k), { items: por[k] }, { merge: true })); }
-        if (payload.precios && payload.precios.length) { const por = {}; payload.precios.forEach(x => { (por[hashCubo(x.id, CUBOS_CAJA)] ||= {})[x.id] = normW(x); }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_precios', k), { items: por[k] }, { merge: true })); }
-        if (payload.perdidas && payload.perdidas.length) { const m = {}; payload.perdidas.forEach(x => { m[x.id] = normW(x); }); b.set(fs.doc(db, ROOT, uidStr, 'imp', 'perdidas'), { items: m }, { merge: true }); }
-        if (payload.ops && payload.ops.length) { const por = {}; payload.ops.forEach(x => { (por[hashCubo(x.id, CUBOS_OPS)] ||= {})[x.id] = normW(x); }); Object.keys(por).forEach(k => b.set(fs.doc(db, ROOT, uidStr, 'inv_ops', k), { items: por[k] }, { merge: true })); }
-        await b.commit();
+      // payload = estado completo tal como debe quedar (es lo que usa la nube simulada de las pruebas). Aquí solo se escribe lo que dicen
+      // `cambios`, en una transacción: relee cada documento, mezcla lo que haya entrado desde `leido` y guarda operación y activo a la vez.
+      async write(uidStr, payload, cambios, leido) {
+        const { fs } = M, V = window.VASync, ref = (...s) => fs.doc(db, ROOT, uidStr, ...s), partes = [];
+        const aplicado = (col, frescos) => V.aplicarCambios(frescos, cambios[col], leido[col]);
+        [['ops', 'inv_ops', CUBOS_OPS], ['caja', 'inv_caja', CUBOS_CAJA], ['precios', 'inv_precios', CUBOS_CAJA]].forEach(([col, ruta, n]) => {
+          const cubos = {}; Object.keys((cambios[col] || {}).subir || {}).forEach(id => { (cubos[hashCubo(id, n)] ||= []).push(id); });
+          Object.keys(cubos).forEach(k => partes.push({ ref: ref(ruta, k), poner(tx, d) {
+            const fin = aplicado(col, porId(Object.values(d.items || {}))), regs = {}; cubos[k].forEach(id => { regs[id] = fin[id]; });
+            V.ponerRegistros(fs, tx, this.ref, 'items', regs);
+          } }));
+        });
+        if (cambios.activos) partes.push({ ref: ref('inv_meta', 'maestros'), poner(tx, d) {
+          tx.set(this.ref, Object.assign({}, d, { activos: aLista(d.activos, aplicado('activos', porId(d.activos))), ts: Date.now() }));
+        } });
+        if (cambios.config) partes.push({ ref: ref('inv_meta', 'config'), poner(tx, d) {
+          const { ts, ...resto } = aplicado('config', Object.keys(d).length ? aMapas({ config: d }).config : {}).config;
+          tx.set(this.ref, Object.assign(resto, { rev: ts, ts: Date.now() }));
+        } });
+        await fs.runTransaction(db, async tx => {
+          const docs = await Promise.all(partes.map(p => tx.get(p.ref)));
+          docs.forEach((s, i) => partes[i].poner(tx, s.exists() ? s.data() : {}));
+        });
       },
-      async fetchAhorrosMovs(uidStr) { const { fs } = M; return planoMovs(await fs.getDocs(fs.collection(db, ROOT, uidStr, 'movs'))); },
+      async fetchAhorrosMovs(uidStr) { const { fs } = M; return planoMovs(servidor(await fs.getDocs(fs.collection(db, ROOT, uidStr, 'movs')))); },
       async copiaGuardar(uidStr, dia, obj) {
         const { fs } = M;
         await fs.setDoc(fs.doc(db, ROOT, uidStr, 'inv_copias', dia), obj);
@@ -3943,50 +4036,65 @@
       async copiasListar(uidStr) { const { fs } = M; const out = []; (await fs.getDocs(fs.collection(db, ROOT, uidStr, 'inv_copias'))).forEach(d => out.push(d.data())); return out; }
     };
   }
-  let nubeObj = null, nubeUser = null, pushT = null, cola = Promise.resolve(), nubeError = '', nubeListo = false;
+  let nubeObj = null, nubeUser = null, nubeError = '', nubeListo = false, nubeIniciada = false, alDia = null;
   const nube = () => window.VA_INV_NUBE || (nubeObj ||= firebaseNube());
   const nubeCfg = () => { try { return JSON.parse(localStorage.getItem(NUBE_KEY)) || {}; } catch (e) { return {}; } };
   const nubeSaveCfg = c => { try { localStorage.setItem(NUBE_KEY, JSON.stringify(c)); } catch (e) {} };
-  const enCola = fn => (cola = cola.then(fn).catch(e => {
-    const sinPerm = /permission/i.test(e && (e.code || e.message) || '');
-    if (!sinPerm && typeof navigator !== 'undefined' && navigator.onLine === false) { nubeError = ''; nubeEstado(); return; }
-    console.warn('inv-nube', e);
-    nubeError = sinPerm ? 'Sin acceso a la nube con esta cuenta.' : 'Sin conexión con la nube; se reintentará.';
-    nubeEstado(nubeError);
-  }));
-  function mergeByTs(localArr, remArr) {
-    const map = new Map(localArr.map(x => [x.id, x])); let changed = false;
-    (remArr || []).forEach(r => { if (!r || !r.id) return; const l = map.get(r.id); if (!l || (Number(r.ts) || 0) > (Number(l.ts) || 0)) { map.set(r.id, r); changed = true; } });
-    return { list: [...map.values()], changed };
+  function crearMotor(uidStr) {
+    let deNube = null;
+    const este = window.VASync.motor({
+      nombre: 'inversiones', uid: uidStr, espera: PUSH_DELAY_MS, marcas: true,
+      async leerNube() {
+        const rem = await nube().fetchAll(uidStr);
+        while (pregunta) await pregunta;
+        if (window.VAComun && rem.maestros && rem.maestros.cuentas) window.VAComun.importarPlataformas(rem.maestros.cuentas);   // nubes anteriores al maestro común
+        const m = aMapas({ config: rem.config, activos: rem.maestros && rem.maestros.activos, caja: rem.caja, ops: rem.ops, precios: rem.precios });
+        deNube = m.config.config || null;
+        return m;
+      },
+      leerLocal() { absorberOtraPestana(); estrenarConfig(deNube); if (window.VASync.memoriaLlena()) save(false); return aMapas(state); },
+      aplicar(final) { ponerMapas(final); const ok = save(false); render(); return ok; },
+      escribir: (cambios, leido) => nube().write(uidStr, { config: state.config, maestros: { activos: state.activos, ts: Date.now() }, caja: state.caja, ops: state.ops, precios: state.precios }, cambios, leido),
+      alEstado(fase, e) {
+        if (motor !== este) return;   // sesión cerrada o cambiada
+        if (fase === 'ok' && copiaDanada) { copiaDanada = false; toast('Copia de este dispositivo recuperada de la nube'); }
+        const cod = String(e && (e.code || e.message) || '');
+        if (fase !== 'subiendo') nubeError = fase !== 'error' ? '' : /permission/i.test(cod) ? 'Sin acceso a la nube con esta cuenta.'
+          : cod === 'memoria-llena' ? 'La memoria de este navegador está llena: lo último está en la nube, pero no guardado en este dispositivo.' : 'Sin conexión con la nube; se reintentará.';
+        nubeEstado(nubeError || { subiendo: 'Sincronizando…', pendiente: 'Hay cambios sin subir.', 'sin-red': 'Sin conexión: lo que cambies se guarda aquí y se sube al volver.' }[fase]);
+        if (fase === 'ok') alDia ||= puestaAlDia(uidStr);
+      }
+    });
+    return este;
   }
-  function applyRemote(rem) {
-    if (!rem) return false; let ch = false;
-    if (rem.config && ((Number(rem.config.ts) || 0) > (Number(state.config.ts) || 0) || (!state.config.clavePrecios && rem.config.clavePrecios))) { state.config = Object.assign({}, state.config, rem.config); ch = true; }
-    if (rem.maestros) { const mC = mergeByTs(state.cuentas, rem.maestros.cuentas || []), mA = mergeByTs(state.activos, rem.maestros.activos || []); if (mC.changed) { state.cuentas = mC.list; ch = true; } if (mA.changed) { state.activos = mA.list; ch = true; } }
-    const mCj = mergeByTs(state.caja, rem.caja || []), mOp = mergeByTs(state.ops, rem.ops || []);
-    if (mCj.changed) { state.caja = mCj.list; ch = true; } if (mOp.changed) { state.ops = mOp.list; ch = true; }
-    const mPx = mergeByTs(state.precios || [], rem.precios || []), mPe = mergeByTs(state.perdidas || [], rem.perdidas || []);
-    if (mPx.changed) { state.precios = mPx.list; ch = true; } if (mPe.changed) { state.perdidas = mPe.list; ch = true; }
-    if (ch) save(false); return ch;
+  // Navegador nuevo o copia dañada: la configuración parte de la de la nube y solo cuenta como cambio lo que ya se haya escrito aquí.
+  function estrenarConfig(deNube) {
+    if (state.config.rev || state.config.ts) return;
+    const { ts, ...resto } = deNube || {}, puesto = Object.entries(state.config).filter(([, v]) => v !== '' && !(Array.isArray(v) && !v.length));
+    state.config = Object.assign({}, state.config, resto, Object.fromEntries(puesto), { rev: deNube ? ts : Date.now() }); save(false);
   }
-  async function subir() {
-    if (!nubeUser) return;
-    state.config.ts = Date.now();
-    await nube().write(nubeUser.uid, { config: state.config, maestros: { activos: state.activos, ts: Date.now() }, caja: state.caja, ops: state.ops, precios: state.precios });
-    nubeError = ''; nubeEstado();
+  // Lo que se hace una vez por sesión, tras la primera sincronización buena
+  async function puestaAlDia(uidStr) {
+    const c = Object.assign(nubeCfg(), { ok: true }); nubeSaveCfg(c);
+    if (!state.config.rev) { state.config.rev = Date.now(); save(); }
+    if (c.copiaDia !== todayIso() && nube().copiaGuardar) {
+      try { await nube().copiaGuardar(uidStr, todayIso(), { fecha: new Date().toISOString(), state: window.VASync.clon(state) }); c.copiaDia = todayIso(); nubeSaveCfg(c); }
+      catch (e) { console.warn('inv-copia', e); }
+    }
+    await syncAhorrosBridge(false);
+    if (state.config.clavePrecios) await refreshPrices(false);
+    render();
   }
-  function nubePush() { if (!nubeUser) return; clearTimeout(pushT); pushT = setTimeout(() => enCola(subir), PUSH_DELAY_MS); }
   function avisoNube() {
-    const a = $('#avisoNube');
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) { a.textContent = ''; a.hidden = true; return; }
-    const t = nubeError || (nubeListo && !nubeUser ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : '');
+    const a = $('#avisoNube'), sinRed = navigator.onLine === false;
+    const t = nubeError || (window.VASync.memoriaLlena() ? 'La memoria de este navegador está llena: lo último que has cambiado no está guardado en este dispositivo.' : '')
+      || (copiaDanada ? 'La copia de este dispositivo estaba dañada: ' + (nubeListo && !nubeUser ? 'entra con Google (Ajustes) para recuperar tus datos de la nube.' : 'se recupera de la nube en cuanto haya conexión.') : '')
+      || (sinRed ? '' : (nubeListo && !nubeUser ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : ''));
     a.textContent = t; a.hidden = !t;
   }
-  window.addEventListener('offline', () => { nubeError = ''; avisoNube(); });
-  window.addEventListener('online', () => {
-    nubeError = ''; nubeEstado();
-    if (nubeUser) enCola(subir);
-  });
+  window.addEventListener('offline', avisoNube);
+  window.addEventListener('online', () => { avisoNube(); iniciarNube(); });
+  window.addEventListener('va-sync', avisoNube);
   function nubeEstado(msg) {
     avisoNube(); $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
     if (msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: ' + nubeUser.email + '. ' : '') + msg;
@@ -3994,33 +4102,37 @@
     else $('#nubeInfo').textContent = 'Sin cuenta: los datos solo están en este navegador.';
   }
   async function nubeArrancar(user) {
-    nubeListo = true; nubeError = '';
-    if (!user) { nubeUser = null; nubeEstado(); colaInv(); return; }
+    nubeListo = true; nubeError = ''; alDia = null;
+    if (motor) { motor.parar(); motor = null; }
+    nubeUser = null;
+    if (!user) { nubeEstado(); colaInv(); return; }
     const c = nubeCfg();
     if (c.uid && c.uid !== user.uid && c.ok) { nubeError = `Este navegador ya está ligado a otra cuenta (${c.email || 'otra'}). Cierra sesión y entra con esa cuenta.`; nubeEstado(nubeError); $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return; }
-    if (!c.uid) { copiaAutoLocal('antes primera sync'); nubeSaveCfg({ uid: user.uid, email: user.email, ok: false }); }
-    nubeUser = user; nubeEstado('Sincronizando…');
-    await enCola(async () => {
-      applyRemote(await nube().fetchAll(user.uid));
-      const c2 = nubeCfg(); c2.ok = true; nubeSaveCfg(c2);
-      await subir();
-      if (c2.copiaDia !== todayIso() && nube().copiaGuardar) { await nube().copiaGuardar(user.uid, todayIso(), { fecha: new Date().toISOString(), state }); c2.copiaDia = todayIso(); nubeSaveCfg(c2); }
-      await syncAhorrosBridge(false);
-      if (state.config.clavePrecios) await refreshPrices(false);
-      render(); nubeEstado();
-    });
+    if (!c.uid) copiaAutoLocal('antes primera sync');
+    if (c.uid !== user.uid) nubeSaveCfg({ uid: user.uid, email: user.email, ok: false });
+    nubeUser = user; motor = crearMotor(user.uid);
+    await motor.ya(); await alDia;   // si falla, el motor reintenta solo
     colaInv();
+  }
+  // Sin conexión puede no cargar ni el SDK: se vuelve a intentar al recuperar la red
+  async function iniciarNube() {
+    if (nubeIniciada) return; nubeIniciada = true;
+    try { await nube().init(nubeArrancar); }
+    catch (e) { nubeIniciada = false; console.warn('inv-nube', e); avisoNube(); }
   }
   $('#nubeLogin').onclick = () => nube().login().catch(() => toast('No se pudo abrir Google'));
   $('#nubeLogout').onclick = () => nube().logout().then(() => toast('Sesión cerrada'));
 
   // [K 12-12] Navegación directa desde Ahorros (#tab=operaciones&cuenta=<id>&mov=<id>)
-  function aplicarHashNav() {
+  function aplicarHashNav(e) {
     const h = (location.hash || '').replace(/^#/, '');
     if (!h) return;
     const p = new URLSearchParams(h);
     const tab = p.get('tab'), cta = p.get('cuenta'), mov = p.get('mov');
     if (!tab && !cta) return;
+    const destino = tab === 'operaciones' || cta ? 'operaciones' : ['cartera', 'grafica', 'ajustes'].includes(tab) ? tab : activeTab;
+    // Viniendo de esta misma app, la entrada que crea el enlace hace de entrada de la pestaña
+    history.replaceState(e ? { pest: destino === 'cartera' ? '' : destino } : history.state, '', location.pathname + location.search);
     if (cta) {
       cartClaseSel.clear(); cartActivoSel.clear();
       cartCuentaSel = new Set([cta]);
@@ -4029,8 +4141,7 @@
       else if (c) filtros.incluirBlanco = true;
       $('#opFilTipo').value = '';
     }
-    if (tab === 'operaciones' || cta) showTab('operaciones');
-    else if (['cartera', 'grafica', 'ajustes'].includes(tab)) showTab(tab);
+    showTab(destino);
     render();
     if (mov) {
       setTimeout(() => {
@@ -4038,16 +4149,16 @@
         if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); }
       }, 60);
     }
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   }
   window.addEventListener('hashchange', aplicarHashNav);
-  window.addEventListener('va-bandeja-aplicada', () => { state = loadState(); save(); render(); toast('Operaciones de la Bandeja guardadas'); });
+  window.addEventListener('va-bandeja-aplicada', () => { save(); render(); toast('Operaciones de la Bandeja guardadas'); });
 
-  // Arranque
+  // Arranque. Al recargar, o al volver con atrás desde otra app, sigue en la pestaña en la que estaba
+  if (history.state && history.state.pest) showTab(history.state.pest);
   render();
   aplicarHashNav();
   syncAhorrosBridge(false);
-  if (nube()) nube().init(nubeArrancar);
+  avisoNube(); iniciarNube();
 })();
 </script>
 </body>

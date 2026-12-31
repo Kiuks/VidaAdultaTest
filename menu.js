@@ -64,94 +64,85 @@
   }
 
   const st = document.createElement('style');
-  st.textContent = `#vaMenu{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:1000}
-#vaMenu.on{display:flex}
-#vaMenu .hoja{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-#vaMenu .cab{display:flex;align-items:center;margin-bottom:12px;color:#0c3a6d;font-weight:700;font-size:17px}
-#vaMenu .cab span{flex:1}
-#vaMenu .cab button{border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:16px;color:#0c3a6d}
+  st.textContent = `#vaMenu:not(.on),#vaBandeja:not(.on){display:none}
 #vaMenu .rej{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#vaMenu a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border-radius:14px;background:#f3f6fa;color:#0c3a6d;text-decoration:none;font-size:15px}
+#vaMenu a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border-radius:14px;background:var(--va-fondo);color:var(--va-marca);text-decoration:none;font-size:15px}
 #vaMenu a b{font-size:30px;font-weight:normal}
-#vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}
+#vaMenu a.on{outline:2px solid var(--va-marca2);background:var(--va-marca-tenue)}
 #vaTopBars{position:sticky;top:0;left:0;right:0;z-index:30;flex:none;width:100%}
 #vaTopBars #testbar{display:block;width:100%;background:#ffcf4a!important;color:#3a2a00!important;text-align:center;font:700 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;padding:5px 8px!important;border-bottom:1px solid #e6b835}
 #vaTopBars #testbar[hidden]{display:none!important}
-#vaOffBanner{background:#fff3cd;color:#6b4e00;border-bottom:1px solid #f0d78c;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}
+#vaOffBanner{background:var(--va-aviso-fondo);color:var(--va-aviso);border-bottom:1px solid var(--va-borde);padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}
 #vaOffBanner[hidden]{display:none!important}
-#vaNegBanner{background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#vaNegBanner{background:var(--va-mal-fondo);color:var(--va-mal);border-bottom:1px solid var(--va-borde);padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
-#vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
+#vaNegBanner a{color:var(--va-mal);text-decoration:underline;cursor:pointer;white-space:nowrap}
 nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 [data-va-bell-slot]{display:inline-flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
 .htop:has(.animal:not([hidden])) [data-va-bell-slot]{flex-direction:column}
 [data-va-priv]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
-[data-va-priv].on{background:#fff;border-color:#fff;color:#0c3a6d;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.22)}
+[data-va-priv].on{background:#fff;border-color:#fff;color:var(--va-marca);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.22)}
 [data-va-priv]:active{filter:brightness(1.08)}
 [data-va-priv][hidden]{display:none!important}
-#vaMenu .va-priv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #eef2f7}
-#vaMenu .va-priv-lbl{font-size:12.5px;color:#334155;font-weight:600}
-#vaMenu .va-priv-tog{border:1px solid #cfd8e3;background:#f3f6fa;color:#0c3a6d;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer}
-#vaMenu .va-priv-tog.on{border-color:#0c3a6d;background:#0c3a6d;color:#fff}
+#vaMenu .va-priv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--va-gris-tenue)}
+#vaMenu .va-priv-lbl{font-size:12.5px;color:var(--va-texto);font-weight:600}
+#vaMenu .va-temas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#vaMenu .va-temas button{border:1px solid var(--va-borde-campo);background:var(--va-fondo);color:var(--va-marca);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer}
+#vaMenu .va-temas button.on{border-color:var(--va-marca);background:var(--va-marca);color:#fff}
+#vaMenu .va-priv-tog{border:1px solid var(--va-borde-campo);background:var(--va-fondo);color:var(--va-marca);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer}
+#vaMenu .va-priv-tog.on{border-color:var(--va-marca);background:var(--va-marca);color:#fff}
 html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-security:disc!important}
 @supports not (-webkit-text-security:disc){html.va-priv [data-va-priv-inp]{filter:blur(5px)!important}}
 [data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,box-shadow .18s}
 [data-va-bell].has-pend{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 2px rgba(245,158,11,.38),0 2px 8px rgba(0,0,0,.22)}
 [data-va-bell]:active{filter:brightness(1.08)}
 [data-va-bell][hidden]{display:none!important}
-[data-va-bell] .va-bdg{position:absolute;top:-5px;right:-5px;background:#d6404d;color:#fff;font:700 10px/16px system-ui,sans-serif;min-width:16px;height:16px;border-radius:99px;padding:0 4px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25);font-style:normal}
-#vaBandeja{position:fixed;inset:0;background:rgba(12,24,42,.52);display:none;align-items:flex-end;justify-content:center;z-index:1050}
-#vaBandeja.on{display:flex}
-#vaBandeja .hoja{background:#fff;width:100%;max-width:580px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233}
-#vaBandeja .cab{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#0c3a6d;font-weight:700;font-size:17px}
-#vaBandeja .cab span{flex:1}
-#vaBandeja .cab button{border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:16px;color:#0c3a6d;cursor:pointer}
-#vaBandeja .bn-neg{background:#fdecee;color:#9b1c1c;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px}
-#vaBandeja .bn-neg a{color:#9b1c1c;font-weight:700}
-#vaBandeja .bn-it{border:1px solid #e3e8ef;border-radius:12px;padding:10px;margin-bottom:8px;background:#fafcff}
+[data-va-bell] .va-bdg{position:absolute;top:-5px;right:-5px;background:var(--va-mal);color:#fff;font:700 10px/16px system-ui,sans-serif;min-width:16px;height:16px;border-radius:99px;padding:0 4px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25);font-style:normal}
+#vaBandeja .bn-neg{background:var(--va-mal-fondo);color:var(--va-mal);border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px}
+#vaBandeja .bn-neg a{color:var(--va-mal);font-weight:700}
+#vaBandeja .bn-it{border:1px solid var(--va-borde);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--va-fondo)}
 #vaBandeja .bn-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-#vaBandeja .bn-top input[type=checkbox]{width:18px;height:18px;accent-color:#0c3a6d;flex:none;margin:0}
-#vaBandeja .bn-tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#eef2f7;color:#0c3a6d}
-#vaBandeja .bn-tag.warn{background:#fff3cd;color:#8a5200}
-#vaBandeja .bn-tag.tr{background:#e6f4ea;color:#1e6b34}
-#vaBandeja .bn-del{margin-left:auto;border:0;background:none;color:#8a99ad;font-size:15px;cursor:pointer;padding:2px 6px}
+#vaBandeja .bn-top input[type=checkbox]{width:18px;height:18px;accent-color:var(--va-marca);flex:none;margin:0}
+#vaBandeja .bn-tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--va-gris-tenue);color:var(--va-marca)}
+#vaBandeja .bn-tag.warn{background:var(--va-aviso-fondo);color:var(--va-aviso)}
+#vaBandeja .bn-tag.tr{background:var(--va-bien-fondo);color:var(--va-bien)}
+#vaBandeja .bn-del{margin-left:auto;border:0;background:none;color:var(--va-suave);font-size:15px;cursor:pointer;padding:2px 6px}
 #vaBandeja .bn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#vaBandeja input[type=text],#vaBandeja input[type=date],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;font-size:13.5px;background:#fff;color:#172233}
-#vaBandeja .bn-det{margin-top:6px;border-top:1px dashed #e3e8ef;padding-top:5px}
-#vaBandeja .bn-det>summary{cursor:pointer;font-size:12px;font-weight:600;color:#0c3a6d;list-style:none;display:flex;align-items:center;gap:5px;user-select:none}
+#vaBandeja input[type=text],#vaBandeja input[type=date],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--va-borde-campo);border-radius:8px;font-size:13.5px;background:var(--va-tarjeta);color:var(--va-texto)}
+#vaBandeja .bn-det{margin-top:6px;border-top:1px dashed var(--va-borde);padding-top:5px}
+#vaBandeja .bn-det>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--va-marca);list-style:none;display:flex;align-items:center;gap:5px;user-select:none}
 #vaBandeja .bn-det>summary::-webkit-details-marker{display:none}
 #vaBandeja .bn-det>summary::before{content:'▸';font-size:11px;display:inline-block;transition:transform .15s}
 #vaBandeja .bn-det[open]>summary::before{transform:rotate(90deg)}
 #vaBandeja .bn-det-body{margin-top:6px;display:flex;flex-direction:column;gap:6px}
-#vaBandeja .bn-lbl{display:block;font-size:11px;color:#68778d;margin-bottom:2px}
-#vaBandeja .bn-raw{font-size:11.5px;color:#68778d;margin-top:5px;word-break:break-word}
-#vaBandeja .bn-cb{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:#0c3a6d;cursor:pointer}
-#vaBandeja .bn-cb input{width:16px;height:16px;accent-color:#0c3a6d;margin:0}
-#vaBandeja .bn-act{width:100%;border:0;border-radius:11px;padding:12px;font-size:14.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;margin-top:8px}
+#vaBandeja .bn-lbl{display:block;font-size:11px;color:var(--va-suave);margin-bottom:2px}
+#vaBandeja .num-aviso{font-size:12px;color:var(--va-aviso);margin-top:5px}#vaBandeja .num-aviso.mal{color:var(--va-mal);font-weight:600}#vaBandeja .num-aviso[hidden]{display:none}
+#vaBandeja .bn-raw{font-size:11.5px;color:var(--va-suave);margin-top:5px;word-break:break-word}
+#vaBandeja .bn-cb{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--va-marca);cursor:pointer}
+#vaBandeja .bn-cb input{width:16px;height:16px;accent-color:var(--va-marca);margin:0}
+#vaBandeja .bn-act{width:100%;border:0;border-radius:11px;padding:12px;font-size:14.5px;font-weight:700;background:var(--va-marca);color:#fff;cursor:pointer;margin-top:8px}
 #vaBandeja .bn-act:disabled{opacity:.45;cursor:default}
-#vaBandeja .bn-sec{border:0;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#eef2f7;color:#0c3a6d;cursor:pointer;margin-top:6px}
-#vaBandeja .bn-other{display:flex;align-items:center;gap:10px;border:1px solid #d9e4f2;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f4f8fd;font-size:13.5px;color:#172233}
+#vaBandeja .bn-sec{border:0;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:var(--va-gris-tenue);color:var(--va-marca);cursor:pointer;margin-top:6px}
+#vaBandeja .bn-other{display:flex;align-items:center;gap:10px;border:1px solid var(--va-borde);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--va-fondo);font-size:13.5px;color:var(--va-texto)}
 #vaBandeja .bn-other span{flex:1;line-height:1.35}
-#vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:#0c3a6d;color:#fff;text-decoration:none;white-space:nowrap;flex:none}
+#vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:var(--va-marca);color:#fff;text-decoration:none;white-space:nowrap;flex:none}
 #vaBandeja .bn-ir:active{filter:brightness(1.1)}
-#vaBandeja .bn-av{display:flex;align-items:center;gap:10px;border:1px solid #d2e4f8;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f0f6ff;font-size:13.5px;color:#172233}
+#vaBandeja .bn-av{display:flex;align-items:center;gap:10px;border:1px solid var(--va-borde);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--va-marca-tenue);font-size:13.5px;color:var(--va-texto)}
 #vaBandeja .bn-av.bn-av-col{flex-direction:column;align-items:stretch;gap:8px}
 #vaBandeja .bn-av .bn-av-txt{flex:1;min-width:0;line-height:1.35}
-#vaBandeja .bn-av .bn-av-txt b{display:block;color:#0c3a6d;font-size:13px}
-#vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;white-space:nowrap;flex:none}
+#vaBandeja .bn-av .bn-av-txt b{display:block;color:var(--va-marca);font-size:13px}
+#vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:var(--va-marca);color:#fff;cursor:pointer;white-space:nowrap;flex:none}
 #vaBandeja .bn-av-acts{display:flex;gap:8px;flex-wrap:wrap}
 #vaBandeja .bn-av-acts button{flex:1;min-width:120px;border:0;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
-#vaBandeja .bn-av-del{background:#fdecee;color:#b3261e}
-#vaBandeja .bn-av-keep{background:#0c3a6d;color:#fff}
-#vaBandeja .bn-av-sec{background:#eef2f7;color:#0c3a6d}
+#vaBandeja .bn-av-del{background:var(--va-mal-fondo);color:var(--va-mal)}
+#vaBandeja .bn-av-keep{background:var(--va-marca);color:#fff}
+#vaBandeja .bn-av-sec{background:var(--va-gris-tenue);color:var(--va-marca)}
 #vaBandeja .bn-av-thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
-#vaBandeja .bn-av-th{position:relative;width:58px;height:58px;border-radius:9px;overflow:hidden;border:1px solid #cbd8e8;background:#e5ecf4;padding:0;cursor:pointer;flex:none}
+#vaBandeja .bn-av-th{position:relative;width:58px;height:58px;border-radius:9px;overflow:hidden;border:1px solid var(--va-borde-campo);background:var(--va-gris-tenue);padding:0;cursor:pointer;flex:none}
 #vaBandeja .bn-av-th img{width:100%;height:100%;object-fit:cover;display:block}
 #vaBandeja .bn-av-th .bn-th-vid{position:absolute;bottom:2px;left:2px;background:rgba(15,23,42,.82);color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:4px}
 #vaBandeja .bn-av-th .bn-th-more{position:absolute;inset:0;background:rgba(15,23,42,.62);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
-#vaToastAv{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);background:#0c3a6d;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(12,24,42,.32);font:600 13.5px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:1350;cursor:pointer;display:none}
-#vaToastAv.on{display:block}
-#vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
+#vaBandeja details{margin-top:10px;font-size:12.5px;color:var(--va-suave)}`;
   document.head.appendChild(st);
 
   // [K 12-12, Q24] Aviso permanente (no descartable) en todos los módulos mientras alguna bolsa o plataforma esté en negativo
@@ -271,19 +262,17 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
   }
 
   const bnEl = document.createElement('div');
-  bnEl.id = 'vaBandeja';
-  const parseNumM = v => {
-    let s = String(v || '').trim().replace(/\s/g, '');
-    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-    else if (s.includes(',')) s = s.replace(',', '.');
-    const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 100) / 100;
-  };
-  const parseNumQtyM = v => {
-    let s = String(v || '').trim().replace(/\s/g, '');
-    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-    else if (s.includes(',')) s = s.replace(',', '.');
-    const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 1e8) / 1e8;
-  };
+  bnEl.id = 'vaBandeja'; bnEl.className = 'va-pop';
+  // data-bn-num dice cómo se lee el campo (importe o cantidad), con la misma regla que en todas las apps. Los importes se guardan al céntimo; precios y cantidades, sin redondear.
+  const leeCampo = i => i ? window.VAComun.leerNumero(i.value, i.dataset.bnNum).valor : 0;
+  const leeEuros = i => Math.round(leeCampo(i) * 100) / 100;
+  // Si lo escrito no es un número o tiene dos lecturas, se dice en la fila mientras se escribe. false = así no se puede apuntar
+  function avisarNumero(i) {
+    const n = window.VAComun.avisoNumero(i.value, i.dataset.bnNum), a = i.closest('.bn-it').querySelector('.num-aviso');
+    a.textContent = n.texto; a.classList.toggle('mal', n.mal); a.hidden = !n.texto;
+    return !n.mal;
+  }
+  bnEl.addEventListener('input', e => { if (e.target.matches('[data-bn-num]')) avisarNumero(e.target); });
   const fmtQtyM = n => {
     const v = Number(n) || 0;
     return v > 0 ? v.toFixed(8).replace(/\.?0+$/, '').replace('.', ',') : '';
@@ -315,6 +304,42 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       return null;
     } catch (e) { return null; }
   }
+  function avisarSinSitio(que) {
+    window.VAUI.toast('⚠️ La memoria de este navegador está llena. ' + que + ' Libera espacio y vuelve a intentarlo.', { ms: 9000 });
+  }
+  // La Bandeja se repinta entera (llega otro aviso, se descarta una fila, cambia el tipo…): lo ya tecleado en cada fila se recoge antes y se repone después
+  const claveBn = e => [...e.attributes].map(a => a.name).find(n => /^data-bn-/.test(n) && n !== 'data-bn-num');
+  function recogerEscrito() {
+    const filas = {};
+    bnEl.querySelectorAll('.bn-it').forEach(f => {
+      const campos = {}, foco = document.activeElement;
+      f.querySelectorAll('input,select').forEach(e => {
+        const k = claveBn(e); if (!k || k === 'data-bn-tipo') return;   // el tipo se guarda al elegirlo
+        const def = e.type === 'checkbox' ? e.defaultChecked : e.tagName === 'SELECT' ? ([...e.options].find(o => o.defaultSelected) || e.options[0] || {}).value : e.defaultValue;
+        const v = e.type === 'checkbox' ? e.checked : e.value;
+        if (v !== def) campos[k] = v;
+      });
+      const det = f.querySelector('details'), kf = f.contains(foco) && claveBn(foco);
+      filas[f.dataset.bnId] = { campos, abierto: !!(det && det.open), foco: kf ? { k: kf, i: foco.type === 'text' ? foco.selectionStart : null, j: foco.type === 'text' ? foco.selectionEnd : null } : null };
+    });
+    return filas;
+  }
+  const filaBn = id => [...bnEl.querySelectorAll('.bn-it')].find(f => f.dataset.bnId === id);
+  function reponerEscrito(filas, soloListas) {
+    Object.entries(filas).forEach(([id, x]) => {
+      const f = filaBn(id); if (!f) return;
+      Object.entries(x.campos).forEach(([k, v]) => {
+        const e = f.querySelector('[' + k + ']'); if (!e || (e.tagName === 'SELECT') !== soloListas) return;
+        if (e.type === 'checkbox') { if (!e.disabled) e.checked = v; return; }
+        e.value = v;
+        if (!soloListas) ['input', 'change'].forEach(n => e.dispatchEvent(new Event(n, { bubbles: true })));
+      });
+      if (soloListas) return;
+      const det = f.querySelector('details'); if (det && x.abierto) det.open = true;
+      const e = x.foco && f.querySelector('[' + x.foco.k + ']'); if (!e) return;
+      e.focus({ preventScroll: true }); if (x.foco.i !== null) e.setSelectionRange(x.foco.i, x.foco.j);
+    });
+  }
   function pintarBandeja() {
     const C = window.VAComun;
     const negs = getNegItems();
@@ -343,7 +368,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     const total = pend.length + avs.length + negs.length;
     const pref = actual ? '../' : './';
 
-    let html = `<div class="hoja" role="dialog" aria-modal="true"><div class="cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" data-bn-x aria-label="Cerrar">✕</button></div>`;
+    let html = `<div class="va-hoja" role="dialog"><div class="va-cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" class="va-x" aria-label="Cerrar">✕</button></div>`;
     if (negsProp.length) {
       html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negsProp.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
     }
@@ -372,7 +397,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         if (av.accion === 'rec_compartir') {
           const hSug = (av.datos && av.datos.hitoTitulo) ? av.datos.hitoTitulo : '';
           return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}" data-av-rec="1">
-            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos · compartir')}</b>${escM(av.mensaje || '')}${hSug ? `<div style="font-size:12px;color:#52647a;margin-top:2px">Tarjeta sugerida: <b>${escM(hSug)}</b></div>` : ''}</div>
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos · compartir')}</b>${escM(av.mensaje || '')}${hSug ? `<div style="font-size:12px;color:var(--va-suave);margin-top:2px">Tarjeta sugerida: <b>${escM(hSug)}</b></div>` : ''}</div>
             ${thHtml}
             <div class="bn-av-acts">
               <button type="button" class="bn-av-keep" data-av-rec-act="aceptar_pareja" data-av-rec-id="${escM(av.id)}">💑 Aceptar en pareja</button>
@@ -432,9 +457,9 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
             <div class="bn-det-body">
               ${esInv ? `<div class="bn-grid">
                 <div><label class="bn-lbl">Fecha</label><input type="date" data-bn-fecha value="${escM(fechaIso)}"></div>
-                <div><label class="bn-lbl">Comisión (€)</label><input type="text" inputmode="decimal" data-bn-com data-va-priv-inp placeholder="0,00" value="${escM(comVal)}"></div>
+                <div><label class="bn-lbl">Comisión (€)</label><input type="text" inputmode="decimal" data-bn-com data-bn-num="importe" data-va-priv-inp placeholder="0,00" value="${escM(comVal)}"></div>
               </div>${!esStaking ? `<div class="bn-grid">
-                <div><label class="bn-lbl">Ret. deducible IRPF (€)</label><input type="text" inputmode="decimal" data-bn-retded data-va-priv-inp placeholder="Igual que retención" value="${escM(retDedVal)}"></div>
+                <div><label class="bn-lbl">Ret. deducible IRPF (€)</label><input type="text" inputmode="decimal" data-bn-retded data-bn-num="importe" data-va-priv-inp placeholder="Igual que retención" value="${escM(retDedVal)}"></div>
                 <div><label class="bn-lbl">${it.exDate ? 'Ex-dividendo' : 'Divisa'}</label><input type="text" disabled value="${escM(it.exDate ? String(it.exDate).split('-').reverse().join('/') : (it.divisa || 'EUR'))}"></div>
               </div>` : ''}` : `<div><label class="bn-lbl">Fecha</label><input type="date" data-bn-fecha value="${escM(fechaIso)}"></div>`}
             </div>
@@ -452,19 +477,19 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
             <button type="button" class="bn-del" data-bn-del="${escM(it.id)}" title="Descartar">✕</button>
           </div>
           ${esStaking ? `<div class="bn-grid">
-            <input type="text" inputmode="decimal" data-bn-qty data-va-priv-inp placeholder="Cantidad (${escM(it.simbolo || 'uds')})" value="${escM(qtyVal)}">
+            <input type="text" inputmode="decimal" data-bn-qty data-bn-num="cantidad" data-va-priv-inp placeholder="Cantidad (${escM(it.simbolo || 'uds')})" value="${escM(qtyVal)}">
             <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
           </div>
           <div class="bn-grid" style="margin-top:6px">
             <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
-            <input type="text" inputmode="decimal" data-bn-px data-va-priv-inp placeholder="Precio unit. (€)" value="${escM(pxVal)}">
+            <input type="text" inputmode="decimal" data-bn-px data-bn-num="importe" data-va-priv-inp placeholder="Precio unit. (€)" value="${escM(pxVal)}">
           </div>` : `<div class="bn-grid">
-            <input type="text" inputmode="decimal" data-bn-imp data-va-priv-inp placeholder="Importe (€)" value="${escM(impVal)}">
+            <input type="text" inputmode="decimal" data-bn-imp data-bn-num="importe" data-va-priv-inp placeholder="Importe (€)" value="${escM(impVal)}">
             <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
           </div>
           ${esInv ? `<div class="bn-grid" style="margin-top:6px">
             <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
-            <input type="text" inputmode="decimal" data-bn-ret data-va-priv-inp placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
+            <input type="text" inputmode="decimal" data-bn-ret data-bn-num="importe" data-va-priv-inp placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
           </div>` : `<div class="${mv.bolsas || it.bolsaId ? 'bn-grid' : ''}" style="margin-top:6px">
             <select data-bn-tipo>
               <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
@@ -475,6 +500,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
           </div>
           ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}
           ${!hayBolsaCobee && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
+          <div class="num-aviso" role="status" hidden></div>
           ${detHtml}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(maskTxtM(it.raw))}</div>` : ''}
         </div>`;
@@ -499,15 +525,16 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     }
     if (hist.length) {
       html += `<details><summary>Historial / entrenamiento (${hist.length})</summary><div style="margin-top:6px">` +
-        hist.map(x => `<div style="padding:4px 0;border-bottom:1px solid #eef2f7">${x.estado === 'aceptada' ? '✔' : '✕'} <b>${escM(x.concepto || x.app || '')}</b> ${x.importe ? fmtM(x.importe) : ''} <span style="opacity:.7">(${escM(x.fecha || '')})</span></div>`).join('') +
+        hist.map(x => `<div style="padding:4px 0;border-bottom:1px solid var(--va-gris-tenue)">${x.estado === 'aceptada' ? '✔' : '✕'} <b>${escM(x.concepto || x.app || '')}</b> ${x.importe ? fmtM(x.importe) : ''} <span style="opacity:.7">(${escM(x.fecha || '')})</span></div>`).join('') +
         `<button type="button" class="bn-sec" id="vaBnCopiar">Copiar JSON (para reglas)</button></div></details>`;
     }
     html += `</div>`;
+    const escrito = recogerEscrito(), hojaAntes = bnEl.querySelector('.va-hoja'), alto = hojaAntes ? hojaAntes.scrollTop : 0;
     bnEl.querySelectorAll('input.va-mc-sel-inp').forEach(inp => { if (inp._vaMcApi && inp._vaMcApi.destroy) inp._vaMcApi.destroy(); });
     bnEl.innerHTML = html;
+    reponerEscrito(escrito, true);   // las listas, antes de convertirlas en desplegables propios
     if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(bnEl);
 
-    bnEl.querySelector('[data-bn-x]').onclick = () => bnEl.classList.remove('on');
     bnEl.querySelectorAll('.bn-neg a').forEach(a => a.addEventListener('click', () => bnEl.classList.remove('on')));
     bnEl.querySelectorAll('[data-av-ok]').forEach(b => {
       b.onclick = () => {
@@ -535,28 +562,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
           const detail = { av, accion, handled: false, deferRead: false };
           window.dispatchEvent(new CustomEvent('va-rec-borrado-resuelto', { detail }));
           if (detail.deferRead) return;
-          if (!detail.handled) {
-            try {
-              const rk = P + 'va-recuerdos-v1';
-              const rSt = JSON.parse(localStorage.getItem(rk) || 'null');
-              const ids = (av.datos && Array.isArray(av.datos.itemIds)) ? av.datos.itemIds : (av.datos && av.datos.itemId ? [av.datos.itemId] : []);
-              if (rSt && Array.isArray(rSt.items) && ids.length) {
-                if (accion === 'borrar') {
-                  rSt.items = rSt.items.filter(x => !ids.includes(x.id));
-                } else if (accion === 'privado') {
-                  ids.forEach(iid => {
-                    const it = rSt.items.find(x => x.id === iid);
-                    if (!it) return;
-                    it.ambito = 'privado';
-                    delete it.pendienteBorrado;
-                    delete it.soloPara;
-                  });
-                }
-                rSt.ts = Date.now();
-                localStorage.setItem(rk, JSON.stringify(rSt));
-              }
-            } catch (e) {}
-          }
+          if (!detail.handled) { window.VAUI.ir('../Recuerdos/#bandeja=1'); return; }   // solo Recuerdos sabe hacerlo: el aviso sigue sin leer hasta que se responda allí
         }
         if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(avId);
         pintarBandeja(); pintarCampana();
@@ -600,8 +606,14 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (btnAc) btnAc.onclick = () => {
       const rows = [...bnEl.querySelectorAll('.bn-it')].filter(el => el.querySelector('[data-bn-chk]')?.checked);
       if (!rows.length) return;
+      const malos = rows.flatMap(el => [...el.querySelectorAll('[data-bn-num]')]).filter(i => !avisarNumero(i));
+      if (malos.length) {
+        const i = malos[0], det = i.closest('details'); if (det) det.open = true;
+        avisarNumero(i); window.VAUI.toast('Corrige el número marcado'); i.focus(); return;
+      }
       let nAh = 0, nInv = 0;
       let ahData = null, invData = null;
+      const aceptadas = [];   // se marcan al final, solo si lo apuntado ha quedado guardado
       const leerAh = () => {
         if (ahData) return ahData;
         try { ahData = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); } catch (e) {}
@@ -614,6 +626,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         if (!invData || !Array.isArray(invData.ops)) invData = { v: 1, cuentas: [], activos: [], ops: [], caja: [], config: {} };
         return invData;
       };
+      const apunta = (l, x) => { const i = l.findIndex(y => y && y.id === x.id); if (i < 0) l.push(x); else l[i] = x; };   // el mismo id = ya aceptada en otro móvil
       rows.forEach(el => {
         const id = el.dataset.bnId;
         const orig = C.bandeja(true).find(r => r.id === id);
@@ -621,20 +634,20 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         const fechaInp = (el.querySelector('[data-bn-fecha]')?.value || '').trim();
         const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fechaInp) ? fechaInp : (orig.fecha || new Date().toISOString().slice(0, 10));
         if (orig.modulo === 'inversiones' && orig.origen === 'staking') {
-          const qty = parseNumQtyM(el.querySelector('[data-bn-qty]')?.value);
+          const qty = leeCampo(el.querySelector('[data-bn-qty]'));
           if (!(qty > 0)) return;
-          const px = parseNumM(el.querySelector('[data-bn-px]')?.value);
-          const com = parseNumM(el.querySelector('[data-bn-com]')?.value);
+          const px = leeCampo(el.querySelector('[data-bn-px]'));
+          const com = leeEuros(el.querySelector('[data-bn-com]'));
           const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || ('Staking ' + (orig.simbolo || ''));
           const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
           const inv = leerInv();
           const op = {
-            id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            id: C.idApunte(orig),
             fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: qty, precioUnitario: px,
             comision: com, divisa: orig.divisa || 'EUR', tipoCambioEUR: 1, mueveCaja: false, origenCaja: false, retencion: 0,
             nota: concepto, ts: Date.now()
           };
-          inv.ops.push(op); nInv++;
+          apunta(inv.ops, op); nInv++;
           if (orig.stakingId) {
             inv.config = inv.config || {};
             inv.config.stakingBase = inv.config.stakingBase || {};
@@ -646,47 +659,47 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
             };
           }
           const valorEur = Math.round(qty * px * 100) / 100;
-          C.upsertBandeja(Object.assign({}, orig, {
+          aceptadas.push(Object.assign({}, orig, {
             estado: 'aceptada', fecha, cantidad: qty, precioUnitario: px, comision: com, importe: valorEur, concepto, plataformaId: cuentaId,
             apuntado: { modulo: 'inversiones', opId: op.id, fecha, cantidad: qty, precioUnitario: px, comision: com, cuentaId, activoId: orig.activoId || '' }
-          }), { silencioso: true });
+          }));
           return;
         }
-        const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
+        const imp = leeEuros(el.querySelector('[data-bn-imp]'));
         if (!(imp > 0)) return;
         const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || 'Notificación';
         if (orig.modulo === 'inversiones') {
           const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
-          const ret = parseNumM(el.querySelector('[data-bn-ret]')?.value);
-          const com = parseNumM(el.querySelector('[data-bn-com]')?.value);
+          const ret = leeEuros(el.querySelector('[data-bn-ret]'));
+          const com = leeEuros(el.querySelector('[data-bn-com]'));
           const retDedEl = el.querySelector('[data-bn-retded]');
           const retDed = (retDedEl && retDedEl.dataset.edited === '1' && retDedEl.value.trim() !== '')
-            ? parseNumM(retDedEl.value)
+            ? leeEuros(retDedEl)
             : ((orig.retencionDeducible != null && Math.abs(ret - (Number(orig.retencion) || 0)) < 0.005)
               ? Number(orig.retencionDeducible)
               : ret);
           const inv = leerInv();
           const op = {
-            id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            id: C.idApunte(orig),
             fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: imp,
             comision: com, divisa: 'EUR', tipoCambioEUR: 1, mueveCaja: true, origenCaja: true, retencion: ret,
             ...(retDed !== ret ? { retencionDeducible: retDed } : {}),
             nota: concepto, ts: Date.now()
           };
-          inv.ops.push(op); nInv++;
+          apunta(inv.ops, op); nInv++;
           if (orig.divKey) {
             inv.config = inv.config || {};
             inv.config.divBase = inv.config.divBase || {};
             inv.config.divBase[orig.divKey] = { fecha, importe: imp, retencion: ret, opId: op.id, ts: Date.now() };
           }
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, importe: imp, concepto, plataformaId: cuentaId, retencion: ret, comision: com, retencionDeducible: retDed, apuntado: { modulo: 'inversiones', opId: op.id, fecha, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret, comision: com } }), { silencioso: true });
+          aceptadas.push(Object.assign({}, orig, { estado: 'aceptada', fecha, importe: imp, concepto, plataformaId: cuentaId, retencion: ret, comision: com, retencionDeducible: retDed, apuntado: { modulo: 'inversiones', opId: op.id, fecha, activoId: orig.activoId || '', importe: imp, cuentaId, retencion: ret, comision: com } }));
         } else {
           const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
           const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
           const bolsaDestinoId = tipoM === 'traspaso' ? (el.querySelector('[data-bn-bdest]')?.value || orig.bolsaDestinoId || '') : '';
           const ah = leerAh();
           const mov = {
-            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            id: C.idApunte(orig),
             fecha, tipo: tipoM, importe: imp, concepto
           };
           const chkCb = el.querySelector('[data-bn-cobee]');
@@ -695,12 +708,16 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
           if (esCbB) mov.pago = 'cobee';
           if (bolsaId && (!mov.pago || (C.esBolsaExenta && C.esBolsaExenta(bolsaId)))) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
-          ah.movs.push(mov); nAh++;
-          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }), { silencioso: true });
+          apunta(ah.movs, mov); nAh++;
+          aceptadas.push(Object.assign({}, orig, { estado: 'aceptada', fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, fecha, tipo: tipoM, importe: imp, concepto, pago: esCbB ? 'cobee' : '', bolsaId, bolsaDestinoId } }));
         }
       });
-      if (nAh && ahData) { try { localStorage.setItem(P + 'va-ahorros-v1', JSON.stringify(ahData)); } catch (e) {} }
-      if (nInv && invData) { try { localStorage.setItem(P + 'va-inv-v1', JSON.stringify(invData)); } catch (e) {} }
+      if (nAh && !window.VASync.guardar(P + 'va-ahorros-v1', ahData)) nAh = 0;
+      if (nInv && !window.VASync.guardar(P + 'va-inv-v1', invData)) nInv = 0;
+      const guardadas = aceptadas.filter(x => (x.apuntado.modulo === 'inversiones' ? nInv : nAh));
+      guardadas.forEach(x => C.upsertBandeja(x, { silencioso: true }));
+      if (guardadas.length < aceptadas.length) avisarSinSitio('No se ha apuntado: sigue en la Bandeja.');
+      if (aceptadas.length && !guardadas.length) return;   // sin repintar: se conserva lo corregido en las filas
       if (nAh || nInv) {
         if (C && C.sincronizarNtfyTrasLectura) C.sincronizarNtfyTrasLectura();
         window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
@@ -708,9 +725,13 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       pintarBandeja(); pintarCampana();
       if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
     };
+    reponerEscrito(escrito, false);
+    const hoja = bnEl.querySelector('.va-hoja'); if (hoja && alto) hoja.scrollTop = alto;
   }
   function abrirBandeja() {
     if (window.VAComun && window.VAComun.limpiarNotifLocal) window.VAComun.limpiarNotifLocal();
+    if (window.VAComun && window.VAComun.conciliarBandeja) window.VAComun.conciliarBandeja();
+    if (!bnEl.classList.contains('on')) bnEl.querySelectorAll('.bn-it').forEach(f => f.remove());   // al abrirla de nuevo empieza limpia
     pintarBandeja();
     bnEl.classList.add('on');
   }
@@ -722,33 +743,23 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     try { history.replaceState(null, '', location.pathname + location.search + (limpio ? '#' + limpio : '')); } catch (e) {}
     setTimeout(() => abrirBandeja(), 60);
   }
-  bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    if (document.querySelector('#lightbox:not([hidden]), .modal-bg:not([hidden]), #vaDlg')) return;
-    if (bnEl.classList.contains('on')) bnEl.classList.remove('on');
-    else if (m.classList.contains('on')) m.classList.remove('on');
-  });
   window.vaAbrirBandeja = abrirBandeja;
   window.vaPintarBandeja = pintarBandeja;
 
   const m = document.createElement('div');
-  m.id = 'vaMenu';
+  m.id = 'vaMenu'; m.className = 'va-pop';
   function pintarMenu() {
     const mods = construirLista();
-    const nav = window.VANavidad;
-    const navOn = !!(nav && nav.activo());
-    const navHtml = (nav && (nav.enTemporada() || navOn))
-      ? `<div class="va-nav-bar"><span class="va-nav-sal">${navOn ? '✨ ¡Felices Fiestas! 🎄🎅👑👑👑' : '🎄 Modo Navidad'}</span><button type="button" class="va-nav-tog${navOn ? '' : ' off'}" data-nav-tog>${navOn ? '❄️ Desactivar' : '🎄 Activar'}</button></div>`
-      : '';
+    const T = window.VATemas, pref = T.preferencia(), hoy = T.porFecha(new Date());
+    const temasHtml = `<div class="va-priv-bar"><span class="va-priv-lbl">🎨 Aspecto${T.actual().saludo ? ' · ' + T.actual().saludo : ''}</span></div><div class="va-temas">${
+      [{ id: 'auto', nombre: 'Automático (' + hoy.nombre + ')' }, ...T.lista].map(t => `<button type="button" data-tema="${t.id}" aria-pressed="${t.id === pref}"${t.id === pref ? ' class="on"' : ''}>${t.icono ? t.icono + ' ' : ''}${t.nombre}</button>`).join('')}</div>`;
     const privOn = esPrivM();
     const privHtml = `<div class="va-priv-bar"><span class="va-priv-lbl">${privOn ? '🙈 Cifras de dinero ocultas' : '👁️ Cifras de dinero visibles'}</span><button type="button" class="va-priv-tog${privOn ? ' on' : ''}" data-priv-tog>${privOn ? 'Mostrar cifras' : 'Ocultar cifras'}</button></div>`;
-    m.innerHTML = `<div class="hoja"><div class="cab"><span>${esTest ? 'VidaAdulta TEST' : 'VidaAdulta'}</span><button type="button" aria-label="Cerrar">✕</button></div><div class="rej">${
-      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div>${privHtml}${navHtml}</div>`;
+    m.innerHTML = `<div class="va-hoja"><div class="va-cab"><span>${esTest ? 'VidaAdulta TEST' : 'VidaAdulta'}</span><button type="button" class="va-x" aria-label="Cerrar">✕</button></div><div class="rej">${
+      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div>${privHtml}${temasHtml}</div>`;
     const pt = m.querySelector('[data-priv-tog]');
     if (pt) pt.onclick = () => { if (window.VAComun && window.VAComun.toggleCifrasOcultas) window.VAComun.toggleCifrasOcultas(); pintarMenu(); };
-    const nt = m.querySelector('[data-nav-tog]');
-    if (nt) nt.onclick = () => { if (window.VANavidad) { window.VANavidad.toggle(); pintarMenu(); } };
+    m.querySelectorAll('[data-tema]').forEach(b => { b.onclick = () => { T.elegir(b.dataset.tema); pintarMenu(); }; });
   }
   pintarMenu();
   function fijarBarrasComunes() {
@@ -767,16 +778,9 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (ob.parentNode !== wrap) wrap.appendChild(ob);
     if (nb.parentNode !== wrap) wrap.appendChild(nb);
   }
-  const toastAv = document.createElement('div');
-  toastAv.id = 'vaToastAv';
-  let tAvTimer = null;
-  toastAv.onclick = () => { toastAv.classList.remove('on'); abrirBandeja(); };
   window.addEventListener('va-aviso-pareja', ev => {
     const av = ev && ev.detail; if (!av || document.documentElement.classList.contains('va-emb')) return;
-    toastAv.textContent = '🔔 ' + (av.titulo || 'Aviso') + (av.mensaje ? ': ' + maskTxtM(av.mensaje) : '');
-    toastAv.classList.add('on');
-    clearTimeout(tAvTimer);
-    tAvTimer = setTimeout(() => toastAv.classList.remove('on'), 5000);
+    window.VAUI.toast('🔔 ' + (av.titulo || 'Aviso') + (av.mensaje ? ': ' + maskTxtM(av.mensaje) : ''), { ms: 5000, accion: { texto: 'Ver', fn: abrirBandeja } });
     pintarCampana();
     if (bnEl.classList.contains('on')) pintarBandeja();
   });
@@ -784,7 +788,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
   const montar = () => {
     document.body.appendChild(m);
     document.body.appendChild(bnEl);
-    document.body.appendChild(toastAv);
+    [m, bnEl].forEach(el => window.VAUI.popup(el, { clase: 'on' }));
     fijarBarrasComunes();
     unificarBotonApps();
     inyectarCampana();
@@ -808,15 +812,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (m.classList.contains('on')) pintarMenu();
   });
   window.vaPintarNegBanner = pintarNegBanner;
-  const cerrar = () => m.classList.remove('on');
-  m.addEventListener('click', e => { if (e.target === m || e.target.closest('.cab button')) cerrar(); });
-  m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); cerrar(); } });
+  m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); m.classList.remove('on'); } });
   // Re-evalúa al abrir Apps (así desmarcar verAvanzado en Ahorros oculta Inversiones al instante sin F5)
   document.addEventListener('click', e => { if (e.target.closest('[data-apps]')) { pintarMenu(); m.classList.add('on'); } });
-  // [K 18-12] Skin navideña opcional (100 % frontend, auto 15 dic – 7 ene, reversible en menú Apps)
-  if (!document.documentElement.classList.contains('va-emb') && !window.VANavidad) {
-    const sNav = document.createElement('script');
-    sNav.src = (actual ? '../' : '') + 'navidad.js';
-    document.head.appendChild(sNav);
-  }
 })();

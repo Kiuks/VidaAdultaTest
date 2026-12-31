@@ -1,141 +1,161 @@
 /**
  * VidaAdulta · Service Worker (Web Push nativo + Offline-first shell)
- * - Caché del shell estático (network-first con respaldo offline para Tareas y resto de módulos).
+ * - Con red manda la red; sin red, la copia guardada al instalar la versión (todas las piezas de la misma publicación).
  * - Recepción de notificaciones Web Push nativas agrupadas (tag fijo por destinatario) y apertura de módulo.
  */
 'use strict';
 
-const CACHE_VERSION = 'va-shell-v40';
+// Hay que subirla en cada publicación: es lo que renueva la copia sin conexión
+const CACHE_VERSION = 'v41';
+// Test y producción comparten origen (y este fichero): la carpeta va en el nombre para que ninguno toque lo del otro
+const SITIO = new URL(self.registration.scope).pathname.replace(/\//g, '').toLowerCase() || 'raiz';
+const CACHE_SHELL = `va-shell-${SITIO}-${CACHE_VERSION}`;
+const CACHE_DATOS = `va-datos-${SITIO}`;   // precios, imágenes y librerías externas: sobreviven al cambio de versión
+
 const SHELL_PATHS = [
-  './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
   './badge-96.png',
+  './comun.css',
+  './temas.js',
+  './sync.js',
+  './ui.js',
   './comun.js',
   './menu.js',
   './backup.js',
-  './navidad.js',
-  './Ahorros/',
   './Ahorros/index.html',
-  './Tareas/',
   './Tareas/index.html',
-  './Inversiones/',
   './Inversiones/index.html',
   './Inversiones/engine.js',
-  './Deudas/',
   './Deudas/index.html',
-  './Impuestos/',
   './Impuestos/index.html',
-  './Recuerdos/',
   './Recuerdos/index.html',
-  './Comunes/',
   './Comunes/index.html'
+];
+// Se intentan guardar al instalar si aún no están, sin que un fallo lo impida. El resto (temas nuevos…) se guarda al verlo
+const DATOS_PATHS = [
+  './temas/navidad/fondo.jpg',
+  './temas/navidad/cabecera.jpg',
+  './temas/anonuevo/fondo.svg',
+  './temas/anonuevo/cabecera.svg',
+  './Inversiones/precios.json',
+  './Inversiones/precios_dia.json',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js',
+  'https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
 ];
 
 function absUrl(rel) {
   return new URL(rel, self.registration.scope).href;
 }
+// Una sola copia por fichero: sin ?v=… y con index.html explícito
+function clave(url) {
+  const u = new URL(url);
+  return u.origin + u.pathname.replace(/\/$/, '/index.html');
+}
+const SHELL = new Set(SHELL_PATHS.map(absUrl));
+
+// GitHub Pages sirve todo con max-age=600: durante 10 minutos el navegador reutiliza el fichero de su memoria sin preguntar aquí,
+// y tras una publicación juntaría un comun.js viejo con un index.html nuevo. Todo lo propio sale marcado para preguntar siempre.
+function sinMemoria(resp) {
+  return new Response(resp.body, { headers: { 'Content-Type': resp.headers.get('Content-Type') || '', 'Cache-Control': 'no-cache' } });
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_VERSION);
-    await Promise.allSettled(
-      SHELL_PATHS.map(async p => {
-        try {
-          const url = absUrl(p);
-          const resp = await fetch(url, { cache: 'reload' });
-          if (resp && resp.ok) await cache.put(url, resp);
-        } catch (e) {}
-      })
-    );
+    // Un 404 se salta (fichero que esta versión no tiene); si falla la red no se instala y sigue la versión anterior, entera
+    const piezas = await Promise.all([...SHELL].map(async url => {
+      const resp = await fetch(url + '?v=' + CACHE_VERSION, { cache: 'reload' });
+      if (!resp.ok && resp.status !== 404) throw new Error(resp.status + ' ' + url);
+      return [url, resp];
+    }));
+    const shell = await caches.open(CACHE_SHELL);
+    await Promise.all(piezas.filter(([, resp]) => resp.ok).map(([url, resp]) => shell.put(url, sinMemoria(resp))));
+
+    const datos = await caches.open(CACHE_DATOS);
+    await Promise.allSettled(DATOS_PATHS.map(absUrl).map(async url => {
+      if (await datos.match(url)) return;
+      const resp = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (resp.ok) await datos.put(url, resp);
+    }));
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter(k => k.startsWith('va-shell-') && k !== CACHE_VERSION)
-        .map(k => caches.delete(k))
-    );
+    for (const nombre of await caches.keys()) {
+      if (nombre.startsWith(`va-shell-${SITIO}-`) && nombre !== CACHE_SHELL) await caches.delete(nombre);
+      // Hasta la v40 el nombre no decía de quién era: se quita lo de este sitio y la caché entera si no queda nada del otro
+      if (/^va-shell-v\d+$/.test(nombre)) {
+        const vieja = await caches.open(nombre);
+        const urls = (await vieja.keys()).map(r => r.url);
+        if (urls.some(u => u.startsWith(self.location.origin) && !u.startsWith(self.registration.scope))) {
+          await Promise.all(urls.filter(u => u.startsWith(self.registration.scope)).map(u => vieja.delete(u)));
+        } else await caches.delete(nombre);
+      }
+    }
     await self.clients.claim();
   })());
 });
 
-function shouldBypass(urlObj) {
-  const host = urlObj.hostname;
-  if (
-    host.endsWith('googleapis.com') ||
-    host.endsWith('firebaseapp.com') ||
-    host.endsWith('firebaseio.com') ||
-    host.endsWith('workers.dev') ||
-    host.endsWith('ntfy.sh') ||
-    host.endsWith('coingecko.com')
-  ) return true;
-  return false;
-}
+// Páginas abiertas desde la copia: todas sus piezas salen también de ella, aunque la red vuelva a medias
+const desdeCopia = new Set();
 
 self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  let urlObj;
-  try { urlObj = new URL(req.url); } catch (e) { return; }
-  if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') return;
-  if (shouldBypass(urlObj)) return;
-
-  // SDK Firebase versionado en gstatic: cache-first (inmutable por versión 10.12.2)
-  if (urlObj.hostname === 'www.gstatic.com' && urlObj.pathname.startsWith('/firebasejs/')) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_VERSION);
-      const hit = await cache.match(req);
-      if (hit) return hit;
-      try {
-        const net = await fetch(req);
-        if (net && net.ok) cache.put(req, net.clone()).catch(() => {});
-        return net;
-      } catch (e) {
-        return new Response('', { status: 503, statusText: 'Offline' });
-      }
-    })());
-    return;
-  }
-
-  // Mismo origen dentro del scope de VidaAdulta: Network-first con respaldo offline en caché
-  if (urlObj.origin !== self.location.origin) return;
-  if (!urlObj.href.startsWith(self.registration.scope)) return;
-
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_VERSION);
-    const cleanKey = urlObj.origin + urlObj.pathname;
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tId = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3500) : null;
-    try {
-      const net = await fetch(req, ctrl ? { signal: ctrl.signal } : undefined);
-      if (tId) clearTimeout(tId);
-      if (net && net.ok && net.type === 'basic') {
-        cache.put(cleanKey, net.clone()).catch(() => {});
-      }
-      return net;
-    } catch (e) {
-      if (tId) clearTimeout(tId);
-      let cached = await cache.match(cleanKey);
-      if (!cached && req.mode === 'navigate') {
-        if (cleanKey.endsWith('/')) cached = await cache.match(cleanKey + 'index.html');
-        else cached = await cache.match(cleanKey + '/index.html') || await cache.match(absUrl('./index.html'));
-      }
-      if (cached) return cached;
-      return new Response('Sin conexión y recurso no guardado en caché.', {
-        status: 503,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-      });
-    }
-  })());
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.href.startsWith(self.registration.scope)) event.respondWith(propio(event));
+  // Librerías con la versión en la ruta: no cambian nunca. Firebase (datos y sesión) no pasa por aquí
+  else if (url.hostname === 'unpkg.com' || (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/'))) event.respondWith(libreria(url.href));
 });
+
+async function propio(event) {
+  const req = event.request, k = clave(req.url), navega = req.mode === 'navigate';
+  const cache = await caches.open(SHELL.has(k) ? CACHE_SHELL : CACHE_DATOS);
+  const copia = await cache.match(k);
+  if (copia && !navega && desdeCopia.has(event.clientId)) return copia;
+
+  const ctrl = new AbortController();
+  const tope = copia ? setTimeout(() => ctrl.abort(), 3500) : 0;
+  try {
+    let net = await fetch(req, { cache: 'no-cache', signal: ctrl.signal });
+    clearTimeout(tope);
+    if (!navega && net.status === 200) net = sinMemoria(net);
+    // La copia del shell no se pisa: mezclaría publicaciones
+    if (net.status === 200 && !(copia && SHELL.has(k))) event.waitUntil(cache.put(k, net.clone()).catch(() => {}));
+    return net;
+  } catch (e) {
+    clearTimeout(tope);
+    if (copia) {
+      if (navega) desdeCopia.add(event.resultingClientId);
+      return copia;
+    }
+    if (navega && SHELL.has(k + '/index.html')) return Response.redirect(k + '/');
+    return new Response('Sin conexión y recurso no guardado en caché.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
+}
+
+async function libreria(url) {
+  const cache = await caches.open(CACHE_DATOS);
+  const copia = await cache.match(url);
+  if (copia) return copia;
+  try {
+    const net = await fetch(url);
+    if (net.ok) await cache.put(url, net.clone());
+    return net;
+  } catch (e) {
+    return new Response('', { status: 503, statusText: 'Offline' });
+  }
+}
 
 // ---------- Web Push nativo ----------
 self.addEventListener('push', event => {

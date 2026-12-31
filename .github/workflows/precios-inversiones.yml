@@ -11,6 +11,9 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: precios
+
 jobs:
   precios:
     runs-on: ubuntu-latest
@@ -31,12 +34,17 @@ jobs:
           INV_STAKING: ${{ secrets.INV_STAKING }}
         run: python scripts/actualizar_precios.py
 
-      - name: Publicar precios.json si cambió
+      - name: Publicar los precios
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          [ -f Inversiones/precios.json ] && git add Inversiones/precios.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Precios Inversiones (cifrado)"
-            git push
-          fi
+          git add Inversiones/precios.json Inversiones/precios_dia.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Precios Inversiones (cifrado)"
+          # Si alguien ha subido algo mientras tanto, se recoloca encima; si choca un fichero de precios, vale el recién descargado
+          for intento in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          exit 1

@@ -8,26 +8,27 @@
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../comun.css">
 <style>
-:root{--azul:#0c3a6d;--azul2:#174d8a;--fondo:#f3f6fa;--tarjeta:#fff;--txt:#1b2533;--gris:#6b7685;--rojo:#c62828;--verde:#2e7d32;--ambar:#f2b01e}
+:root{--azul:var(--va-marca);--azul2:var(--va-marca2);--fondo:var(--va-fondo);--tarjeta:var(--va-tarjeta);--txt:var(--va-texto);--gris:var(--va-suave);--rojo:var(--va-mal);--verde:var(--va-bien);--ambar:#f2b01e}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--fondo);color:var(--txt);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html,body{margin:0;background:var(--fondo);color:var(--txt);font:16px/1.35 var(--va-letra)}
 body{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
 header{flex:none;z-index:5;background:var(--azul);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
 header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
 #nube{font-size:13px;opacity:.9}
-#aviso{display:none;background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:14px}
+#aviso{display:none;background:var(--va-aviso-fondo);color:var(--va-aviso);padding:8px 12px;font-size:14px}
 main{flex:1;min-height:0;overflow-y:auto;padding:12px;width:100%;max-width:720px;margin:0 auto}
 main.llenar{max-width:none;display:flex;flex-direction:column;gap:10px}
 main.llenar .lista{flex:1 1 0;margin:0;padding:8px 18px;min-height:0}
 main.llenar details{flex:none;margin:2px 0 0}
 main.llenar .lista .n{font-size:clamp(18px,3.2vh,28px);font-weight:600;color:var(--azul)}
-main.llenar .lista .c{font-size:clamp(15px,2.6vh,22px);background:#e6effa;color:var(--azul2);border-radius:20px;padding:2px 12px}
-main.llenar .lista.nueva{background:none;border:2px dashed #b9c6d6;box-shadow:none;justify-content:center;cursor:pointer}
+main.llenar .lista .c{font-size:clamp(15px,2.6vh,22px);background:var(--va-marca-tenue);color:var(--azul2);border-radius:20px;padding:2px 12px}
+main.llenar .lista.nueva{background:none;border:2px dashed var(--va-borde-campo);box-shadow:none;justify-content:center;cursor:pointer}
 main.llenar .lista.nueva .n{flex:none;color:var(--gris)}
 .lista{cursor:pointer}
-nav{flex:none;background:#fff;border-top:1px solid #dde3ea;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{flex:none;background:var(--va-tarjeta);border-top:1px solid var(--va-borde);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;border:0;background:none;padding:10px 0;font-size:13px;color:var(--gris)}
 nav button b{display:block;font-size:20px;font-weight:normal}
 nav button.on{color:var(--azul);font-weight:600}
@@ -37,101 +38,99 @@ nav button.on{color:var(--azul);font-weight:600}
 .lista .c{color:var(--gris);font-size:14px}
 .ib{border:0;background:none;font-size:18px;padding:4px 6px;color:var(--gris)}
 .btn{border:0;border-radius:10px;background:var(--azul);color:#fff;padding:10px 14px;font-size:15px}
-.btn.sec{background:#e4eaf2;color:var(--azul)}
-.btn.peligro{background:#fde7e7;color:var(--rojo)}
+.btn.sec{background:var(--va-gris-tenue);color:var(--azul)}
+.btn.peligro{background:var(--va-mal-fondo);color:var(--rojo)}
 .alta{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
-.alta input{flex:1;min-width:140px;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px;background:#fff}
-.alta input#sListaT{flex:0 1 155px;min-width:110px;max-width:175px;font-size:14px;padding:9px 10px;border:1px solid #cfd7e2;border-radius:10px;background:#fff;color:var(--txt)}
-.fila{display:flex;align-items:center;padding:8px 4px 8px 10px;border-bottom:1px solid #eef1f5}
+.alta input{flex:1;min-width:140px;font-size:16px;padding:10px;border:1px solid var(--va-borde-campo);border-radius:10px;background:var(--va-tarjeta)}
+.alta input#sListaT{flex:0 1 155px;min-width:110px;max-width:175px;font-size:14px;padding:9px 10px;border:1px solid var(--va-borde-campo);border-radius:10px;background:var(--va-tarjeta);color:var(--txt)}
+.fila{display:flex;align-items:center;padding:8px 4px 8px 10px;border-bottom:1px solid var(--va-borde)}
 .fila:last-child{border-bottom:0}
 .fila .con{flex:1;min-width:0;padding:4px 4px 4px 0;word-break:break-word;cursor:pointer}
 .fila .con small{display:block;color:var(--gris);font-size:12px}
 .fila .con .carac-tag{color:var(--azul2);font-weight:500}
 .lista .n small.l-caracs{display:block;font-size:12px;font-weight:400;color:var(--gris);margin-top:2px}
-.carac-box{margin:8px 0 10px;padding-top:8px;border-top:1px solid #eef1f5}
+.carac-box{margin:8px 0 10px;padding-top:8px;border-top:1px solid var(--va-borde)}
 .carac-box .carac-tit{font-size:12px;font-weight:700;color:var(--azul);margin-bottom:6px}
 #edCaracs{margin-top:10px}
 #edCaracs .cchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-#edCaracs .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#e6effa;color:var(--azul);font-size:13px;font-weight:600}
-#edCaracs .cchip.her{background:#eef2f7;color:var(--gris);font-weight:500}
+#edCaracs .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:var(--va-marca-tenue);color:var(--azul);font-size:13px;font-weight:600}
+#edCaracs .cchip.her{background:var(--va-gris-tenue);color:var(--gris);font-weight:500}
 #edCaracs .cchip button{border:0;padding:0 2px;background:none;color:var(--azul);font-size:13px;line-height:1;cursor:pointer}
 #edCaracs .crow{display:flex;gap:6px;margin-top:6px}
-#edCaracs .crow input{flex:1;font-size:14px;padding:8px 10px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
-#edCaracs .crow button{flex:none;border:0;border-radius:8px;padding:8px 13px;background:#e4eaf2;color:var(--azul);font-weight:700;cursor:pointer}
+#edCaracs .crow input{flex:1;font-size:14px;padding:8px 10px;border:1px solid var(--va-borde-campo);border-radius:8px;background:var(--va-tarjeta)}
+#edCaracs .crow button{flex:none;border:0;border-radius:8px;padding:8px 13px;background:var(--va-gris-tenue);color:var(--azul);font-weight:700;cursor:pointer}
 .fila.hecho .con{text-decoration:line-through;color:var(--verde)}
 .fila.top .con{font-weight:600}
-.fila.sub-row{background:#fafcff}
+.fila.sub-row{background:var(--va-fondo)}
 .sub-tog{width:26px;height:34px;border:0;background:none;color:var(--azul);font-size:15px;font-weight:700;padding:0;margin:0 2px 0 -4px;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center}
-.sub-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;font-size:11px;font-weight:700;background:#e6effa;color:var(--azul2);vertical-align:middle;text-decoration:none!important}
-.fila.hecho .sub-badge{background:#e4f5e9;color:var(--verde)}
-.sub-panel{margin:0 6px 8px 20px;padding:8px 8px 6px 10px;border-left:3px solid #b9cde6;background:#f7fafe;border-radius:0 10px 10px 0;border-bottom:1px solid #e5ecf4}
+.sub-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;font-size:11px;font-weight:700;background:var(--va-marca-tenue);color:var(--azul2);vertical-align:middle;text-decoration:none!important}
+.fila.hecho .sub-badge{background:var(--va-bien-fondo);color:var(--verde)}
+.sub-panel{margin:0 6px 8px 20px;padding:8px 8px 6px 10px;border-left:3px solid var(--va-borde-campo);background:var(--va-fondo);border-radius:0 10px 10px 0;border-bottom:1px solid var(--va-borde)}
 .sub-alta{display:flex;gap:6px;margin-bottom:8px;align-items:center}
-.sub-alta input{flex:1;min-width:100px;font-size:14.5px;padding:8px 10px;border:1px solid #cfd7e2;border-radius:9px;background:#fff}
+.sub-alta input{flex:1;min-width:100px;font-size:14.5px;padding:8px 10px;border:1px solid var(--va-borde-campo);border-radius:9px;background:var(--va-tarjeta)}
 .sub-alta .btn{padding:8px 11px;font-size:14px}
 .sub-alta .btn.sec{padding:6px 8px;display:inline-flex;align-items:center}
-.sub-panel .card{margin-bottom:6px;box-shadow:none;border:1px solid #e5ecf4}
+.sub-panel .card{margin-bottom:6px;box-shadow:none;border:1px solid var(--va-borde)}
 .sub-panel .fila{padding:6px 4px 6px 8px}
 .sub-panel details{margin:6px 0 2px}
 .sub-panel details summary{font-size:13px;padding:4px 2px}
 .sub-panel .vacio{padding:10px 6px;font-size:13px}
-.chip{border:0;background:#eef2f7;border-radius:8px;width:38px;height:32px;margin-left:3px;font-size:15px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px;cursor:pointer}
+.chip{border:0;background:var(--va-gris-tenue);border-radius:8px;width:38px;height:32px;margin-left:3px;font-size:15px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px;cursor:pointer}
 .chip svg,.mc-op .ico svg{display:block}
 .edcab{display:flex;gap:8px;align-items:center}
-.edcab input{flex:1;min-width:0;font-size:18px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
+.edcab input{flex:1;min-width:0;font-size:18px;padding:10px;border:1px solid var(--va-borde-campo);border-radius:10px}
 .edcab .ib{font-size:22px;padding:6px 8px}
 .chip.est svg{width:24px;height:24px}
-.chip.est{width:36px;height:36px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
+.chip.est{width:36px;height:36px;margin:0 8px 0 0;background:var(--va-tarjeta);border:2px solid var(--va-borde);border-radius:10px}
 .cabfila .est{width:36px;margin:0 8px 0 0;text-align:center;flex:none}
 .alta .btn.sec{padding:8px 10px;display:inline-flex;align-items:center}
-.cabfila{display:flex;align-items:flex-end;padding:8px 4px 6px 10px;border-bottom:1px solid #dde3ea;font-size:10px;color:var(--gris);letter-spacing:-.3px}
+.cabfila{display:flex;align-items:flex-end;padding:8px 4px 6px 10px;border-bottom:1px solid var(--va-borde);font-size:10px;color:var(--gris);letter-spacing:-.3px}
 .cabfila .con{flex:1}
 .cabfila span.col-c{width:38px;margin-left:3px;font-size:9.5px;text-align:center;flex:none;overflow:hidden}
 .cabfila span.col-del{width:30px;margin-left:2px;flex:none}
 .del-row{width:30px;height:32px;margin-left:2px;padding:0;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;opacity:.68}
 .del-row:hover,.del-row:active{opacity:1;color:var(--rojo)}
 .sec-tit{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);margin:2px 2px 6px}
-.f-drop{background:var(--tarjeta);border-radius:12px;box-shadow:0 1px 3px #0001;margin-bottom:10px;overflow:hidden}
+.f-drop{overflow:hidden}
 .f-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:10px 12px;font-size:14.5px;font-weight:700;color:var(--azul);cursor:pointer;text-align:left}
 .f-head .f-res{flex:1;text-align:right;font-weight:600;color:var(--gris);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .f-head .f-car{color:var(--gris);font-size:13px;flex:none}
-.f-body{border-top:1px solid #eef1f5;padding:8px 12px 10px}
+.f-body{border-top:1px solid var(--va-borde);padding:8px 12px 10px}
 .f-body[hidden]{display:none}
 .f-chk{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14.5px;cursor:pointer}
 .f-chk input{width:19px;height:19px;accent-color:var(--azul);margin:0;flex:none}
-.f-acts{display:flex;gap:6px;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #eef1f5}
-.f-acts button{border:0;background:#eef2f7;color:var(--azul);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.f-acts{display:flex;gap:6px;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid var(--va-borde)}
+.f-acts button{border:0;background:var(--va-gris-tenue);color:var(--azul);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
 .f-acts .der{margin-left:auto;background:var(--azul);color:#fff}
-.mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
-.mc-op.on{background:#e6effa;outline:2px solid var(--azul2)}
+.mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--va-fondo);border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
+.mc-op.on{background:var(--va-marca-tenue);outline:2px solid var(--azul2)}
 .mc-op .ico{width:52px;display:flex;justify-content:center;font-size:20px;letter-spacing:-1px;flex:none}
 .mc-op small{display:block;color:var(--gris);font-size:12px}
 #mc h3{margin:0 0 12px;font-size:17px;color:var(--azul)}
 .filtro{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.filtro button{flex:none;border:1px solid #cfd7e2;background:#fff;border-radius:18px;padding:6px 12px;font-size:14px;color:var(--txt)}
+.filtro button{flex:none;border:1px solid var(--va-borde-campo);background:var(--va-tarjeta);border-radius:18px;padding:6px 12px;font-size:14px;color:var(--txt)}
 .filtro button.on{background:var(--azul);border-color:var(--azul);color:#fff}
 details{margin:14px 0}
 details summary{color:var(--gris);font-size:14px;padding:6px 2px;cursor:pointer}
-.mini{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid #eef1f5;gap:6px}
+.mini{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--va-borde);gap:6px}
 .mini span{flex:1}
 .mini button{font-size:13px;padding:6px 8px}
 h2{font-size:17px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
 h2 .t{flex:1}
 .leyenda{font-size:12px;color:var(--gris);margin:8px 2px}
-dialog{border:0;border-radius:14px;padding:16px;width:min(94vw,460px)}
-dialog::backdrop{background:#0006}
 .campo{margin-bottom:10px}
 .campo label{display:block;font-size:13px;color:var(--gris);margin-bottom:3px}
-.campo input,.campo select{width:100%;font-size:16px;padding:8px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
+.campo input,.campo select{width:100%;font-size:16px;padding:8px;border:1px solid var(--va-borde-campo);border-radius:8px;background:var(--va-tarjeta)}
 .dos{display:flex;gap:8px}.dos>*{flex:1;min-width:0}
 .dos .campo input,.dos .campo select{font-size:14px;padding:8px 6px}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .acciones .der{margin-left:auto}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cal .cab{font-size:12px;color:var(--gris);text-align:center;padding:4px 0}
-.cal .dia{background:#fff;border-radius:8px;min-height:52px;padding:3px;font-size:13px;border:2px solid transparent}
+.cal .dia{background:var(--va-tarjeta);border-radius:8px;min-height:52px;padding:3px;font-size:13px;border:2px solid transparent}
 .cal .dia.fuera{opacity:.35}
 .cal .dia.hoy{border-color:var(--azul2)}
-.cal .dia.sel{background:#e6effa}
+.cal .dia.sel{background:var(--va-marca-tenue)}
 .pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin:1px}
 .pt.pendiente{background:var(--azul2)}.pt.retrasada{background:var(--rojo)}.pt.hecha{background:var(--verde)}
 .pt.limite{border-radius:1px}
@@ -157,12 +156,15 @@ dialog::backdrop{background:#0006}
   <button data-p="ajustes"><b>⚙</b>Ajustes</button>
   <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
 </nav>
+<script src="../temas.js"></script>
+<script src="../sync.js"></script>
+<script src="../ui.js"></script>
 <script src="../comun.js"></script>
-<script src="../menu.js"></script>
 <script src="../backup.js"></script>
+<script src="../menu.js"></script>
 
-<dialog id="dlg"></dialog>
-<dialog id="mc"></dialog>
+<dialog id="dlg" class="va-dialogo"></dialog>
+<dialog id="mc" class="va-dialogo"></dialog>
 
 <script type="module">
 // ===== Parámetros (ver doc VidaAdulta › Tareas › Parámetros fijos) =====
@@ -239,22 +241,17 @@ const RAPIDEZ = { rapida: 3, media: 2, larga: 1 };
 // ---------- Estado local ----------
 function cargar() {
   try { const s = JSON.parse(localStorage.getItem(CLAVE)); if (s && s.v === 1) return s; } catch (e) {}
-  return { v: 1, listas: {}, tareas: {}, ajustes: {}, pend: {} };
+  return { v: 1, listas: {}, tareas: {}, ajustes: {} };
 }
 const S = cargar();
-S.listas ||= {}; S.tareas ||= {}; S.pend ||= {};
+S.listas ||= {}; S.tareas ||= {}; delete S.pend;   // la cola la lleva sync.js
 S.ajustes = Object.assign({}, AJ_DEF, S.ajustes || {});
 LISTAS_DEF.forEach((l, i) => { if (!S.listas[l.id]) S.listas[l.id] = { id: l.id, nombre: l.nombre, modo: l.modo, orden: i, borrado: false, actualizado: 0 }; });
 let errorLocal = '';
 function guardar() {
-  const raw = JSON.stringify(S);
-  if (window.VAComun && window.VAComun.guardarSeguro) {
-    const r = window.VAComun.guardarSeguro(CLAVE, raw);
-    errorLocal = r.ok ? '' : 'Memoria local del navegador llena: los cambios se intentan guardar en la nube.';
-    return r.ok;
-  }
-  try { localStorage.setItem(CLAVE, raw); errorLocal = ''; return true; }
-  catch (e) { errorLocal = 'Memoria local del navegador llena: los cambios se intentan guardar en la nube.'; return false; }
+  const bien = window.VASync.guardar(CLAVE, S);
+  errorLocal = bien ? '' : 'Memoria local del navegador llena: los cambios se intentan guardar en la nube.';
+  return bien;
 }
 guardar();
 const A = () => S.ajustes;
@@ -294,8 +291,7 @@ function tocar(col, obj) {
   obj.actualizado = Date.now();
   obj.quien = usuario?.email || '';
   if (col === 'meta') S.ajustes = obj; else S[col][obj.id] = obj;
-  S.pend[col + '/' + (col === 'meta' ? 'ajustes' : obj.id)] = 1;
-  guardar(); programarSubida(); pintarNube();
+  guardar(); if (motor) motor.marcar(); pintarNube();
 }
 // [F9d] Copiar de producción también trae tus listas privadas (y quita las lápidas aPrivado del común)
 async function leerPrivProd(listas, tareas) {
@@ -309,10 +305,8 @@ async function leerPrivProd(listas, tareas) {
 function cambiarPrivacidad(l, priv) {
   const nueva = { ...l }; if (priv) nueva.privada = true; else delete nueva.privada;
   tocar('listas', nueva);
-  const ts = Object.values(S.tareas).filter(t => t.lista === l.id);
-  ts.forEach(t => tocar('tareas', { ...t }));
-  [['listas', l.id], ...ts.map(t => ['tareas', t.id])].forEach(([c, i]) => { S.pend[(priv ? 'fant:' : 'qp:') + c + '/' + i] = 1; });
-  guardar(); programarSubida(); pintar();
+  Object.values(S.tareas).filter(t => t.lista === l.id).forEach(t => tocar('tareas', { ...t }));   // cambian de sitio con su lista
+  pintar();
 }
 function avisarLista(listaId, accion, concepto) {
   const l = S.listas[listaId];
@@ -399,8 +393,22 @@ function ir(p) {
   pantalla = p;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   if (p === 'tareas') reordenarTodas(false);
-  pintar();
+  pintar(); cuadrarPestana();
 }
+// Atrás del móvil: desde otra pestaña vuelve a Listas, y desde Listas sale. Una sola entrada de historial ({ pest }), debajo de las de los pop-ups (ui.js).
+let esperandoHist = false;   // hay un viaje del historial a medias o la entrada de un pop-up por retirar: al terminar se vuelve a mirar
+function cuadrarPestana() {
+  const h = history.state || {}, pest = pantalla === 'listas' ? '' : pantalla;
+  if (esperandoHist || (h.pest || '') === pest) return;
+  if (h.vaui) esperandoHist = true;
+  else if (!pest) { esperandoHist = true; history.back(); }
+  else history[h.pest ? 'replaceState' : 'pushState'](Object.assign({}, h, { pest }), '');
+}
+window.addEventListener('popstate', e => {
+  const h = e.state || {}; if (h.vaui) return;
+  if (esperandoHist) { esperandoHist = false; cuadrarPestana(); return; }
+  if ((h.pest || 'listas') !== pantalla) ir(h.pest || 'listas');
+});
 document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => ir(b.dataset.p));
 function pintar() {
   $('#main').classList.toggle('llenar', pantalla === 'listas');
@@ -748,7 +756,7 @@ function pintarTareas() {
   $('#titulo').textContent = unicaLista ? unicaLista.nombre : 'Tareas';
   if (!$('#vistaTareas')) {
     $('#main').innerHTML = `<div id="vistaTareas">
-      <div class="f-drop" id="tarFiltroBox">
+      <div class="card f-drop" id="tarFiltroBox">
         <button type="button" class="f-head" id="tarFiltroHead" aria-expanded="false">
           <span>Listas</span>
           <span class="f-res" id="tarFiltroRes">Todas</span>
@@ -762,7 +770,7 @@ function pintarTareas() {
         <button class="btn">+</button>
         <button type="button" class="btn sec" id="bRefr" title="Pasar tachadas a Hechas y reordenar">${ICONO_REFR}</button>
       </form>
-      <div class="f-drop" id="tarOpcBox">
+      <div class="card f-drop" id="tarOpcBox">
         <button type="button" class="f-head" id="tarOpcHead" aria-expanded="false">
           <span>Opciones de nueva tarea</span>
           <span class="f-res" id="tarOpcRes">Por defecto</span>
@@ -947,14 +955,12 @@ function matchcode(id, campo) {
     const ico = campo === 'urg' && v === 'fecha' ? calIco(t.urg === 'fecha' && t.limite ? Number(t.limite.slice(8)) : '', '#174d8a') : ICONO[campo][v];
     const extra = campo === 'urg' && v === 'fecha' && t.urg === 'fecha' && t.limite ? ` · ahora ${corta(t.limite)}` : '';
     return `<button class="mc-op${t[campo] === v ? ' on' : ''}" data-v="${v}"><span class="ico">${ico}</span><span>${tit}<small>${sub}${extra}</small></span></button>`;
-  }).join('') + `<div class="acciones"><button class="btn sec der" id="mcX">Cerrar</button></div>`;
-  d.querySelector('#mcX').onclick = () => d.close();
+  }).join('');
   d.querySelectorAll('.mc-op').forEach(b => b.onclick = () => {
     const v = b.dataset.v;
     if (campo === 'urg' && v === 'fecha') return elegirLimite(t, d, cerrar);
     fijar(t, campo, v); cerrar();
   });
-  d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) d.close(); };   // toque fuera = cerrar
   if (!d.open) d.showModal();
 }
 function elegirLimite(t, d, cerrar) {
@@ -967,20 +973,23 @@ function elegirLimite(t, d, cerrar) {
       const f = fechaStr(new Date(y, m - 1, 1 - desf + i));
       h += `<div class="dia${f.slice(0, 7) !== mes ? ' fuera' : ''}${f === h0 ? ' hoy' : ''}${f === t.limite ? ' sel' : ''}" data-f="${f}" style="min-height:40px;text-align:center;cursor:pointer">${Number(f.slice(8))}</div>`;
     }
-    h += `</div><div class="acciones"><button class="btn sec" id="mcV">‹ Volver</button><button class="btn sec der" id="mcX">Cerrar</button></div>`;
+    h += `</div><div class="acciones"><button class="btn sec" id="mcV">‹ Volver</button></div>`;
     d.innerHTML = h;
     d.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { mes = fechaStr(new Date(y, m - 1 + Number(b.dataset.n), 1)).slice(0, 7); pinta(); });
     d.querySelectorAll('.dia').forEach(e => e.onclick = () => { fijar(t, 'urg', 'fecha', e.dataset.f); cerrar(); });
     d.querySelector('#mcV').onclick = () => matchcode(t.id, 'urg');
-    d.querySelector('#mcX').onclick = () => d.close();
   };
   pinta();
 }
 
 function opciones(campo, v) { return VALORES[campo].map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${DESC[campo][x][0]}</option>`).join(''); }
-// Editor sencillo [K 26-11]: concepto + ✕ arriba; el resto escondido tras ⚙. Todo se guarda al momento.
+// Editor sencillo [K 26-11]: concepto + ✕ arriba; el resto escondido tras ⚙. Todo se guarda al momento, también al cerrarlo de cualquier forma.
+let cerrarEditor = () => $('#dlg').close();
+window.VAUI.popup($('#dlg'), { cerrar: () => cerrarEditor() });
+window.VAUI.popup($('#mc'));
 function editar(id) {
-  const t0 = S.tareas[id]; if (!t0) return; const d = $('#dlg');
+  const t0 = S.tareas[id]; if (!t0) return; const d = $('#dlg'), conceptoIni = t0.concepto;
+  let valoresIni = {};   // lo que se enseñó al abrir: solo se guarda lo que se cambie aquí, no lo que haya cambiado el otro mientras tanto
   const cur = () => S.tareas[id];
   const cambia = (k, v) => {
     const prev = cur();
@@ -988,17 +997,9 @@ function editar(id) {
     if (k === 'urg') c.limite = v === 'fecha' ? (prev.limite || limiteDefecto()) : null;
     if (k === 'limite' && c.urg === 'fecha' && !c.limite) c.limite = limiteDefecto();
     if (k === 'lista' && c.sublistaId && S.tareas[c.sublistaId]?.lista !== v) delete c.sublistaId;
-    const privAntes = !!(S.listas[prev.lista] && S.listas[prev.lista].privada);
-    const privDesp = !!(S.listas[c.lista] && S.listas[c.lista].privada);
-    const moverPriv = tid => {
-      if (k !== 'lista' || privAntes === privDesp) return;
-      if (privDesp) { S.pend['fant:tareas/' + tid] = 1; delete S.pend['qp:tareas/' + tid]; }
-      else { S.pend['qp:tareas/' + tid] = 1; delete S.pend['fant:tareas/' + tid]; }
-    };
-    moverPriv(c.id);
     tocar('tareas', c);
     if (k === 'lista' && c.esSublista) {
-      vivas().filter(x => x.sublistaId === c.id).forEach(h => { moverPriv(h.id); tocar('tareas', { ...h, lista: v }); });
+      vivas().filter(x => x.sublistaId === c.id).forEach(h => tocar('tareas', { ...h, lista: v }));
     }
   };
   const moverDestino = destId => {
@@ -1011,17 +1012,9 @@ function editar(id) {
     if (nuevaLista === prev.lista && (nuevaSubId || null) === oldSubId) return;
     const c = { ...prev, lista: nuevaLista };
     if (nuevaSubId) c.sublistaId = nuevaSubId; else delete c.sublistaId;
-    const privAntes = !!(S.listas[prev.lista] && S.listas[prev.lista].privada);
-    const privDesp = !!(S.listas[c.lista] && S.listas[c.lista].privada);
-    const moverPriv = tid => {
-      if (privAntes === privDesp) return;
-      if (privDesp) { S.pend['fant:tareas/' + tid] = 1; delete S.pend['qp:tareas/' + tid]; }
-      else { S.pend['qp:tareas/' + tid] = 1; delete S.pend['fant:tareas/' + tid]; }
-    };
-    moverPriv(c.id);
     tocar('tareas', c);
     if (c.esSublista) {
-      vivas().filter(x => x.sublistaId === c.id).forEach(h => { moverPriv(h.id); tocar('tareas', { ...h, lista: nuevaLista }); });
+      vivas().filter(x => x.sublistaId === c.id).forEach(h => tocar('tareas', { ...h, lista: nuevaLista }));
     }
     if (oldSubId && oldSubId !== nuevaSubId) sincronizarSublista(oldSubId);
     if (nuevaSubId) {
@@ -1055,9 +1048,11 @@ function editar(id) {
   const guardarValoresEd = () => {
     const c = cur(); if (!c || c.esSublista) return;
     if (!d.querySelector('[data-carac-val]')) return;
-    const prev = normValores(c.valores);
-    const next = leerValoresEd();
-    if (JSON.stringify(prev) !== JSON.stringify(next)) cambia('valores', next);
+    const leidos = leerValoresEd(), next = normValores(c.valores);
+    const tocados = Object.keys({ ...valoresIni, ...leidos }).filter(k => leidos[k] !== valoresIni[k]);
+    if (!tocados.length) return;
+    tocados.forEach(k => { Object.keys(next).filter(x => x.toLowerCase() === k.toLowerCase()).forEach(x => { delete next[x]; }); if (leidos[k]) next[k] = leidos[k]; });
+    valoresIni = leidos; cambia('valores', next);
   };
   const pintarCaracsEd = () => {
     const box = $('#edCaracs'), c = cur();
@@ -1095,13 +1090,14 @@ function editar(id) {
       const v = existingKey ? vals[existingKey] : '';
       return `<div class="campo"><label>${esc(k)} <small style="color:var(--gris);font-weight:400">(opcional)</small></label><input type="text" data-carac-val="${esc(k)}" value="${esc(v)}" placeholder="Opcional" autocomplete="off"></div>`;
     }).join('');
+    valoresIni = leerValoresEd();
     box.querySelectorAll('[data-carac-val]').forEach(inp => {
       inp.onchange = guardarValoresEd;
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
     });
   };
-  const cerrar = () => {
-    const v = $('#edC').value.trim(); if (v && v !== cur().concepto) cambia('concepto', v);
+  const cerrar = cerrarEditor = () => {
+    const v = $('#edC').value.trim(); if (v && v !== conceptoIni) cambia('concepto', v);
     if (cur().esSublista) {
       const inp = $('#edSubCInp');
       if (inp && inp.value.trim()) {
@@ -1117,14 +1113,11 @@ function editar(id) {
   const sync = () => { lim.disabled = cur().urg !== 'fecha'; lim.value = cur().limite || ''; };
   sync();
   pintarCaracsEd();
-  $('#edX').onclick = cerrar;
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
   d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); if (e.dataset.k === 'lista') pintarCaracsEd(); });
   $('#edArch').onclick = () => { const c = cur(); const eraHecha = c.est === 'hecho'; tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado && !h.archivada).forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' })); if (c.sublistaId) sincronizarSublista(c.sublistaId); if (!eraHecha) avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
   $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Borrada', c.concepto); d.close(); };
-  d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
-  d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();
   if (window.VAComun && window.VAComun.matchcode && $('#edListaMc')) {
     const apiEdL = window.VAComun.matchcode($('#edListaMc'), {
@@ -1207,8 +1200,7 @@ function pintarAjustes() {
 }
 
 // ---------- Nube (Firebase) ----------
-let fb = null, estadoNube = 'cargando', errorNube = '', primera = {}, temporizador = null;
-const enVuelo = new Set();
+let fb = null, errorNube = '', motor = null;
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = t ? 'block' : 'none'; }
 function pintarNube() {
   const sinRed = typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -1216,7 +1208,7 @@ function pintarNube() {
   // Sin cobertura lo muestra el banner común #vaOffBanner (menu.js) en todas las apps
   const msg = sinRed
     ? errorLocal
-    : (errorLocal || errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
+    : (errorLocal || errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : ''));
   aviso(msg);
   if (pantalla === 'ajustes') pintarCuentaAjustes();
 }
@@ -1236,79 +1228,102 @@ $('#bEntrar').onclick = entrar;
 const ref = (col, id) => col === 'meta' ? fb.fs.doc(fb.db, ...ESPACIO, 'meta', 'ajustes') : fb.fs.doc(fb.db, ...ESPACIO, col, id);
 const PRIV = () => [TEST ? 'test_usuarios' : 'usuarios', usuario.uid];
 const refP = (col, id) => fb.fs.doc(fb.db, ...PRIV(), PCOL[col], id);
-const esPriv = (col, o) => !!o && (col === 'listas' ? !!o.privada : col === 'tareas' ? !!(S.listas[o.lista] && S.listas[o.lista].privada) : false);
-const destino = (col, id, o) => col !== 'meta' && esPriv(col, o) ? refP(col, id) : ref(col, id);
+const esPriv = (col, o) => !!o && (col === 'listas' ? !!o.privada : !!(S.listas[o.lista] && S.listas[o.lista].privada));
 const limpio = o => JSON.parse(JSON.stringify(o));
-function fallo(e) {
-  errorNube = e?.code === 'permission-denied'
-    ? 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.'
-    : 'Error de nube: ' + (e?.code || e?.message || e);
+function fallo(e) {   // mismos textos que las demás apps
+  const det = String((e && (e.code || e.message)) || '').trim();
+  errorNube = /memoria-llena/.test(det) ? ''   // ya lo dice errorLocal
+    : /permission/i.test(det) ? `Sin acceso a la nube: ${usuario && usuario.email ? 'la cuenta ' + usuario.email : 'esta cuenta'} no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.`
+    : 'Sin conexión con la nube; se reintentará.' + (det ? ' (' + det.slice(0, 60) + ')' : '');
   pintarNube();
 }
-function programarSubida() { if (!usuario) return; clearTimeout(temporizador); temporizador = setTimeout(subir, ESPERA_SUBIDA_MS); }
-function subir() {
-  if (!usuario || !fb) return;
-  Object.keys(S.pend).forEach(k => {
-    // Movimientos de privacidad: lápida en el común (al pasar a privada) o borrar la copia privada (al pasar a compartida)
-    if (k.startsWith('fant:') || k.startsWith('qp:')) {
-      if (enVuelo.has(k)) return; enVuelo.add(k);
-      const [c, i] = k.slice(k.indexOf(':') + 1).split('/'); const o = S[c] && S[c][i];
-      const p = k.startsWith('fant:') ? fb.fs.setDoc(ref(c, i), { id: i, aPrivado: true, borrado: true, ...(o && o.lista ? { lista: o.lista } : {}), actualizado: (o && o.actualizado) || Date.now() }) : fb.fs.deleteDoc(refP(c, i));
-      p.then(() => { enVuelo.delete(k); delete S.pend[k]; guardar(); }).catch(e => { enVuelo.delete(k); fallo(e); });
-      return;
-    }
-    const [col, id] = k.split('/');
-    const obj = col === 'meta' ? S.ajustes : S[col]?.[id];
-    if (!obj) { delete S.pend[k]; return; }
-    const enviado = obj.actualizado, marca = k + '@' + enviado;
-    if (enVuelo.has(marca)) return;
-    enVuelo.add(marca);
-    fb.fs.setDoc(destino(col, id, obj), limpio(obj)).then(() => {
-      enVuelo.delete(marca);
-      const ahora = col === 'meta' ? S.ajustes : S[col][id];
-      if (ahora && ahora.actualizado === enviado) { delete S.pend[k]; guardar(); }
-      errorNube = ''; pintarNube();
-    }).catch(e => { enVuelo.delete(marca); fallo(e); });
+// ---------- Sincronización: motor común (sync.js). Un documento por lista y por tarea, mismo formato de siempre ----------
+// Campos que solo tienen sentido juntos: si los dos móviles los tocan, vale el grupo entero del último. En la papelera cuenta además
+// cuándo se tocó la tarea: entre borrarla en un móvil y editarla en otro manda lo último que se hizo.
+const JUNTOS = { vida: ['borrado', 'eliminado'], avance: ['est', 'archivada'], plazo: ['urg', 'limite'], sitio: ['lista', 'sublistaId'] };
+function aSync({ actualizado, ...o }) {
+  const ts = Number(actualizado) || 0;
+  Object.entries(JUNTOS).forEach(([g, campos]) => {
+    const v = g === 'vida' ? { ts } : {};
+    campos.forEach(k => { if (k in o) { v[k] = o[k]; delete o[k]; } });
+    if (Object.keys(v).length) o[g] = [v];
   });
-  guardar();
+  return { ...o, ts };
 }
-function aplicar(col, id, r) {
-  const l = col === 'meta' ? S.ajustes : S[col][id];
-  if (r && r.aPrivado && l && esPriv(col, l)) return false;   // lápida del común de algo que aquí es privado: no se aplica
-  const ra = r.actualizado || 0, la = l ? (l.actualizado || 0) : -1;
-  if (ra > la) {
-    if (col === 'meta') S.ajustes = Object.assign({}, AJ_DEF, r); else S[col][id] = r;
-    delete S.pend[col + '/' + id]; return true;
-  }
-  if (la > ra) S.pend[col + '/' + id] = 1;
-  return false;
+function deSync({ ts, ...o }) {
+  Object.keys(JUNTOS).forEach(g => { const v = o[g] && o[g][0]; delete o[g]; Object.assign(o, v); });
+  delete o.ts; return { ...o, actualizado: ts };
 }
-let desuscribir = [];
-function conectar() {
-  primera = {}; errorNube = '';
-  // Lo hecho sin cuenta (o en otra sesión) se sube y se fusiona por id; nunca se pisa lo local con una nube vacía.
+// Una lista privada vive en el espacio de su dueño y deja en el común una lápida (aPrivado). c = lo del común, p = lo privado.
+// Manda lo privado, salvo que lo común sea posterior (se acaba de compartir); null = el otro la ha hecho solo suya.
+const vigente = (c, p) => p && (!c || c.aPrivado || (p.actualizado || 0) >= (c.actualizado || 0)) ? p : c && !c.aPrivado ? c : null;
+const FUENTES = ['listas', 'tareas', 'plistas', 'ptareas', 'meta'];
+let espejo = {}, vista = { listas: {}, tareas: {}, meta: {} }, desuscribir = [];   // espejo: lo último que ha mandado la nube
+const fuente = k => k === 'meta' ? ref('meta') : k[0] === 'p' ? fb.fs.collection(fb.db, ...PRIV(), PCOL[k.slice(1)]) : fb.fs.collection(fb.db, ...ESPACIO, k);
+const volcar = (k, s) => { espejo[k] = k === 'meta' ? (s.exists() ? { ajustes: s.data() } : {}) : Object.fromEntries(s.docs.map(d => [d.id, d.data()])); };
+async function leerNube() {
+  await Promise.all(FUENTES.filter(k => !espejo[k]).map(async k => {
+    const s = await (k === 'meta' ? fb.fs.getDoc : fb.fs.getDocs)(fuente(k));
+    if (s.metadata.fromCache) throw Object.assign(new Error('sin red'), { code: 'unavailable' });   // sin red, Firestore da una lista vacía: no es que no haya tareas
+    if (!espejo[k]) volcar(k, s);
+  }));
+  let cambio = false; const mudar = [];
+  vista = { listas: {}, tareas: {}, meta: espejo.meta.ajustes ? { ajustes: aSync(espejo.meta.ajustes) } : {} };
   ['listas', 'tareas'].forEach(col => {
-    desuscribir.push(fb.fs.onSnapshot(fb.fs.collection(fb.db, ...ESPACIO, col), snap => {
-      let cambio = false; const vistos = new Set();
-      snap.forEach(d => { vistos.add(d.id); if (aplicar(col, d.id, d.data())) cambio = true; });
-      if (!primera[col]) { primera[col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id) && !esPriv(col, S[col][id])) S.pend[col + '/' + id] = 1; }); }
-      errorNube = ''; guardar(); if (cambio) repintarSuave(); pintarNube(); subir();
-    }, fallo));
-    // [F9d] Lo privado de este usuario
-    desuscribir.push(fb.fs.onSnapshot(fb.fs.collection(fb.db, ...PRIV(), PCOL[col]), snap => {
-      let cambio = false; const vistos = new Set();
-      snap.forEach(d => { vistos.add(d.id); if (aplicar(col, d.id, d.data())) cambio = true; });
-      if (!primera['p' + col]) { primera['p' + col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id) && esPriv(col, S[col][id])) S.pend[col + '/' + id] = 1; }); }
-      guardar(); if (cambio) repintarSuave(); pintarNube(); subir();
-    }, fallo));
+    const C = espejo[col], P = espejo['p' + col];
+    new Set([...Object.keys(C), ...Object.keys(P)]).forEach(id => {
+      const c = C[id], p = P[id], o = vigente(c, p), l = S[col][id];
+      if (!o) { if (!l || !(l.aPrivado || esPriv(col, l))) { S[col][id] = c; cambio = true; } return; }
+      vista[col][id] = aSync(o);
+      // En los dos sitios, o en el que no toca (otro móvil lo ha guardado sin saber aún que la lista cambiaba): se deja solo en el suyo
+      const l0 = vista.listas[o.lista], suya = col === 'listas' ? !!o.privada : l0 ? !!l0.privada : o === p;   // sin su lista no se mueve: lo privado no se enseña en la duda
+      if ((p && c && !c.aPrivado) || (o === p) !== suya) mudar.push([col, id]);
+    });
   });
-  desuscribir.push(fb.fs.onSnapshot(ref('meta'), d => {
-    let cambio = false;
-    if (d.exists()) cambio = aplicar('meta', 'ajustes', d.data()); else S.pend['meta/ajustes'] = 1;
-    guardar(); if (cambio) { vaciarPapelera(); repintarSuave(); } pintarNube(); subir();
-  }, fallo));
+  if (cambio) { guardar(); repintarSuave(); }
+  await Promise.all(mudar.map(([col, id]) => subirRegistro(col, id, vista[col][id], vista[col][id])));
+  return vista;
 }
-function desconectar() { desuscribir.forEach(f => f()); desuscribir = []; errorNube = ''; }
+function leerLocal() {
+  const v = { listas: {}, tareas: {}, meta: S.ajustes.actualizado || !vista.meta.ajustes ? { ajustes: aSync(S.ajustes) } : {} };
+  // Sin fecha = lista de fábrica que nadie ha tocado: no cuenta como cambio si la nube ya la tiene
+  ['listas', 'tareas'].forEach(col => Object.values(S[col]).forEach(o => { if (!o.aPrivado && (o.actualizado || !vista[col][o.id])) v[col][o.id] = aSync(o); }));
+  return v;
+}
+function aplicar(datos) {
+  ['listas', 'tareas'].forEach(col => Object.entries(datos[col]).forEach(([id, x]) => {
+    const o = S[col][id] ||= {};   // el mismo objeto: un pop-up abierto sobre esta tarea ve lo que acaba de llegar
+    Object.keys(o).forEach(k => { delete o[k]; }); Object.assign(o, deSync(x));
+  }));
+  if (datos.meta.ajustes) S.ajustes = Object.assign({}, AJ_DEF, deSync(datos.meta.ajustes));
+  const bien = guardar(); repintarSuave(); return bien;
+}
+const subirRegistro = (col, id, x, leido) => fb.fs.runTransaction(fb.db, async tx => {
+  const leer = async r => { const s = await tx.get(r); return s.exists() ? s.data() : null; };
+  const c = await leer(ref(col, id)), p = esPriv(col, deSync(x)) || espejo['p' + col][id] ? await leer(refP(col, id)) : null, fresco = vigente(c, p);
+  const o = deSync(window.VASync.aplicarCambios(fresco ? { [id]: aSync(fresco) } : {}, { subir: { [id]: x } }, { [id]: leido })[id]);
+  let priv = esPriv(col, o);
+  if (col === 'tareas' && (priv || p || (c && c.aPrivado))) {   // el sitio lo dice su lista en la nube, no la copia de este móvil, que puede ir atrasada
+    const l = vigente(await leer(ref('listas', o.lista)), await leer(refP('listas', o.lista))); priv = l ? !!l.privada : priv || (!!p && fresco === p);
+  }
+  if (c && !fresco && !priv) return;   // mientras tanto el otro la ha hecho solo suya
+  if (!window.VASync.igual(o, priv ? p : c)) tx.set(priv ? refP(col, id) : ref(col, id), limpio(o));
+  if (priv && c && !c.aPrivado) tx.set(ref(col, id), { id, aPrivado: true, borrado: true, ...(o.lista ? { lista: o.lista } : {}), actualizado: o.actualizado });
+  if (!priv && p) tx.delete(refP(col, id));
+});
+async function escribir(cambios, leido) {
+  const tanda = async ops => { for (let i = 0; i < ops.length; i += 20) await Promise.all(ops.slice(i, i + 20).map(f => f())); };
+  // Las listas, antes: dicen en qué sitio van sus tareas
+  for (const col of ['listas', 'tareas']) await tanda(Object.entries((cambios[col] || {}).subir || {}).map(([id, x]) => () => subirRegistro(col, id, x, leido[col][id])));
+  if (cambios.meta) await window.VASync.actualizarDoc(fb.fs, fb.db, ref('meta'), d => deSync(window.VASync.aplicarCambios(d ? { ajustes: aSync(d) } : {}, cambios.meta, leido.meta).ajustes));
+}
+function conectar() {
+  motor = window.VASync.motor({ nombre: 'tareas', uid: usuario.uid, espera: ESPERA_SUBIDA_MS, marcas: true, leerLocal, leerNube, aplicar, escribir,
+    alEstado: (f, e) => { if (f === 'error') return fallo(e); errorNube = ''; if (f === 'ok') vaciarPapelera(); pintarNube(); } });   // con la papelera al día: antes podría eliminar algo que el otro ya ha restaurado
+  const m = motor;
+  desuscribir = FUENTES.map(k => fb.fs.onSnapshot(fuente(k), s => { if (!s.metadata.fromCache) { volcar(k, s); m.ya(); } }, () => { delete espejo[k]; m.ya(); }));
+}
+function desconectar() { desuscribir.forEach(f => f()); desuscribir = []; if (motor) motor.parar(); motor = null; espejo = {}; errorNube = ''; }
 function repintarSuave() {
   const act = document.activeElement;
   if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta' && act.id !== 'iAltaT')) return;
@@ -1317,47 +1332,48 @@ function repintarSuave() {
 let iniciandoFb = false;
 async function iniciarFirebase() {
   if (fb || iniciandoFb) return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) { estadoNube = 'offline'; pintarNube(); return; }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { pintarNube(); return; }
   iniciandoFb = true;
   try {
     const base = `https://www.gstatic.com/firebasejs/${SDK}/`;
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const a = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email && window.VAComun && window.VAComun.setMiRol) window.VAComun.setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines'); if (u) conectar(); pintarNube(); colaTareas(); });
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email) window.VAComun.setMiRol(window.VAComun.rolDe(u.email)); if (u) conectar(); else vaciarPapelera(); pintarNube(); colaTareas(); });
   } catch (e) {
-    estadoNube = 'error';
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) console.error(e);
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) { console.error(e); fallo(e); setTimeout(iniciarFirebase, 15000); }
   } finally { iniciandoFb = false; }
   pintarNube();
 }
-window.addEventListener('offline', () => { pintarNube(); });
-window.addEventListener('online', () => {
-  errorNube = '';
-  pintarNube();
-  if (!fb) iniciarFirebase();
-  else if (usuario) subir();
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && usuario && Object.keys(S.pend || {}).length) subir();
-});
+window.addEventListener('offline', () => { errorNube = ''; pintarNube(); });
+window.addEventListener('online', () => { errorNube = ''; pintarNube(); if (!fb) iniciarFirebase(); });
 
-// ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
+// ---------- Órdenes desde Comunes (copiar / demo / vaciar, solo en Test; restaurar, también en producción) [K 08-12, F1] ----------
 function aplicarCopiaT(d) {
   if (!d || typeof d !== 'object') return 0; let n = 0;
-  if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; n++; } });
-  if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; n++; } });
-  if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
-  guardar(); programarSubida(); pintar(); return n;
+  if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; n++; } });
+  if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; n++; } });
+  if (d.ajustes && typeof d.ajustes === 'object') S.ajustes = Object.assign({}, AJ_DEF, d.ajustes);
+  guardar(); if (motor) motor.marcar(); pintar(); return n;
+}
+const conFechaNueva = (x, ya) => Object.assign({}, x, { actualizado: Math.max(Date.now(), (Number(ya && ya.actualizado) || 0) + 1) });   // gana a lo que haya ahora, también a lo eliminado
+// Vuelve lo que trae la copia, también lo cambiado o borrado después. Lo creado después no se toca, y lo que en la copia estaba borrado no borra nada que hoy esté vivo.
+function restaurarCopiaT(d) {
+  const distinto = (a, b) => !window.VASync.igual({ ...a, actualizado: 0 }, { ...b, actualizado: 0 });
+  const vuelven = col => Object.values(d[col] || {}).filter(x => {
+    if (!x || !x.id || x.aPrivado || x.eliminado) return false;
+    const ya = S[col][x.id]; return !ya || (!ya.aPrivado && (!x.borrado || ya.eliminado) && distinto(x, ya));
+  }).map(x => x.borrado && !S[col][x.id] ? x : conFechaNueva(x, S[col][x.id]));
+  return aplicarCopiaT({ listas: vuelven('listas'), tareas: vuelven('tareas'), ajustes: d.ajustes && distinto(d.ajustes, S.ajustes) ? conFechaNueva(d.ajustes, S.ajustes) : null });
 }
 const esperar = ms => new Promise(r => setTimeout(r, ms));
-async function esperarNube(cond, max) { const t0 = Date.now(); while (Date.now() - t0 < max) { if (cond()) return true; await esperar(250); } return false; }
 let colaHecha = false;
 async function colaTareas() {
-  if (!TEST || !window.VAComun || colaHecha || !window.VAComun.cola.activa('Tareas')) return;
+  if (!window.VAComun || colaHecha || !window.VAComun.cola.activa('Tareas')) return;
+  if (!TEST && window.VAComun.cola.leer().cmd !== 'restaurar') return;
   colaHecha = true;
-  if (usuario) await esperarNube(() => primera.listas && primera.tareas, 8000);
-  const subido = () => usuario ? esperarNube(() => !Object.keys(S.pend).length, 10000) : Promise.resolve();
+  const subido = () => motor ? Promise.race([motor.ya(), esperar(10000)]) : Promise.resolve();
+  await subido();
   await window.VAComun.cola.ejecutar('Tareas', {
     copiar: async () => {
       if (!usuario || !fb) return 'sin cuenta: entra con Google en Tareas';
@@ -1367,16 +1383,14 @@ async function colaTareas() {
         fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))]);
       const listas = {}, tareas = {}; ls.forEach(d => { listas[d.id] = d.data(); }); ts.forEach(d => { tareas[d.id] = d.data(); });
       await leerPrivProd(listas, tareas);
-      const now = Date.now();
-      const bump = (x, prev) => Object.assign({}, x, { actualizado: Math.max(now, (Number(prev && prev.actualizado) || 0) + 1) });
       // Marcar como eliminados los que solo existían en Test
       Object.values(S.tareas).forEach(t => { if (t && t.id && !tareas[t.id] && !t.eliminado) tocar('tareas', { ...t, eliminado: true }); });
       Object.values(S.listas).forEach(l => { if (l && l.id && !listas[l.id] && !l.eliminado) tocar('listas', { ...l, borrado: true, eliminado: true }); });
       // Copiar con timestamp nuevo para ganar a las lápidas de «Vaciar»
       const lsUp = {}, tsUp = {};
-      Object.values(listas).forEach(l => { if (l && l.id) lsUp[l.id] = bump(l, S.listas[l.id]); });
-      Object.values(tareas).forEach(t => { if (t && t.id) tsUp[t.id] = bump(t, S.tareas[t.id]); });
-      const ajUp = aj.exists() ? bump(aj.data(), S.ajustes) : null;
+      Object.values(listas).forEach(l => { if (l && l.id) lsUp[l.id] = conFechaNueva(l, S.listas[l.id]); });
+      Object.values(tareas).forEach(t => { if (t && t.id) tsUp[t.id] = conFechaNueva(t, S.tareas[t.id]); });
+      const ajUp = aj.exists() ? conFechaNueva(aj.data(), S.ajustes) : null;
       aplicarCopiaT({ listas: lsUp, tareas: tsUp, ajustes: ajUp }); await subido();
       const nl = Object.values(lsUp).filter(l => !l.borrado && !l.eliminado).length;
       const nt = Object.values(tsUp).filter(t => !t.borrado && !t.eliminado).length;
@@ -1431,13 +1445,13 @@ async function colaTareas() {
       pintar(); await subido();
       return `${n} listas y tareas borradas`;
     },
-    restaurar: async d => { if (!d || !d.tareas) return 'la copia no trae Tareas'; const n = aplicarCopiaT(d.tareas); await subido(); return `${n} listas y tareas fusionadas`; }
+    restaurar: async d => { if (!d || !d.tareas) return 'la copia no trae Tareas'; const n = restaurarCopiaT(d.tareas); await subido(); return `${n} listas y tareas fusionadas`; }
   });
 }
 if (window.VAComun && window.VAComun.cola.activa('Tareas')) setTimeout(colaTareas, 9000);
 
-vaciarPapelera();
-pintar(); pintarNube();
+ir((history.state && history.state.pest) || 'listas');   // al recargar, o al volver con atrás desde otra app, sigue en la misma pestaña
+pintarNube();
 iniciarFirebase();
 </script>
 </body>
