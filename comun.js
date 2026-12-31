@@ -7,6 +7,14 @@
 (function () {
   'use strict';
   const S = window.VASync;
+  // Pantalla de la publicación anterior (el navegador la guarda 10 minutos) con este fichero nuevo: no se deja correr; se pide la de ahora y se recarga.
+  if (!S) {
+    let antes = 0; try { antes = Number(sessionStorage.getItem('va-recarga')) || 0; sessionStorage.setItem('va-recarga', String(Date.now())); } catch (e) { antes = Date.now(); }
+    window.stop();   // lo que queda de esa pantalla no se ejecuta: ni pinta a medias ni guarda nada
+    if (Date.now() - antes > 15000) fetch(location.href.split('#')[0], { cache: 'reload' }).catch(() => {}).then(() => location.reload());
+    else document.documentElement.innerHTML = '<body style="font:18px/1.5 system-ui;padding:40px 24px;text-align:center">VidaAdulta se está actualizando.<br>Ciérrala y vuelve a abrirla en unos minutos.</body>';
+    return;
+  }
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
   const KEY = P + 'va-comun-v1';
