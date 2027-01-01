@@ -709,10 +709,10 @@
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=45"></script>
-<script src="../backup.js?v=45"></script>
-<script src="../menu.js?v=45"></script>
-<script src="engine.js?v=45"></script>
+<script src="../comun.js?v=46"></script>
+<script src="../backup.js?v=46"></script>
+<script src="../menu.js?v=46"></script>
+<script src="engine.js?v=46"></script>
 <script>
 (() => {
   'use strict';
@@ -4164,8 +4164,8 @@
   window.addEventListener('hashchange', aplicarHashNav);
   window.addEventListener('va-bandeja-aplicada', () => { save(); render(); toast('Operaciones de la Bandeja guardadas'); });
 
-  // Arranque. Al recargar, o al volver con atrás desde otra app, sigue en la pestaña en la que estaba
-  if (history.state && history.state.pest) showTab(history.state.pest);
+  // Arranque. Al recargar, o al volver con atrás desde otra app, sigue en la pestaña en la que estaba; si la cerró el móvil, en Cartera
+  if (window.VAComun.pestInicial()) showTab(window.VAComun.pestInicial()); else cuadrarPestana();
   render();
   aplicarHashNav();
   syncAhorrosBridge(false);

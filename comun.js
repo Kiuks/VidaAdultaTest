@@ -29,15 +29,27 @@
   const colaActivaRaw = () => {
     try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return !!(q && Array.isArray(q.apps) && Date.now() - q.ts < 15 * 60e3); } catch (e) { return false; }
   };
-  let bgPrevio = 0;
-  try { bgPrevio = Number(sessionStorage.getItem(BG_KEY)) || 0; sessionStorage.removeItem(BG_KEY); } catch (e) {}
-  // Si el proceso se cerró estando en segundo plano (Android / pestaña descartada) y el navegador recarga una app sin enlace directo (#…),
-  // arranque limpio en la pantalla inicial de VidaAdulta (selección de app) sin restaurar pantalla ni filtros anteriores.
-  if (bgPrevio > 0 && Date.now() - bgPrevio >= BG_MIN_MUERTE_MS && enApp() && !document.documentElement.classList.contains('va-emb') && !colaActivaRaw() && !hayEnlaceDirecto()) {
-    window.stop();
-    location.replace('../');
-    return;
+  // [K 01-01] ¿La cerró el móvil estando fuera? Chrome en Android borra entonces sessionStorage pero conserva la dirección y history.state (la pestaña):
+  // la app reaparecía en su pestaña de antes con los filtros perdidos. Ahora: antes de 1 h, Inicio de esa app; después, selección de app.
+  const VIVA_KEY = P + 'va-viva';
+  let bgPrevio = 0, arranqueLimpio = false;
+  if (!document.documentElement.classList.contains('va-emb')) {
+    try {
+      const nav = performance.getEntriesByType('navigation')[0], seguia = !!sessionStorage.getItem(VIVA_KEY);
+      bgPrevio = Number((seguia ? sessionStorage : localStorage).getItem(BG_KEY)) || 0;
+      arranqueLimpio = seguia ? bgPrevio > 0 && Date.now() - bgPrevio >= BG_MIN_MUERTE_MS : !!history.state || !!(nav && nav.type !== 'navigate');
+      sessionStorage.setItem(VIVA_KEY, '1');
+      sessionStorage.removeItem(BG_KEY); localStorage.removeItem(BG_KEY);
+    } catch (e) {}
+    arranqueLimpio = arranqueLimpio && enApp() && !colaActivaRaw() && !hayEnlaceDirecto();
+    if (arranqueLimpio && bgPrevio > 0 && Date.now() - bgPrevio >= CADUCIDAD_SEGUNDO_PLANO_MS) {
+      window.stop();
+      location.replace('../');
+      return;
+    }
   }
+  // Pestaña en la que arranca una app: la de antes al recargar o al volver con atrás; Inicio si la había cerrado el móvil
+  const pestInicial = () => arranqueLimpio ? '' : (history.state || {}).pest || '';
   const NOMBRE_KEY = P + 'va-mi-nombre';
   const PRIV_KEY = P + 'va-ocultar-cifras';
   function cifrasOcultas() {
@@ -2222,7 +2234,7 @@
   }
 
   // ---------- Pop-up de otro módulo (regla global 4): se carga esa app oculta en un marco con #editar=… y solo se ve su hoja ----------
-  // abrirEnModulo('Ahorros', 'editar=<id>', alCerrar). La app destino llama a embebido('#suHoja') y avisa al cerrarla.
+  // abrirEnModulo('Ahorros', 'editar=<id>', alCerrar). La app destino llama a embebido('#suHoja', error, datos) y avisa al cerrarla; datos() = lo que devuelve, p. ej. { id }.
   function abrirEnModulo(app, hash, alCerrar) {
     const fr = document.createElement('iframe');
     fr.src = '../' + app + '/#' + hash; fr.title = 'Editar';
@@ -2237,6 +2249,7 @@
       window.removeEventListener('message', fin);
       if (url) { fr.remove(); VAUI.ir(url); return; }
       fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
+      if (ev.data.id) { st = cargar(); emitir(); }   // lo recién creado en el marco, sin esperar al evento «storage»
       try { if (alCerrar) alCerrar(ev.data); } catch (e) {}
       setTimeout(() => { fr.remove(); try { if (alCerrar) alCerrar({ tarde: true }); } catch (e) {} }, 6000);   // deja unos segundos para subir a la nube
     };
@@ -2246,12 +2259,12 @@
     return fr;
   }
   const esEmbebido = () => document.documentElement.classList.contains('va-emb');
-  function embebido(sel, error) {
+  function embebido(sel, error, datos) {
     if (!esEmbebido()) return false;
     const avisa = extra => { try { parent.postMessage(Object.assign({ va: 'edit-cerrado' }, extra || {}), location.origin); } catch (e) {} };
     if (error) { avisa({ error }); return true; }
     const el = document.querySelector(sel); if (!el) { avisa({ error: 'sin-hoja' }); return true; }
-    new MutationObserver(() => { if (el.hidden) avisa(); }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => { if (el.hidden) avisa(datos && datos()); }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
     return true;
   }
 
@@ -2535,10 +2548,15 @@
   let tCaducado = 0;
   let avisoEnCursoHasta = 0;
 
+  // Desde cuándo está fuera (0 = ya no). También en localStorage: es lo único que queda si Android cierra la app
+  function marcarFuera(ts) {
+    try { [sessionStorage, localStorage].forEach(a => ts ? a.setItem(BG_KEY, String(ts)) : a.removeItem(BG_KEY)); } catch (e) {}
+  }
+
   function marcarSalidaInterna() {
     navegandoInterno = true;
     clearTimeout(tCaducado); tCaducado = 0;
-    try { sessionStorage.removeItem(BG_KEY); } catch (e) {}
+    marcarFuera(0);
     clearTimeout(tNavegaReset);
     tNavegaReset = setTimeout(() => { navegandoInterno = false; }, 3000);
   }
@@ -2546,7 +2564,7 @@
   function alOcultarPagina() {
     if (navegandoInterno || esEmbebido()) return;
     ocultoDesde = Date.now();
-    try { sessionStorage.setItem(BG_KEY, String(ocultoDesde)); } catch (e) {}
+    marcarFuera(ocultoDesde);
   }
 
   function alVolverDeSegundoPlano() {
@@ -2557,7 +2575,7 @@
       try { desde = Number(sessionStorage.getItem(BG_KEY)) || 0; } catch (e) {}
     }
     ocultoDesde = 0;
-    try { sessionStorage.removeItem(BG_KEY); } catch (e) {}
+    marcarFuera(0);
     if (!desde) return;
     const ms = Math.max(0, Date.now() - desde);
     const caducado = ms >= CADUCIDAD_SEGUNDO_PLANO_MS;
@@ -2577,7 +2595,7 @@
 
   window.VAComun = {
     esTest, P, ROLES, norm, rolDe, leerNumero, num, avisoNumero, liberarEspacioLocal, guardarSeguro,
-    CADUCIDAD_SEGUNDO_PLANO_MS, hayFormularioEnCurso, irInicio,
+    CADUCIDAD_SEGUNDO_PLANO_MS, hayFormularioEnCurso, irInicio, pestInicial,
     cifrasOcultas, setCifrasOcultas, toggleCifrasOcultas, maskTextoCifras,
     firebaseConfig: FIREBASE_CONFIG, getAuthIdToken,
     lista, todos, get, idFinal, buscarPorNombre, upsert, borrar, enUso, fusionar, hayAhorros, leerAhorros, leerInversiones,
@@ -2639,7 +2657,7 @@
         if (msg && msg.type === 'VA_NOTIF_NAV') {
           avisoEnCursoHasta = Date.now() + 5000;
           clearTimeout(tCaducado); tCaducado = 0;
-          try { sessionStorage.removeItem(BG_KEY); } catch (err) {}
+          marcarFuera(0);
         }
       });
     }

@@ -159,9 +159,9 @@ h2 .t{flex:1}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=45"></script>
-<script src="../backup.js?v=45"></script>
-<script src="../menu.js?v=45"></script>
+<script src="../comun.js?v=46"></script>
+<script src="../backup.js?v=46"></script>
+<script src="../menu.js?v=46"></script>
 
 <dialog id="dlg" class="va-dialogo"></dialog>
 <dialog id="mc" class="va-dialogo"></dialog>
@@ -1450,7 +1450,7 @@ async function colaTareas() {
 }
 if (window.VAComun && window.VAComun.cola.activa('Tareas')) setTimeout(colaTareas, 9000);
 
-ir((history.state && history.state.pest) || 'listas');   // al recargar, o al volver con atrás desde otra app, sigue en la misma pestaña
+ir(window.VAComun.pestInicial() || 'listas');   // al recargar, o al volver con atrás desde otra app, sigue en la misma pestaña; si la cerró el móvil, en Listas
 pintarNube();
 iniciarFirebase();
 </script>

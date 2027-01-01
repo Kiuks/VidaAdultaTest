@@ -757,8 +757,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=45"></script>
-<script src="../menu.js?v=45"></script>
+<script src="../comun.js?v=46"></script>
+<script src="../menu.js?v=46"></script>
 <script>
 (function () {
   'use strict';
@@ -6114,8 +6114,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
     }).catch(() => renderInicio());
   } else {
     listo.then(() => {
-      if (history.state && history.state.pest) setTab(history.state.pest);   // al recargar, o al volver con atrás desde otra app, sigue donde estaba
-      else renderAll();
+      if (C && C.pestInicial()) setTab(C.pestInicial());   // al recargar, o al volver con atrás desde otra app, sigue donde estaba; si la cerró el móvil, en Inicio
+      else { renderAll(); cuadrarPestana(); }
       if (C && typeof C.onCambio === 'function') C.onCambio(alCambiarCuenta);
       setTimeout(alCambiarCuenta, 600);
       window.addEventListener('online', () => { if (!sesion) alCambiarCuenta(); });

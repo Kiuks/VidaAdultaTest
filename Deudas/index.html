@@ -57,7 +57,13 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .int button{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;padding:6px 4px;cursor:pointer}
 .int input{width:96px!important;padding:6px 8px!important}
 #movsTit{font-size:.95rem;color:var(--blue);margin:14px 0 4px}
+.chk{display:flex;align-items:center;gap:8px;font-size:.9rem;margin:10px 2px 0}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
+/* [K 01-01] Abierta encima de Ahorros (#nueva=…): solo la hoja de alta */
+html.va-emb, html.va-emb body{background:transparent!important}
+html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.va-mc){display:none!important}
 </style>
+<script>if(/[#&]nueva=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
@@ -79,6 +85,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   <div id="nuevaBox">
     <label class="f" for="fInt">Con quién</label><input type="text" id="fInt" list="ints" autocomplete="off"><datalist id="ints"></datalist>
     <label class="f" for="fSen">¿Quién debe?</label><select id="fSen"><option value="debo">Yo debo</option><option value="me_deben">Me deben</option></select>
+    <label class="chk" id="fCompBox" hidden><input type="checkbox" id="fComp"><span id="fCompLbl"></span></label>
   </div>
   <div class="g2">
     <div><label class="f" for="fPrin">Importe inicial (€)</label><input type="text" id="fPrin" inputmode="decimal" data-va-priv-inp></div>
@@ -104,8 +111,8 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=45"></script>
-<script src="../menu.js?v=45"></script>
+<script src="../comun.js?v=46"></script>
+<script src="../menu.js?v=46"></script>
 <script>
 (function(){
   'use strict';
@@ -240,14 +247,15 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   // Al cerrar de cualquier forma (✕, fuera, atrás), si hay algo escrito sin guardar se pregunta
   const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input,select')].filter(e => !e.closest('.int') || e.value !== e.defaultValue).map(e => e.value));
-  let edit = null, alAbrir = escrito();
+  let edit = null, alAbrir = escrito(), creada = '';
   const sinPerder = async () => escrito() === alAbrir || await U.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true });
   U.popup($('#dlg'), { cerrar: async () => { if (await sinPerder()) $('#dlg').hidden = true; } });
   function abrir(d) {
     edit = d || null;
     $('#dlgTit').textContent = d ? nomDe(d) : 'Nueva deuda';
     $('#nuevaBox').hidden = !!d;
-    $('#fInt').value = ''; $('#fSen').value = 'debo';
+    $('#fInt').value = ''; $('#fSen').value = 'debo'; $('#fComp').checked = false; $('#fCompBox').hidden = !C.miRol();
+    $('#fCompLbl').textContent = 'Compartida con ' + (C.miRol() === 'ines' ? 'Kike' : 'Inés') + ' (importe de los dos)';
     llenarIntsDeuda();
     $('#fPrin').value = d && d.principal ? String(d.principal).replace('.', ',') : '';
     $('#fEst').value = (d && d.estado) || 'abierta';
@@ -320,11 +328,16 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     const nom = ($('#fInt').value || '').trim(); if (!nom) { toast('Elige con quién'); return; }
     const sen = $('#fSen').value, rol = sen === 'me_deben' ? 'deudor' : 'acreedor';
     let o = C.buscarPorNombre(nom);
+    const comp = !$('#fCompBox').hidden && $('#fComp').checked;
     // [K 09-12, F9d] Regla 4: un nombre nuevo se da de alta con el editor único de interlocutor (el de Comunes)
-    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol], volver: true }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
+    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol], compartido: comp, volver: true }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
     else if (!o.sistema && !(o.roles || []).includes(rol)) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] }));
     const pareja = o.id === 'int-kike' || o.id === 'int-ines';
-    C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen }, base));
+    if (comp && !pareja && !o.compartido) {
+      C.dlg({ titulo: 'Pasar a compartido', texto: `«${o.nombre}» pasará a ser compartido: ${C.miRol() === 'ines' ? 'Kike' : 'Inés'} lo verá en sus Interlocutores.`, ok: 'Seguir' }).then(si => { if (si) { C.upsert(Object.assign({}, C.get(o.id), { compartido: true })); $('#dlgOk').onclick(); } });
+      return;
+    }
+    creada = C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen, compartido: comp }, base)).id;
     $('#dlg').hidden = true; toast('Deuda creada'); pintar();
   };
   C.onCambio(() => { pintar(); if (!movs) traer(); });
@@ -335,6 +348,15 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     else if (!$('#dlg').hidden) pintarCuota();
   });
   pintar(); traer();
+  // [K 01-01] Ahorros › Amortizar › «Nueva deuda» abre aquí encima la hoja de alta (#nueva=debo[&comp=1|0]: de los dos sí o sí | no) y recibe la creada
+  if (C.esEmbebido()) {
+    const q = new URLSearchParams(location.hash.slice(1)), comp = q.get('comp'), caja = $('#fCompBox');
+    abrir(null);
+    if (comp === '1') { $('#fComp').checked = true; $('#fComp').disabled = true; } else if (comp === '0') caja.hidden = true;
+    alAbrir = escrito();
+    C.embebido('#dlg', '', () => ({ id: creada }));
+    return;
+  }
   // Navegación directa desde Ahorros / Comunes (#deuda=<id> | #int=<interlocutorId>)
   function abrirDesdeHash() {
     const h = (location.hash || '').replace(/^#/, ''); if (!h) return;
