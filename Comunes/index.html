@@ -102,6 +102,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     <label class="chk"><input type="checkbox" data-mod="inversiones"><span>📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></span></label>
     <label class="chk"><input type="checkbox" data-mod="deudas"><span>🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></span></label>
     <label class="chk"><input type="checkbox" data-mod="impuestos"><span>🧾 Impuestos</span></label>
+    <label class="chk"><input type="checkbox" data-mod="simulador"><span>🔮 Simulador <span class="small">(qué pasaría si…)</span></span></label>
     <label class="chk"><input type="checkbox" data-mod="bolsas"><span>👛 Bolsas <span class="small">(cuentas en Ahorros: Revolut, TR, Efectivo…)</span></span></label>
     <label class="chk"><input type="checkbox" data-mod="recuerdos"><span>📸 Recuerdos <span class="small">(viajes, fotos y mapa)</span></span></label>
     <p class="small">Solo esconden pantallas: los datos se guardan igual. Un movimiento compartido (p. ej. un envío a inversión de los dos) sale en Ahorros aunque el otro tenga Inversiones oculto. Cada persona lo elige para sí.</p>
@@ -242,10 +243,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=51"></script>
-<script src="../backup.js?v=51"></script>
-<script src="../menu.js?v=51"></script>
-<script src="../Impuestos/renta.js?v=51"></script>
+<script src="../comun.js?v=52"></script>
+<script src="../backup.js?v=52"></script>
+<script src="../menu.js?v=52"></script>
+<script src="../Impuestos/renta.js?v=52"></script>
 <script>
 (function () {
   'use strict';
@@ -564,6 +565,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     if (!C.impSueldos().length) C.ponerSueldo(null, { desde: '2026-01', empresa: 'Empresa (demo)', fijo: 28000, variable: 1500, exento: 0, pagas: 14 });
     C.upsertBien({ id: 'bien-demo-coche', nombre: 'Coche (demo)', valor: 9000, parte: 100, fecha: '2026-06-01', demo: true, borrado: false });
     C.upsertBien({ id: 'bien-demo-piso', nombre: 'Piso (demo)', valor: 180000, parte: 50, fecha: '2026-06-01', demo: true, borrado: false });
+    C.upsertEscenario({ id: 'esce-demo', nombre: 'Comprar casa (demo)', anios: 30, compra: true, cAnio: 2029, cPrecio: 150000, cEntrada: 30000, cGastos: 10, cInteres: 3, cPlazo: 25, cAhorra: 600, demo: true, borrado: false });
     await C.subirYa();
     C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 3 pérdidas, Rentas 2024–2025, dónde vives y sueldo demo`);
   };
@@ -574,6 +576,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
     C.impRentas().concat(C.impExtras()).forEach(x => C.upsertRenta(Object.assign({}, x, { borrado: true })));
     C.bienes().forEach(x => C.upsertBien({ id: x.id, borrado: true }));
+    C.escenarios().forEach(x => C.upsertEscenario({ id: x.id, borrado: true }));
     C.impLugares().forEach(x => C.ponerLugar(x.desde)); C.impSueldos().forEach(x => C.ponerSueldo(x.desde));
     if (C.bandeja) C.bandeja(true).filter(x => !x.borrado).forEach(x => C.upsertBandeja(Object.assign({}, x, { borrado: true })));
     if (C.avisosPareja && C.marcarAvisoLeido) C.avisosPareja(false).forEach(a => C.marcarAvisoLeido(a.id));

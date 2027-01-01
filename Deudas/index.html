@@ -136,8 +136,8 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=51"></script>
-<script src="../menu.js?v=51"></script>
+<script src="../comun.js?v=52"></script>
+<script src="../menu.js?v=52"></script>
 <script>
 (function(){
   'use strict';
@@ -407,13 +407,17 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     else if (!$('#dlg').hidden) pintarCuota();
   });
   pintar(); traer();
-  // [K 01-01] Ahorros › Amortizar › «Nueva deuda» abre aquí encima la hoja de alta (#nueva=debo|me_deben[&comp=1|0][&imp=<€>]: de los dos sí o sí | no) y recibe la creada
+  // [K 01-01] Ahorros › Amortizar › «Nueva deuda» abre aquí encima la hoja de alta (#nueva=debo|me_deben[&comp=1|0][&imp=<€>][&interes=<%>][&plazo=<meses>][&nota=…]: de los dos sí o sí | no) y recibe la creada
   if (C.esEmbebido()) {
     const q = new URLSearchParams(location.hash.slice(1)), comp = q.get('comp'), caja = $('#fCompBox');
     abrir(null);
     if (q.get('nueva') === 'me_deben') { const s = $('#fSen'); s.value = 'me_deben'; if (s._vaMcApi) s._vaMcApi.setVal('me_deben'); s.dispatchEvent(new Event('change', { bubbles: true })); }
     if (comp === '1') { $('#fComp').checked = true; $('#fComp').disabled = true; } else if (comp === '0') caja.hidden = true;
     if (Number(q.get('imp')) > 0) $('#fPrin').value = q.get('imp').replace('.', ',');
+    if (Number(q.get('interes')) > 0) $('#fInt2').value = q.get('interes').replace('.', ',');
+    if (Number(q.get('plazo')) > 0) $('#fPlazo').value = q.get('plazo');
+    if (q.get('nota')) $('#fNota').value = q.get('nota').slice(0, 80);
+    pintarCuota();
     alAbrir = escrito();
     C.embebido('#dlg', '', () => ({ id: creada }));
     return;

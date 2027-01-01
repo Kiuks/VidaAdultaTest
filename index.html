@@ -28,18 +28,20 @@ a{display:block;width:min(90vw,360px);background:var(--va-tarjeta);border-radius
 <a id="lnkInv" href="Inversiones/" hidden>📈 Inversiones</a>
 <a id="lnkDeu" href="Deudas/" hidden>🤝 Deudas</a>
 <a id="lnkImp" href="Impuestos/" hidden>🧾 Impuestos</a>
+<a id="lnkSim" href="Simulador/" hidden>🔮 Simulador</a>
 <a id="lnkRec" href="Recuerdos/" hidden>📸 Recuerdos</a>
 <a href="Comunes/">👤 Perfil</a>
 <script src="temas.js"></script>
 <script src="sync.js"></script>
 <script src="ui.js"></script>
-<script src="comun.js?v=51"></script>
-<script src="menu.js?v=51"></script>
+<script src="comun.js?v=52"></script>
+<script src="menu.js?v=52"></script>
 <script>try {
   const mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null;
   if ((mv && mv.inversiones) || (!mv && window.vaVerInversiones && window.vaVerInversiones())) document.getElementById('lnkInv').hidden = false;
   if (mv && mv.deudas) document.getElementById('lnkDeu').hidden = false;
   if (mv && mv.impuestos) document.getElementById('lnkImp').hidden = false;
+  if (mv && mv.simulador) document.getElementById('lnkSim').hidden = false;
   if (mv && mv.recuerdos) document.getElementById('lnkRec').hidden = false;
 } catch (e) {}</script>
 </body>

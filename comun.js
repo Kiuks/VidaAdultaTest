@@ -24,7 +24,7 @@
   const CADUCIDAD_SEGUNDO_PLANO_MS = 60 * 60 * 1000;
   const BG_MIN_MUERTE_MS = 2000;
   const BG_KEY = P + 'va-segundo-plano';
-  const enApp = () => /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i.test(location.pathname);
+  const enApp = () => /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Simulador|Recuerdos|Comunes)\//i.test(location.pathname);
   const hayEnlaceDirecto = () => !!(location.hash && location.hash.length > 1);
   const colaActivaRaw = () => {
     try { const q = JSON.parse(localStorage.getItem(COLA_KEY) || 'null'); return !!(q && Array.isArray(q.apps) && Date.now() - q.ts < 15 * 60e3); } catch (e) { return false; }
@@ -339,7 +339,8 @@
   // comunidad e hijos sueltos = los últimos: los leen las versiones de antes, y valen mientras no haya lugares.
   // [K 01-01] 'rent-extra-AAAA' { anio, tipo:'extra', plan, deducciones, nota }: lo aportado al plan de pensiones y otras deducciones de ese año.
   // [K 01-01] bienes: casa, coche… { nombre, valor, parte: % mío, fecha de la valoración }. Privado; lo enseña el Patrimonio de Ahorros.
-  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent', bienes: 'bien' };
+  // [K 01-01] escenarios: los supuestos del Simulador (nunca cifras reales: esas se leen al abrirlo). Privado.
+  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent', bienes: 'bien', escenarios: 'esce' };
   function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
   function impUpsert(col, o, opciones) {
     if (!o) return null;
@@ -374,10 +375,10 @@
   }
   // [K 08-12, F9; 13-12 Bolsas Q5; 24-12 Recuerdos] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
   // Por defecto Ahorros y Tareas; Bolsas y Recuerdos apagados por defecto (Inés no ve cambios hasta activarlo).
-  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'bolsas', 'recuerdos'];
+  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'simulador', 'bolsas', 'recuerdos'];
   function modulos() {
     const av = verAvanzado() === true, m = st.ajustes.modulos;
-    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, bolsas: false, recuerdos: false }, m && typeof m === 'object' ? m : {});
+    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, simulador: false, bolsas: false, recuerdos: false }, m && typeof m === 'object' ? m : {});
   }
   function cuentas(soloLiquidas) { return lista('cuenta').filter(x => !x.sistema && (!soloLiquidas || !x.exentoIrpf)); }
   function esBolsaExenta(id) { const o = id ? get(id) : null; return !!(o && !o.borrado && (o.roles || []).includes('cuenta') && o.exentoIrpf); }
@@ -868,7 +869,7 @@
   // ---------- [K 22-12] Service Worker (offline-first + Web Push nativo) ----------
   let swRegProm = null;
   function swRoot() {
-    return /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i.test(location.pathname) ? '../' : './';
+    return /\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Simulador|Recuerdos|Comunes)\//i.test(location.pathname) ? '../' : './';
   }
   function registrarSW() {
     if (swRegProm) return swRegProm;
@@ -1577,6 +1578,7 @@
     ejercicios: tablaImp('ejercicios', 'ejer:'),
     rentas: tablaImp('rentas', 'rent:'),
     bienes: tablaImp('bienes', 'bien:'),
+    escenarios: tablaImp('escenarios', 'esce:'),
     bandeja: { pref: 'bn:', purga: x => x.borrado || (x.estado === 'aceptada' && !(x.apuntado && x.apuntado.deudaId && Date.now() - x.ts < 400 * 864e5)) || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
     avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
     notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
@@ -1695,7 +1697,7 @@
       st.pend[TABLAS[t].pref + x.id] = 1; cambio = true;
     });
     mezcla('interlocutores', r.priv); mezcla('interlocutores', r.comp); mezcla('deudas', r.deuPriv); mezcla('deudas', r.deuComp);
-    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios); mezcla('rentas', (r.imp || {}).rentas); mezcla('bienes', (r.imp || {}).bienes);
+    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios); mezcla('rentas', (r.imp || {}).rentas); mezcla('bienes', (r.imp || {}).bienes); mezcla('escenarios', (r.imp || {}).escenarios);
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) {
       st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); st.pend._aj = 1; cambio = true;
     }
@@ -1790,6 +1792,7 @@
     const ejers = espejoMap(st.imp.ejercicios ||= {}, (p.imp && p.imp.ejercicios) || {}, 'ejer:');
     espejoMap(st.imp.rentas ||= {}, (p.imp && p.imp.rentas) || {}, 'rent:');
     espejoMap(st.imp.bienes ||= {}, (p.imp && p.imp.bienes) || {}, 'bien:');
+    espejoMap(st.imp.escenarios ||= {}, (p.imp && p.imp.escenarios) || {}, 'esce:');
     let aj = false;
     if (p.aj && typeof p.aj === 'object') {
       st.ajustes = Object.assign({}, p.aj, { ts: Math.max(now, (Number(st.ajustes && st.ajustes.ts) || 0) + 1) });
@@ -2726,6 +2729,7 @@
     impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil' && x.tipo !== 'extra'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
     impPerfil, impLugares, impSueldos, ponerLugar, ponerSueldo,
     bienes: () => impLista('bienes').sort((a, b) => valorBien(b) - valorBien(a)), upsertBien: o => impUpsert('bienes', o), valorBien,
+    escenarios: () => impLista('escenarios').sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')), upsertEscenario: o => impUpsert('escenarios', o),
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
     deudas, getDeuda, nombreDeuda, cuotaFrancesa, planDeuda, cuadroPagos, pagoExtra, avisosDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,

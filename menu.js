@@ -5,9 +5,9 @@
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Simulador|Recuerdos|Comunes)\//i) || [])[1] || '';
   const actualKey = actual.toLowerCase();
-  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos', 'comunes'];   // comunes = Perfil: enseña el sueldo
+  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos', 'simulador', 'comunes'];   // comunes = Perfil: enseña el sueldo
   const esPrivM = () => !!(window.VAComun && window.VAComun.cifrasOcultas && window.VAComun.cifrasOcultas());
   const maskTxtM = s => (window.VAComun && window.VAComun.maskTextoCifras) ? window.VAComun.maskTextoCifras(s) : String(s || '');
   const APP_META = {
@@ -16,6 +16,7 @@
     tareas: { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' },
     deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
     impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
+    simulador: { nombre: 'Simulador', icono: '🔮', ruta: 'Simulador' },
     recuerdos: { nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' },
     comunes: { nombre: 'Perfil', icono: '👤', ruta: 'Comunes' }
   };
@@ -44,7 +45,7 @@
     // [K 08-12, F9] Manda el interruptor de cada módulo (Perfil › Ajustes › Módulos visibles); la pantalla en la que estás siempre sale.
     let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
     if (mv) {
-      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Recuerdos', '📸', 'recuerdos']];
+      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Simulador', '🔮', 'simulador'], ['Recuerdos', '📸', 'recuerdos']];
       const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
       out.push({ nombre: 'Perfil', icono: '👤', ruta: 'Comunes' });
       return out;

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Simulador · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../comun.css">
+<style>
+:root{--ink:var(--va-texto);--sub:var(--va-suave);--blue:var(--va-marca);--line:var(--va-borde);--bg:var(--va-fondo)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--va-letra);padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
+header{background:linear-gradient(135deg,var(--blue),var(--va-marca2));color:#fff;padding:16px 16px 14px}
+header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header .htop>div{flex:1;min-width:0}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+main{max-width:620px;margin:0 auto;padding:12px}
+.card{background:var(--va-tarjeta);border-radius:var(--va-radio);box-shadow:var(--va-sombra);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1rem;color:var(--blue)}
+.small{font-size:.82rem;color:var(--sub)}
+.va-btn.sm{padding:6px 10px;font-size:.8rem}
+.va-hoja .va-btn{display:block;width:100%;margin-top:8px}
+.va-hoja .va-btn.borrar:not(.sure){background:var(--va-mal-fondo);color:var(--va-mal)}
+.va-hoja h3{margin:16px 0 0;font-size:.95rem;color:var(--blue)}
+.lin{display:flex;justify-content:space-between;gap:10px;padding:5px 2px;font-size:.92rem}
+.lin b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lin button,.falta button{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;padding:0;cursor:pointer}
+.falta{font-size:.85rem;margin:8px 0 0}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+ul.list li:last-child{border-bottom:0}
+ul.list input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue);flex:none}
+.li-main{flex:1;min-width:0;cursor:pointer}
+.li-title{font-weight:600}
+.li-sub{font-size:.84rem;color:var(--sub);margin-top:2px}
+.ojo{color:var(--va-mal);font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
+input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink);font-family:inherit}
+.chk{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:600;margin:16px 2px 0}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
+.res{background:var(--bg);border-radius:var(--va-radio-s);padding:8px 10px;font-size:.85rem;margin-top:10px}
+#tabla{overflow-x:auto;margin-top:10px}
+#tabla table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+#tabla th,#tabla td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+#tabla th{font-size:.78rem;color:var(--sub);vertical-align:bottom}
+#tabla th:first-child,#tabla td:first-child{text-align:left}
+#tabla td.neg{color:var(--va-mal);font-weight:600}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+</style>
+</head>
+<body>
+<div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
+<header><div class="htop"><div><h1>🔮 Simulador</h1><p>Qué pasaría si…</p></div><span data-va-bell-slot></span></div></header>
+<main>
+  <div class="card"><h2>Tu situación hoy</h2><div id="hoy"></div><div id="falta"></div></div>
+  <div class="card"><h2>Escenarios</h2><ul class="list" id="lista"></ul><button class="va-btn sm" id="btnNuevo" type="button" style="margin-top:10px">+ Escenario</button></div>
+  <div class="card" id="cardRes"><h2>Año a año</h2>
+    <label class="f" for="ver">Qué comparar</label>
+    <select id="ver"><option value="disponible">Dinero disponible</option><option value="patrimonio">Patrimonio</option><option value="conBienes">Patrimonio con bienes</option><option value="ahorrado">Inversiones y plan</option><option value="deudas">Lo que debes</option><option value="cuotas">Cuotas pagadas en el año</option><option value="neto">Sueldo neto del año</option><option value="irpf">Impuesto del sueldo en el año</option></select>
+    <div id="tabla"></div>
+    <p class="small" style="margin:10px 0 0">Orientativo, a final de cada año. Usa los impuestos que se conocen hoy y no cuenta los de vender inversiones ni los de rescatar el plan. Aquí no se cambia nada tuyo.</p>
+  </div>
+</main>
+<div id="dlg" class="va-pop" hidden><div class="va-hoja">
+  <div class="va-cab"><span id="dlgTit">Escenario</span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
+  <div class="g2">
+    <div><label class="f" for="s_nombre">Nombre</label><input type="text" id="s_nombre" maxlength="40" placeholder="Comprar casa…"></div>
+    <div><label class="f" for="s_anios">Cuántos años</label><input type="number" id="s_anios" min="1" max="50"></div>
+  </div>
+  <h3>Tu día a día</h3>
+  <div class="g2">
+    <div><label class="f" for="s_disponible">Dinero disponible hoy (€)</label><input type="text" id="s_disponible" inputmode="decimal" data-va-priv-inp></div>
+    <div><label class="f" for="s_gasto">Gasto al mes, sin cuotas (€)</label><input type="text" id="s_gasto" inputmode="decimal" data-va-priv-inp></div>
+  </div>
+  <div class="g2">
+    <div><label class="f" for="s_sueldoSube">El sueldo sube al año (%)</label><input type="text" id="s_sueldoSube" inputmode="decimal" placeholder="0"></div>
+    <div><label class="f" for="s_gastoSube">El gasto sube al año (%)</label><input type="text" id="s_gastoSube" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <p class="small" style="margin:6px 2px 0">Lo que dejes vacío sale de tus datos de hoy. Sin subidas, todo queda en euros de hoy.</p>
+  <h3>Invertir</h3>
+  <div class="g2">
+    <div><label class="f" for="s_invMes">Cada mes (€)</label><input type="text" id="s_invMes" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+    <div><label class="f" for="s_invRenta">Crecen al año (%)</label><input type="text" id="s_invRenta" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <h3>Plan de pensiones</h3>
+  <div class="g2">
+    <div><label class="f" for="s_planAno">Cada año (€)</label><input type="text" id="s_planAno" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+    <div><label class="f" for="s_planRenta">Crece al año (%)</label><input type="text" id="s_planRenta" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <p class="small" id="planInfo" style="margin:6px 2px 0" hidden></p>
+  <label class="chk"><input type="checkbox" id="s_compra"><span>Comprar algo con un préstamo</span></label>
+  <div id="compraBox" hidden>
+    <p class="small" style="margin:6px 2px 0">Si lo compráis entre dos, escribe solo tu parte.</p>
+    <div class="g2">
+      <div><label class="f" for="s_cPrecio">Precio (€)</label><input type="text" id="s_cPrecio" inputmode="decimal" data-va-priv-inp></div>
+      <div><label class="f" for="s_cAnio">Año de la compra</label><input type="number" id="s_cAnio" min="2020" max="2100"></div>
+    </div>
+    <div class="g2">
+      <div><label class="f" for="s_cEntrada">Entrada (€)</label><input type="text" id="s_cEntrada" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
+      <div><label class="f" for="s_cGastos">Gastos e impuestos (%)</label><input type="text" id="s_cGastos" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <div class="g2">
+      <div><label class="f" for="s_cInteres">Interés anual (%)</label><input type="text" id="s_cInteres" inputmode="decimal" placeholder="0"></div>
+      <div><label class="f" for="s_cPlazo">Plazo (años)</label><input type="number" id="s_cPlazo" min="1" max="50"></div>
+    </div>
+    <div class="g2">
+      <div><label class="f" for="s_cAhorra">Dejas de pagar al mes (€)</label><input type="text" id="s_cAhorra" inputmode="decimal" data-va-priv-inp placeholder="Alquiler…"></div>
+      <div><label class="f" for="s_cSube">Su valor sube al año (%)</label><input type="text" id="s_cSube" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <div id="compraInfo" class="res" role="status" hidden></div>
+  </div>
+  <button class="va-btn" id="dlgOk" type="button">Guardar</button>
+  <button class="va-btn sec" id="dlgDeuda" type="button" hidden>Apuntar el préstamo en Deudas</button>
+  <button class="va-btn sec" id="dlgCopia" type="button" hidden>Duplicar</button>
+  <button class="va-btn borrar" id="dlgDel" type="button" hidden>Borrar escenario</button>
+</div></div>
+<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<script src="../temas.js"></script>
+<script src="../sync.js"></script>
+<script src="../ui.js"></script>
+<script src="../comun.js?v=52"></script>
+<script src="../menu.js?v=52"></script>
+<script src="../Impuestos/renta.js?v=52"></script>
+<script src="simulador.js?v=52"></script>
+<script>
+(function(){
+  'use strict';
+  // [K 01-01] Simulador: los escenarios guardan solo supuestos; tu situación se lee de cada app al abrirlo y aquí no se escribe ningún dato real. Solo cifras, sin recomendaciones.
+  const C = window.VAComun, R = window.RentaCalc, Sim = window.SimCalc, U = window.VAUI, toast = U.toast;
+  const P = C.esTest ? 'test-' : '';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const esPriv = () => !!(C.cifrasOcultas && C.cifrasOcultas());
+  const eur = (n, d = 2) => esPriv() ? '••••' : (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = n => eur(n) + ' €', r2 = n => Math.round(n * 100) / 100;
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], nomMes = i => MESES[i % 12] + ' de ' + Math.floor(i / 12);
+  const lee = k => { try { return JSON.parse(localStorage.getItem(P + k) || 'null'); } catch (e) { return null; } };
+  if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
+  const hoy = new Date(), anioHoy = hoy.getFullYear();
+
+  // ---------- Tu situación: null = aquí no se sabe (nunca se enseña como 0,00 €) ----------
+  let movs = null, reintento = 0;
+  async function traer() {
+    clearTimeout(reintento);
+    const a = await C.leerAhorros();
+    if (a.origen === 'local' || a.origen === 'nube') {
+      const yo = C.miRol(), mia = g => (g.partes || []).find(x => String(x.e).toLowerCase() === yo);
+      movs = C.porDeuda(a.movs.filter(m => m && !m.borrado && m.deudaId).concat(a.compartidos.filter(g => g && !g.borrado && g.deudaId && mia(g))
+        .map(g => ({ id: g.id, fecha: g.fecha, tipo: g.tipo, importe: Number(mia(g).n) || 0, total: Number(g.importe) || 0, deudaId: g.deudaId, comp: true }))));
+    } else if (a.origen === 'error') reintento = setTimeout(traer, 15000);
+    pintar();
+  }
+  function real() {
+    const ah = lee('va-ahorros-resumen') || {}, inv = lee('va-inv-resumen'), deudas = [], num = x => (typeof x === 'number' && !isNaN(x) ? x : null); let me = 0;
+    C.deudas().filter(d => d.estado !== 'cerrada').forEach(d => {
+      const s = C.saldoDeuda(d, movs || []), p = C.planDeuda(d, s);
+      if (C.sentidoDe(d) === 'me_deben') me += s.pendiente; else if (s.pendiente > 0) deudas.push({ id: d.id, pendiente: s.pendiente, interes: Number(d.interes) || 0, cuota: p ? p.cuota : 0 });
+    });
+    const s = R.sueldoDe({ anio: anioHoy, sueldos: C.impSueldos(), hijos: C.impPerfil(anioHoy).hijos });
+    return { anio: anioHoy, mes: hoy.getMonth(), disponible: num(ah.disponible), gasto: num(ah.gasto), meses: ah.meses || 0, inversiones: inv ? num(inv.netoBlancoEUR) : null, bienes: r2(C.bienes().reduce((t, x) => t + C.valorBien(x), 0)),
+      meDeben: r2(me), deudas, debo: r2(deudas.reduce((t, d) => t + d.pendiente, 0)), cuotas: r2(deudas.reduce((t, d) => t + d.cuota, 0)), sinDeudas: !movs && C.deudas().length > 0, sueldos: C.impSueldos(), sueldo: s, perfil: C.impPerfil };
+  }
+  const con = { renta: R, cuadroPagos: C.cuadroPagos, cuotaFrancesa: C.cuotaFrancesa };
+  // Un préstamo ya apuntado en Deudas desde su escenario no se cuenta dos veces
+  const simular = (e, r) => Sim.simular(e.deudaId ? Object.assign({}, r, { deudas: r.deudas.filter(d => d.id !== e.deudaId) }) : r, e, con);
+
+  // Sin tu dinero o tu gasto no hay cifra que valga: se dice qué falta
+  const falta = (e, r) => [!r.disponible && r.disponible !== 0 && typeof e.disponible !== 'number' && 'tu dinero disponible', r.gasto === null && typeof e.gasto !== 'number' && 'tu gasto al mes'].filter(Boolean).join(' y ');
+
+  // ---------- Pantalla ----------
+  const IGUAL = { id: 'igual', nombre: 'Si todo sigue igual' }, MAX = 3;
+  let vista = Object.assign({ ids: ['igual'], ver: 'disponible' }, lee('va-sim-vista'));
+  const guardarVista = () => { try { localStorage.setItem(P + 'va-sim-vista', JSON.stringify(vista)); } catch (e) {} };
+  function pintar() {
+    const r = real(), lin = (t, v) => `<div class="lin"><span>${t}</span><b>${v}</b></div>`, no = '<span class="small">no se sabe</span>';
+    $('#hoy').innerHTML = lin('Dinero disponible', r.disponible === null ? no : fmt(r.disponible)) + lin('Sueldo neto del año', r.sueldo ? fmt(r.sueldo.neto) : no) + lin(`Gasto al mes${r.meses ? ` <span class="small">(media de ${r.meses} ${r.meses === 1 ? 'mes' : 'meses'})</span>` : ''}`, r.gasto === null ? no : fmt(r.gasto))
+      + (r.inversiones === null && !C.modulos().inversiones ? '' : lin('Inversiones', r.inversiones === null ? no : fmt(r.inversiones)))
+      + (r.sinDeudas ? lin('Debes', no) : (r.debo ? lin(`Debes${r.cuotas ? ` <span class="small">(${fmt(r.cuotas)} al mes)</span>` : ''}`, fmt(r.debo)) : '') + (r.meDeben ? lin('Te deben', fmt(r.meDeben)) : '')) + (r.bienes ? lin('Bienes', fmt(r.bienes)) : '');
+    const f = [];
+    if (r.disponible === null || r.gasto === null) f.push(r.disponible === null ? 'Abre <button type="button" data-ir="Ahorros">Ahorros</button> una vez en este móvil para traer tu dinero y tu gasto, o escríbelos en el escenario.' : 'Aún no hay un mes entero de gastos en Ahorros: escribe el gasto en el escenario.');
+    if (!r.sueldo) f.push('Falta <button type="button" data-sueldo>tu sueldo</button>: sin él solo salen gastos.');
+    if (r.inversiones === null && C.modulos().inversiones) f.push('Abre <button type="button" data-ir="Inversiones">Inversiones</button> una vez en este móvil para contarlas.');
+    if (r.deudas.some(d => !d.cuota)) f.push('Hay deudas sin cuota: se quedan como están. Ponla en <button type="button" data-ir="Deudas">Deudas</button>.');
+    $('#falta').innerHTML = f.map(x => `<p class="falta">⚠️ ${x}</p>`).join('');
+    $('#falta').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => U.ir('../' + b.dataset.ir + '/'));
+    $('#falta').querySelectorAll('[data-sueldo]').forEach(b => b.onclick = () => C.abrirEnModulo('Comunes', 'editar=sueldo:nuevo', () => pintar()));
+
+    const todos = [IGUAL].concat(C.escenarios()); vista.ids = vista.ids.filter(id => todos.some(e => e.id === id));
+    const res = new Map(todos.map(e => [e.id, falta(e, r) ? null : simular(e, r)]));
+    $('#lista').innerHTML = todos.map(e => { const x = res.get(e.id), u = x && x.filas[x.filas.length - 1], l = [];
+      if (!x) l.push(`Falta ${falta(e, r)}.`); else {
+      if (x.compra) l.push(`Al comprar necesitas <b>${fmt(x.compra.necesitas)}</b>${x.compra.cuota ? ` y luego ${fmt(x.compra.cuota)} al mes${x.compra.pct !== null && !esPriv() ? ` (el ${x.compra.pct} % de tu sueldo neto)` : ''}` : ''}.`);
+      l.push(`En ${u.anio}: patrimonio <b>${fmt(u.patrimonio)}</b>${u.bienes ? ` · con bienes <b>${fmt(u.conBienes)}</b>` : ''}`);
+      if (x.minimo.valor < 0) l.push(`<span class="ojo">⚠️ El dinero no llega: en ${nomMes(x.minimo.mes)} faltarían ${fmt(-x.minimo.valor)}.</span>`); }
+      return `<li data-id="${esc(e.id)}"><input type="checkbox" aria-label="Comparar ${esc(e.nombre)}"${vista.ids.includes(e.id) ? ' checked' : ''}><div class="li-main"><div class="li-title">${esc(e.nombre)}</div>${l.map(t => `<div class="li-sub">${t}</div>`).join('')}</div></li>`; }).join('');
+    $('#lista').querySelectorAll('li').forEach(li => { const id = li.dataset.id, ch = li.querySelector('input');
+      ch.onchange = () => { if (ch.checked && vista.ids.length >= MAX) { ch.checked = false; return toast('Se comparan hasta ' + MAX + ': quita antes uno'); } vista.ids = ch.checked ? vista.ids.concat(id) : vista.ids.filter(x => x !== id); guardarVista(); pintar(); };
+      li.querySelector('.li-main').onclick = () => { if (id === 'igual') return ch.click(); abrir(C.escenarios().find(e => e.id === id)); }; });
+
+    const sel = todos.filter(e => vista.ids.includes(e.id) && res.get(e.id)), v = vista.ver, dato = f => v === 'ahorrado' ? f.inversiones + f.plan : f[v];
+    $('#cardRes').hidden = !sel.length;
+    const n = Math.max(0, ...sel.map(e => res.get(e.id).filas.length));
+    $('#tabla').innerHTML = `<table><tr><th>Año</th>${sel.map(e => `<th>${esc(e.nombre)}</th>`).join('')}</tr>${Array.from({ length: n }, (_, i) => `<tr><td>${anioHoy + i}</td>${sel.map(e => { const f = res.get(e.id).filas[i]; return f ? `<td${dato(f) < 0 ? ' class="neg"' : ''}>${eur(dato(f), 0)}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</table>`;
+    if (!$('#dlg').hidden) pintarFicha(r);
+  }
+  $('#ver').value = vista.ver; if (!$('#ver').value) { vista.ver = 'disponible'; $('#ver').value = 'disponible'; }
+  $('#ver').addEventListener('change', () => { vista.ver = $('#ver').value; guardarVista(); pintar(); });
+
+  // ---------- Ficha del escenario ----------
+  const CAMPOS = { disponible: 1, gasto: 1, sueldoSube: 0, gastoSube: 0, invMes: 0, invRenta: 0, planAno: 0, planRenta: 0, cPrecio: 0, cEntrada: 0, cGastos: 0, cInteres: 0, cAhorra: 0, cSube: 0 };   // 1 = vacío es «lo de hoy»
+  const ENTEROS = { anios: [1, 50], cAnio: [anioHoy, 2100], cPlazo: [1, 50] };
+  const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input')].map(e => e.type === 'checkbox' ? e.checked : e.value));
+  let edit = null, alAbrir = escrito();
+  const leerFicha = () => { const o = { nombre: $('#s_nombre').value.trim(), compra: $('#s_compra').checked };
+    Object.keys(CAMPOS).forEach(k => { const t = $('#s_' + k).value.trim(); o[k] = t ? C.num(t) : CAMPOS[k] ? null : 0; });
+    Object.keys(ENTEROS).forEach(k => { o[k] = Math.round(Number($('#s_' + k).value)) || 0; }); return o; };
+  U.popup($('#dlg'), { cerrar: async () => { if (escrito() === alAbrir || await U.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true })) $('#dlg').hidden = true; } });
+  function pintarFicha(r = real()) {
+    const o = leerFicha();
+    $('#s_disponible').placeholder = r.disponible === null ? 'Escríbelo' : esPriv() ? '••••' : eur(r.disponible); $('#s_gasto').placeholder = r.gasto === null ? 'Escríbelo' : esPriv() ? '••••' : eur(r.gasto);
+    $('#compraBox').hidden = !o.compra;
+    const ahorra = o.planAno > 0 && r.sueldo ? r2(simular({ anios: 2 }, r).filas[1].irpf - simular({ anios: 2, planAno: o.planAno }, r).filas[1].irpf) : 0;
+    $('#planInfo').hidden = !(o.planAno > 0); $('#planInfo').textContent = `Pagas ${fmt(ahorra)} menos de impuestos al año.` + (o.planAno > R.TOPE_PLAN ? ` Solo descuentan los primeros ${R.TOPE_PLAN.toLocaleString('es-ES', { useGrouping: 'always' })} €.` : '');
+    const c = o.compra && o.cPrecio > 0 ? simular(o, r).compra : null; $('#compraInfo').hidden = !c;
+    if (c) $('#compraInfo').innerHTML = `Necesitas <b>${fmt(c.necesitas)}</b> (entrada y ${fmt(c.gastos)} de gastos).` + (c.hipoteca ? ` Préstamo de ${fmt(c.hipoteca)}: <b>${fmt(c.cuota)}</b> al mes y ${fmt(c.intereses)} de intereses en total.` : ' Sin préstamo.');
+    $('#dlgDeuda').hidden = !(edit && edit.id && c && c.hipoteca > 0 && C.modulos().deudas) || !!(edit.deudaId && C.getDeuda(edit.deudaId) && !C.getDeuda(edit.deudaId).borrado);
+  }
+  function abrir(e) {
+    edit = e || null; const o = Object.assign({}, Sim.DEFECTO, e);
+    $('#dlgTit').textContent = e ? e.nombre : 'Escenario nuevo'; $('#s_nombre').value = e ? e.nombre : ''; $('#s_compra').checked = !!o.compra;
+    Object.keys(CAMPOS).forEach(k => { $('#s_' + k).value = o[k] === null || (!o[k] && !(k === 'cGastos' && e)) ? '' : String(o[k]).replace('.', ','); });
+    Object.keys(ENTEROS).forEach(k => { $('#s_' + k).value = o[k] || (k === 'cAnio' ? anioHoy + 1 : ''); });
+    $('#dlgDel').hidden = $('#dlgCopia').hidden = !e; $('#dlg').hidden = false; alAbrir = escrito(); pintarFicha(); $('#dlg .va-hoja').scrollTop = 0;
+  }
+  $('#dlg').addEventListener('input', () => pintarFicha()); $('#s_compra').addEventListener('change', () => pintarFicha());
+  $('#btnNuevo').onclick = () => abrir(null);
+  // Un número mal escrito («12,5,0») o fuera de rango se avisa y no se guarda
+  function valido(o) {
+    const mal = (k, t) => { toast(t); $('#s_' + k).focus(); return false; };
+    if (!o.nombre) return mal('nombre', 'Ponle un nombre');
+    for (const k of Object.keys(CAMPOS)) { const t = $('#s_' + k).value.trim(); if (t && !(k[0] === 'c' && !o.compra) && (!C.leerNumero(t, 'importe').valido || (o[k] < 0 && !/Renta$|Sube$/.test(k) && k !== 'disponible') || (/Renta$|Sube$/.test(k) && Math.abs(o[k]) > 50))) return mal(k, 'Revisa el número «' + t + '»'); }
+    for (const k of Object.keys(ENTEROS)) if (!(k[0] === 'c' && !o.compra) && !(o[k] >= ENTEROS[k][0] && o[k] <= ENTEROS[k][1])) return mal(k, `Entre ${ENTEROS[k][0]} y ${ENTEROS[k][1]}`);
+    if (o.compra && !(o.cPrecio > 0)) return mal('cPrecio', 'Falta el precio');
+    if (o.compra && o.cEntrada > o.cPrecio) return mal('cEntrada', 'La entrada es mayor que el precio');
+    return true;
+  }
+  function guardar(mas) {
+    const o = leerFicha(); if (!valido(o)) return null;
+    const x = C.upsertEscenario(Object.assign({}, edit || {}, o, mas, { borrado: false }));
+    if (!edit && vista.ids.length < MAX) { vista.ids.push(x.id); guardarVista(); }
+    edit = x; alAbrir = escrito(); return x;
+  }
+  $('#dlgOk').onclick = () => { if (!guardar()) return; $('#dlg').hidden = true; pintar(); toast('Guardado'); };
+  $('#dlgCopia').onclick = () => { const o = leerFicha(); if (!valido(o)) return; const x = C.upsertEscenario(Object.assign(o, { nombre: o.nombre.slice(0, 32) + ' (copia)' })); alAbrir = escrito(); pintar(); abrir(x); toast('Copia creada'); };
+  $('#dlgDel').onclick = () => U.doble($('#dlgDel'), '¿Seguro? Borrar escenario', () => { C.upsertEscenario({ id: edit.id, borrado: true }); alAbrir = escrito(); $('#dlg').hidden = true; pintar(); toast('Escenario borrado'); });
+  // Abre el alta de Deudas con todo puesto: la crea él allí, aquí solo se recuerda cuál es
+  $('#dlgDeuda').onclick = () => { const x = guardar(); if (!x) return; const c = simular(x, real()).compra; let hecho = false;
+    C.abrirEnModulo('Deudas', `nueva=debo&comp=0&imp=${c.hipoteca}&interes=${x.cInteres}&plazo=${x.cPlazo * 12}&nota=${encodeURIComponent(x.nombre)}`, r => { if (hecho) return; hecho = true; if (!r || !r.id) return; edit = C.upsertEscenario(Object.assign({}, x, { deudaId: r.id })); traer(); toast('Préstamo apuntado en Deudas'); }); };
+
+  C.onCambio(() => { pintar(); if (!movs) traer(); });
+  window.addEventListener('storage', e => { if (!e.key || /va-(ahorros|inv|comun)/.test(e.key)) traer(); });
+  window.addEventListener('va-priv-cambio', () => pintar());
+  pintar(); traer();
+})();
+</script>
+</body>
+</html>
