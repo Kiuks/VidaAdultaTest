@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c3a6d">
-<title>Comunes · VidaAdulta</title>
+<title>Perfil · VidaAdulta</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="../comun.css">
@@ -45,17 +45,49 @@ ul.list li:last-child{border-bottom:0}
 .badge.negro{background:#2b2b2b;color:#fff}.badge.comp{background:var(--va-bien-fondo);color:var(--va-bien)}
 .res{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
-input[type=text],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink)}
+/* Pestañas: como en las demás apps */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);display:flex;justify-content:center;box-shadow:0 -4px 18px rgba(12,24,42,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs div{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 0;font-size:.72rem;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:1.35rem;filter:grayscale(1);opacity:.6}
+nav.tabs button.on{color:var(--blue);font-weight:700}
+nav.tabs button.on span{filter:none;opacity:1}
+/* Mis datos */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.lin{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.lin b{text-align:right;flex:none;max-width:60%;font-variant-numeric:tabular-nums}
+.lin small{display:block;color:var(--sub)}
+.lin.tot{font-weight:700;color:var(--blue)}
+.nota{margin-top:8px;padding:8px 10px;border-radius:var(--va-radio-s);background:var(--bg);font-size:.82rem}
+.va-hoja .va-btn{display:block;width:100%;margin-top:8px}
+.va-hoja .va-btn.borrar:not(.sure){background:var(--va-mal-fondo);color:var(--va-mal)}
+/* Modo embebido: Impuestos abre aquí dónde vives y tu sueldo (#editar=lugar:<desde>|sueldo:<desde>) */
+html.va-emb, html.va-emb body{background:transparent!important}
+html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){display:none!important}
 </style>
+<script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
-<header><div class="htop"><div><h1>⚙️ Comunes</h1><p>Lo que comparten todas las apps: copias, interlocutores y módulos visibles.</p></div><span data-va-bell-slot></span></div></header>
+<header><div class="htop"><div><h1>👤 Perfil</h1><p>Tus datos, tus contactos y los ajustes de todas las apps</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card" id="cardRes" hidden><h2><span>Resultado de la última orden</span></h2><div id="resBody"></div><button class="btn sec" id="resOk">Entendido</button></div>
 
+  <section data-page="datos">
+  <div class="card">
+    <h2><span>Dónde vivo</span><button class="btn sm" id="btnLug" type="button">+ Añadir</button></h2>
+    <ul class="list" id="lugList"></ul>
+  </div>
+  <div class="card">
+    <h2><span>Mi sueldo</span><button class="btn sm" id="btnSue" type="button">+ Añadir</button></h2>
+    <ul class="list" id="sueList"></ul>
+    <div id="sueBox"></div>
+  </div>
+  <p class="small" style="text-align:center">Estos datos solo los ves tú.</p>
+  </section>
+
+  <section data-page="ajustes" hidden>
   <div class="card">
     <h2><span>Cuenta</span></h2>
     <div class="small" id="cuentaInfo">Comprobando…</div>
@@ -108,9 +140,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <div>📸 Recuerdos</div>
       <div style="text-align:center;color:var(--sub)" title="Sin flujos automáticos propios">—</div>
       <div style="text-align:center"><input type="checkbox" id="ntfRecComp" data-ntf-comp="recuerdos" aria-label="Recuerdos compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
-      <div>⚙️ Comunes</div>
+      <div>👤 Perfil</div>
       <div style="text-align:center;color:var(--sub)" title="Sin flujos automáticos propios">—</div>
-      <div style="text-align:center"><input type="checkbox" id="ntfComComp" data-ntf-comp="comunes" aria-label="Comunes compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
+      <div style="text-align:center"><input type="checkbox" id="ntfComComp" data-ntf-comp="comunes" aria-label="Perfil compartidas" style="width:18px;height:18px;accent-color:var(--blue)"></div>
     </div>
     <details id="pushAdvBox" style="margin-top:10px">
       <summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink)">Configuración avanzada (Cloudflare Worker / ntfy)</summary>
@@ -135,16 +167,6 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     </div>
   </div>
 
-  <div class="card" id="cardInt" hidden>
-    <h2 class="fold-head" id="intHead" role="button" tabindex="0" aria-expanded="false"><span class="caret" id="intCaret">▸</span><span>Interlocutores</span><span class="fold-res" id="intRes"></span><button class="btn sm" id="btnNuevoInt" type="button">+ Interlocutor</button></h2>
-    <div id="intBody" hidden>
-    <p class="small" style="margin-top:0">Plataformas (brókers, exchanges, bancos), acreedores y deudores. Privados salvo que los marques «compartido» (entonces Inés y Kike los ven). Se eligen en Ahorros e Inversiones.</p>
-    <ul class="list" id="intList"></ul>
-    <button class="btn sec" id="btnMigrar" type="button">Traer los «Dónde / Con quién» de Ahorros</button>
-    <div class="small" id="migrarRes"></div>
-    </div>
-  </div>
-
   <div class="card">
     <h2><span>Copias de seguridad</span></h2>
     <div class="two">
@@ -152,7 +174,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       <button class="btn sec" id="btnRecup" type="button">Recuperar copia</button>
     </div>
     <input type="file" id="fileRecup" accept="application/json,.json" hidden>
-    <p class="small">Una sola copia con todas las apps: Ahorros, gastos compartidos, Tareas, Inversiones, Recuerdos (tarjetas, fichas y favoritos; no los archivos) y Comunes.<br><b>Al recuperar</b> vuelve lo que trae la copia y ahora falta; lo que hayas apuntado después no se borra. Pasa un momento por cada app y vuelve aquí.</p>
+    <p class="small">Una sola copia con todas las apps: Ahorros, gastos compartidos, Tareas, Inversiones, Recuerdos (tarjetas, fichas y favoritos; no los archivos) y Perfil.<br><b>Al recuperar</b> vuelve lo que trae la copia y ahora falta; lo que hayas apuntado después no se borra. Pasa un momento por cada app y vuelve aquí.</p>
     <p class="small" id="copiaFallo" style="color:var(--red)" hidden></p>
     <details id="copiasAutoBox" style="margin-top:10px">
       <summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink)">Copias automáticas semanales en la nube (<span id="copiasAutoCnt">0</span>/3)</summary>
@@ -164,23 +186,66 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <h2><span>Datos de prueba (solo Test)</span></h2>
     <p class="small" style="margin-top:0">Actúan sobre todas las apps a la vez (incluido Recuerdos). Nunca escriben ni borran en producción.</p>
     <button class="btn sec" id="btnCopiarProd" type="button">Copiar de producción</button>
-    <p class="small" style="margin:4px 0 6px">Copia el 100 % de Ahorros, Tareas, Inversiones, Deudas, Impuestos y Comunes + un 10 % aleatorio de Recuerdos (y todos los vídeos resumen).</p>
+    <p class="small" style="margin:4px 0 6px">Copia el 100 % de Ahorros, Tareas, Inversiones, Deudas, Impuestos y Perfil + un 10 % aleatorio de Recuerdos (y todos los vídeos resumen).</p>
     <button class="btn sec" id="btnDemo" type="button">Cargar demo</button>
     <p class="small" style="margin:4px 0 6px">Carga histórico inventado realista (varios meses/años) + 15 tarjetas, 100 fotos públicas, 5 vídeos y 30 favoritas en Recuerdos.</p>
     <button class="btn red" id="btnVaciar" type="button">Vaciar todo Test</button>
   </div>
+  </section>
+
+  <section data-page="interlocutores" hidden>
+  <div class="card" id="cardInt">
+    <h2><span>Interlocutores</span><button class="btn sm" id="btnNuevoInt" type="button">+ Interlocutor</button></h2>
+    <p class="small" style="margin-top:0">Plataformas (brókers, exchanges, bancos), acreedores y deudores. Privados salvo que los marques «compartido»: entonces también los ve tu pareja. Se eligen en Ahorros e Inversiones.</p>
+    <ul class="list" id="intList"></ul>
+    <button class="btn sec" id="btnMigrar" type="button">Traer los «Dónde / Con quién» de Ahorros</button>
+    <div class="small" id="migrarRes"></div>
+  </div>
+  </section>
 </main>
+
+<div id="dlg" class="va-pop" hidden><div class="va-hoja">
+  <div class="va-cab"><span id="dlgTit"></span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
+  <div id="fLug">
+    <label class="f" for="lCom">¿Dónde vives más de medio año?</label><select id="lCom"></select>
+    <div class="g2"><div><label class="f" for="lHij">Hijos a tu cargo</label><input type="number" id="lHij" min="0" max="10"></div>
+      <div><label class="f" for="lAnio">Desde el año</label><input type="number" id="lAnio" min="2015" max="2040" placeholder="Desde siempre"></div></div>
+    <p class="small">Cada comunidad tiene sus tramos. De los hijos se cuenta la mitad para cada uno.</p>
+    <p class="small">Si te mudas o tienes un hijo, añade otra línea con el año: las Rentas de antes se quedan como estaban.</p>
+  </div>
+  <div id="fSue">
+    <div class="g2"><div><label class="f" for="sEmp">Empresa</label><input type="text" id="sEmp" autocomplete="off" maxlength="80"></div>
+      <div><label class="f" for="sFijo">Bruto fijo al año (€)</label><input type="text" id="sFijo" inputmode="decimal" data-va-priv-inp></div></div>
+    <div class="g2"><div><label class="f" for="sVar">Variable que cobras en el año (€)</label><input type="text" id="sVar" inputmode="decimal" data-va-priv-inp></div>
+      <div><label class="f" for="sEx">De todo ello, parte exenta (€)</label><input type="text" id="sEx" inputmode="decimal" data-va-priv-inp></div></div>
+    <label class="f" for="sMes">Desde</label>
+    <div class="g2"><div><select id="sMes" aria-label="Mes desde el que lo cobras"></select></div><div><input type="number" id="sAnio" min="2015" max="2040" aria-label="Año desde el que lo cobras"></div></div>
+    <label class="f" for="sPag">Pagas al año</label><input type="number" id="sPag" min="12" max="16">
+    <div id="sInfo" class="nota" hidden></div>
+    <p class="small">Parte exenta: lo que no paga IRPF, como el ticket comida o las dietas. Si no lo sabes, déjala en blanco.</p>
+    <p class="small">¿Te suben el sueldo? Añade otra línea con el mes. ¿Dejas de cobrarlo? Añádela con el bruto a 0.</p>
+  </div>
+  <button class="va-btn" id="dlgOk" type="button">Guardar</button>
+  <button class="va-btn sec" id="dlgVer" type="button" hidden>👤 Ver en Perfil</button>
+  <button class="va-btn borrar" id="dlgDel" type="button">Borrar</button>
+</div></div>
 
 <!-- [F9] El editor de interlocutor vive en comun.js (VAComun.editarInterlocutor): el mismo en todas las apps -->
 
-<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<nav class="tabs"><div>
+  <button type="button" data-tab="datos" class="on"><span>👤</span>Mis datos</button>
+  <button type="button" data-tab="interlocutores"><span>👥</span>Interlocutores</button>
+  <button type="button" data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+  <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
+</div></nav>
 
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=47"></script>
-<script src="../backup.js?v=47"></script>
-<script src="../menu.js?v=47"></script>
+<script src="../comun.js?v=48"></script>
+<script src="../backup.js?v=48"></script>
+<script src="../menu.js?v=48"></script>
+<script src="../Impuestos/renta.js?v=48"></script>
 <script>
 (function () {
   'use strict';
@@ -194,7 +259,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   const q = C.cola.leer();
   if (q && q.i >= q.apps.length) {
     const nom = { copiar: 'Copiar de producción', demo: 'Cargar demo', vaciar: 'Vaciar', restaurar: 'Recuperar copia' }[q.cmd] || q.cmd;
-    const lineas = Object.entries(Object.assign({ Comunes: q.resComunes || '' }, q.res || {})).filter(([, v]) => v), mal = q.mal || [];
+    const lineas = Object.entries(Object.assign({ Perfil: q.resComunes || '' }, q.res || {})).filter(([, v]) => v), mal = q.mal || [];
     const queda = mal.length ? `Sin ${q.cmd === 'restaurar' ? 'recuperar' : 'hacer'}: ${mal.join(', ')}. Puedes repetirlo: no se duplica nada.` : '';
     $('#resBody').innerHTML = `<b>${esc(nom)}</b>` + lineas.map(([k, v]) => `<div class="res"><b>${mal.includes(k) ? '✖' : '✔'} ${esc(k)}:</b> ${esc(v)}</div>`).join('') + (queda ? `<div class="res"><b>${esc(queda)}</b></div>` : '');
     $('#cardRes').hidden = false;
@@ -218,7 +283,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   // ---------- Módulos visibles ----------
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
-  // ---------- Plegables (Notificaciones e Interlocutores, contraídos por defecto [K 23-12]) ----------
+  // ---------- Plegables (Notificaciones, contraído por defecto [K 23-12]) ----------
   function setupPlegable(headId, bodyId, caretId, lsKey) {
     const head = $(headId), body = $(bodyId), caret = $(caretId);
     if (!head || !body) return { set: () => {} };
@@ -241,10 +306,9 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     return { set };
   }
   const plegNotif = setupPlegable('#notifHead', '#notifBody', '#notifCaret', 'va-com-notif-open');
-  const plegInt = setupPlegable('#intHead', '#intBody', '#intCaret', 'va-com-int-open');
 
   // ---------- Notificaciones (ntfy, 2 flags por app: propias + compartidas) ----------
-  const NTF_NOMS = { ahorros: 'Ahorros', tareas: 'Tareas', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Comunes' };
+  const NTF_NOMS = { ahorros: 'Ahorros', tareas: 'Tareas', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Perfil' };
   function leerAppsNotifUI() {
     const apps = {};
     (C.NOTIF_APPS || ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'recuerdos', 'comunes']).forEach(m => {
@@ -387,7 +451,6 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   function verInterlocutores() { return C.verAvanzado() === true || !!(C.modulos && C.modulos().bolsas) || C.lista().some(x => !x.sistema); }
   function pintarLista() {
     const ul = $('#intList'); const xs = C.lista();
-    if ($('#intRes')) $('#intRes').textContent = String(xs.length);
     ul.innerHTML = xs.map(x => {
       const uso = x.sistema ? '' : C.enUso(x.id).join(' · ');
       return `<li data-id="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre)}${x.compartido ? '<span class="badge comp">Compartido</span>' : ''}${x.fiscalidad === 'negro' ? '<span class="badge negro">Negro</span>' : ''}${x.exentoIrpf ? '<span class="badge">Exento IRPF</span>' : ''}</div>
@@ -397,7 +460,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   }
   // [K 08-12, F9] Regla global 4: mismo pop-up en todas las apps → VAComun.editarInterlocutor
   function abrir(x) { C.editarInterlocutor(x).then(id => { if (id) toast('Guardado'); }); }
-  $('#btnNuevoInt').onclick = ev => { if (ev) ev.stopPropagation(); abrir(null); };
+  $('#btnNuevoInt').onclick = () => abrir(null);
   $('#btnMigrar').onclick = () => {
     const creados = C.migrarTextosAhorros();
     $('#migrarRes').textContent = creados.length ? `Creados ${creados.length}: ${creados.join(', ')}. Si alguno está repetido, ábrelo y fusiónalo.` : 'No había textos nuevos en Ahorros (en este navegador).';
@@ -497,8 +560,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.upsertPerdida({ id: 'perd-demo-2025-cap', ejercicio: 2025, importe: 350, tipo: 'capital_mobiliario', nota: 'Pérdida capital mobiliario 2025 (demo)', demo: true, borrado: false });
     C.upsertEjercicio({ id: 'ejer-2024', anio: 2024, base: 850, cuota: 161.5, retenciones: 40, resultado: 121.5, nota: 'Renta 2024 (demo)', demo: true, borrado: false });
     C.upsertEjercicio({ id: 'ejer-2025', anio: 2025, base: 1420, cuota: 269.8, retenciones: 480, resultado: -210.2, nota: 'Renta 2025 a devolver (demo)', demo: true, borrado: false });
+    if (!C.impPerfil().comunidad) C.ponerLugar(null, { desde: 0, comunidad: 'mad', hijos: 0 });
+    if (!C.impSueldos().length) C.ponerSueldo(null, { desde: '2026-01', empresa: 'Empresa (demo)', fijo: 28000, variable: 1500, exento: 0, pagas: 14 });
     await C.subirYa();
-    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 3 pérdidas y Rentas 2024–2025 demo`);
+    C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 3 pérdidas, Rentas 2024–2025, dónde vives y sueldo demo`);
   };
   $('#btnVaciar').onclick = () => doble($('#btnVaciar'), '¿Seguro? Vaciar TODO Test', async () => {
     const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true }), { silencioso: true }));
@@ -506,6 +571,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.impPerdidas().forEach(x => C.upsertPerdida(Object.assign({}, x, { borrado: true })));
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
     C.impRentas().concat(C.impExtras()).forEach(x => C.upsertRenta(Object.assign({}, x, { borrado: true })));
+    C.impLugares().forEach(x => C.ponerLugar(x.desde)); C.impSueldos().forEach(x => C.ponerSueldo(x.desde));
     if (C.bandeja) C.bandeja(true).filter(x => !x.borrado).forEach(x => C.upsertBandeja(Object.assign({}, x, { borrado: true })));
     if (C.avisosPareja && C.marcarAvisoLeido) C.avisosPareja(false).forEach(a => C.marcarAvisoLeido(a.id));
     await C.subirYa();
@@ -537,17 +603,107 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     { const cf = C.copiaFallo(), el = $('#copiaFallo'); el.hidden = !cf; if (cf) el.textContent = `⚠ La copia automática no se guarda desde el ${new Date(cf.desde).toLocaleDateString('es-ES')}: ${cf.motivo}. Se vuelve a intentar cada vez que abres la app.`; }
     { const mv = C.modulos(); document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
     pintarNotif();
-    $('#cardInt').hidden = !verInterlocutores();
-    if (!$('#cardInt').hidden) pintarLista();
+    { const si = verInterlocutores(); document.querySelector('[data-tab="interlocutores"]').hidden = !si; if (si) pintarLista(); else if (pest === 'interlocutores') showTab('datos'); }
+    pintarDatos();
     const uidA = (C.nube.user && C.nube.user.uid) || '';
     if (uidA !== copiasAutoUid) { copiasAutoUid = uidA; pintarCopiasAuto(); }
   }
+  // ---------- Pestañas (mismo manejo del atrás que Inversiones) ----------
+  let pest = 'datos', esperandoHist = false;   // esperandoHist: un viaje del historial a medias o la entrada de un pop-up por retirar
+  function cuadrarPestana() {
+    const h = history.state || {}, p = pest === 'datos' ? '' : pest;
+    if (C.esEmbebido() || esperandoHist || (h.pest || '') === p) return;
+    if (h.vaui) esperandoHist = true;
+    else if (!p && h.directa) history.replaceState(Object.assign({}, h, { pest: '', directa: false }), '');
+    else if (!p) { esperandoHist = true; history.back(); }
+    else history[h.pest ? 'replaceState' : 'pushState'](Object.assign({}, h, { pest: p }), '');
+  }
+  function showTab(t, directa) {   // directa: se llega con un enlace, sin pasar por Mis datos; atrás vuelve a la app de la que se viene
+    pest = t;
+    if (directa && t !== 'datos' && !(history.state || {}).vaui) history.replaceState(Object.assign({}, history.state, { pest: t, directa: true }), '', location.pathname + location.search);
+    cuadrarPestana();
+    document.querySelectorAll('[data-page]').forEach(p => { p.hidden = p.dataset.page !== t; });
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+  window.addEventListener('popstate', e => {
+    const h = e.state || {}; if (h.vaui) return;
+    if (esperandoHist) { esperandoHist = false; cuadrarPestana(); return; }
+    if ((h.pest || 'datos') !== pest) showTab(h.pest || 'datos');
+  });
+
+  // ---------- Mis datos [K 01-01]: dónde vivo y mi sueldo, cada línea desde un año o un mes. Privado; Impuestos abre estos mismos pop-ups ----------
+  const R = window.RentaCalc, U = window.VAUI, anioHoy = new Date().getFullYear(), mesHoy = new Date().getMonth() + 1;
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const r2 = n => Math.round((Number(n) || 0) * 100) / 100, eur = id => Math.max(0, r2(C.num($(id).value)));
+  const esPriv = () => C.cifrasOcultas(), fmt = n => esPriv() ? '•••• €' : (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const pct = n => (esPriv() ? '••' : String(n).replace('.', ',')) + ' %', mesTxt = k => MESES[Number(k.slice(5)) - 1] + ' de ' + k.slice(0, 4);
+  const lin = (txt, val, det, clase) => `<div class="lin${clase ? ' ' + clase : ''}"><span>${txt}${det ? `<small>${det}</small>` : ''}</span><b>${val}</b></div>`;
+  function pintarDatos() {
+    const lug = C.impLugares().reverse(), sue = C.impSueldos().reverse();
+    $('#lugList').innerHTML = lug.map(x => `<li data-l="${x.desde}"><div class="li-main"><div class="li-title">${esc(R.lugar(x.comunidad))}</div><div class="li-sub">${x.hijos ? x.hijos + (x.hijos > 1 ? ' hijos' : ' hijo') + ' a cargo' : 'Sin hijos a cargo'} · desde ${x.desde || 'siempre'}</div></div></li>`).join('')
+      || '<li class="small" style="cursor:default">Dilo para calcular tu Renta: cada comunidad tiene sus tramos.</li>';
+    $('#sueList').innerHTML = sue.map(x => `<li data-s="${esc(x.desde)}"><div class="li-main"><div class="li-title">${x.fijo > 0 ? fmt(x.fijo) + ' al año' : 'Sin sueldo'}</div><div class="li-sub">${[esc(x.empresa || ''), x.variable ? 'variable ' + fmt(x.variable) : '', x.fijo > 0 ? (x.pagas || 12) + ' pagas' : '', 'desde ' + mesTxt(x.desde)].filter(Boolean).join(' · ')}</div></div></li>`).join('')
+      || '<li class="small" style="cursor:default">Con tu bruto anual, la app calcula lo que te queda al mes y estima tu Renta.</li>';
+    $('#lugList').querySelectorAll('[data-l]').forEach(li => { li.onclick = () => abrirDato('lug', lug.find(x => String(x.desde) === li.dataset.l)); });
+    $('#sueList').querySelectorAll('[data-s]').forEach(li => { li.onclick = () => abrirDato('sue', sue.find(x => x.desde === li.dataset.s)); });
+    const s = R.sueldoDe({ sueldos: sue, anio: anioHoy, hijos: C.impPerfil(anioHoy).hijos });
+    $('#sueBox').innerHTML = !s ? '' : lin('En bruto, en ' + anioHoy, fmt(s.bruto), s.meses < 12 ? s.meses + (s.meses > 1 ? ' meses' : ' mes') : '') + lin('Seguridad Social', fmt(-s.ss)) + lin('IRPF', fmt(-s.retenido), pct(s.tipo) + (s.exento ? ' de lo que no está exento' : ''))
+      + lin('Te quedan', fmt(s.neto), '', 'tot') + lin('Cada mes', fmt(s.mes.neto), 'del fijo, sin el variable') + (s.extras ? lin(s.extras > 1 ? 'Cada paga extra' : 'La paga extra', fmt(s.extra)) : '')
+      + `<p class="small" style="margin:8px 0 0">Calculado con la fórmula de Hacienda; tu empresa puede retener algo distinto.${C.modulos().impuestos ? ' Impuestos lo usa para estimar tu Renta hasta que pongas allí la nómina del año.' : ''}</p>`
+      + (C.modulos().impuestos ? '<button class="btn sec" id="btnImp" type="button">🧾 Ver en Impuestos</button>' : '');
+    if ($('#btnImp')) $('#btnImp').onclick = () => U.ir('../Impuestos/');
+  }
+  window.addEventListener('va-priv-cambio', pintarDatos);
+  let modo = '', antes = null;
+  const campos = () => JSON.stringify([...$('#dlg').querySelectorAll('input,select')].map(e => e.value));
+  let alAbrir = campos();
+  const sinPerder = async () => campos() === alAbrir || await U.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true });
+  U.popup($('#dlg'), { cerrar: async () => { if (await sinPerder()) $('#dlg').hidden = true; } });
+  $('#lCom').innerHTML = '<option value="">Elige…</option>' + R.LUGARES.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  $('#sMes').innerHTML = MESES.map((m, i) => `<option value="${String(i + 1).padStart(2, '0')}">${m[0].toUpperCase() + m.slice(1)}</option>`).join('');
+  // m: lug | sue. x: la línea que se cambia; sin ella, una nueva que parte de la última
+  function abrirDato(m, x) {
+    const u = x || (m === 'lug' ? C.impPerfil() : C.impSueldos().pop()) || {}, val = (id, v) => { $(id).value = v ? String(v).replace('.', ',') : ''; };
+    modo = m; antes = x ? x.desde : null; $('#fLug').hidden = m !== 'lug'; $('#fSue').hidden = m !== 'sue'; $('#dlgDel').hidden = !x; $('#dlgVer').hidden = !C.esEmbebido();
+    $('#dlgTit').textContent = m === 'lug' ? 'Dónde haces la Renta' : x ? 'Mi sueldo' : 'Nuevo sueldo';
+    if (m === 'lug') { $('#lCom').value = u.comunidad || ''; $('#lHij').value = u.hijos || 0; $('#lAnio').value = x ? x.desde || '' : u.comunidad ? anioHoy : ''; }
+    else {
+      const d = x ? x.desde : anioHoy + '-' + (C.impSueldos().length ? String(mesHoy).padStart(2, '0') : '01');
+      $('#sEmp').value = u.empresa || ''; val('#sFijo', x && x.fijo); if (x && !x.fijo) $('#sFijo').value = '0'; val('#sVar', x && x.variable); val('#sEx', x && x.exento); $('#sPag').value = u.pagas || 12; $('#sMes').value = d.slice(5); $('#sAnio').value = d.slice(0, 4); infoSueldo();
+    }
+    alAbrir = campos(); $('#dlg').hidden = false;
+  }
+  const leeSueldo = () => ({ desde: $('#sAnio').value + '-' + $('#sMes').value, empresa: $('#sEmp').value.trim().slice(0, 80), fijo: eur('#sFijo'), variable: eur('#sVar'), exento: eur('#sEx'), pagas: Math.max(12, Math.min(16, parseInt($('#sPag').value, 10) || 12)) });
+  // Lo que sale de un año entero con ese sueldo (el de hoy, como en la pantalla), mientras se escribe
+  function infoSueldo() {
+    const o = leeSueldo(), y = Math.max(anioHoy, parseInt($('#sAnio').value, 10) || 0), s = o.fijo > 0 && R.sueldoDe({ sueldos: [Object.assign({}, o, { desde: y + '-01' })], anio: y, hijos: C.impPerfil(y).hijos });
+    $('#sInfo').hidden = !s; $('#sInfo').innerHTML = s ? `Cada mes, unos <b>${fmt(s.mes.neto)}</b> limpios${s.extras ? ` y ${s.extras > 1 ? s.extras + ' extras' : 'una extra'} de <b>${fmt(s.extra)}</b>` : ''}. IRPF: ${pct(s.tipo)}.` : '';
+  }
+  ['#sFijo', '#sVar', '#sEx', '#sPag', '#sAnio'].forEach(s => $(s).addEventListener('input', infoSueldo));
+  $('#btnLug').onclick = () => abrirDato('lug', null); $('#btnSue').onclick = () => abrirDato('sue', null);
+  $('#dlgVer').onclick = async () => { if (await sinPerder()) parent.postMessage({ va: 'ir-modulo', url: '../Comunes/' }, location.origin); };
+  $('#dlgOk').onclick = async () => {
+    const no = (t, id) => { toast(t); $(id).focus(); };
+    const mal = modo === 'sue' && ['#sFijo', '#sVar', '#sEx'].find(id => $(id).value.trim() && !C.leerNumero($(id).value, 'importe').valido); if (mal) return no('Revisa el número «' + $(mal).value.trim() + '»', mal);
+    const cual = modo === 'lug' ? '#lAnio' : '#sAnio', anio = parseInt($(cual).value, 10) || 0; if (!(anio >= 2015 && anio <= 2040) && !(modo === 'lug' && !$(cual).value.trim())) return no('Pon un año de 2015 a 2040', cual);
+    let o;
+    if (modo === 'lug') { if (!$('#lCom').value) return no('Elige dónde vives', '#lCom'); o = { desde: anio, comunidad: $('#lCom').value, hijos: Math.max(0, Math.min(10, parseInt($('#lHij').value, 10) || 0)) }; }
+    else { if (!$('#sFijo').value.trim()) return no('Pon el bruto al año', '#sFijo'); o = leeSueldo(); if (o.exento > o.fijo + o.variable) return no('La parte exenta no puede pasar del bruto', '#sEx'); }
+    if (o.desde !== antes && (modo === 'lug' ? C.impLugares() : C.impSueldos()).some(x => x.desde === o.desde) && !await U.confirmar({ titulo: 'Ya hay una línea desde ' + (modo === 'lug' ? o.desde || 'siempre' : mesTxt(o.desde)), texto: 'Se queda la nueva.', ok: 'Cambiarla' })) return;
+    (modo === 'lug' ? C.ponerLugar : C.ponerSueldo)(antes, o); $('#dlg').hidden = true; toast('Guardado');
+  };
+  $('#dlgDel').onclick = () => doble($('#dlgDel'), '¿Seguro?', () => { (modo === 'lug' ? C.ponerLugar : C.ponerSueldo)(antes); $('#dlg').hidden = true; toast('Borrado'); });
+
   C.onCambio(pintar);
   pintar();
+  if (q && q.i >= q.apps.length) showTab('ajustes'); else if (C.pestInicial()) showTab(C.pestInicial()); else cuadrarPestana();
   // Navegación directa desde otro módulo (#int=<id>)
   function abrirDesdeHash() {
+    if (location.hash === '#ajustes') { showTab('ajustes', true); return; }
     if (location.hash === '#notif') {
-      plegNotif.set(true);
+      showTab('ajustes', true); plegNotif.set(true);
       const el = $('#cardNotif');
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -555,11 +711,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     const m = (location.hash || '').match(/int=([^&]+)/);
     if (!m) return;
     const x = C.get(decodeURIComponent(m[1]));
-    if (x && !x.borrado) abrir(x);
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (x && !x.borrado) { if (verInterlocutores()) showTab('interlocutores', true); abrir(x); }
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   }
-  window.addEventListener('hashchange', abrirDesdeHash);
-  abrirDesdeHash();
+  if (C.esEmbebido()) {
+    const [, que, cual] = location.hash.match(/editar=(lugar|sueldo):([^&]+)/) || [], lug = que === 'lugar', id = decodeURIComponent(cual || '');
+    abrirDato(lug ? 'lug' : 'sue', (lug ? C.impLugares() : C.impSueldos()).find(x => String(x.desde) === id) || null);
+    C.embebido('#dlg', que ? '' : 'no-encontrado', () => ({ id: 'rent-perfil' }));
+  } else { window.addEventListener('hashchange', abrirDesdeHash); abrirDesdeHash(); }
 })();
 </script>
 </body>

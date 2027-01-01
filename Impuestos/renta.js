@@ -32,22 +32,26 @@
   const escala = (base, t) => t.reduce((s, [desde, tipo], i) => s + Math.max(0, Math.min(base, i + 1 < t.length ? t[i + 1][0] : Infinity) - desde) * tipo / 100, 0);
   const tipoEn = (base, t) => t.filter(([desde]) => base >= desde).pop()[1];
 
-  // Seguridad Social del trabajador: 4,70 + 1,55 + 0,10 + MEI (0,15 en 2026; 0,13 en 2025), hasta la base máxima (Orden de cotización)
-  const SS = { 2025: [6.48, 4909.5], 2026: [6.5, 5101.2] };
-  function segSocial(bruto, anio) { const [tipo, tope] = SS[Math.min(2026, Math.max(2025, Number(anio) || 2026))]; return r2(Math.min(Math.max(0, Number(bruto) || 0), tope * 12) * tipo / 100); }
+  // Seguridad Social del trabajador: 4,70 + 1,55 + 0,10 + MEI (0,17 en 2027; 0,15 en 2026; 0,13 en 2025), hasta la base máxima (Orden de cotización; la de 2027, del proyecto: revisar al publicarse)
+  const SS = { 2025: [6.48, 4909.5], 2026: [6.5, 5101.2], 2027: [6.52, 5341.2] };
+  const ssDe = anio => SS[Math.min(2027, Math.max(2025, Number(anio) || 2026))];
+  function segSocial(bruto, anio, meses = 12) { const [tipo, tope] = ssDe(anio); return r2(Math.min(Math.max(0, Number(bruto) || 0), tope * meses) * tipo / 100); }
 
   // Reducción por rendimientos del trabajo (art. 20 LIRPF), sobre bruto − Seguridad Social; no vale con otras rentas de más de 6.500 €
   function reduccionTrabajo(neto, otras) {
     if (otras > 6500 || neto >= 19747.5) return 0;
     return r2(neto <= 14852 ? 7302 : neto <= 17673.52 ? 7302 - 1.75 * (neto - 14852) : 2364.34 - 1.14 * (neto - 17673.52));
   }
-  // Deducción por sueldos bajos de 2026 (RDL 5/2026): 590,89 € hasta 17.094 € brutos y va bajando hasta 20.048,45 €
-  const deduccionSueldo = (bruto, otras, anio) => (anio !== 2026 || !(bruto > 0) || otras > 6500 ? 0 : r2(Math.max(0, Math.min(590.89, 590.89 - 0.2 * (bruto - 17094)))));
+  // Deducción por sueldos bajos [importe, hasta qué bruto entera]; por encima baja 0,20 € por euro. 2026: RDL 5/2026; 2027: RDL 38/2026, que también la descuenta de la nómina
+  const BAJOS = { 2026: [590.89, 17094], 2027: [1033.58, 18004] };
+  const rebaja = (bruto, anio) => { const [imp, hasta] = BAJOS[anio] || [0, 0]; return r2(Math.max(0, Math.min(imp, imp - 0.2 * (bruto - hasta)))); };
+  const deduccionSueldo = (bruto, otras, anio) => (!(bruto > 0) || otras > 6500 ? 0 : rebaja(bruto, anio));
   // Provisiones y gastos de difícil justificación del autónomo (estimación directa simplificada)
   const dificil = anio => (anio >= 2026 ? [0.10, 3000] : anio === 2023 ? [0.07, 2000] : [0.05, 2000]);
   // Plan de pensiones individual: 1.500 € al año y nunca más del 30 % de lo ganado trabajando (art. 52 LIRPF)
   const PLAN = [1500, 0.3];
   const MINIMO = 5550, HIJOS = [2400, 2700, 4000, 4500];
+  const minimoDe = hijos => MINIMO + Array.from({ length: Math.max(0, Math.min(10, Number(hijos) || 0)) }, (_, i) => HIJOS[Math.min(i, 3)] / 2).reduce((a, b) => a + b, 0);
 
   // rentas: [{ tipo:'nomina', bruto, exento, ss, retenido } | { tipo:'autonomo', ingresos, gastos, cuota, retenido, pagos }] del año.
   // exento: parte del bruto que no paga IRPF (trabajo en el extranjero, dietas, ticket comida) pero sí cotiza. extra: { plan, deducciones } del año.
@@ -62,7 +66,7 @@
     const neto = r2(bruto - exento - ss), reduccion = bruto > 0 ? Math.min(Math.max(0, neto - 2000), reduccionTrabajo(neto, otras)) : 0;
     const trabajo = bruto > 0 ? r2(Math.max(0, neto - 2000 - reduccion)) : 0, ganado = Math.max(0, trabajo + actividad);
     const plan = r2(Math.min(Math.max(0, Number(extra.plan) || 0), PLAN[0], ganado * PLAN[1])), base = r2(ganado - plan);
-    const minimo = MINIMO + Array.from({ length: Math.max(0, Math.min(10, Number(hijos) || 0)) }, (_, i) => HIJOS[Math.min(i, 3)] / 2).reduce((a, b) => a + b, 0);
+    const minimo = minimoDe(hijos);
     const pagado = r2(S(rentas, 'retenido') + S(aut, 'pagos'));
     const out = { bruto, exento, ss, neto, reduccion, trabajo, actividad, plan, base, minimo, pagado, sinComunidad: !tabla && rentas.length > 0 };
     if (!tabla) return Object.assign(out, { cuota: 0, deduccion: 0, otras: 0, resultado: null, tramo: 0, medio: 0, ahorroMinimo: 0 });
@@ -72,6 +76,32 @@
     const ahorroMinimo = ahorro && ahorro.base > 0 ? r2(Math.min(minimo - enBase, ahorro.base, 6000) * 0.19) : 0;
     return Object.assign(out, { cuota, deduccion, otras: otrasDed, resultado: r2(cuota - pagado), ahorroMinimo, tramo: base > minimo ? r2(tipoEn(base, ESTATAL) + tipoEn(base, tabla)) : 0, medio: base > 0 ? r2(cuota / base * 100) : 0 });
   }
-  const api = { calcular, segSocial, tramosDe, COMUNIDADES, TOPE_PLAN: PLAN[0] };
+  // ---------- Sueldo [K 01-01]: lo que descuentan de la nómina, para estimar el año sin el certificado ----------
+  // Tipo de retención, en %: «Algoritmo de cálculo del tipo de retención» de la Agencia Tributaria (2026 y 2027). Situación familiar 3, hijos a medias. bruto: sin la parte exenta
+  const RETENCION = [[0, 19], [12450, 24], [20200, 30], [35200, 37], [60000, 45], [300000, 47]], SIN_RETENER = [15876, 16342, 16867];
+  function retencion({ anio, bruto, ss, hijos = 0 }) {
+    const n = Math.max(0, Number(hijos) || 0), libre = SIN_RETENER[Math.min(2, n)], neto = Math.max(0, bruto - ss);
+    if (!(bruto > libre)) return 0;
+    const base = Math.max(0, neto - Math.min(neto, 2000) - reduccionTrabajo(neto, 0) - (n > 2 ? 600 : 0));
+    let cuota = Math.max(0, escala(base, RETENCION) - escala(minimoDe(n), RETENCION) - (Number(anio) >= 2027 ? rebaja(bruto, Number(anio)) : 0));
+    if (bruto <= 35200) cuota = Math.min(cuota, (bruto - libre) * 0.43);
+    return Math.floor(cuota / bruto * 1e4 + 1e-6) / 100;   // se corta en el segundo decimal
+  }
+  // sueldos: [{ desde:'AAAA-MM', empresa, fijo, variable, exento, pagas }], fijo al año (0 = dejó de cobrar); variable y exento, lo de un año natural: cuentan los del último del año.
+  // Devuelve el año como una nómina más { bruto, exento, ss, retenido } y lo que llega cada mes; null si ese año no hay sueldo.
+  function sueldoDe({ sueldos = [], anio, hijos = 0 }) {
+    const l = sueldos.filter(s => s && s.desde).sort((a, b) => (a.desde < b.desde ? -1 : 1)), y = Number(anio);
+    const mes = Array.from({ length: 12 }, (_, i) => l.filter(s => s.desde <= y + '-' + String(i + 1).padStart(2, '0')).pop()).filter(s => s && s.fijo > 0);
+    if (!mes.length) return null;
+    const u = mes[mes.length - 1], pagas = Math.max(12, Number(u.pagas) || 12);
+    const bruto = r2(mes.reduce((t, s) => t + s.fijo / 12, 0) + (Number(u.variable) || 0)), exento = r2(Math.min(bruto, Number(u.exento) || 0)), ss = segSocial(bruto, y, mes.length);
+    const tipo = retencion({ anio: y, bruto: r2(bruto - exento), ss, hijos }), retenido = r2((bruto - exento) * tipo / 100);
+    const paga = r2(u.fijo / pagas), ssMes = segSocial(u.fijo / 12, y, 1), irpf = r2(paga * tipo / 100);
+    return { tipo, bruto, exento, ss, retenido, neto: r2(bruto - ss - retenido), nombre: u.empresa || '', meses: mes.length, mes: { paga, ss: ssMes, irpf, neto: r2(paga - ssMes - irpf) }, extras: pagas - 12, extra: pagas > 12 ? r2(paga - irpf) : 0 };
+  }
+  // Dónde se hace la Renta: las comunidades de aquí y los sitios que la app no calcula
+  const OTROS = { fuera: 'Fuera de España', pv: 'País Vasco', nav: 'Navarra' }, lugar = c => OTROS[c] || (COMUNIDADES[c] || [])[0] || '';
+  const LUGARES = Object.keys(COMUNIDADES).concat(Object.keys(OTROS)).map(c => [c, lugar(c)]).sort((a, b) => (a[0] === 'fuera') - (b[0] === 'fuera') || a[1].localeCompare(b[1], 'es'));
+  const api = { calcular, segSocial, retencion, sueldoDe, tramosDe, lugar, LUGARES, COMUNIDADES, TOPE_PLAN: PLAN[0] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.RentaCalc = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -60,7 +60,7 @@
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
   const cerrar = () => bg.classList.remove('on');
 
-  const NOMBRES = { comun: '🧩 Comunes (maestros, deudas, impuestos)', ahorros: '💰 Ahorros', compartidos: '👥 Gastos compartidos', tareas: '☑️ Tareas', inversiones: '📈 Inversiones', recuerdos: '📷 Recuerdos' };
+  const NOMBRES = { comun: '👤 Perfil (tus datos, interlocutores, deudas, impuestos)', ahorros: '💰 Ahorros', compartidos: '👥 Gastos compartidos', tareas: '☑️ Tareas', inversiones: '📈 Inversiones', recuerdos: '📷 Recuerdos' };
   const EXPLICA = 'Vuelve lo que trae la copia y ahora falta. Lo que hayas apuntado después no se borra.';
 
   function openExportDialog({ moduloActual, datosActuales, onSingleExport, onDone }) {
@@ -109,7 +109,7 @@
     });
     const quedan = Object.keys(resto);
     if (quedan.length && !(await C.cola.pedir('restaurar', resto, res.join('; '), mal))) mal.push(...quedan.map(m => NOMBRES[m] || m));
-    else if (quedan.length) return mal;   // la cola ya está en marcha y al final lo cuenta todo Comunes
+    else if (quedan.length) return mal;   // la cola ya está en marcha y al final lo cuenta todo Perfil
     if (mal.length) await C.dlg({ titulo: 'No se ha podido recuperar todo', texto: `Sin recuperar: ${mal.join(', ')}. Comprueba que hay conexión y sitio en este dispositivo y repítelo: no se duplica nada.`, soloOk: true, ok: 'Entendido' });
     return mal;
   }

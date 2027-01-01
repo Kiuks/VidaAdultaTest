@@ -1,5 +1,5 @@
 // Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar entre módulos.
-// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado), que desde F1 vive en Comunes (COM_AJUSTES).
+// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado), que desde F1 vive en Perfil (carpeta Comunes, COM_AJUSTES).
 // Antes también se mostraba si había operaciones cargadas → con el histórico importado el interruptor no hacía nada.
 // Único caso sin interruptor: navegador donde Ahorros nunca se ha abierto (no hay ajustes) → se muestra si hay datos de Inversiones.
 (function () {
@@ -7,7 +7,7 @@
   const P = esTest ? 'test-' : '';
   const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
   const actualKey = actual.toLowerCase();
-  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos'];
+  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos', 'comunes'];   // comunes = Perfil: enseña el sueldo
   const esPrivM = () => !!(window.VAComun && window.VAComun.cifrasOcultas && window.VAComun.cifrasOcultas());
   const maskTxtM = s => (window.VAComun && window.VAComun.maskTextoCifras) ? window.VAComun.maskTextoCifras(s) : String(s || '');
   const APP_META = {
@@ -17,7 +17,7 @@
     deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
     impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
     recuerdos: { nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' },
-    comunes: { nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' }
+    comunes: { nombre: 'Perfil', icono: '👤', ruta: 'Comunes' }
   };
 
   function verInv() {
@@ -41,12 +41,12 @@
   window.vaVerInversiones = verInv;
 
   function construirLista() {
-    // [K 08-12, F9] Manda el interruptor de cada módulo (Comunes › Módulos visibles); la pantalla en la que estás siempre sale.
+    // [K 08-12, F9] Manda el interruptor de cada módulo (Perfil › Ajustes › Módulos visibles); la pantalla en la que estás siempre sale.
     let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
     if (mv) {
       const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Recuerdos', '📸', 'recuerdos']];
       const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
-      out.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
+      out.push({ nombre: 'Perfil', icono: '👤', ruta: 'Comunes' });
       return out;
     }
     const mods = [
@@ -59,7 +59,7 @@
     // [K 08-12, F5] Impuestos: con «Mostrar Inversión y Deudas» o si ya hay datos de Impuestos
     try { if (/^Impuestos$/i.test(actual) || verInv() || (window.VAComun && (window.VAComun.impPerdidas().length || window.VAComun.impEjercicios().length))) mods.push({ nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' }); } catch (e) {}
     if (/^Recuerdos$/i.test(actual)) mods.push({ nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' });
-    mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
+    mods.push({ nombre: 'Perfil', icono: '👤', ruta: 'Comunes' });
     return mods;
   }
 

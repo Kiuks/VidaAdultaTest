@@ -454,7 +454,7 @@
 
     <div class="card">
       <h2>Copias</h2>
-      <div class="small">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
+      <div class="small">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/#ajustes">👤 Perfil › Ajustes</a>.</div>
       <div class="row" hidden>
         <button id="backupSaveBtn" class="btn sec" type="button" style="margin:0">Guardar copia</button>
         <button id="backupLoadBtn" class="btn sec" type="button" style="margin:0">Recuperar copia</button>
@@ -583,7 +583,7 @@
     </div>
     <div class="grid2">
       <div><label for="opFx">Tipo cambio a EUR (1 div = X €)</label><input id="opFx" type="text" inputmode="decimal" data-num="cantidad" value="1"></div>
-      <div><label for="opFisc">Fiscalidad (de la cuenta)</label><select id="opFisc" disabled title="Se hereda del maestro de cuenta (Comunes / Ajustes)"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
+      <div><label for="opFisc">Fiscalidad (de la cuenta)</label><select id="opFisc" disabled title="Se hereda del maestro de cuenta (Perfil › Interlocutores)"><option value="blanco">Blanco</option><option value="negro">Negro</option></select></div>
     </div>
     <label for="opNota">Nota (opcional)</label>
     <input id="opNota" type="text" placeholder="Ej. Aportación mensual, traspaso Renta 4…">
@@ -709,10 +709,10 @@
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=47"></script>
-<script src="../backup.js?v=47"></script>
-<script src="../menu.js?v=47"></script>
-<script src="engine.js?v=47"></script>
+<script src="../comun.js?v=48"></script>
+<script src="../backup.js?v=48"></script>
+<script src="../menu.js?v=48"></script>
+<script src="engine.js?v=48"></script>
 <script>
 (() => {
   'use strict';
@@ -1429,7 +1429,7 @@
     if (!pf.filtros.incluirEfectivo) {
       cl.innerHTML = '<li class="empty" style="justify-content:center">Efectivo fuera del filtro de Distribución</li>';
     } else if (!pf.cajasPorCuenta.length) {
-      cl.innerHTML = '<li class="empty" style="justify-content:center">Da de alta tus plataformas en Comunes y apunta las aportaciones en Ahorros (Inversión)</li>';
+      cl.innerHTML = '<li class="empty" style="justify-content:center">Da de alta tus plataformas en Perfil y apunta las aportaciones en Ahorros (Inversión)</li>';
     } else {
       cl.innerHTML = pf.cajasPorCuenta.map(c => {
         const pctEf = totalRef > 0 ? E.r2((c.saldoEUR / totalRef) * 100) : 0;

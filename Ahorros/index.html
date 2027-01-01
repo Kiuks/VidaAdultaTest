@@ -447,7 +447,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <section class="card">
       <h2>Inversión y deudas</h2>
       <label class="chk" style="margin-top:0" hidden><input type="checkbox" id="verAdvChk">Mostrar Inversión y Deudas</label>
-      <p class="small" style="margin-top:0">Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones se activan en <a href="../Comunes/">⚙️ Comunes › Módulos visibles</a> (<b id="advEstado">—</b>).</p>
+      <p class="small" style="margin-top:0">Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones se activan en <a href="../Comunes/#ajustes">👤 Perfil › Ajustes › Módulos visibles</a> (<b id="advEstado">—</b>).</p>
     </section>
 
     <section class="card">
@@ -499,7 +499,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       </div>
       <button class="btn sec" id="copyProdAh" hidden style="margin-top:8px">Copiar datos desde producción</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <p class="small">«Recuperar copia» trae ajustes de las copias automáticas o de un archivo. La copia de todas las apps (y los datos de prueba en Test) está en <a href="../Comunes/">⚙️ Comunes</a>.</p>
+      <p class="small">«Recuperar copia» trae ajustes de las copias automáticas o de un archivo. La copia de todas las apps (y los datos de prueba en Test) está en <a href="../Comunes/#ajustes">👤 Perfil › Ajustes</a>.</p>
     </section>
   </div>
 </main>
@@ -514,9 +514,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=47"></script>
-<script src="../backup.js?v=47"></script>
-<script src="../menu.js?v=47"></script>
+<script src="../comun.js?v=48"></script>
+<script src="../backup.js?v=48"></script>
+<script src="../menu.js?v=48"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -3723,7 +3723,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   $('#bf26Refresh').onclick = bf26Pintar;
   $('#bf26Close').onclick = () => { $('#bf26Bg').hidden = true; };
   $('#bf26Run').onclick = async () => {
-    const C = VC(); if(!C){ toast('Falta módulo Comunes'); return; }
+    const C = VC(); if(!C){ toast('Falta el módulo Perfil'); return; }
     let s = bf26Scan(); const conCb = $('#bf26CobeeChk').checked;
     const total = s.rv.length + s.tr.length + (conCb ? s.cb.length : 0);
     if(!total){ toast('No hay movimientos pendientes de clasificar'); bf26Pintar(); return; }

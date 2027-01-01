@@ -333,7 +333,9 @@
   // ---------- [K 08-12, F5] Impuestos: IMP_PERDIDA (pendiente de compensar según la Renta) + IMP_EJERCICIO (lo declarado por año) ----------
   // Privado: usuarios/{uid}/imp/perdidas {items} · usuarios/{uid}/imp/ejercicios {items}. Sin fiscalidad: lo declarado es blanco.
   // IMP_RENTA (31-12): lo que se cobra por año y pagador. { anio, tipo:'nomina', nombre, bruto, exento, ss, retenido } · { …, tipo:'autonomo', ingresos, gastos, cuota, retenido, pagos }
-  // y un registro 'rent-perfil' { comunidad, hijos } (dónde se declara). ss null = la calcula Impuestos.
+  // ss null = la calcula Impuestos.
+  // [K 01-01] 'rent-perfil' (Perfil › Mis datos): { lugares: { año: { comunidad, hijos } }, sueldos: { 'AAAA-MM': { empresa, fijo, variable, exento, pagas } } }, cada uno desde ese año o mes (0 = desde siempre).
+  // comunidad e hijos sueltos = los últimos: los leen las versiones de antes, y valen mientras no haya lugares.
   // [K 01-01] 'rent-extra-AAAA' { anio, tipo:'extra', plan, deducciones, nota }: lo aportado al plan de pensiones y otras deducciones de ese año.
   const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent' };
   function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
@@ -347,6 +349,19 @@
     guardar(); programar(); emitir();
     return x;
   }
+
+  const perfil = () => ((st.imp || {}).rentas || {})['rent-perfil'] || {};
+  const porDesde = (m, clave) => Object.keys(m || {}).map(k => Object.assign({}, m[k], { desde: clave(k) })).sort((a, b) => (a.desde < b.desde ? -1 : 1));
+  function impLugares() { const p = perfil(), l = porDesde(p.lugares, Number); return l.length || !p.comunidad ? l : [{ desde: 0, comunidad: p.comunidad, hijos: p.hijos || 0 }]; }
+  const impSueldos = () => porDesde(perfil().sueldos, String);
+  const impPerfil = anio => impLugares().filter(x => x.desde <= (Number(anio) || 9999)).pop() || {};
+  // Cambia la línea que empezaba en «antes» (null = nueva) por o; sin o, la borra
+  function cambiarPerfil(campo, lista, antes, o) {
+    const l = lista.filter(x => x.desde !== antes && (!o || x.desde !== o.desde)).concat(o || []).sort((a, b) => (a.desde < b.desde ? -1 : 1)), u = l[l.length - 1] || {};
+    const m = {}; l.forEach(x => { m[x.desde] = Object.assign({}, x); delete m[x.desde].desde; });
+    return impUpsert('rentas', Object.assign({ id: 'rent-perfil', borrado: false, [campo]: m }, campo === 'lugares' ? { comunidad: u.comunidad || '', hijos: u.hijos || 0 } : {}));
+  }
+  const ponerLugar = (antes, o) => cambiarPerfil('lugares', impLugares(), antes, o), ponerSueldo = (antes, o) => cambiarPerfil('sueldos', impSueldos(), antes, o);
 
   // ---------- COM_AJUSTES ----------
   function verAvanzado() {
@@ -823,14 +838,14 @@
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">
       ${tieneProp ? `<label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idP}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.propias ? ' checked' : ''}><span>Activar notificaciones propias <small style="display:block;font-weight:400;opacity:.75">Flujos automáticos sin acción tuya (p. ej. pagos del banco o staking en Bandeja)</small></span></label>` : ''}
       <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idC}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.compartidas ? ' checked' : ''}><span>Activar notificaciones compartidas <small style="display:block;font-weight:400;opacity:.75">${descComp}</small></span></label>
-      <div style="font-size:.8rem;opacity:.75">${estTxt}<a href="../Comunes/#notif">⚙️ Comunes</a></div>
+      <div style="font-size:.8rem;opacity:.75">${estTxt}<a href="../Comunes/#notif">👤 Perfil › Ajustes</a></div>
     </div>`;
     const chP = tieneProp ? el.querySelector('#' + idP) : null, chC = el.querySelector('#' + idC);
     const onCh = () => setNotifApp(m, { propias: chP ? chP.checked : false, compartidas: chC.checked });
     if (chP) chP.onchange = onCh;
     if (chC) chC.onchange = onCh;
   }
-  const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Comunes' };
+  const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Perfil' };
   const PUSH_APP_DIR = { tareas: 'Tareas/', ahorros: 'Ahorros/', inversiones: 'Inversiones/', deudas: 'Deudas/', impuestos: 'Impuestos/', recuerdos: 'Recuerdos/', comunes: 'Comunes/' };
   const VAPID_PUBLIC_KEY_DEF = 'BDoxDK9YYplyNhmNNTKGtFRcX9VH2d9sK0L_5HCEnfswLqmbVb7rWnqMD3JCSIEvJH7h6khSW_Lb3TpkCacngBE';
   const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
@@ -1039,7 +1054,7 @@
       try { window.VA_PUSH_HOOK({ to: rol, env: esTest ? 'test' : 'prod', app: appKey, title: tit, body, tag, url: targetUrl, accion: action, subsCount: subs.length }); } catch (e) {}
       return Promise.resolve({ ok: true, mock: true, sent: subs.length });
     }
-    if (!pcfg.workerUrl) return Promise.resolve({ ok: false, error: 'Falta la URL del Cloudflare Worker en Comunes › Configuración avanzada' });
+    if (!pcfg.workerUrl) return Promise.resolve({ ok: false, error: 'Falta la URL del Cloudflare Worker en Perfil › Ajustes › Notificaciones' });
     if (!subs.length) return Promise.resolve({ ok: false, error: 'Sin dispositivos activados para ' + (rol === 'ines' ? 'Inés' : 'Kike') });
     return getAuthIdToken().then(token => {
       if (!token) return { ok: false, error: 'Entra con Google para enviar avisos Web Push' };
@@ -1394,7 +1409,7 @@
     f.motivo = /permission/i.test((e && (e.code || e.message)) || '') ? 'esta cuenta no tiene permiso en la nube' : 'la nube no ha respondido';
     if (Date.now() - f.desde > 3 * 864e5 && f.avisada !== sem) {
       f.avisada = sem;
-      dlg({ titulo: 'La copia automática no se está guardando', texto: `Lleva sin guardarse desde el ${new Date(f.desde).toLocaleDateString('es-ES')} (${f.motivo}). Tus datos siguen aquí.\n\nPor si acaso, entra en Comunes y pulsa «Guardar copia».`, soloOk: true, ok: 'Entendido' });
+      dlg({ titulo: 'La copia automática no se está guardando', texto: `Lleva sin guardarse desde el ${new Date(f.desde).toLocaleDateString('es-ES')} (${f.motivo}). Tus datos siguen aquí.\n\nPor si acaso, entra en Perfil › Ajustes y pulsa «Guardar copia».`, soloOk: true, ok: 'Entendido' });
     }
     apuntar(COPIA_FALLO_KEY, JSON.stringify(f)); emitir();
   }
@@ -1921,7 +1936,7 @@
       const enComunes = /\/Comunes\//i.test(location.pathname);
       const navBtns = [];
       if (x && !x.sistema) {
-        if (!enComunes) navBtns.push({ lbl: '⚙️ Ver en Comunes', url: '../Comunes/#int=' + encodeURIComponent(x.id) });
+        if (!enComunes) navBtns.push({ lbl: '👤 Ver en Perfil', url: '../Comunes/#int=' + encodeURIComponent(x.id) });
         else {
           if ((x.roles || []).includes('plataforma')) navBtns.push({ lbl: '📈 Ver en Inversiones', url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(x.id) });
           if (deudas().some(d => d.interlocutorId === x.id)) navBtns.push({ lbl: '🤝 Ver en Deudas', url: '../Deudas/#int=' + encodeURIComponent(x.id) });
@@ -2422,7 +2437,7 @@
         <div style="font-size:13px;color:var(--va-suave);margin:4px 0 8px">Trabajando… no cierres la app</div>
         <div id="vaColaDet" style="font-size:12px;color:var(--va-marca);font-weight:600;min-height:16px;margin-bottom:8px">${q2.detalle || ''}</div>
         <div style="height:8px;background:var(--va-borde);border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--va-marca);transition:width .4s"></div></div>
-        <div style="text-align:left;margin-top:14px;font-size:14px;line-height:1.9">${pasos.map(k => `<div>${hecho(k) ? '✔' : (k === q2.apps[q2.i] ? '⏳' : '·')} ${k}</div>`).join('')}</div></div>`;
+        <div style="text-align:left;margin-top:14px;font-size:14px;line-height:1.9">${pasos.map(k => `<div>${hecho(k) ? '✔' : (k === q2.apps[q2.i] ? '⏳' : '·')} ${k === 'Comunes' ? 'Perfil' : k}</div>`).join('')}</div></div>`;
     };
     // Nunca se queda colgada: si la app no empieza en 40 s, o lleva 2 min sin dar noticias, se apunta y se sigue con la siguiente.
     // Si se ha cerrado a medias y se vuelve por otra pantalla, se retoma donde iba.
@@ -2605,7 +2620,7 @@
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil' && x.tipo !== 'extra'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
-    impPerfil: () => ((st.imp || {}).rentas || {})['rent-perfil'] || {}, ponerPerfil: o => impUpsert('rentas', Object.assign({}, o, { id: 'rent-perfil' })),
+    impPerfil, impLugares, impSueldos, ponerLugar, ponerSueldo,
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
     deudas, getDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
