@@ -2473,9 +2473,10 @@
       // Lo que pasa de saldar la deuda también es interés (al liquidarla antes de que venza el mes)
       const propuesto = r2(Math.min(importe, tasa && capital > 0 ? Math.max(generado, importe - capital) : generado)), manual = typeof manuales[m.id] === 'number';
       const interes = manual ? r2(Math.min(importe, manuales[m.id] * (m.total > 0 ? importe / m.total : 1))) : propuesto;
+      const sobra = capital > 0 ? r2(Math.max(0, importe - capital - (manual ? interes : generado))) : 0;   // lo que pasa de todo lo que se debía ese día, intereses incluidos
       generado = manual ? 0 : Math.max(0, generado - interes);
       capital = Math.max(0, capital - (importe - interes));
-      out[m.id] = { interes, capital: r2(importe - interes), propuesto, manual };
+      out[m.id] = { interes, capital: r2(importe - interes), propuesto, manual, sobra };
     });
     return out;
   }
@@ -2487,13 +2488,43 @@
     const ms = lista.filter(m => m.deudaId === d.id), de = t => ms.filter(m => m.tipo === t), prestado = de('deuda'), pagos = de('amortizacion');
     const reparto = [prestado, pagos].map(l => l.filter(m => m.total > 0)).find(l => l.length);
     const parte = !d.compartido || !d.interlocutorId ? 1 : reparto ? suma(reparto, 'importe') / suma(reparto, 'total') : 0.5;
-    const prin = r2(d.principal * parte), dado = r2(suma(prestado, 'importe')), rep = repartirPagos(d, ms, prestado.length ? 0 : prin);
+    const prin = r2(d.principal * parte), dado = r2(suma(prestado, 'importe'));
+    // Sin ningún movimiento de préstamo, se debe el importe inicial; con ellos, lo que suman (el inicial puede ser de antes de usar la app),
+    // salvo que al apuntar el primero se dijera que se suma al inicial ('suma') o que es parte de él ('parte')
+    const debia = !prestado.length ? prin : d.conInicial === 'suma' ? r2(prin + dado) : d.conInicial === 'parte' ? Math.max(prin, dado) : dado;
+    const rep = repartirPagos(d, ms, r2(debia - dado));
     const pagado = r2(Object.values(rep).reduce((t, x) => t + x.capital, 0));   // lo que baja la deuda: los intereses no
-    // Sin ningún movimiento de préstamo, se debe el importe inicial; con ellos, lo que suman (el inicial puede ser de antes de usar la app)
-    const debia = prestado.length ? dado : prin, inicial = Math.max(prin, dado);
+    const inicial = Math.max(prin, debia);
     const pendiente = d.estado === 'cerrada' && !prestado.length ? 0 : Math.max(0, r2(debia - pagado));
-    return { parte, inicial, pendiente, pagos: rep, intereses: r2(Object.values(rep).reduce((t, x) => t + x.interes, 0)), deMas: debia > 0 ? Math.max(0, r2(pagado - debia)) : 0,
+    return { parte, inicial, debia, pendiente, pagos: rep, intereses: r2(Object.values(rep).reduce((t, x) => t + x.interes, 0)), deMas: debia > 0 ? Math.max(0, r2(pagado - debia)) : 0,
       pct: !(inicial > 0) ? null : pendiente > 0 ? Math.min(99, Math.round((inicial - pendiente) / inicial * 100)) : 100, movs: ms.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)) };
+  }
+
+  // [K 01-01] Un pago repartido entre varias deudas es un solo movimiento: deudaId = la principal y, en cada una de las otras, d.reparto = { idMovimiento: € de los dos } (null = quitada).
+  // La principal se queda con el resto. Aquí se convierte en un pago por deuda; deUno = el pago entero.
+  function porDeuda(lista) {
+    const r2 = n => Math.round(n * 100) / 100, conReparto = deudas().filter(d => d.reparto);
+    return !conReparto.length ? lista : lista.flatMap(m => {
+      const otras = m && m.tipo === 'amortizacion' ? conReparto.filter(d => d.id !== m.deudaId && d.reparto[m.id] > 0) : [];
+      if (!otras.length) return [m];
+      const total = m.total > 0 ? m.total : m.importe; let queda = total, mio = m.importe;
+      const pago = (id, n, x) => Object.assign({}, m, { deudaId: id, importe: x, deUno: m.importe }, m.total > 0 ? { total: n } : {});
+      const sale = otras.map(d => { const n = Math.min(queda, d.reparto[m.id]), x = r2(m.importe * n / total); queda = r2(queda - n); mio = r2(mio - x); return pago(d.id, n, x); });
+      return [pago(m.deudaId, queda, mio), ...sale].filter(x => x.importe > 0 || x.total > 0);
+    });
+  }
+  // Lo que va a cada una de las otras deudas, en € de los dos: { deudaId: € }. Las que ya no están se quitan con null, para que también se quite en la nube
+  function ponerReparto(movId, otras) {
+    deudas(true).forEach(d => { const n = (otras || {})[d.id] > 0 ? otras[d.id] : null, antes = (d.reparto || {})[movId] || null; if (n !== antes) upsertDeuda(Object.assign({}, d, { reparto: Object.assign({}, d.reparto, { [movId]: n }) }), { silencioso: true }); });
+  }
+  const repartoDe = movId => Object.fromEntries(deudas().filter(d => d.reparto && d.reparto[movId] > 0).map(d => [d.id, d.reparto[movId]]));
+  // Cuánto pasa de lo que se debe un pago sin guardar (pago = { deudaId, fecha, importe, total?, interes? en € de los dos }); 0 si no se sabe cuánto se debía
+  function pagaDeMas(d, lista, pago) {
+    const s = saldoDeuda(d, lista), de = x => Object.values(x.pagos).reduce((t, p) => t + p.sobra, 0), id = '~nuevo', con = typeof pago.interes === 'number' ? Object.assign({}, d, { intereses: Object.assign({}, d.intereses, { [id]: pago.interes }) }) : d;
+    if (!(s.debia > 0)) return 0;
+    const x = saldoDeuda(con, lista.concat({ id, deudaId: d.id, tipo: 'amortizacion', fecha: pago.fecha, importe: pago.importe, total: pago.total }));
+    const n = Math.round(Math.max(0, s.pendiente > 0 ? de(x) - de(s) : pago.importe) * 100) / 100;
+    return n < (d.interes > 0 ? 1 : 0.005) ? 0 : n;   // con intereses, el último recibo puede bailar unos céntimos
   }
 
   // Intereses que se proponen para un pago aún sin guardar, en € de los dos (pago = { fecha, importe })
@@ -2623,7 +2654,7 @@
     impPerfil, impLugares, impSueldos, ponerLugar, ponerSueldo,
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
-    deudas, getDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    deudas, getDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,

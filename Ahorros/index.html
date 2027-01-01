@@ -176,7 +176,11 @@
   input[list]{-webkit-appearance:none;appearance:none}
 /* [F9] Modo embebido (Inversiones/Deudas abre aquí el editor): fondo 100 % transparente sobre el módulo origen */
 html.va-emb, html.va-emb body{background:transparent!important}
-html.va-emb body > *:not(#editBg):not(#vaDlg):not(#vaInt):not(.va-mc){display:none!important}
+html.va-emb body > *:not(#editBg):not(#pagoBg):not(#vaDlg):not(#vaInt):not(.va-mc):not(iframe):not(#vaToast){display:none!important}
+.deu-mas{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.deu-rep{display:flex;align-items:center;gap:10px;margin-top:8px}
+.deu-rep>span{flex:1;min-width:0}
+.deu-rep>input{width:112px!important;text-align:right}
 li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1.2s}
 .pat-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin:0}
 .pat-head .caret{font-size:.9rem;color:var(--muted)}
@@ -200,7 +204,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 .app-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-decoration:none;font-size:1.15rem;flex:none}
 .app-btn:active{transform:scale(.95)}
 </style>
-<script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
+<script>if(/[#&](editar|pago)=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div class="testbar" id="testbar" hidden>VERSIÓN DE PRUEBA · datos aparte, no toca la app real</div>
@@ -267,15 +271,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         <input id="deuSel" type="text" aria-label="Deuda" placeholder="Elige la deuda" autocomplete="off" hidden>
       </div>
       <p class="small" id="deuSelInfo" style="margin:4px 0 0" hidden></p>
+      <div id="deuRep" hidden></div>
+      <div class="deu-mas" id="deuMas" hidden><button type="button" class="btn inline sec" id="deuRepBtn" hidden>Repartir entre varias</button><button type="button" class="btn inline sec" id="deuOtra">+ Nueva deuda</button></div>
       <datalist id="conceptos"></datalist>
       <div id="entBox" hidden>
         <label for="entidad" id="entLbl">Dónde / Con quién</label>
         <input id="entidad" list="entidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
-        <div id="deuSenBox" hidden style="margin-top:6px"><label for="deuSen">¿Quién debe?</label>
-          <select id="deuSen"><option value="debo">Yo debo (Deuda)</option><option value="me_deben">Me deben (Prestar)</option></select></div>
+      </div>
         <div id="deuIntBox" hidden><label for="deuInt">De ese pago, intereses (€)</label><input id="deuInt" inputmode="decimal" autocomplete="off" data-va-priv-inp>
           <p class="small" id="deuIntInfo" style="margin:4px 0 0"></p></div>
-      </div>
       <datalist id="entidades"></datalist>
       <label for="fecha">Fecha</label>
       <input id="fecha" type="date">
@@ -514,9 +518,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=48"></script>
-<script src="../backup.js?v=48"></script>
-<script src="../menu.js?v=48"></script>
+<script src="../comun.js?v=49"></script>
+<script src="../backup.js?v=49"></script>
+<script src="../menu.js?v=49"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -547,12 +551,12 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <div id="eDeuSelBox" hidden>
       <label for="eDeuSel">Deuda</label>
       <input id="eDeuSel" type="text" placeholder="Elige la deuda" autocomplete="off">
+      <div id="eDeuRep" hidden></div>
+      <div class="deu-mas"><button type="button" class="btn inline sec" id="eDeuRepBtn" hidden>Repartir entre varias</button><button type="button" class="btn inline sec" id="eDeuOtra">+ Nueva deuda</button></div>
     </div>
     <div id="eEntBox" hidden>
       <label for="eEntidad" id="eEntLbl">Dónde / Con quién</label>
       <input id="eEntidad" list="eEntidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
-      <div id="eDeuSenBox" hidden style="margin-top:6px"><label for="eDeuSen">¿Quién debe?</label>
-        <select id="eDeuSen"><option value="debo">Yo debo (Deuda / Amortizar)</option><option value="me_deben">Me deben (Prestar / Cobrar)</option></select></div>
       <datalist id="eEntidades"></datalist>
     </div>
     <label for="eFecha">Fecha</label>
@@ -814,18 +818,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     document.querySelectorAll('[data-etipo="deuda"]').forEach(b => b.textContent = me ? 'Prestar' : 'Deuda');
     document.querySelectorAll('[data-etipo="amortizacion"]').forEach(b => b.textContent = me ? 'Cobrar' : 'Amortizar');
   }
-  // Al escribir el interlocutor: si ya tiene una deuda abierta, manda su sentido.
-  function sentidoAuto(){
-    const c = VC(); if(!c || tipo!=='deuda') return;
-    const o = c.buscarPorNombre($('#entidad').value);
-    const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
-    const d = o ? c.deudaAbierta(o.id, '', false, esComp) : null;
-    $('#deuSen').disabled = !!d;
-    if(d) $('#deuSen').value = c.sentidoDe(d);
-    else if(o && !o.sistema && (o.roles||[]).includes('deudor') && !(o.roles||[]).includes('acreedor')) $('#deuSen').value = 'me_deben';
-    rotularDeuda($('#deuSen').value);
-  }
-  // [K 01-01] En Amortizar / Cobrar se elige la deuda en Concepto, no la persona: de ella salen con quién, quién debe y si es compartida. Nunca se crea una sin verla.
+  // [K 01-01] En Deuda / Prestar y en Amortizar / Cobrar se elige la deuda en Concepto, no la persona: de ella salen con quién, quién debe y si es compartida. Nunca se crea una sin verla.
+  const conDeuda = t => t==='deuda' || t==='amortizacion';
   const deudaDe = sel => { const d = VC() && VC().getDeuda(bolsaVal($(sel))); return d && !d.borrado ? d : null; };
   const deudaDeLosDos = d => !!(d && d.compartido && d.interlocutorId);   // con un tercero, a medias con la pareja. Un préstamo entre nosotros no lo es
   const intDeDeuda = d => { const o = d && VC().interlocutorDe(d); return {id: o ? o.id : '', nombre: o && !o.borrado ? o.nombre : ''}; };
@@ -841,24 +835,94 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const itemsDeudaEdit = () => { const act = ((editComp || editMovRef) || {}).deudaId; return itemsDeuda(d => d.id===act || (d.estado!=='cerrada' && (esPrestamoPareja(d) || deudaDeLosDos(d)===!!editComp))); };
   const esPrestamoPareja = d => !!(d.compartido && !d.interlocutorId);
   function elegirDeuda(sel, id){ const el = $(sel); if(el._vaMcApi) el._vaMcApi.setVal(id || ''); if(sel==='#deuSel') deudaElegida(); else deudaElegidaEdit(); }
+  const nomDeuda = d => d.nota || intDeDeuda(d).nombre || 'Deuda sin nombre';
+  // Al entrar en Amortizar con una sola deuda viva, ya sale puesta
+  const unicaDeuda = () => { const l = tipo==='amortizacion' ? itemsDeuda() : []; return l.length===1 ? l[0].id : ''; };
   function deudaElegida(){
-    const d = tipo==='amortizacion' ? deudaDe('#deuSel') : null, inf = $('#deuSelInfo');
-    $('#deuSen').value = d ? VC().sentidoDe(d) : 'debo'; rotularDeuda($('#deuSen').value);
-    if(tipo==='amortizacion'){ $('#concepto').value = d ? (d.nota || '') : ''; $('#entidad').value = intDeDeuda(d).nombre; }
+    const d = conDeuda(tipo) ? deudaDe('#deuSel') : null, inf = $('#deuSelInfo');
+    rotularDeuda(d ? VC().sentidoDe(d) : 'debo');
+    if(conDeuda(tipo)){ $('#concepto').value = d ? (d.nota || '') : ''; $('#entidad').value = intDeDeuda(d).nombre; }
     inf.hidden = !d;
     inf.textContent = d ? (intDeDeuda(d).nombre || 'Sin interlocutor') + ' · ' + debesTxt(d, VC().saldoDeuda(d, movsDeuda()).pendiente) + (deudaDeLosDos(d) ? ' (tu parte)' : '') : '';
-    compFormVis(); updateFormEmoji(); interesAuto();
+    mismoDinero = null;
+    compFormVis(); updateFormEmoji(); repAlta.cambia(); interesAuto();
   }
-  function deudaElegidaEdit(){ const d = deudaDe('#eDeuSel'), sen = d ? VC().sentidoDe(d) : 'debo'; $('#eDeuSen').value = sen; rotularDeudaEdit(sen); }
-  // La hoja de alta de Deudas, encima; al guardarla vuelve con ella elegida
+  function deudaElegidaEdit(){ const d = deudaDe('#eDeuSel'); rotularDeudaEdit(d ? VC().sentidoDe(d) : 'debo'); mismoDinero = null; repEdit.cambia(); }
+  // La hoja de alta de Deudas, encima; al guardarla vuelve con ella elegida. Al apuntar dinero que entra (Deuda / Prestar), su importe viaja de una a otra
+  let recienDeuda = '';
   function nuevaDeuda(sel, comp){
     const c = VC(); if(!c || !c.abrirEnModulo) return;
-    c.abrirEnModulo('Deudas', 'nueva=debo' + (comp ? '&comp=' + comp : ''), r => { if(r && r.id) elegirDeuda(sel, r.id); });
+    const ed = sel==='#eDeuSel', imp = $(ed ? '#eImporte' : '#importe'), entra = (ed ? eTipo : tipo)==='deuda', n = entra ? num(imp.value) : 0;
+    c.abrirEnModulo('Deudas', 'nueva=debo' + (comp ? '&comp=' + comp : '') + (n>0 ? '&imp=' + n : ''), r => {
+      if(!r || !r.id) return;
+      const d = c.getDeuda(r.id); recienDeuda = r.id;
+      if(entra && !(num(imp.value)>0) && d && d.principal>0) imp.value = String(d.principal).replace('.', ',');
+      elegirDeuda(sel, r.id);
+    });
+  }
+  // [K 01-01] Dinero que entra en una deuda que ya tenía importe inicial y ningún préstamo apuntado: ¿es ese mismo o se suma? Recién creada desde aquí, es ese mismo.
+  // Devuelve '' si no hay duda, 'parte' o 'suma' y, si hay que preguntarlo, null (y vuelve a intentar guardar con la respuesta)
+  let mismoDinero = null;
+  function dineroInicial(d, imp, omitir, reintentar){
+    if(!(d.principal>0) || movsDeuda(omitir).some(m => m.tipo==='deuda' && m.deudaId===d.id)) return '';
+    if(recienDeuda===d.id) return 'parte';
+    if(mismoDinero) return mismoDinero;
+    VC().dlg({titulo:'¿Es el mismo dinero?', texto:'«'+nomDeuda(d)+'» ya tiene un importe inicial de '+fmt(d.principal)+'. ¿Estos '+fmt(imp)+' son parte de ese dinero o se suman?',
+      botones:[{id:'no', texto:'Cancelar', clase:'no'}, {id:'parte', texto:'Son parte', clase:'si'}, {id:'suma', texto:'Se suman', clase:'si'}]})
+      .then(v => { if(v==='parte' || v==='suma'){ mismoDinero = v; reintentar(); } });
+    return null;
+  }
+  const ponerInicial = (d, imp, v) => { if(!d.principal || v) VC().upsertDeuda(Object.assign({}, d, d.principal ? {} : {principal: Math.round(imp*100)/100}, v ? {conInicial: v} : {}), {silencioso: !!d.principal}); mismoDinero = null; recienDeuda = ''; };
+  // [K 01-01] Un pago a alguien con varias deudas vivas se puede repartir entre ellas: se escribe cuánto va a las otras y la elegida se queda con el resto. Sigue siendo un solo movimiento.
+  const hermanas = (d, conValor) => !d ? [] : VC().deudas().filter(x => x.id!==d.id && (x.estado!=='cerrada' || conValor(x.id)) && intDeDeuda(x).id===intDeDeuda(d).id && VC().sentidoDe(x)===VC().sentidoDe(d) && !!x.compartido===!!d.compartido && deudaDeLosDos(x)===deudaDeLosDos(d));
+  function repartidor(sel, impSel, cajaSel, botonSel, vale, omitir, alCambiar){
+    let abierto = false, val = {};
+    const caja = $(cajaSel), boton = $(botonSel), deuda = () => vale() ? deudaDe(sel) : null, otras = () => hermanas(deuda(), id => num(val[id])>0), c2 = n => Math.round(n*100)/100;
+    const resto = () => c2((num($(impSel).value) || 0) - otras().reduce((s, x) => s + (num(val[x.id]) || 0), 0));
+    const pintaResto = () => { const b = caja.querySelector('[data-resto]'), n = resto(); if(b){ b.textContent = fmt(n); b.style.color = n<0 ? 'var(--red)' : ''; } };
+    function pinta(){
+      const d = deuda(), l = otras(), on = !!(l.length && abierto); boton.hidden = !l.length; boton.textContent = on ? 'No repartir' : 'Repartir entre varias'; caja.hidden = !on; caja.innerHTML = '';
+      if(!on) return;
+      const ms = movsDeuda(omitir()), fila = (x, der) => '<div class="deu-rep"><span><b>'+esc(nomDeuda(x))+'</b><br><span class="small">'+esc(debesTxt(x, VC().saldoDeuda(x, ms).pendiente))+'</span></span>'+der+'</div>';
+      caja.innerHTML = fila(d, '<b data-resto></b>') + l.map(x => fila(x, '<input inputmode="decimal" autocomplete="off" placeholder="0,00" data-va-priv-inp data-otra="'+esc(x.id)+'" aria-label="Para '+esc(nomDeuda(x))+' (€)" value="'+esc(val[x.id] || '')+'">')).join('');
+      caja.querySelectorAll('[data-otra]').forEach(i => i.oninput = () => { val[i.dataset.otra] = i.value; pintaResto(); });
+      pintaResto();
+    }
+    const abre = () => { abierto = true; pinta(); alCambiar(); };
+    boton.onclick = () => { if(abierto && !caja.hidden){ val = {}; abierto = false; pinta(); alCambiar(); return; } abre(); const i = caja.querySelector('input'); if(i) i.focus(); };
+    $(impSel).addEventListener('input', pintaResto);
+    return {abre, abierto: () => !caja.hidden, vacia(){ val = {}; abierto = false; pinta(); },
+      cambia(){ if(!otras().some(x => num(val[x.id])>0)) abierto = false; pinta(); },
+      pon(r){ val = Object.fromEntries(Object.entries(r).map(([id, n]) => [id, String(n).replace('.', ',')])); abierto = Object.keys(val).length>0; pinta(); },
+      // {deudaId, n, otras:{id: €}}: n = lo de la principal. null = está mal (ya avisado)
+      lee(imp){
+        const d = deuda(); if(!d) return {deudaId:'', n:0, otras:{}};
+        const l = caja.hidden ? [] : otras().filter(x => String(val[x.id] || '').trim()), mal = l.find(x => !(num(val[x.id])>=0));
+        if(mal){ toast('Revisa el número «'+val[mal.id]+'»'); return null; }
+        const o = Object.fromEntries(l.map(x => [x.id, c2(num(val[x.id]))]).filter(x => x[1]>0)), n = c2(imp - Object.values(o).reduce((s, x) => s+x, 0));
+        if(n<0){ toast('Lo repartido pasa del pago en '+fmt(-n)); return null; }
+        if(n>0 || !Object.keys(o).length) return {deudaId:d.id, n, otras:o};
+        const id = Object.keys(o)[0], m = o[id]; delete o[id]; return {deudaId:id, n:m, otras:o};
+      }};
+  }
+  const repAlta = repartidor('#deuSel', '#importe', '#deuRep', '#deuRepBtn', () => tipo==='amortizacion', () => '', () => interesAuto());
+  const repEdit = repartidor('#eDeuSel', '#eImporte', '#eDeuRep', '#eDeuRepBtn', () => eTipo==='amortizacion', () => editId ? idDeudor() : '', () => {});
+  $('#deuOtra').onclick = () => nuevaDeuda('#deuSel', '');
+  $('#eDeuOtra').onclick = () => nuevaDeuda('#eDeuSel', editComp ? '1' : '0');
+  const idDeudor = () => editComp ? editComp.id : editId;   // como lo llaman los movimientos de deuda: los compartidos, por su id de la nube
+  // [K 01-01] Pago mayor que lo que se debe: se avisa antes de guardar. mia = mi parte si es compartido
+  function avisoDeMas(rp, imp, fecha, o){
+    const c = VC(), ms = movsDeuda(o.omitir), c2 = n => Math.round(n*100)/100;
+    return [[rp.deudaId, rp.n], ...Object.entries(rp.otras)].map(([id, n]) => {
+      const d = c.getDeuda(id), pago = o.mia==null ? {importe:n} : {importe:c2(n*o.mia/imp), total:n}; if(!d) return '';
+      const x = c.pagaDeMas(d, ms, Object.assign({fecha}, pago, typeof o.interes==='number' ? {interes:o.interes} : {}));
+      return x ? 'En «'+nomDeuda(d)+'» '+debesTxt(d, c.saldoDeuda(d, ms).pendiente)+': este pago se pasa en '+fmt(x)+'.' : '';
+    }).filter(Boolean).join('\n');
   }
   // [K 31-12] Pago de una deuda con interés: la app propone cuánto son intereses; el resto baja la deuda. Lo escrito a mano manda.
   function interesAuto(){
     const c = VC(), box = $('#deuIntBox'), i = $('#deuInt'), imp = num($('#importe').value); if(!box) return;
-    const d = c && tipo==='amortizacion' ? deudaDe('#deuSel') : null;
+    const d = c && tipo==='amortizacion' && !repAlta.abierto() ? deudaDe('#deuSel') : null;   // repartido, los intereses de cada deuda se proponen solos y se corrigen en Deudas
     box.hidden = !(d && d.interes>0 && imp>0);
     if(box.hidden){ i.value = ''; delete i.dataset.mano; return; }
     const prop = c.interesPropuesto(d, movsDeuda(), {fecha: $('#fecha').value || todayIso(), importe: imp});
@@ -867,10 +931,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const v = num(i.value), ok = v>=0 && v<=imp;
     $('#deuIntInfo').textContent = ok ? 'Baja la deuda ' + fmt(imp-v) + (Math.abs(v-prop)<0.005 ? '. Es una propuesta: cámbiala si tu recibo dice otra cosa.' : '. La app proponía ' + fmt(prop) + ' de intereses.') : 'Tiene que estar entre 0 y lo que pagas.';
   }
-  // Movimientos de deudas: los míos y mi parte de los compartidos (total = lo de los dos)
-  function movsDeuda(){
+  // Movimientos de deudas: los míos y mi parte de los compartidos (total = lo de los dos); uno repartido sale en cada una de sus deudas
+  function movsDeuda(omitir){
     const yo = miRol(), mios = comp.filter(g => (g.partes||[]).some(p => low(p.e)===yo)).map(g => ({...g, importe: parteDe(g, yo), total: g.importe}));
-    return data.movs.concat(mios).filter(m => m.tipo==='deuda' || m.tipo==='amortizacion');
+    const l = data.movs.concat(mios).filter(m => conDeuda(m.tipo) && m.id!==omitir);
+    return VC() ? VC().porDeuda(l) : l;
   }
   // Movimientos de deuda antiguos (sin deudaId) → cabecera abierta de su interlocutor (sentido debo, como se apuntaban). Idempotente.
   function enlazarDeudas(){
@@ -1181,13 +1246,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const movs = movsDeuda(), fichas = C ? C.deudas() : [], conFicha = new Set(fichas.map(d => d.id));
     let debt = 0, cred = 0, sinFicha = data.deudaInicial||0;
     fichas.forEach(d => {
-      const [prestado, pagos] = ['deuda','amortizacion'].map(t => movs.filter(m => m.deudaId===d.id && m.tipo===t));
-      const s = C.saldoDeuda(d, movs), inicial = r((d.principal||0) * s.parte), baja = l => l.reduce((t, m) => t + s.pagos[m.id].capital, 0);   // los intereses no bajan la deuda
-      const debe = (l, p) => Math.max(0, r((prestado.length ? suma(l, 'importe') : inicial) - baja(p)));
+      const s = C.saldoDeuda(d, movs), de = (t, cuando) => movs.filter(m => m.deudaId===d.id && m.tipo===t && cuando(m)), desde = m => !antes(m), baja = l => l.reduce((t, m) => t + s.pagos[m.id].capital, 0);   // los intereses no bajan la deuda
       const queda = d.estado==='cerrada' ? 0 : s.pendiente;
       if(C.sentidoDe(d)==='me_deben'){ cred += queda; return; }
-      debt += queda; sinFicha -= debe(prestado.filter(antes), pagos.filter(antes));
-      if(!prestado.length && !inicial) sinFicha -= baja(pagos.filter(m => !antes(m)));
+      debt += queda; sinFicha -= Math.max(0, r(s.debia - suma(de('deuda', desde), 'importe') - baja(de('amortizacion', antes))));   // lo que se debía ya ese día
+      if(!s.debia) sinFicha -= baja(de('amortizacion', desde));
     });
     movs.forEach(m => {
       if(conFicha.has(m.deudaId) || antes(m)) return;
@@ -1313,17 +1376,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     VC().matchcode($('#entidad'), {
       getItems: () => itemsEntidades(tipo),
       labelNuevo: () => rolDeTipo(tipo) === 'plataforma' ? '+ Crear plataforma…' : '+ Crear interlocutor…',
-      onSelect: sentidoAuto,
       onCreate: txt => {
         const c = VC(); if(!c || !c.editarInterlocutor) return;
-        const esDeu = tipo==='deuda';
-        const rol = esDeu ? ($('#deuSen').value==='me_deben' ? 'deudor' : 'acreedor') : (rolDeTipo(tipo) || 'plataforma');
+        const rol = rolDeTipo(tipo) || 'plataforma';
         const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
         c.editarInterlocutor(null, { nombre: txt, roles: [rol], compartido: esComp, volver: true }).then(id => {
           const o = id && c.get(id); if(!o) return;
           llenarEntidades(tipo, 'entidades');
           $('#entidad').value = o.nombre;
-          if(esDeu) sentidoAuto();
         });
       }
     });
@@ -1336,10 +1396,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       onSelect: () => { actualizarNavEdit(); },
       onCreate: txt => {
         const c = VC(); if(!c || !c.editarInterlocutor) return;
-        const esDeuE = eTipo==='deuda';
-        const prevM = editComp || data.movs.find(x => x.id===editId) || {};
-        const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
-        const rol = esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : (rolDeTipo(eTipo) || 'plataforma');
+        const rol = rolDeTipo(eTipo) || 'plataforma';
         c.editarInterlocutor(null, { nombre: txt, roles: [rol], compartido: !!editComp, volver: true }).then(id => {
           const o = id && c.get(id); if(!o) return;
           llenarEntidades(eTipo, 'eEntidades');
@@ -1647,28 +1704,25 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   };
   const PH_ENT = {
     inversion: 'Renta 4, MyInvestor, ...',
-    rescate: 'Renta 4, MyInvestor, ...',
-    deuda: 'Padre, Banco, ...',
-    amortizacion: 'Padre, Banco, ...'
+    rescate: 'Renta 4, MyInvestor, ...'
   };
-  let conAntes = '';   // lo escrito en Concepto antes de pasar a Amortizar
+  let altaBg = null;   // el alta abierta encima de Deudas (abrirPago)
+  let conAntes = '';   // lo escrito en Concepto antes de pasar a Deuda o Amortizar
   function setTipo(t){
-    const am = t==='amortizacion', era = tipo==='amortizacion';
+    const am = conDeuda(t), era = conDeuda(tipo);
     if(am && !era) conAntes = $('#concepto').value;
     tipo = t;
     if(era && !am){ elegirDeuda('#deuSel', ''); $('#concepto').value = conAntes; $('#entidad').value = ''; $('#compChk').checked = false; }
-    $('#concepto').hidden = am; $('#deuSel').hidden = !am;
-    $('#entLbl').hidden = $('#entidad').hidden = am;
+    $('#concepto').hidden = am; $('#deuSel').hidden = $('#deuMas').hidden = !am;
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
     $('#concepto').placeholder = PH_CON[t] || 'Súper, gasolina, ...';
-    $('#entBox').hidden = !esAdv(t);
-    if(esAdv(t)){
+    $('#entBox').hidden = !esAdv(t) || am;
+    if(esAdv(t) && !am){
       llenarEntidades(t, 'entidades');
-      $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
-      $('#entidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...';
+      $('#entLbl').textContent = 'Plataforma (obligatorio)';
+      $('#entidad').placeholder = PH_ENT[t];
     }
-    $('#deuSenBox').hidden = t!=='deuda';
-    if(t==='deuda') sentidoAuto(); else if(am && !era) elegirDeuda('#deuSel', '');
+    if(am) elegirDeuda('#deuSel', era && deudaDe('#deuSel') ? bolsaVal($('#deuSel')) : unicaDeuda());
     if(VC() && VC().pintarAjustesNotif && $('#ajNotifAho')) VC().pintarAjustesNotif($('#ajNotifAho'), 'ahorros');
     compFormVis();
     updateFormEmoji();
@@ -1681,7 +1735,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     advTipos();
     if(advMode && (!(esAdv(tipo) || esTraspaso(tipo)) || !tipoVisible(tipo))) setTipo(['inversion','deuda','rescate','amortizacion','traspaso'].find(tipoVisible) || 'inversion');
     else if(!advMode && (esAdv(tipo) || esTraspaso(tipo))) setTipo('gasto');
-    else { $('#entBox').hidden = !esAdv(tipo); compFormVis(); updateFormEmoji(); }
+    else { $('#entBox').hidden = !esAdv(tipo) || conDeuda(tipo); compFormVis(); updateFormEmoji(); }
   }
   document.querySelectorAll('.seg [data-tipo]').forEach(b => b.onclick = () => setTipo(b.dataset.tipo));
   $('#advToggle').onclick = () => setAdvMode(!advMode);
@@ -1815,14 +1869,14 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function compFormVis(){
     const on = !!(compPar && nubeUser) && compUiOn(), adv = advOn(), bol = bolsasOn(), tr = esTraspaso(tipo);
-    const am = tipo==='amortizacion', dA = am ? deudaDe('#deuSel') : null, deDos = deudaDeLosDos(dA);
+    const am = conDeuda(tipo), dA = am ? deudaDe('#deuSel') : null, deDos = deudaDeLosDos(dA);
     $('#compChkBox').hidden = !on || tr || (am && !(dA && dA.compartido));
     $('#compChk').disabled = deDos;   // lo dice la deuda
     if(tr || (am && !(dA && dA.compartido))) $('#compChk').checked = false; else if(deDos) $('#compChk').checked = true;
     $('#cobeeChkBox').hidden = !(adv && admiteCobee(tipo) && !usaBolsaCobee());
     if($('#cobeeLbl')) $('#cobeeLbl').textContent = tipo === 'ingreso' ? 'Devuelto a Cobee' : 'Pagado con Cobee';
     if($('#cobeeChkBox').hidden) $('#cobeeChk').checked = false;
-    $('#advToggle').hidden = !(adv || bol);
+    $('#advToggle').hidden = !(adv || bol) || !!altaBg;
     $('#chkRow').hidden = !on && !adv && !bol;
     $('#fComp').hidden = !(on && !tr && $('#compChk').checked);
     const lbl = $('#fComp .pagaLbl');
@@ -2077,13 +2131,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     eTipo = t;
     document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
     $('#eConcepto').placeholder = PH_CON[t] || 'Súper, gasolina, ...';
-    const esDeuE = t === 'deuda' || t === 'amortizacion';
-    $('#eEntBox').hidden = !esAdv(t) || t === 'amortizacion'; $('#eDeuSelBox').hidden = t !== 'amortizacion';
-    if(t === 'amortizacion') elegirDeuda('#eDeuSel', deudaDe('#eDeuSel') ? bolsaVal($('#eDeuSel')) : (editComp || editMovRef || {}).deudaId);
-    if($('#eDeuSenBox')) $('#eDeuSenBox').hidden = t !== 'deuda';
-    if(esAdv(t)){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; $('#eEntidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...'; }
-    if(esDeuE && $('#eDeuSen')) rotularDeudaEdit($('#eDeuSen').value);
+    const esDeuE = conDeuda(t);
+    $('#eEntBox').hidden = !esAdv(t) || esDeuE; $('#eDeuSelBox').hidden = !esDeuE;
+    if(esDeuE) elegirDeuda('#eDeuSel', deudaDe('#eDeuSel') ? bolsaVal($('#eDeuSel')) : (editComp || editMovRef || {}).deudaId);
     else rotularDeudaEdit('debo');
+    if(esAdv(t) && !esDeuE){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = 'Plataforma (obligatorio)'; $('#eEntidad').placeholder = PH_ENT[t]; }
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
     $('#eCobeeBox').hidden = !(admiteCobee(t) && !usaBolsaCobee() && (advOn() || $('#eCobeeChk').checked));
@@ -2110,13 +2162,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#eTipoSegAdv').hidden = !verAdv;
     const trBtn = document.querySelector('#eTipoSegAdv [data-etipo="traspaso"]');
     if(trBtn) trBtn.hidden = !(bolsasOn() || m.tipo === 'traspaso') || m.origen === 'compartido';
-    const setEDeuSen = m0 => {
-      if(!$('#eDeuSen')) return;
-      const sen = m0 && m0.deudaId ? sentidoMov(m0) : 'debo';
-      $('#eDeuSen').value = sen;
-      if($('#eDeuSen')._vaMcApi) $('#eDeuSen')._vaMcApi.setVal(sen);
-      rotularDeudaEdit(sen);
-    };
     const bolsaIniEdit = o => {
       if(o.bolsaId) return o.bolsaId;
       if(o.pago === 'cobee' && usaBolsaCobee()) return bolsaCobeeDef().id;
@@ -2126,7 +2171,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const g = comp.find(x => x.id===m.compId); if(!g) return;
       editComp = g; editId = m.id;
       $('#eCobeeChk').checked = g.pago==='cobee';
-      setEDeuSen(g);
       setETipo(g.tipo||'gasto');
       llenarBolsas($('#eBolsaSel'), bolsaIniEdit(g), false);
       compPoner($('#eComp'), g);
@@ -2134,17 +2178,16 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       eBolsaVis();
       $('#eImporte').value = String(g.importe).replace('.', ',');
       $('#eConcepto').value = g.concepto; $('#eEntidad').value = nombreInt(g); $('#eFecha').value = g.fecha;
-      actualizarNavEdit();
+      actualizarNavEdit(); repEdit.pon(VC() ? VC().repartoDe(g.id) : {});
       abrirForm($('#editBg')); return;
     }
     editId = m.id; $('#eCobeeChk').checked = m.pago==='cobee';
-    setEDeuSen(m);
     setETipo(m.tipo);
     llenarBolsas($('#eBolsaSel'), bolsaIniEdit(m), false);
     llenarBolsas($('#eBolsaDestSel'), m.bolsaDestinoId || '', false);
     $('#eImporte').value = String(m.importe).replace('.', ',');
     $('#eConcepto').value = m.concepto; $('#eEntidad').value = nombreInt(m); $('#eFecha').value = m.fecha;
-    actualizarNavEdit();
+    actualizarNavEdit(); repEdit.pon(VC() ? VC().repartoDe(m.id) : {});
     abrirForm($('#editBg'));
   }
   function closeEdit(){ editId = null; editComp = null; editMovRef = null; $('#editBg').hidden = true; }
@@ -2213,39 +2256,46 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     return null;
   }
   let negOk = false;
-  function avisarNeg(texto, reintentar){
-    const C = VC(); if(!C || !C.dlg){ negOk = true; try{ reintentar(); } finally { negOk = false; } return; }
-    C.dlg({titulo:'⚠ Saldo negativo', texto, ok:'Guardar igualmente', cancelar:'Revisar'})
-      .then(si => { if(si){ negOk = true; try{ reintentar(); } finally { negOk = false; } } });
+  // Lo que conviene mirar antes de guardar, en un solo aviso: pagar de más y quedarse en negativo
+  function avisarAntes(mas, neg, reintentar){
+    const C = VC(), otra = () => { negOk = true; try{ reintentar(); } finally { negOk = false; } };
+    if(!mas && !neg) return false;
+    if(!C || !C.dlg){ otra(); return true; }
+    C.dlg({titulo: neg ? '⚠ Saldo negativo' : '⚠ Pagas más de lo que queda', texto: [mas, neg].filter(Boolean).join('\n\n'), ok:'Guardar igualmente', cancelar:'Revisar'}).then(si => { if(si) otra(); });
+    return true;
   }
   $('#eSave').onclick = () => {
     const imp = num($('#eImporte').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
     const prevM = editComp || data.movs.find(x => x.id===editId) || {};
-    const esDeuE = eTipo==='deuda' || eTipo==='amortizacion', amE = eTipo==='amortizacion', dE = amE ? deudaDe('#eDeuSel') : null;
-    const sinDeuda = prevM.tipo==='amortizacion' && !prevM.deudaId;   // de antes de que hubiera fichas de deuda: se deja como está
-    if(amE && !dE && !sinDeuda){ toast('Elige la deuda'); return; }
+    const esDeuE = conDeuda(eTipo), dE = esDeuE ? deudaDe('#eDeuSel') : null;
+    const sinDeuda = conDeuda(prevM.tipo) && !prevM.deudaId;   // de antes de que hubiera fichas de deuda: se deja como está
+    if(esDeuE && !dE && !sinDeuda){ toast('Elige la deuda'); return; }
+    const rpE = repEdit.lee(imp); if(!rpE) return;
+    const repE0 = VC() ? VC().repartoDe(idDeudor()) : {}, mismoPago = prevM.tipo===eTipo && prevM.importe===imp && prevM.deudaId===rpE.deudaId && JSON.stringify(repE0)===JSON.stringify(rpE.otras);
+    const iniE = dE && eTipo==='deuda' && !(prevM.tipo==='deuda' && prevM.deudaId===dE.id) ? dineroInicial(dE, imp, idDeudor(), () => $('#eSave').onclick()) : ''; if(iniE===null) return;
     const esTrE = esTraspaso(eTipo);
-    const senE = dE ? VC().sentidoDe(dE) : esDeuE && $('#eDeuSen') ? $('#eDeuSen').value : (prevM.deudaId ? sentidoMov(prevM) : 'debo');
+    const senE = dE ? VC().sentidoDe(dE) : prevM.deudaId ? sentidoMov(prevM) : 'debo';
     const bIdE = !$('#eBolsaBox').hidden ? bolsaVal($('#eBolsaSel')) : '';
     const bDestE = esTrE ? bolsaVal($('#eBolsaDestSel')) : '';
     if(esTrE && bIdE === bDestE){ toast('Elige dos bolsas distintas para el traspaso'); return; }
-    const ri = esTrE ? {id:'', nombre:''} : dE ? intDeDeuda(dE) : amE ? {id: prevM.interlocutorId || '', nombre: nombreInt(prevM)} : resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
+    const ri = esTrE ? {id:'', nombre:''} : dE ? intDeDeuda(dE) : esDeuE ? {id: prevM.interlocutorId || '', nombre: nombreInt(prevM)} : resolverInt($('#eEntidad').value, eTipo, !!editComp, '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
     const esCbE = admiteCobee(eTipo) && (usaBolsaCobee() ? esBolsaExenta(bIdE) : $('#eCobeeChk').checked);
     const pagoE = esCbE ? 'cobee' : '';
     const pasaE = aCompartir(), r0E = editComp || pasaE ? compLeer($('#eComp'), imp) : null;
     if(pasaE && !r0E) return;
-    if(!negOk){ const av = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: $('#eFecha').value || prevM.fecha || todayIso(), sen: senE, comp: !!editComp || pasaE, paga: r0E ? low(r0E.paga) : null, bolsaId: bIdE, bolsaDestinoId: bDestE, pago: pagoE}); if(av){ avisarNeg(av, () => $('#eSave').onclick()); return; } }
+    if(!negOk){
+      const fE = $('#eFecha').value || prevM.fecha || todayIso(), rM = editComp ? compLeer($('#eComp'), imp) : null, mia = rM && (rM.partes.find(p => low(p.e)===miRol()) || {n:0}).n;
+      const mas = dE && eTipo==='amortizacion' && !mismoPago ? avisoDeMas(rpE, imp, fE, {omitir: idDeudor(), ...(rM ? {mia} : {})}) : '';
+      const neg = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: fE, sen: senE, comp: !!editComp || pasaE, paga: r0E ? low(r0E.paga) : null, bolsaId: bIdE, bolsaDestinoId: bDestE, pago: pagoE});
+      if(avisarAntes(mas, neg, () => $('#eSave').onclick())) return;
+    }
     const ent = ri.nombre;
     const ponInt = o => {
       if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
-      if(!esDeuE) { delete o.deudaId; return; }
-      if(amE){ if(dE) o.deudaId = dE.id; return; }
-      const d0 = o.deudaId && VC() ? VC().getDeuda(o.deudaId) : null;
-      const mismoInt = d0 && (d0.interlocutorId ? intFinal(d0.interlocutorId)===ri.id : (ri.id==='int-kike'||ri.id==='int-ines'));
-      const mismoSen = d0 && VC() && VC().sentidoDe(d0) === senE;
-      if((!mismoInt || !mismoSen) && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, senE, true, !!editComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd) o.deudaId = dd.id; }
+      if(!esDeuE) delete o.deudaId; else if(dE) o.deudaId = eTipo==='amortizacion' ? rpE.deudaId : dE.id;
     };
+    const ponRep = id => { if(!VC()) return; VC().ponerReparto(id, eTipo==='amortizacion' ? rpE.otras : {}); if(dE && eTipo==='deuda') ponerInicial(dE, imp, iniE); };
     if(editComp){
       const r = r0E || compLeer($('#eComp'), imp); if(!r) return;
       const g = Object.assign({}, editComp, r, {tipo: eTipo, importe: Math.round(imp*100)/100,
@@ -2269,6 +2319,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         && (g.entidad || '') === (editComp.entidad || '')
         && (g.interlocutorId || '') === (editComp.interlocutorId || '')
         && (g.deudaId || '') === (editComp.deudaId || '')
+        && JSON.stringify(rpE.otras) === JSON.stringify(repE0)
         && (g.pago || '') === (editComp.pago || '')
         && (g.bolsaId || '') === (editComp.bolsaId || '');
       closeEdit();
@@ -2278,7 +2329,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         return;
       }
       if(exclNuevo !== exclAntes) setCompExcluido(g.id, exclNuevo);
-      compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
+      ponRep(g.id); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
     const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
     const defConE = esTrE ? ('Traspaso ' + bolsaNombre(bIdE) + ' → ' + bolsaNombre(bDestE)) : (tipoLabel[eTipo]||'Movimiento');
@@ -2300,7 +2351,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(esCbE) m.pago = 'cobee'; else delete m.pago;
     if(!$('#eBolsaBox').hidden){ if(bIdE && (!m.pago || esBolsaExenta(bIdE))) m.bolsaId = bIdE; else delete m.bolsaId; } else if(m.pago==='cobee') delete m.bolsaId;
     if(esTrE && bDestE) m.bolsaDestinoId = bDestE; else delete m.bolsaDestinoId;
-    ponInt(m);
+    ponInt(m); ponRep(m.id);
     save(); closeEdit(); render();
     try{ if(!document.querySelector('[data-page="calendario"]').hidden) drawCalendar(); }catch(e){}
     toast('Cambios guardados');
@@ -2310,29 +2361,36 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!(imp>0)){ toast('Pon una cantidad'); $('#importe').focus(); return; }
     const esTr = esTraspaso(tipo);
     const esComp = !esTr && !$('#compChkBox').hidden && $('#compChk').checked;
-    const am = tipo==='amortizacion', dAm = am ? deudaDe('#deuSel') : null;
+    const am = conDeuda(tipo), dAm = am ? deudaDe('#deuSel') : null;
     if(am && !dAm){ toast('Elige la deuda en Concepto'); return; }
     if(deudaDeLosDos(dAm) && !esComp){ toast('Esa deuda es de los dos: entra con Google y marca «Mostrar Compartido con '+pNom()+'» en Ajustes'); return; }
-    const esDeu = tipo==='deuda', sen = am ? VC().sentidoDe(dAm) : $('#deuSen').value;
+    const esDeu = tipo==='deuda', sen = am ? VC().sentidoDe(dAm) : 'debo';
+    const rp = repAlta.lee(imp); if(!rp) return;
     const bId = !$('#bolsaBox').hidden ? bolsaVal($('#bolsaSel')) : '';
     const bDest = esTr ? bolsaVal($('#bolsaDestSel')) : '';
     if(esTr && bId === bDest){ toast('Elige dos bolsas distintas para el traspaso'); return; }
-    const ri = esTr ? {id:'', nombre:''} : am ? intDeDeuda(dAm) : resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
+    const ri = esTr ? {id:'', nombre:''} : am ? intDeDeuda(dAm) : resolverInt($('#entidad').value, tipo, esComp, '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
     const esCbA = admiteCobee(tipo) && (usaBolsaCobee() ? esBolsaExenta(bId) : $('#cobeeChk').checked);
     const pagoA = esCbA ? 'cobee' : '';
     const r0 = esComp ? compLeer($('#fComp'), imp) : null;
     if(esComp && !r0) return;
-    if(!negOk){ const av = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null, bolsaId: bId, bolsaDestinoId: bDest, pago: pagoA}); if(av){ avisarNeg(av, () => $('#add').onclick()); return; } }
-    let deudaId = am ? dAm.id : '';
     // Intereses del pago: solo se guardan si no son los propuestos
     const intVe = !$('#deuIntBox').hidden, intV = intVe ? num($('#deuInt').value) : 0;
     if(intVe && !(intV>=0 && intV<=imp)){ toast('Los intereses tienen que estar entre 0 y lo que pagas'); $('#deuInt').focus(); return; }
     const intMano = intVe && Math.abs(intV - Number($('#deuInt').dataset.prop)) >= 0.005;
-    const ponInt = id => { const d = intMano && VC().getDeuda(deudaId); if(d) VC().ponerInteres(d, id, Math.round(intV*100)/100); };
-    if(esDeu && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, sen, true, esComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd){ deudaId = dd.id; if(!dd.principal) VC().upsertDeuda(Object.assign({}, dd, {principal: Math.round(imp*100)/100})); } }
+    const ini = esDeu ? dineroInicial(dAm, imp, '', () => $('#add').onclick()) : ''; if(ini===null) return;
+    if(!negOk){
+      const mas = tipo==='amortizacion' ? avisoDeMas(rp, imp, $('#fecha').value || todayIso(), {...(r0 ? {mia: (r0.partes.find(p => low(p.e)===miRol()) || {n:0}).n} : {}), ...(intMano ? {interes: intV} : {})}) : '';
+      const neg = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null, bolsaId: bId, bolsaDestinoId: bDest, pago: pagoA});
+      if(avisarAntes(mas, neg, () => $('#add').onclick())) return;
+    }
+    const deudaId = !am ? '' : esDeu ? dAm.id : rp.deudaId;
+    const ponInt = id => { const d = intMano && VC().getDeuda(deudaId); if(d) VC().ponerInteres(d, id, Math.round(intV*100)/100); if(Object.keys(rp.otras).length) VC().ponerReparto(id, rp.otras); };
+    const nomRep = Object.keys(rp.otras).length ? [deudaId, ...Object.keys(rp.otras)].map(id => nomDeuda(VC().getDeuda(id))).join(' + ') : '';
+    if(esDeu) ponerInicial(dAm, imp, ini);
     const ent = ri.nombre;
     const defCon = esTr ? ('Traspaso ' + bolsaNombre(bId) + ' → ' + bolsaNombre(bDest)) : (ent ? (tipoLabel[tipo]+' · '+ent) : (tipoLabel[tipo]||'Movimiento'));
-    const concepto = ($('#concepto').value||'').trim() || defCon;
+    const concepto = nomRep || ($('#concepto').value||'').trim() || defCon;
     const fecha = $('#fecha').value || todayIso();
     const k = norm(concepto);
     if(k && formChoice!==undefined){ if(formChoice===null) delete data.emojis[k]; else data.emojis[k] = formChoice; }
@@ -2348,11 +2406,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(bolsasOn() && r.paga===miRol() && bId && (!g.pago || esBolsaExenta(bId))) g.bolsaId = bId;
       $('#cobeeChk').checked = false;
       save();
-      $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; $('#compChk').checked = false; if(am) elegirDeuda('#deuSel', '');
+      $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; $('#compChk').checked = false; repAlta.vacia(); if(am) elegirDeuda('#deuSel', unicaDeuda());
       updateFormEmoji(); curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
       const femC = ['inversion','deuda','amortizacion'].includes(tipo);
       ponInt(g.id); interesAuto();
-      compGuardar(g, (tipoLabel[tipo]||'Movimiento')+(femC ? ' compartida apuntada' : ' compartido apuntado')+' (también le sale a '+pNom()+')'); return;
+      compGuardar(g, (tipoLabel[tipo]||'Movimiento')+(femC ? ' compartida apuntada' : ' compartido apuntado')+' (también le sale a '+pNom()+')'); finAlta(); return;
     }
     const mov = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto, ts: Date.now()};
     if(ent) mov.entidad = ent;
@@ -2365,14 +2423,32 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     $('#cobeeChk').checked = false;
     data.movs.push(mov);
     save(); ponInt(mov.id);
-    $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; if(am) elegirDeuda('#deuSel', ''); else interesAuto();
+    $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; repAlta.vacia(); if(am) elegirDeuda('#deuSel', unicaDeuda()); else interesAuto();
     updateFormEmoji();
     curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
     render();
     const fem = ['inversion','deuda','amortizacion'].includes(tipo);
     toast(!activoFecha(fecha) ? 'Apuntado (es anterior a la fecha desde la que cuentas el ahorro)'
       : (tipoLabel[tipo]||'Movimiento')+(fem ? ' apuntada' : ' apuntado'));
+    finAlta();
   };
+  // [K 01-01] «Apuntar pago» de Deudas abre aquí, encima, el alta de siempre con su deuda ya puesta (#pago=<deuda>&imp=<€>&rep=<deuda>:<€>;… o 1: repartido entre las de esa persona)
+  function abrirPago(q){
+    const d = VC().getDeuda(q.get('pago')); if(!d || d.borrado) return false;
+    const ficha = $('#tipoSegBase').closest('.card'), hoja = document.createElement('div'), tit = document.createElement('b'), imp = q.get('imp') || '';
+    altaBg = document.createElement('div'); altaBg.className = 'va-pop'; altaBg.id = 'pagoBg'; altaBg.hidden = true;
+    hoja.className = 'va-hoja edit-sheet'; tit.textContent = VC().sentidoDe(d)==='me_deben' ? 'Apuntar cobro' : 'Apuntar pago';
+    hoja.append(tit, ...ficha.childNodes); altaBg.append(hoja); document.body.append(altaBg); ficha.hidden = true;
+    popForm(altaBg, finAlta);
+    $('#tipoSegBase').hidden = $('#tipoSegAdv').hidden = true;
+    setTipo('amortizacion'); $('#fecha').value = todayIso(); $('#importe').value = imp.replace('.', ',');
+    elegirDeuda('#deuSel', d.id);
+    const rep = q.get('rep') || ''; if(/:/.test(rep)) repAlta.pon(Object.fromEntries(rep.split(';').map(x => x.split(':')))); else if(rep) repAlta.abre();
+    interesAuto();
+    abrirForm(altaBg); if(!imp) $('#importe').focus();
+    return true;
+  }
+  const finAlta = () => { if(altaBg) altaBg.hidden = true; };
   $('#prev').onclick = () => { if(mensual()) curMes = addMonths(curMes,-1); else curMon = addDays(curMon,-7); render(); };
   $('#next').onclick = () => { if(mensual()) curMes = addMonths(curMes,1); else curMon = addDays(curMon,7); render(); };
 
@@ -2454,13 +2530,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     data.periodo = b.dataset.per;
     save(); render(); toast(mensual() ? 'Modo mensual' : 'Modo semanal');
   });
-  $('#deuSen').onchange = () => rotularDeuda($('#deuSen').value);
-  if($('#eDeuSen')) $('#eDeuSen').onchange = () => rotularDeudaEdit($('#eDeuSen').value);
   if(VC() && VC().unificarSelects && $('#editBg')) VC().unificarSelects($('#editBg'));
-  $('#entidad').addEventListener('input', sentidoAuto);
   $('#deuInt').addEventListener('input', e => { if(e.target.value.trim()) e.target.dataset.mano = '1'; else delete e.target.dataset.mano; if(e.target.dataset.mano) interesAuto(); });
   ['#importe','#fecha'].forEach(s => $(s).addEventListener('input', interesAuto));
-  ['#deuSen','#compChk'].forEach(s => $(s).addEventListener('change', interesAuto));
+  $('#compChk').addEventListener('change', interesAuto);
   $('#invIniQuitar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Quitar «Invertido ese día»', texto:'¿Quitar '+fmt(data.invertidoInicial||0)+'? Asegúrate de haber apuntado esas aportaciones como movimientos.', ok:'Quitar', peligro:true}))) return; data.invertidoInicial = 0; save(); render(); toast('Quitado'); };
   $('#inicioSave').onclick = () => {
     const v = $('#inicio').value; if(!v){ toast('Elige una fecha'); return; }
@@ -3782,7 +3855,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     toast(`Backfill revertido (${n} movimientos restaurados)`);
   };
 
-  // [K 12-12] Navegación directa desde Inversiones/Deudas/Impuestos (#fecha=AAAA-MM-DD&mov=<id> · #nuevo=deuda|renta · #backfill2026)
+  // [K 12-12] Navegación directa desde Inversiones/Deudas/Impuestos (#fecha=AAAA-MM-DD&mov=<id> · #nuevo=renta · #backfill2026)
   function aplicarHashNavAhorros(){
     if(EMB) return;
     const h = (location.hash || '').replace(/^#/, '');
@@ -3812,19 +3885,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       quitarHash();
       return;
     }
-    if(nuevo === 'deuda'){
-      const c = VC(), intId = p.get('int') || '', d = c && (c.getDeuda(p.get('deuda') || '') || (intId && c.deudaAbierta(intId, p.get('sen') === 'me_deben' ? 'me_deben' : 'debo', false)));
-      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
-      if(!advMode && typeof setAdvMode === 'function') setAdvMode(true);
-      setTipo('amortizacion');
-      const imp = p.get('imp') || '';
-      if(imp) $('#importe').value = String(imp).replace('.', ',');
-      $('#fecha').value = todayIso();
-      elegirDeuda('#deuSel', d ? d.id : '');
-      setTimeout(() => { $('#importe').focus(); }, 60);
-      quitarHash();
-      return;
-    }
     if(nuevo === 'renta'){
       const ej = p.get('ej') || '', anio = p.get('anio') || '', imp = p.get('imp') || '', t = p.get('tipo') === 'ingreso' ? 'ingreso' : 'gasto';
       const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
@@ -3849,7 +3909,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   tcRender();
   aplicarHashNavAhorros();
   // [K 08-12, F9] Editor embebido: Inversiones / Deudas abre aquí el movimiento (#editar=<id>) con la misma hoja de Ahorros
-  if(EMB){
+  const qPago = new URLSearchParams(location.hash.slice(1));
+  if(EMB && qPago.has('pago')) VC().embebido('#pagoBg', abrirPago(qPago) ? '' : 'no-encontrado');
+  else if(EMB){
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
     const m = data.movs.find(x => x.id===id) || compMovs().find(x => x.compId===id || x.id===id);
     if(m){ openEdit(m); VC().embebido('#editBg'); } else VC().embebido('#editBg', 'no-encontrado');
