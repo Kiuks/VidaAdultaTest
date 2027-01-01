@@ -254,7 +254,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     const pend = C && C.bandeja ? C.bandeja(false).length : 0;
     const avs = C && C.avisosPareja ? C.avisosPareja(false).length : 0;
     const negs = getNegItems().length;
-    const badge = pend + avs + negs;
+    const badge = pend + avs + negs + (C && C.avisosDeuda ? C.avisosDeuda().length : 0);
     bellBtn.hidden = false;
     bellBtn.classList.toggle('has-pend', badge > 0);
     const bi = bellBtn.querySelector('.va-bdg');
@@ -368,7 +368,9 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
     const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
     const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
-    const total = pend.length + avs.length + negs.length;
+    const deu = C && C.avisosDeuda ? C.avisosDeuda() : [], deuProp = actualKey === 'deudas' ? deu : [];
+    if (!deuProp.length) deu.forEach(() => sumarOtro('deudas'));
+    const total = pend.length + avs.length + negs.length + deu.length;
     const pref = actual ? '../' : './';
 
     let html = `<div class="va-hoja" role="dialog"><div class="va-cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" class="va-x" aria-label="Cerrar">✕</button></div>`;
@@ -436,6 +438,8 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       const avsNormales = avsProp.filter(a => !REC_ACC.includes(a.accion));
       if (avsNormales.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
     }
+    html += deuProp.map(x => `<div class="bn-av" data-deu-aviso="${escM(x.deudaId)}"><div class="bn-av-txt"><b>🤝 ${x.cobro ? 'Toca cobrar' : 'Toca pagar'}</b>${escM(C.nombreDeuda(C.getDeuda(x.deudaId)))}${x.importe ? ' · ' + fmtM(x.importe) : ''} · desde el ${x.fecha.split('-').reverse().join('/')}</div>
+      <button type="button" class="bn-av-ok" data-deu-pago="${x.total}">${x.cobro ? 'Apuntar cobro' : 'Apuntar pago'}</button></div>`).join('');
     if (pendProp.length) {
       html += pendProp.map(it => {
         const esInv = modDe(it) === 'inversiones';
@@ -551,6 +555,9 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         pintarBandeja(); pintarCampana();
         if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
       };
+    });
+    bnEl.querySelectorAll('[data-deu-pago]').forEach(b => {
+      b.onclick = () => C.abrirEnModulo('Ahorros', 'pago=' + encodeURIComponent(b.closest('[data-deu-aviso]').dataset.deuAviso) + (Number(b.dataset.deuPago) ? '&imp=' + b.dataset.deuPago : ''), () => { pintarBandeja(); pintarCampana(); });
     });
     bnEl.querySelectorAll('[data-av-preview-id]').forEach(b => {
       b.onclick = () => {

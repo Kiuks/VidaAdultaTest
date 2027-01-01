@@ -59,6 +59,12 @@ ul.list li.hija{margin-left:10px;padding-left:12px;border-left:3px solid var(--l
 .int{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--sub);margin-top:2px}
 .int button{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;padding:6px 4px;cursor:pointer}
 .int input{width:96px!important;padding:6px 8px!important}
+#cuaTabla details{border-top:1px solid var(--line);font-size:.85rem}
+#cuaTabla summary{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;cursor:pointer;font-weight:600}
+#cuaTabla summary span{font-weight:400;color:var(--sub);text-align:right}
+#cuaTabla table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:8px}
+#cuaTabla th,#cuaTabla td{text-align:right;padding:4px 2px;font-weight:400}#cuaTabla th{color:var(--sub);font-size:.75rem}
+#cuaTabla th:first-child,#cuaTabla td:first-child{text-align:left}
 #movsTit{font-size:.95rem;color:var(--blue);margin:14px 0 4px}
 .chk{display:flex;align-items:center;gap:8px;font-size:.9rem;margin:10px 2px 0}
 .chk input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
@@ -102,20 +108,36 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     <div><label class="f" for="fPlazo">Plazo (meses)</label><input type="number" id="fPlazo" min="0"></div>
     <div><label class="f" for="fNota">Nota</label><input type="text" id="fNota"></div>
   </div>
+  <div class="g2">
+    <div><label class="f" for="fCuota">Cuota (€, si no es la estimada)</label><input type="text" id="fCuota" inputmode="decimal" data-va-priv-inp></div>
+    <div><label class="f" for="fAviso">Avisarme cada mes el día</label><input type="number" id="fAviso" min="1" max="31" placeholder="Sin aviso"></div>
+  </div>
   <div id="cuotaInfo" class="res" hidden></div>
   <button class="va-btn" id="dlgOk" type="button">Guardar</button>
   <button class="va-btn sec" id="btnApuntar" type="button" hidden>Apuntar pago</button>
+  <button class="va-btn sec" id="btnCuadro" type="button" hidden>Cuadro de pagos</button>
   <button class="va-btn borrar" id="dlgDel" type="button" hidden>Borrar deuda</button>
   <h3 id="movsTit">Pagos y movimientos</h3>
   <p class="small" id="intTot" style="margin:0 0 4px" hidden></p>
   <ul class="list" id="movsList"></ul>
 </div></div>
+<div id="cua" class="va-pop" hidden><div class="va-hoja">
+  <div class="va-cab"><span>Cuadro de pagos</span><button type="button" class="va-x" id="cuaX" aria-label="Cerrar">✕</button></div>
+  <div id="cuaHoy" class="res" style="margin-top:0"></div>
+  <div class="g2">
+    <div><label class="f" for="cExtra">Pago extra (€)</label><input type="text" id="cExtra" inputmode="decimal" data-va-priv-inp placeholder="0,00"></div>
+    <div><label class="f" for="cModo">Con él quiero</label><select id="cModo"><option value="plazo">Acabar antes</option><option value="cuota">Bajar la cuota</option></select></div>
+  </div>
+  <div id="cuaExtra" class="res" role="status" hidden></div>
+  <button class="va-btn" id="cuaApuntar" type="button" hidden>Apuntar este pago extra</button>
+  <div id="cuaTabla"></div>
+</div></div>
 <nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=50"></script>
-<script src="../menu.js?v=50"></script>
+<script src="../comun.js?v=51"></script>
+<script src="../menu.js?v=51"></script>
 <script>
 (function(){
   'use strict';
@@ -154,27 +176,8 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
   const saldo = C.saldoDeuda;   // la misma cuenta que el Patrimonio de Ahorros
   const nomDe = d => { const o = C.interlocutorDe(d); return o ? o.nombre : '(sin interlocutor)'; };
 
-  function cuotaFrancesa(prin, interesAnual, plazoMeses) {
-    const P0 = Math.max(0, Number(prin) || 0), n = Math.max(0, parseInt(plazoMeses, 10) || 0), tin = Math.max(0, Number(interesAnual) || 0);
-    if (!(P0 > 0) || !(n > 0)) return null;
-    const r = tin / 100 / 12;
-    const cuota = r > 0 ? (P0 * r) / (1 - Math.pow(1 + r, -n)) : P0 / n;
-    const total = cuota * n;
-    return { cuota: Math.round(cuota * 100) / 100, total: Math.round(total * 100) / 100, intereses: Math.round((total - P0) * 100) / 100 };
-  }
-  // Qué toca ahora y cuándo se acaba: con plazo, la cuota de préstamo; sin él, lo mismo que los dos últimos pagos si fueron iguales. null = no se sabe
+  const { cuotaFrancesa, planDeuda: plan } = C;   // las mismas cuentas que la campana y el Simulador
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  function plan(d, s) {
-    if (!s || d.estado === 'cerrada' || !(s.pendiente > 0)) return null;
-    const pagos = s.movs.filter(m => m.tipo === 'amortizacion'), cf = cuotaFrancesa(s.inicial, d.interes, d.plazoMeses);
-    const cuota = cf ? cf.cuota : pagos.length > 1 && pagos[0].importe === pagos[1].importe ? pagos[0].importe : 0;
-    if (!(cuota > 0)) return null;
-    const r = Math.max(0, Number(d.interes) || 0) / 1200, k = s.pendiente, hoy = new Date(), ult = (s.movs[0] || {}).fecha || '';
-    const n = r > 0 ? (k * r < cuota ? Math.ceil(-Math.log(1 - k * r / cuota) / Math.log(1 + r) - 0.02) : 0) : Math.ceil(k / cuota - 0.02);
-    let mes = hoy.getFullYear() * 12 + hoy.getMonth();
-    if (ult) mes = Math.max(mes, Number(ult.slice(0, 4)) * 12 + Number(ult.slice(5, 7)));   // si este mes ya se ha movido, el siguiente
-    return { cuota, pago: Math.round(Math.min(cuota, k * (1 + r)) * 100) / 100, mes, fin: n > 0 ? mes + n - 1 : null };
-  }
   const nomMes = m => MESES[m % 12] + (Math.floor(m / 12) !== new Date().getFullYear() ? ' de ' + Math.floor(m / 12) : '');
   // Lo que toca pagar ahora, en € de los dos; 0 = no se sabe
   const toca = d => { const s = movs ? saldo(d, movs) : null, p = plan(d, s); return p && s.parte > 0 ? Math.round(p.pago / s.parte * 100) / 100 : 0; };
@@ -193,6 +196,38 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     const parte = edit && movs ? saldo(edit, movs).parte : 1;
     box.innerHTML = `Cuota mensual estimada: <b>${fmt(c.cuota)}</b>${parte < 1 ? ` (tu parte: <b>${fmt(c.cuota * parte)}</b>)` : ''}${c.intereses > 0 ? ` · Intereses totales aprox.: <b>${fmt(c.intereses)}</b>` : ' (0 % interés)'}`;
   }
+  // [K 01-01] Cuadro de pagos de lo que queda, calculado al vuelo, y qué pasa si se paga algo más ahora
+  U.popup($('#cua'));
+  let cuaDeuda = null;
+  const eur = n => esPriv() ? '••••' : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), mesAno = m => MESES[m % 12] + ' de ' + Math.floor(m / 12), nMeses = n => n === 1 ? '1 mes' : n + ' meses';
+  const datosCuadro = d => { const s = movs ? saldo(d, movs) : null, p = plan(d, s); return p && p.fin !== null ? { s, o: { capital: s.pendiente, interes: d.interes || 0, cuota: p.cuota, mes: p.mes } } : null; };
+  function pintarCuadro() {
+    const x = cuaDeuda && datosCuadro(cuaDeuda); if (!x) { $('#cua').hidden = true; return; }
+    const { s, o } = x, base = C.cuadroPagos(o), extra = Math.round(num($('#cExtra').value) * 100) / 100 || 0, modo = $('#cModo').value, e = C.pagoExtra(o, extra, modo), ult = base.filas[base.filas.length - 1], parte = s.parte < 1 ? ' (tu parte)' : '';
+    const quedan = base.filas.length === 1 ? 'Queda 1 pago de ' + fmt(ult.cuota) : 'Quedan ' + base.filas.length + ' pagos de ' + fmt(o.cuota);
+    $('#cuaHoy').innerHTML = quedan + parte + '. Termina en <b>' + mesAno(ult.mes) + '</b>' + (base.intereses ? ' y quedan <b>' + fmt(base.intereses) + '</b> de intereses' : '') + '.';
+    const mal = $('#cExtra').value.trim() && !C.leerNumero($('#cExtra').value, 'importe').valido;
+    $('#cuaExtra').hidden = !(mal || extra > 0);
+    $('#cuaExtra').innerHTML = mal ? 'Revisa el número.' : extra > o.capital ? 'Es más de lo que queda: ' + fmt(o.capital) + '.' : !e ? '' : !e.cuota ? 'Con eso queda pagada' + (e.ahorro ? ' y te ahorras <b>' + fmt(e.ahorro) + '</b> de intereses' : '') + '.'
+      : (modo === 'cuota' ? 'La cuota baja de ' + fmt(o.cuota) + ' a <b>' + fmt(e.cuota) + '</b>' : e.meses ? 'Termina en <b>' + mesAno(e.cuadro.filas[e.cuadro.filas.length - 1].mes) + '</b>, ' + nMeses(e.meses) + ' antes' : 'Termina el mismo mes, con el último pago más bajo') + (e.ahorro ? ' y te ahorras <b>' + fmt(e.ahorro) + '</b> de intereses' : '') + '.';
+    $('#cuaApuntar').hidden = mal || !e;
+    const filas = (e ? e.cuadro : base).filas, anos = new Map(); filas.forEach(f => { const a = Math.floor(f.mes / 12); anos.set(a, (anos.get(a) || []).concat(f)); });
+    const abiertos = [...$('#cuaTabla').querySelectorAll('details[open]')].map(x => x.dataset.ano), suma = (l, k) => l.reduce((t, f) => t + f[k], 0);
+    $('#cuaTabla').innerHTML = [...anos].map(([a, l], n) => `<details data-ano="${a}"${abiertos.length ? (abiertos.includes(String(a)) ? ' open' : '') : n ? '' : ' open'}><summary>${a}<span>${o.interes ? 'intereses ' + fmt(suma(l, 'interes')) + ' · ' : ''}quedan ${fmt(l[l.length - 1].queda)}</span></summary>
+      <table><tr><th>Mes</th><th>Pago</th>${o.interes ? '<th>Intereses</th><th>Baja</th>' : ''}<th>Queda</th></tr>${l.map(f => `<tr><td>${MESES[f.mes % 12].slice(0, 3)}</td><td>${eur(f.cuota)}</td>${o.interes ? `<td>${eur(f.interes)}</td><td>${eur(f.capital)}</td>` : ''}<td>${eur(f.queda)}</td></tr>`).join('')}</table></details>`).join('');
+  }
+  $('#cExtra').addEventListener('input', pintarCuadro); $('#cModo').addEventListener('change', pintarCuadro);
+  // Al apuntarlo para bajar la cuota, la nueva se queda en la ficha; para acabar antes no hace falta guardar nada
+  $('#cuaApuntar').onclick = () => {
+    const d = cuaDeuda, x = datosCuadro(d), n = C.cuadroPagos(x.o).filas.length, baja = $('#cModo').value === 'cuota';
+    let hecho = false;
+    C.abrirEnModulo('Ahorros', 'pago=' + encodeURIComponent(d.id) + '&imp=' + Math.round(num($('#cExtra').value) / x.s.parte * 100) / 100, async r => {
+      if (hecho) return; hecho = true; await traer(); if (!r || !r.id) return;
+      const s = saldo(d, movs), c = baja && s.pendiente > 0 && cuotaFrancesa(s.pendiente, d.interes, n);
+      if (c) C.upsertDeuda(Object.assign({}, C.getDeuda(d.id), { cuota: Math.round(c.cuota / s.parte * 100) / 100 }));
+      $('#cua').hidden = true; if (edit) abrir(C.getDeuda(edit.id)); toast(c ? 'Pago apuntado: la cuota pasa a ' + fmt(c.cuota) : 'Pago apuntado');
+    });
+  };
   ['#fPrin', '#fInt2', '#fPlazo'].forEach(sel => $(sel).addEventListener('input', pintarCuota));
 
   function pintar() {
@@ -282,6 +317,9 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     $('#fTipo').value = (d && d.tipoInteres) || 'fijo';
     $('#fPlazo').value = d && d.plazoMeses ? d.plazoMeses : '';
     $('#fNota').value = (d && d.nota) || '';
+    $('#fCuota').value = d && d.cuota ? String(d.cuota).replace('.', ',') : ''; $('#fAviso').value = (d && d.avisoDia) || '';
+    $('#btnCuadro').hidden = !(d && datosCuadro(d));
+    $('#btnCuadro').onclick = async () => { if (!await sinPerder()) return; cuaDeuda = C.getDeuda(d.id); $('#cExtra').value = ''; $('#cuaTabla').innerHTML = ''; pintarCuadro(); $('#cua').hidden = false; };
     $('#btnApuntar').hidden = !d;
     if (d) {
       $('#btnApuntar').textContent = C.sentidoDe(d) === 'me_deben' ? 'Apuntar cobro' : 'Apuntar pago';
@@ -330,9 +368,11 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
   };
   $('#btnNueva').onclick = () => abrir(null);
   $('#dlgOk').onclick = () => {
-    if (malEscrito(['#fPrin', '#fInt2'])) return;
+    if (malEscrito(['#fPrin', '#fInt2', '#fCuota'])) return;
+    const dia = parseInt($('#fAviso').value, 10) || 0; if (dia < 0 || dia > 31) { toast('El día del aviso va del 1 al 31'); $('#fAviso').focus(); return; }
     const base = { principal: Math.max(0, Math.round(num($('#fPrin').value) * 100) / 100), estado: $('#fEst').value, interes: Math.max(0, num($('#fInt2').value)), tipoInteres: $('#fTipo').value,
-      plazoMeses: Math.max(0, parseInt($('#fPlazo').value, 10) || 0), nota: ($('#fNota').value || '').trim().slice(0, 120) };
+      plazoMeses: Math.max(0, parseInt($('#fPlazo').value, 10) || 0), nota: ($('#fNota').value || '').trim().slice(0, 120),
+      cuota: Math.max(0, Math.round(num($('#fCuota').value) * 100) / 100), avisoDia: dia, avisoDesde: !dia ? '' : edit && edit.avisoDia === dia ? edit.avisoDesde || '' : new Date().toLocaleDateString('sv') };
     if (edit) {
       let aviso = 'Deuda guardada';
       // Interés variable que cambia: los pagos ya hechos se quedan con los intereses de entonces. Con uno fijo, cambiarlo es corregirlo y se recalculan todos

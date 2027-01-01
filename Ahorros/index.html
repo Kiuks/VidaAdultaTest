@@ -320,10 +320,15 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
             <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
             <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
             <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
+            <div class="stat" id="patConBox" hidden><div class="v" id="patCon">0,00 €</div><div class="l">Con bienes</div></div>
           </div>
           <div class="pat-line inv" id="patInvRow" hidden>
             <span>De Inversiones: valor hoy <b id="patInvHoy"></b></span>
             <a id="patInvLink" class="app-btn" href="../Inversiones/" title="Abrir Inversiones" aria-label="Abrir Inversiones">📈</a>
+          </div>
+          <div class="pat-line inv" id="patBienRow">
+            <span id="patBienTxt"></span>
+            <button type="button" class="app-btn" id="patBienBtn" title="Bienes" aria-label="Bienes">🏠</button>
           </div>
         </div>
       </div>
@@ -518,9 +523,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=50"></script>
-<script src="../backup.js?v=50"></script>
-<script src="../menu.js?v=50"></script>
+<script src="../comun.js?v=51"></script>
+<script src="../backup.js?v=51"></script>
+<script src="../menu.js?v=51"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -588,6 +593,23 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <button class="btn sec" id="presCancel">Cancelar</button>
       <button class="btn" id="presSave">Guardar</button>
     </div>
+  </div>
+</div>
+
+<div class="va-pop" id="bienBg" hidden>
+  <div class="va-hoja edit-sheet">
+    <b>Bienes</b>
+    <p class="small" style="margin:0 0 8px">Casa, coche… con lo que crees que valen hoy. Se suman aparte: no es dinero que puedas usar.</p>
+    <ul id="bienLista" style="list-style:none;margin:0 0 14px;padding:0"></ul>
+    <b id="bienTit" style="font-size:.95rem"></b>
+    <label for="bNombre">Qué es</label><input id="bNombre" maxlength="60" autocomplete="off" placeholder="Coche, casa, ...">
+    <div class="two">
+      <div><label for="bValor">Valor estimado (€)</label><input id="bValor" inputmode="decimal" autocomplete="off" data-va-priv-inp placeholder="0,00"></div>
+      <div><label for="bParte">Tu parte (%)</label><input id="bParte" inputmode="decimal" autocomplete="off" placeholder="100"></div>
+    </div>
+    <label for="bFecha">Valorado el</label><input type="date" id="bFecha">
+    <button class="btn" id="bienSave" style="margin-top:14px">Guardar</button>
+    <button class="btn sec" id="bienDel" style="margin-top:8px" hidden>Borrar</button>
   </div>
 </div>
 
@@ -682,7 +704,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(!huellas.has(bg) || huella(bg)===huellas.get(bg) || await VAUI.confirmar({titulo:'Hay cambios sin guardar', ok:'Descartar', cancelar:'Seguir', peligro:true})) cerrar();
   }});
   popForm($('#editBg'), () => closeEdit());
-  ['#presBg', '#compInitBg'].forEach(s => popForm($(s), () => { $(s).hidden = true; }));
+  ['#presBg', '#compInitBg', '#bienBg'].forEach(s => popForm($(s), () => { $(s).hidden = true; }));
   VAUI.popup($('#sheetBg'), {cerrar: () => closePicker()});
   VAUI.popup($('#zoom'), {cerrar: () => cerrarZoom()});
   ['#recupBg', '#bf26Bg'].forEach(s => VAUI.popup($(s)));
@@ -1272,7 +1294,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const invValorNeto = tieneInvNeto ? Math.round(invRes.netoBlancoEUR * 100) / 100 : null;
     const invParaNeto = tieneInvNeto ? invValorNeto : inv;
     const neto = Math.round((liquidez + invParaNeto + cred - debt)*100)/100;
-    return {inv, invValorNeto, tieneInvNeto, debt, cred, neto};
+    // [K 01-01] Casa, coche…: se enseñan aparte, porque no es dinero que se pueda usar
+    const C = VC(), bienes = C && C.bienes ? Math.round(C.bienes().reduce((s, x) => s + C.valorBien(x), 0)*100)/100 : 0;
+    return {inv, invValorNeto, tieneInvNeto, debt, cred, neto, bienes};
   }
   // Si Inversiones recalcula (otra pestaña o el marco embebido), se repinta para que el ⚠ salga al momento
   window.addEventListener('storage', e => {
@@ -1461,6 +1485,26 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const out = [...map.values()].map(b => ({ id: b.id, nombre: b.nombre, saldo: Math.round(b.saldo * 100) / 100 }));
     return out;
   }
+  // [K 01-01] Bienes: lista y alta en la misma ventana. El valor se pone a mano; el de hace más de un año se señala
+  let bienId = '';
+  function pintarBienes(x){
+    const c = VC(), hace1 = iso(addDays(new Date(), -365)); bienId = x ? x.id : '';
+    $('#bienLista').innerHTML = c.bienes().map(b => '<li data-bien="'+esc(b.id)+'" style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0"><b>'+esc(b.nombre)+'</b><br><span class="small">'+(b.parte>0 && b.parte<100 ? 'Tu '+String(b.parte).replace('.', ',')+' % de '+fmt(b.valor)+' · ' : '')+(b.fecha < hace1 ? '⚠ ' : '')+'valorado el '+b.fecha.split('-').reverse().join('/')+'</span></span><b>'+fmt(c.valorBien(b))+'</b></li>').join('');
+    $('#bienLista').querySelectorAll('[data-bien]').forEach(li => li.onclick = () => pintarBienes(c.bienes().find(b => b.id===li.dataset.bien)));
+    $('#bienTit').textContent = x ? 'Cambiar «'+x.nombre+'»' : 'Añadir'; $('#bienDel').hidden = !x;
+    $('#bNombre').value = x ? x.nombre : ''; $('#bValor').value = x ? String(x.valor).replace('.', ',') : ''; $('#bParte').value = x && x.parte ? String(x.parte).replace('.', ',') : ''; $('#bFecha').value = x ? x.fecha : todayIso();
+    abrirForm($('#bienBg'));
+  }
+  $('#patBienBtn').onclick = () => pintarBienes();
+  $('#bienSave').onclick = () => {
+    const nombre = $('#bNombre').value.trim(), valor = num($('#bValor').value), parte = $('#bParte').value.trim() ? num($('#bParte').value) : 100;
+    if(!nombre){ toast('Ponle un nombre'); $('#bNombre').focus(); return; }
+    if(!(valor>0)){ toast('Pon un valor'); $('#bValor').focus(); return; }
+    if(!(parte>0 && parte<=100)){ toast('Tu parte va de 1 a 100'); $('#bParte').focus(); return; }
+    VC().upsertBien({...(bienId ? {id: bienId} : {}), nombre, valor: Math.round(valor*100)/100, parte, fecha: $('#bFecha').value || todayIso()});
+    pintarBienes(); render(); toast('Guardado');
+  };
+  $('#bienDel').onclick = () => VAUI.doble($('#bienDel'), '¿Seguro?', () => { VC().upsertBien({id: bienId, borrado: true}); pintarBienes(); render(); toast('Borrado'); });
   function cuadrarBolsa(id, nom, calc){
     const C = VC(); if(!C || !C.dlg) return;
     const todas = saldosPorBolsa();
@@ -1586,7 +1630,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       $('#patDebt').textContent = fmt(p.debt);
       const hasCred = Math.abs(p.cred)>=0.005;
       $('#patCredBox').hidden = !hasCred; $('#patCred').textContent = fmt(p.cred);
-      if($('#patStats')) $('#patStats').style.gridTemplateColumns = hasCred ? '1fr 1fr' : '1fr 1fr 1fr';
+      const hayB = !!(VC() && VC().bienes && VC().bienes().length);
+      if($('#patStats')) $('#patStats').style.gridTemplateColumns = hasCred || hayB ? '1fr 1fr' : '1fr 1fr 1fr';
+      $('#patCredBox').style.gridColumn = hasCred && hayB ? 'span 2' : '';
+      $('#patConBox').hidden = !hayB; $('#patCon').textContent = fmt(p.neto + p.bienes);
+      $('#patBienTxt').innerHTML = hayB ? 'Bienes, valor estimado: <b>'+fmt(p.bienes)+'</b>' : '¿Casa, coche…? Añádelos con su valor';
       $('#patNeto').textContent = fmt(p.neto);
       $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
     }
@@ -2456,8 +2504,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   // El aviso queda aceptado aquí mismo, con la deuda a la que fue: así se reconoce el siguiente igual
   function avisoHecho(m, otras){
-    if(!delAviso) return;
     apuntado = m.id;
+    if(!delAviso) return;
     VC().upsertBandeja(Object.assign({}, delAviso, {estado:'aceptada', fecha: m.fecha, tipo: m.tipo, importe: m.importe, bolsaId: m.bolsaId || '', apuntado: {modulo:'ahorros', movId: m.id, fecha: m.fecha, tipo: m.tipo, importe: m.importe, concepto: m.concepto, bolsaId: m.bolsaId || '', deudaId: m.deudaId, ...(Object.keys(otras).length ? {otras} : {})}}));
   }
   const finAlta = () => { if(altaBg) altaBg.hidden = true; };

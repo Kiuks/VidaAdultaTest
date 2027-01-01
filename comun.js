@@ -338,7 +338,8 @@
   // [K 01-01] 'rent-perfil' (Perfil › Mis datos): { lugares: { año: { comunidad, hijos } }, sueldos: { 'AAAA-MM': { empresa, fijo, variable, exento, pagas } } }, cada uno desde ese año o mes (0 = desde siempre).
   // comunidad e hijos sueltos = los últimos: los leen las versiones de antes, y valen mientras no haya lugares.
   // [K 01-01] 'rent-extra-AAAA' { anio, tipo:'extra', plan, deducciones, nota }: lo aportado al plan de pensiones y otras deducciones de ese año.
-  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent' };
+  // [K 01-01] bienes: casa, coche… { nombre, valor, parte: % mío, fecha de la valoración }. Privado; lo enseña el Patrimonio de Ahorros.
+  const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent', bienes: 'bien' };
   function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
   function impUpsert(col, o, opciones) {
     if (!o) return null;
@@ -351,6 +352,7 @@
     return x;
   }
 
+  const valorBien = x => Math.round((Number(x.valor) || 0) * (x.parte > 0 ? x.parte : 100)) / 100;
   const perfil = () => ((st.imp || {}).rentas || {})['rent-perfil'] || {};
   const porDesde = (m, clave) => Object.keys(m || {}).map(k => Object.assign({}, m[k], { desde: clave(k) })).sort((a, b) => (a.desde < b.desde ? -1 : 1));
   function impLugares() { const p = perfil(), l = porDesde(p.lugares, Number); return l.length || !p.comunidad ? l : [{ desde: 0, comunidad: p.comunidad, hijos: p.hijos || 0 }]; }
@@ -1574,6 +1576,7 @@
     perdidas: tablaImp('perdidas', 'perd:'),
     ejercicios: tablaImp('ejercicios', 'ejer:'),
     rentas: tablaImp('rentas', 'rent:'),
+    bienes: tablaImp('bienes', 'bien:'),
     bandeja: { pref: 'bn:', purga: x => x.borrado || (x.estado === 'aceptada' && !(x.apuntado && x.apuntado.deudaId && Date.now() - x.ts < 400 * 864e5)) || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
     avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
     notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
@@ -1692,7 +1695,7 @@
       st.pend[TABLAS[t].pref + x.id] = 1; cambio = true;
     });
     mezcla('interlocutores', r.priv); mezcla('interlocutores', r.comp); mezcla('deudas', r.deuPriv); mezcla('deudas', r.deuComp);
-    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios); mezcla('rentas', (r.imp || {}).rentas);
+    mezcla('perdidas', (r.imp || {}).perdidas); mezcla('ejercicios', (r.imp || {}).ejercicios); mezcla('rentas', (r.imp || {}).rentas); mezcla('bienes', (r.imp || {}).bienes);
     if (r.aj && typeof r.aj.verAvanzado === 'boolean' && (Number(r.aj.ts) || 0) > (Number(st.ajustes.ts) || 0)) {
       st.ajustes = Object.assign({ verAvanzado: r.aj.verAvanzado, ts: r.aj.ts }, r.aj.modulos && typeof r.aj.modulos === 'object' ? { modulos: r.aj.modulos } : {}); st.pend._aj = 1; cambio = true;
     }
@@ -1786,6 +1789,7 @@
     const perds = espejoMap(st.imp.perdidas ||= {}, (p.imp && p.imp.perdidas) || {}, 'perd:');
     const ejers = espejoMap(st.imp.ejercicios ||= {}, (p.imp && p.imp.ejercicios) || {}, 'ejer:');
     espejoMap(st.imp.rentas ||= {}, (p.imp && p.imp.rentas) || {}, 'rent:');
+    espejoMap(st.imp.bienes ||= {}, (p.imp && p.imp.bienes) || {}, 'bien:');
     let aj = false;
     if (p.aj && typeof p.aj === 'object') {
       st.ajustes = Object.assign({}, p.aj, { ts: Math.max(now, (Number(st.ajustes && st.ajustes.ts) || 0) + 1) });
@@ -2541,6 +2545,61 @@
     return n < (d.interes > 0 ? 1 : 0.005) ? 0 : n;   // con intereses, el último recibo puede bailar unos céntimos
   }
 
+  // ---------- Cuotas: la de un préstamo, qué toca ahora y el cuadro mes a mes. Los meses van como año * 12 + mes (0-11). ----------
+  function cuotaFrancesa(prin, interesAnual, plazoMeses) {
+    const P0 = Math.max(0, Number(prin) || 0), n = Math.max(0, parseInt(plazoMeses, 10) || 0), r = Math.max(0, Number(interesAnual) || 0) / 1200, r2 = x => Math.round(x * 100) / 100;
+    if (!(P0 > 0) || !(n > 0)) return null;
+    const cuota = r > 0 ? (P0 * r) / (1 - Math.pow(1 + r, -n)) : P0 / n;
+    return { cuota: r2(cuota), total: r2(cuota * n), intereses: r2(cuota * n - P0) };
+  }
+  // s = saldoDeuda(d, …), en mi parte. La cuota es la escrita en la ficha (d.cuota, de los dos); si no, la del préstamo; si no, lo mismo que los dos últimos pagos si fueron iguales. null = no se sabe
+  function planDeuda(d, s) {
+    if (!s || d.estado === 'cerrada' || !(s.pendiente > 0)) return null;
+    const pagos = s.movs.filter(m => m.tipo === 'amortizacion'), cf = d.cuota > 0 ? { cuota: Math.round(d.cuota * s.parte * 100) / 100 } : cuotaFrancesa(s.inicial, d.interes, d.plazoMeses);
+    const cuota = cf ? cf.cuota : pagos.length > 1 && pagos[0].importe === pagos[1].importe ? pagos[0].importe : 0;
+    if (!(cuota > 0)) return null;
+    const hoy = new Date(), ult = (s.movs[0] || {}).fecha || '', k = s.pendiente, r = Math.max(0, Number(d.interes) || 0) / 1200;
+    let mes = hoy.getFullYear() * 12 + hoy.getMonth();
+    if (ult) mes = Math.max(mes, Number(ult.slice(0, 4)) * 12 + Number(ult.slice(5, 7)));   // si este mes ya se ha movido, el siguiente
+    const c = cuadroPagos({ capital: k, interes: d.interes, cuota, mes });
+    return { cuota, pago: Math.round(Math.min(cuota, k * (1 + r)) * 100) / 100, mes, fin: c ? c.filas[c.filas.length - 1].mes : null };
+  }
+  // [K 01-01] Mes a mes hasta saldarla: { filas: [{ mes, cuota, interes, capital, queda }], intereses }. null = con esa cuota no se acaba nunca
+  function cuadroPagos(o) {
+    const r2 = n => Math.round(n * 100) / 100, r = Math.max(0, Number(o.interes) || 0) / 1200, filas = [];
+    let k = r2(o.capital), intereses = 0;
+    if (!(k > 0) || !(o.cuota > 0)) return null;
+    while (k > 0) {
+      const interes = r2(k * r), todo = r2(k + interes);
+      if (filas.length >= 1200 || (interes >= o.cuota && todo > o.cuota)) return null;
+      const cuota = todo - o.cuota <= o.cuota * 0.02 ? todo : o.cuota;   // los céntimos de redondear la cuota se van con el último pago
+      k = r2(todo - cuota); intereses = r2(intereses + interes);
+      filas.push({ mes: o.mes + filas.length, cuota, interes, capital: r2(cuota - interes), queda: k });
+    }
+    return { filas, intereses };
+  }
+  // Pagar algo más ahora. modo: 'plazo' = misma cuota y acaba antes · 'cuota' = mismos meses y baja la cuota. { cuota, cuadro, ahorro (intereses), meses (menos) } o null
+  function pagoExtra(o, extra, modo) {
+    const antes = cuadroPagos(o), capital = Math.round((o.capital - extra) * 100) / 100; if (!antes || !(extra > 0) || capital < 0) return null;
+    if (!capital) return { cuota: 0, cuadro: { filas: [], intereses: 0 }, ahorro: antes.intereses, meses: antes.filas.length };
+    const cuota = modo === 'cuota' ? cuotaFrancesa(capital, o.interes, antes.filas.length).cuota : o.cuota, cuadro = cuadroPagos(Object.assign({}, o, { capital, cuota }));
+    return cuadro && { cuota, cuadro, ahorro: Math.max(0, Math.round((antes.intereses - cuadro.intereses) * 100) / 100), meses: antes.filas.length - cuadro.filas.length };
+  }
+  // [K 01-01] Aviso de las deudas sin recibo del banco (día puesto en su ficha; apagado si no lo tiene): sale en la campana desde ese día y se va al apuntar el pago
+  function avisosDeuda() {
+    const l = modulos().deudas ? deudas().filter(d => d.avisoDia > 0 && d.estado !== 'cerrada') : []; if (!l.length) return [];
+    const ah = leerLocal('va-ahorros-v1'), cp = leerLocal('va-ahorros-compartidos'), yo = miRol(), dia = f => f.toLocaleDateString('sv'), hoy = new Date();
+    if (!ah || !Array.isArray(ah.movs)) return [];   // sin los movimientos aquí no se sabe si está pagado
+    const mia = g => Number(((g.partes || []).find(p => String(p.e).toLowerCase() === yo) || {}).n) || 0;
+    const ms = porDeuda(ah.movs.filter(m => m && !m.borrado && m.deudaId).concat(((cp && cp.list) || []).filter(g => g && !g.borrado && g.deudaId).map(g => Object.assign({}, g, { total: Number(g.importe) || 0, importe: mia(g) }))));
+    const el = (d, atras) => { const y = hoy.getFullYear(), m = hoy.getMonth() - atras; return new Date(y, m, Math.min(d.avisoDia, new Date(y, m + 1, 0).getDate())); };
+    return l.map(d => {
+      const f = el(d, dia(el(d, 0)) > dia(hoy) ? 1 : 0), fecha = dia(f), desde = dia(new Date(f.getFullYear(), f.getMonth(), f.getDate() - 10)), s = saldoDeuda(d, ms), p = planDeuda(d, s);
+      if (fecha < (d.avisoDesde || '') || (s.debia > 0 && !s.pendiente) || s.movs.some(m => m.tipo === 'amortizacion' && m.fecha >= desde)) return null;   // pagado hasta 10 días antes también vale
+      return { deudaId: d.id, fecha, importe: p ? p.pago : 0, total: p && s.parte > 0 ? Math.round(p.pago / s.parte * 100) / 100 : 0, cobro: sentidoDe(d) === 'me_deben' };
+    }).filter(Boolean);
+  }
+
   // Intereses que se proponen para un pago aún sin guardar, en € de los dos (pago = { fecha, importe })
   function interesPropuesto(d, lista, pago) {
     const parte = saldoDeuda(d, lista).parte, id = '~nuevo';
@@ -2666,9 +2725,10 @@
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil' && x.tipo !== 'extra'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
     impPerfil, impLugares, impSueldos, ponerLugar, ponerSueldo,
+    bienes: () => impLista('bienes').sort((a, b) => valorBien(b) - valorBien(a)), upsertBien: o => impUpsert('bienes', o), valorBien,
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
-    deudas, getDeuda, nombreDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    deudas, getDeuda, nombreDeuda, cuotaFrancesa, planDeuda, cuadroPagos, pagoExtra, avisosDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, entraBandeja, claveAviso, deudaHabitual, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,

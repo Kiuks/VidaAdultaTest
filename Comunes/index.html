@@ -242,10 +242,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=50"></script>
-<script src="../backup.js?v=50"></script>
-<script src="../menu.js?v=50"></script>
-<script src="../Impuestos/renta.js?v=50"></script>
+<script src="../comun.js?v=51"></script>
+<script src="../backup.js?v=51"></script>
+<script src="../menu.js?v=51"></script>
+<script src="../Impuestos/renta.js?v=51"></script>
 <script>
 (function () {
   'use strict';
@@ -562,6 +562,8 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     C.upsertEjercicio({ id: 'ejer-2025', anio: 2025, base: 1420, cuota: 269.8, retenciones: 480, resultado: -210.2, nota: 'Renta 2025 a devolver (demo)', demo: true, borrado: false });
     if (!C.impPerfil().comunidad) C.ponerLugar(null, { desde: 0, comunidad: 'mad', hijos: 0 });
     if (!C.impSueldos().length) C.ponerSueldo(null, { desde: '2026-01', empresa: 'Empresa (demo)', fijo: 28000, variable: 1500, exento: 0, pagas: 14 });
+    C.upsertBien({ id: 'bien-demo-coche', nombre: 'Coche (demo)', valor: 9000, parte: 100, fecha: '2026-06-01', demo: true, borrado: false });
+    C.upsertBien({ id: 'bien-demo-piso', nombre: 'Piso (demo)', valor: 180000, parte: 50, fecha: '2026-06-01', demo: true, borrado: false });
     await C.subirYa();
     C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 3 pérdidas, Rentas 2024–2025, dónde vives y sueldo demo`);
   };
@@ -571,6 +573,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     C.impPerdidas().forEach(x => C.upsertPerdida(Object.assign({}, x, { borrado: true })));
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
     C.impRentas().concat(C.impExtras()).forEach(x => C.upsertRenta(Object.assign({}, x, { borrado: true })));
+    C.bienes().forEach(x => C.upsertBien({ id: x.id, borrado: true }));
     C.impLugares().forEach(x => C.ponerLugar(x.desde)); C.impSueldos().forEach(x => C.ponerSueldo(x.desde));
     if (C.bandeja) C.bandeja(true).filter(x => !x.borrado).forEach(x => C.upsertBandeja(Object.assign({}, x, { borrado: true })));
     if (C.avisosPareja && C.marcarAvisoLeido) C.avisosPareja(false).forEach(a => C.marcarAvisoLeido(a.id));
