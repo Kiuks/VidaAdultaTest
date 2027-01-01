@@ -287,6 +287,8 @@ nav.tabs button.on{color:var(--blue)}
 nav.tabs button .ic{font-size:19px;line-height:22px}
 nav.tabs button[data-apps]{color:var(--blue)}
 </style>
+<style>html.va-emb, html.va-emb body{background:transparent!important} html.va-emb body > *:not(#copiasBg):not(.va-dialogo):not(.va-toast):not(#toast):not(.va-mc){display:none!important}</style>
+<script>if(/[#&]copias=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
@@ -400,12 +402,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
   <!-- TAB 4: AJUSTES -->
   <section id="tab-ajustes" hidden>
     <div class="card">
-      <h2><span>Sincronización y cuenta</span></h2>
+      <h2><span>Sincronización</span></h2>
       <p class="small" id="recSyncInfo">Comprobando cuenta…</p>
       <button type="button" class="btn sec" id="btnSyncNow">Sincronizar ahora</button>
-      <p class="small">Cada día se guarda en la nube una copia de fichas, tarjetas y favoritas (no de los archivos); quedan las 3 últimas.</p>
-      <button type="button" class="btn sec" id="btnVerCopias">Recuperar una copia</button>
-      <div class="heavy-list" id="recCopias" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
@@ -458,16 +457,17 @@ nav.tabs button[data-apps]{color:var(--blue)}
       <button type="button" class="btn sec" id="btnClearThumbs">Vaciar caché local de miniaturas</button>
     </div>
 
-    <div class="card" id="recTestCard" hidden>
-      <h2><span>Datos de prueba (solo Test)</span></h2>
-      <p class="small" style="margin-top:0">Precarga hitos de ejemplo (2025–2026, sub-lugares, día multi-tarjeta y recuerdo privado 🔒) para probar todo sin tocar R2 ni producción.</p>
-      <div class="two">
-        <button type="button" class="btn sec" id="btnLoadDemo">Cargar demo</button>
-        <button type="button" class="btn red" id="btnClearTest">Vaciar Test</button>
-      </div>
-    </div>
   </section>
 </main>
+
+<!-- Sin pantalla propia: lo usan las órdenes de Test, que se dan en Perfil -->
+<div hidden><button type="button" id="btnLoadDemo"></button><button type="button" id="btnClearTest"></button></div>
+
+<div id="copiasBg" class="va-pop" hidden><div class="va-hoja">
+  <b>Copias de Recuerdos</b>
+  <p class="small">Cada día se guarda en la nube una copia de fichas, tarjetas y favoritas (no de los archivos); quedan las 3 últimas.</p>
+  <div class="heavy-list" id="recCopias" style="margin-top:8px"></div>
+</div></div>
 
 <!-- MENÚ FLOTANTE DE TARJETAS POR AÑO (scroll vertical Explorar) -->
 <div id="yrMenuPop" class="yr-menu-pop" role="dialog" aria-label="Tarjetas por año" hidden></div>
@@ -757,8 +757,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
 <script>
 (function () {
   'use strict';
@@ -920,7 +920,6 @@ nav.tabs button[data-apps]{color:var(--blue)}
 
   if (esTest) {
     $('#testbar').hidden = false;
-    $('#recTestCard').hidden = false;
     $('#btnPurgeTestR2').hidden = false;
     document.title += ' (prueba)';
   }
@@ -5505,7 +5504,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
   let esperandoHist = false;   // hay un viaje del historial a medias o la entrada de un pop-up por retirar: al terminar se vuelve a mirar
   function cuadrarPestana() {
     const h = history.state || {}, pest = curTab === 'inicio' ? '' : curTab;
-    if (esperandoHist || (h.pest || '') === pest) return;
+    if (esperandoHist || (C && C.esEmbebido()) || (h.pest || '') === pest) return;
     if (h.vaui) esperandoHist = true;
     else if (!pest) { esperandoHist = true; history.back(); }
     else history[h.pest ? 'replaceState' : 'pushState'](Object.assign({}, h, { pest }), '');
@@ -5665,10 +5664,13 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const bien = await sesion.motor.ya();
     toast(bien ? 'Sincronización comprobada' : (faseSync === 'sin-red' ? 'Sin conexión: tus cambios se guardan aquí y se subirán solos' : textoError(errorSync)));
   };
-  $('#btnVerCopias').onclick = async () => {
-    const caja = $('#recCopias');
-    if (!sesion || !sesion.motor) return toast('Entra con tu cuenta de Google para ver las copias');
+  VAUI.popup($('#copiasBg'));
+  // [K 02-01] Se abre desde Perfil › Ajustes › Copias (#copias=1). Al abrir, la sesión puede tardar un momento
+  async function verCopias() {
+    const caja = $('#recCopias'); $('#copiasBg').hidden = false;
     caja.innerHTML = '<div class="small">Buscando copias…</div>';
+    for (let i = 0; i < 40 && !(sesion && sesion.motor); i++) await new Promise(r => setTimeout(r, 250));
+    if (!sesion || !sesion.motor) { caja.innerHTML = '<div class="small">Entra con tu cuenta de Google y con conexión para ver las copias.</div>'; return; }
     let dias;
     try { dias = ((await leerRef(sesion, refCopia(sesion, 'indice'))) || {}).dias || {}; }
     catch (e) { caja.innerHTML = '<div class="small">No se han podido leer las copias. Inténtalo con conexión.</div>'; return; }
@@ -5690,7 +5692,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
         toast('Copia recuperada: ' + r);
       } catch (e) { toast('No se ha podido leer esa copia. No se ha cambiado nada'); }
     });
-  };
+  }
+  if (C && C.esEmbebido()) { verCopias(); C.embebido('#copiasBg'); }
   $('#btnSaveWorker').onclick = () => {
     st.workerUrl = $('#inpMediaWorker').value.trim().replace(/\/+$/, '');
     if (st.workerUrl) olvidarBorrado('ajustes', 'workerUrl'); else apuntarBorrado('ajustes', 'workerUrl');

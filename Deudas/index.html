@@ -38,8 +38,12 @@ ul.list li:last-child{border-bottom:0}
 .res{background:var(--bg);border-radius:var(--va-radio-s);padding:8px 10px;font-size:.85rem;margin-top:10px}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);display:flex;justify-content:center;box-shadow:0 -4px 18px rgba(12,24,42,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs div{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 0;font-size:.72rem;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:1.35rem;filter:grayscale(1);opacity:.6}
+nav.tabs button.on{color:var(--blue);font-weight:700}
+nav.tabs button.on span{filter:none;opacity:1}
 .num{font-variant-numeric:tabular-nums}
 .v{font-weight:700;text-align:right;white-space:nowrap}.v.neg{color:var(--va-mal)}.v.pos{color:var(--va-bien)}
 .tot .v{text-align:left;font-size:1.2rem}
@@ -65,6 +69,10 @@ ul.list li.hija{margin-left:10px;padding-left:12px;border-left:3px solid var(--l
 #cuaTabla table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:8px}
 #cuaTabla th,#cuaTabla td{text-align:right;padding:4px 2px;font-weight:400}#cuaTabla th{color:var(--sub);font-size:.75rem}
 #cuaTabla th:first-child,#cuaTabla td:first-child{text-align:left}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lin{display:flex;justify-content:space-between;gap:10px;padding:5px 2px;font-size:.92rem}.lin b{font-variant-numeric:tabular-nums;white-space:nowrap}.lin .neg{color:var(--va-mal)}.lin .pos{color:var(--va-bien)}
+.ano{border-top:1px solid var(--line)}.ano:first-child{border-top:0}.ano>summary{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;cursor:pointer;font-weight:700;color:var(--blue)}.ano>summary span{font-weight:400;color:var(--sub);font-size:.84rem;text-align:right}
+.mes{font-size:.8rem;color:var(--sub);font-weight:600;margin:8px 2px 0}.mes::first-letter{text-transform:uppercase}
 #movsTit{font-size:.95rem;color:var(--blue);margin:14px 0 4px}
 .chk{display:flex;align-items:center;gap:8px;font-size:.9rem;margin:10px 2px 0}
 .chk input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
@@ -78,16 +86,29 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
 <header><div class="htop"><div><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben</p></div><span data-va-bell-slot></span></div></header>
 <main>
+<div data-page="inicio">
   <div class="card">
     <div class="g2 tot" id="totBox"><div><div class="small">Debo</div><div class="v neg num" id="totDebo">—</div></div><div><div class="small">Me deben</div><div class="v pos num" id="totMe">—</div></div></div>
     <p id="vacio" style="margin:0" hidden>Ni debes ni te deben nada.</p>
     <div class="prox" id="proximo" hidden></div>
     <p class="small" id="avisoDatos" role="status" hidden></p>
-    <button class="va-btn sm" id="btnNueva" type="button" style="margin-top:12px">+ Deuda</button>
+    <div class="acc"><button class="va-btn sm" id="btnNueva" type="button">+ Deuda</button><button class="va-btn sm sec" id="btnPagar" type="button" hidden>Apuntar pago</button></div>
   </div>
+  <div class="card" id="cardProx" hidden><h2><span>Próximos pagos</span></h2><ul class="list" id="listProx"></ul></div>
   <div class="card" id="cardAb"><h2><span>Abiertas</span></h2><ul class="list" id="listAb"></ul></div>
-  <div class="card" id="cardCe"><h2><span>Cerradas</span></h2><ul class="list" id="listCe"></ul></div>
   <p class="small" style="text-align:center">Los pagos se apuntan en Ahorros y aquí se descuentan solos.</p>
+</div>
+<div data-page="historial" hidden>
+  <div class="card"><h2><span>Pagos hechos</span></h2>
+    <div id="histQuienBox"><label class="f" for="histQuien" style="margin-top:0">Con quién</label><select id="histQuien"></select></div>
+    <div id="hist"></div></div>
+  <div class="card" id="cardCe"><h2><span>Cerradas</span></h2><ul class="list" id="listCe"></ul></div>
+</div>
+<div data-page="calendario" hidden>
+  <div class="card"><div id="cal"></div><div id="calTot" style="margin-top:10px"></div></div>
+  <div class="card" id="calDia"><h2><span id="calTit"></span></h2><ul class="list" id="calList"></ul></div>
+  <p class="small" style="text-align:center">Con borde de puntos, lo previsto: sale de la cuota y del día de aviso de cada deuda o, si no tiene, del día del último pago.</p>
+</div>
 </main>
 <div id="dlg" class="va-pop" hidden><div class="va-hoja">
   <div class="va-cab"><span id="dlgTit">Deuda</span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
@@ -132,12 +153,17 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
   <button class="va-btn" id="cuaApuntar" type="button" hidden>Apuntar este pago extra</button>
   <div id="cuaTabla"></div>
 </div></div>
-<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<nav class="tabs"><div>
+  <button type="button" data-tab="inicio" class="on"><span>🏠</span>Inicio</button>
+  <button type="button" data-tab="historial"><span>📊</span>Historial</button>
+  <button type="button" data-tab="calendario"><span>📅</span>Calendario</button>
+  <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
+</div></nav>
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
 <script>
 (function(){
   'use strict';
@@ -157,6 +183,7 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
   // Movimientos de Ahorros con deuda: los propios y mi parte de los compartidos (total = lo de los dos).
   // null = todavía no se sabe (móvil nuevo sin copia de Ahorros): no se enseña como 0,00 €.
   // crudos: tal como vienen; movs: con los pagos repartidos ya en cada deuda (se rehace si cambian las deudas, que pueden llegar después)
+  const pest = C.pestanas(() => pintar());
   let crudos = null, movs = null, avisoMovs = 'Trayendo los movimientos de Ahorros…', reintento = 0;
   async function traer() {
     clearTimeout(reintento);
@@ -230,6 +257,72 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
   };
   ['#fPrin', '#fInt2', '#fPlazo'].forEach(sel => $(sel).addEventListener('input', pintarCuota));
 
+  // ---------- [K 02-01] Historial y Calendario: lo ya movido y lo previsto, en mi parte ----------
+  const nomCorto = d => esc(d.nota ? d.nota + ' · ' + nomDe(d) : nomDe(d)), dos = n => String(n).padStart(2, '0'), cobra = d => C.sentidoDe(d) === 'me_deben';
+  const quien = d => { const o = C.interlocutorDe(d); return o ? o.id : d.id; };
+  const hechos = () => C.deudas().flatMap(d => saldo(d, movs).movs.map(m => ({ d, m, fecha: m.fecha, importe: m.importe, pago: m.tipo === 'amortizacion', entra: cobra(d) === (m.tipo === 'amortizacion') })));
+  // Lo que toca cada mes hasta saldarla. dia 0 = no se sabe qué día
+  function previstos(hasta) {
+    return C.deudas().filter(d => d.estado !== 'cerrada').flatMap(d => {
+      const s = saldo(d, movs), p = plan(d, s); if (!p) return [];
+      const ult = s.movs.find(m => m.tipo === 'amortizacion'), dia = Number(d.avisoDia) || Number(((ult || {}).fecha || '').slice(8, 10)) || 0, c = C.cuadroPagos({ capital: s.pendiente, interes: d.interes || 0, cuota: p.cuota, mes: p.mes });
+      const filas = c ? c.filas.filter(f => f.mes <= hasta) : Array.from({ length: Math.max(0, hasta - p.mes + 1) }, (_, i) => ({ mes: p.mes + i, cuota: p.cuota, queda: null }));
+      return filas.map(f => { const a = Math.floor(f.mes / 12), m = f.mes % 12 + 1; return { d, importe: f.cuota, queda: f.queda, entra: cobra(d), mes: f.mes, dia: Math.min(dia, new Date(a, m, 0).getDate()), ano: a, m, ultimo: !!c && f === c.filas[c.filas.length - 1] }; });
+    });
+  }
+  const val = (n, entra) => `<div class="v num ${entra ? 'pos' : 'neg'}">${fmt(n)}</div>`;
+  const fila = (attr, tit, sub, n, entra) => `<li ${attr}><div class="li-main"><div class="li-title">${tit}</div>${sub ? `<div class="li-sub">${sub}</div>` : ''}</div>${val(n, entra)}</li>`;
+  const queEs = x => x.pago ? (cobra(x.d) ? 'Cobro' : 'Pago') : cobra(x.d) ? 'Préstamo' : 'Dinero recibido';
+  const hecho = x => fila(`data-mid="${esc(x.m.id)}"`, nomCorto(x.d), `${fdmy(x.fecha)} · ${queEs(x)}${x.m.comp ? ' · compartido (tu parte)' : ''}`, x.importe, x.entra);
+  const alPulsar = caja => {
+    caja.querySelectorAll('[data-mid]').forEach(li => { li.onclick = () => C.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(li.dataset.mid), alVolver); });
+    caja.querySelectorAll('[data-prev]').forEach(li => { li.onclick = ev => { const d = C.getDeuda(li.dataset.prev); if (d) { if (ev.target.closest('[data-pago]')) apuntar(d); else abrir(d); } }; });
+  };
+  const enMes = n => n.length ? n.reduce((t, x) => t + x.importe, 0) : 0;
+
+  let histDe = '';
+  function pintarHist(aviso) {
+    const todo = aviso ? [] : hechos(), con = new Map(); todo.forEach(x => con.set(quien(x.d), nomDe(x.d)));
+    if (!con.has(histDe)) histDe = '';
+    const sel = $('#histQuien'), ops = [['', 'Todas']].concat([...con].sort((a, b) => a[1].localeCompare(b[1], 'es'))).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+    if (sel.innerHTML !== ops) sel.innerHTML = ops;
+    if (sel.value !== histDe) { sel.value = histDe; if (sel._vaMcApi) sel._vaMcApi.setVal(histDe); }
+    $('#histQuienBox').hidden = con.size < 2;
+    const l = todo.filter(x => !histDe || quien(x.d) === histDe).sort((a, b) => b.fecha.localeCompare(a.fecha)), anos = new Map(); l.forEach(x => anos.set(x.fecha.slice(0, 4), (anos.get(x.fecha.slice(0, 4)) || []).concat(x)));
+    const abiertos = [...$('#hist').querySelectorAll('details')].map(x => [x.dataset.ano, x.open]), abre = new Map(abiertos);
+    $('#hist').innerHTML = [...anos].map(([a, xs], n) => {
+      const pag = enMes(xs.filter(x => x.pago && !x.entra)), cob = enMes(xs.filter(x => x.pago && x.entra)); let mes = '';
+      return `<details class="ano" data-ano="${a}"${(abre.has(a) ? abre.get(a) : !n) ? ' open' : ''}><summary>${a}<span>${[pag && 'pagado ' + fmt(pag), cob && 'cobrado ' + fmt(cob)].filter(Boolean).join(' · ')}</span></summary>${xs.map(x => { const k = x.fecha.slice(5, 7), cab = k !== mes; mes = k; return `${cab ? `${xs[0] === x ? '' : '</ul>'}<div class="mes">${MESES[Number(k) - 1]}</div><ul class="list">` : ''}${hecho(x)}`; }).join('')}</ul></details>`; }).join('')
+      || `<p class="small" style="margin:10px 2px 0">${aviso || 'Aún no hay ningún pago apuntado.'}</p>`;
+    alPulsar($('#hist'));
+  }
+  $('#histQuien').addEventListener('change', () => { histDe = $('#histQuien').value; pintar(); });
+
+  const mesHoy = () => new Date().toLocaleDateString('sv').slice(0, 7);
+  let calM = mesHoy(), calSel = '';
+  function pintarCal(aviso) {
+    const [a, m] = calM.split('-').map(Number), n = a * 12 + m - 1, ya = aviso ? [] : hechos().filter(x => x.fecha.slice(0, 7) === calM), van = aviso ? [] : previstos(n).filter(x => x.mes === n), dias = {};
+    const pon = (f, entra, prev) => { const k = dias[f] || { mal: 0, bien: 0, ya: 0 }; k[entra ? 'bien' : 'mal']++; if (!prev) k.ya++; dias[f] = k; };
+    ya.forEach(x => pon(x.fecha, x.entra)); van.filter(x => x.dia).forEach(x => pon(calM + '-' + dos(x.dia), x.entra, true));
+    C.calMes($('#cal'), { mes: calM, sel: calSel, dias: Object.fromEntries(Object.entries(dias).map(([f, k]) => [f, (k.mal ? 'mal' : 'bien') + (k.ya ? '' : ' prev')])), alMes: x => { calM = x; calSel = ''; pintar(); }, alDia: f => { calSel = f; pintar(); } });
+    const lin = (t, v, c) => v ? `<div class="lin"><span>${t}</span><b class="${c}">${fmt(v)}</b></div>` : '', pagos = ya.filter(x => x.pago);
+    $('#calTot').innerHTML = aviso ? `<p class="small" style="margin:0">${aviso}</p>` : lin('Ya pagado', enMes(pagos.filter(x => !x.entra)), 'neg') + lin('Te queda por pagar', enMes(van.filter(x => !x.entra)), 'neg') + lin('Ya cobrado', enMes(pagos.filter(x => x.entra)), 'pos') + lin('Te tienen que pagar', enMes(van.filter(x => x.entra)), 'pos');
+    const delDia = x => !calSel || (x.fecha || calM + '-' + dos(x.dia)) === calSel, orden = x => x.fecha ? Number(x.fecha.slice(8)) : x.dia || 99;
+    const l = ya.concat(van).filter(delDia).sort((x, y) => orden(x) - orden(y));
+    $('#calTit').textContent = calSel ? Number(calSel.slice(8)) + ' de ' + MESES[m - 1] : 'Todo ' + MESES[m - 1];
+    $('#calDia').hidden = !!aviso;
+    $('#calList').innerHTML = l.map(x => x.m && x.fecha ? hecho(x) : fila(`data-prev="${esc(x.d.id)}"`, nomCorto(x.d), `${x.dia ? x.dia + ' de ' + MESES[m - 1] : 'Sin día fijo'} · previsto${x.queda === null ? '' : x.ultimo ? ' · es el último' : ' · quedarán ' + fmt(x.queda)}${calM === mesHoy() ? `<br><button type="button" class="va-btn sm sec" data-pago style="margin-top:6px">Apuntar ${x.entra ? 'cobro' : 'pago'}</button>` : ''}`, x.importe, x.entra)).join('')
+      || '<li class="small" style="cursor:default">Nada este ' + (calSel ? 'día' : 'mes') + '.</li>';
+    alPulsar($('#calList'));
+  }
+  // El primero de cada deuda, por orden. Con uno solo ya lo dice su línea de arriba
+  function pintarProx(aviso) {
+    const vistos = new Set(), l = aviso ? [] : previstos(new Date().getFullYear() * 12 + new Date().getMonth() + 2).sort((a, b) => a.mes - b.mes || (a.dia || 99) - (b.dia || 99)).filter(x => !vistos.has(x.d.id) && vistos.add(x.d.id));
+    $('#cardProx').hidden = l.length < 2;
+    $('#listProx').innerHTML = l.slice(0, 5).map(x => fila(`data-prev="${esc(x.d.id)}"`, nomCorto(x.d), (x.dia ? x.dia + ' de ' : 'En ') + nomMes(x.mes) + (x.entra ? ' · te pagan' : ''), x.importe, x.entra)).join('');
+    alPulsar($('#listProx'));
+  }
+
   function pintar() {
     // Con la cuenta recién abierta en un móvil nuevo, tampoco han llegado aún las propias deudas
     const sinDeudas = !!C.nube.user && C.nube.estado !== 'ok' && !C.deudas(true).length, aviso = sinDeudas ? C.nube.error || 'Trayendo tus deudas…' : avisoMovs;
@@ -255,7 +348,7 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     const ds = C.deudas().sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'es'));
     const ab = ds.filter(d => d.estado !== 'cerrada'), ce = ds.filter(d => d.estado === 'cerrada');
     // [K 01-01] Varias con la misma persona o banco: juntas, con su total y un botón para repartir un pago entre ellas
-    const quien = d => { const o = C.interlocutorDe(d); return o ? o.id : d.id; }, grupos = new Map();
+    const grupos = new Map();
     ab.forEach(d => grupos.set(quien(d), (grupos.get(quien(d)) || []).concat(d)));
     const repartibles = l => { const t = {}; l.forEach(d => { const k = [C.sentidoDe(d), !!d.compartido, !!d.interlocutorId].join(); (t[k] = t[k] || []).push(d); }); return Object.values(t).filter(x => x.length > 1); };
     const cabecera = l => {
@@ -271,6 +364,9 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     $('#proximo').innerHTML = ahora.length ? `Próximo pago: <b>${fmt(ahora.reduce((t, p) => t + p.pago, 0))}</b> en ${nomMes(mes)}${ahora.length > 1 ? ` (${ahora.length} deudas)` : ''}` : '';
     $('#totDebo').textContent = aviso ? '—' : fmt(debo); $('#totMe').textContent = aviso ? '—' : fmt(me);
     $('#avisoDatos').hidden = !aviso; $('#avisoDatos').textContent = aviso;
+    $('#btnPagar').hidden = !!aviso || !ab.length;
+    const sinDatos = aviso || (movs ? '' : 'Trayendo los movimientos de Ahorros…');
+    pintarProx(sinDatos); if (pest.actual() === 'historial') pintarHist(sinDatos); if (pest.actual() === 'calendario') pintarCal(sinDatos);
     document.querySelectorAll('[data-varias]').forEach(b => { b.onclick = () => { const l = b.dataset.varias.split(' ').map(C.getDeuda).filter(Boolean); if (l.length) apuntar(l[0], l); }; });
     document.querySelectorAll('li[data-id]').forEach(e => e.onclick = ev => { const d = C.getDeuda(e.dataset.id); if (d) { if (ev.target.closest('[data-pago]')) apuntar(d); else abrir(d); } });
   }
@@ -367,6 +463,8 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     if (await U.confirmar({ titulo: 'Borrar deuda', texto: `«${nomDe(d)}» está compartida: también desaparecerá para tu pareja.`, ok: 'Borrar', peligro: true })) borrar();
   };
   $('#btnNueva').onclick = () => abrir(null);
+  // Con una sola deuda, la suya; con varias, se elige en la propia alta
+  $('#btnPagar').onclick = () => { const l = C.deudas().filter(d => d.estado !== 'cerrada'); if (l.length === 1) apuntar(l[0]); else C.abrirEnModulo('Ahorros', 'pago=elegir', alVolver); };
   $('#dlgOk').onclick = () => {
     if (malEscrito(['#fPrin', '#fInt2', '#fCuota'])) return;
     const dia = parseInt($('#fAviso').value, 10) || 0; if (dia < 0 || dia > 31) { toast('El día del aviso va del 1 al 31'); $('#fAviso').focus(); return; }
@@ -406,7 +504,7 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     if (!$('#dlg').hidden && edit) abrir(C.getDeuda(edit.id));
     else if (!$('#dlg').hidden) pintarCuota();
   });
-  pintar(); traer();
+  pest.arrancar(); traer();
   // [K 01-01] Ahorros › Amortizar › «Nueva deuda» abre aquí encima la hoja de alta (#nueva=debo|me_deben[&comp=1|0][&imp=<€>][&interes=<%>][&plazo=<meses>][&nota=…]: de los dos sí o sí | no) y recibe la creada
   if (C.esEmbebido()) {
     const q = new URLSearchParams(location.hash.slice(1)), comp = q.get('comp'), caja = $('#fCompBox');

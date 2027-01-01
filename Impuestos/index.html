@@ -37,12 +37,16 @@ ul.list li:last-child{border-bottom:0}
 .li-title .badge{margin-left:4px}.badge.comp{background:var(--va-bien-fondo);color:var(--va-bien)}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);display:flex;justify-content:center;box-shadow:0 -4px 18px rgba(12,24,42,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs div{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 0;font-size:.72rem;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:1.35rem;filter:grayscale(1);opacity:.6}
+nav.tabs button.on{color:var(--blue);font-weight:700}
+nav.tabs button.on span{filter:none;opacity:1}
 .num{font-variant-numeric:tabular-nums}
 .v{font-weight:700;text-align:right;white-space:nowrap}.v.neg{color:var(--va-mal)}.v.pos{color:var(--va-bien)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
-#selAnio+input,#selAnio{width:92px;flex:none}
+#selAnio+input,#selAnio,#selAnioIng{width:92px;flex:none}
 /* Estimación: una línea por concepto, con su importe a la derecha */
 .lin{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .lin b{text-align:right;flex:none;max-width:60%;font-variant-numeric:tabular-nums}
@@ -67,6 +71,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
 <header><div class="htop"><div><h1>🧾 Impuestos</h1><p>Cuánto te saldrá la Renta y qué hacer antes</p></div><span data-va-bell-slot></span></div></header>
 <main>
+<div data-page="inicio">
   <div class="card">
     <h2><span id="granTit">Tu próxima Renta</span><select id="selAnio" aria-label="Año de la Renta"></select></h2>
     <div class="gran" id="gran">—</div>
@@ -77,10 +82,13 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       <h3 class="sub">Inversiones y cuentas</h3>
       <div id="estBody"></div></details>
   </div>
+  <div class="card"><h2><span>Qué toca</span></h2><div id="diaBody"></div></div>
   <div class="card" id="cardHacer"><h2><span>Antes del 31 de diciembre</span></h2><div id="hacerBody"></div></div>
-  <div class="card"><h2><span>¿Renta al día?</span></h2><div id="diaBody"></div></div>
+  <p class="small" style="text-align:center">Cálculo orientativo, declarando cada uno por su lado. Solo cuenta el plan de pensiones y las deducciones que apuntes tú. Lo que está en negro no cuenta.</p>
+</div>
+<div data-page="ingresos" hidden>
   <div class="card">
-    <h2><span id="ingTit">Mis ingresos</span></h2>
+    <h2><span id="ingTit">Mis ingresos</span><select id="selAnioIng" aria-label="Año de los ingresos"></select></h2>
     <ul class="list" id="listIng"></ul>
     <div class="fila"><button class="va-btn sm" id="btnNom" type="button">+ Nómina</button><button class="va-btn sm sec" id="btnAut" type="button">+ Autónomo</button><button class="va-btn sm sec" id="btnSue" type="button">Mi sueldo</button><button class="va-btn sm sec" id="btnPerfil" type="button">¿Dónde vives?</button></div>
   </div>
@@ -88,16 +96,23 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     <h2><span>Plan de pensiones y deducciones</span><button class="va-btn sm" id="btnExt" type="button">+ Añadir</button></h2>
     <ul class="list" id="listExt"></ul>
   </div>
+</div>
+<div data-page="historial" hidden>
+  <div class="card">
+    <h2><span>Rentas presentadas</span><button class="va-btn sm" id="btnEj" type="button">+ Renta</button></h2>
+    <ul class="list" id="listEj"></ul>
+  </div>
   <div class="card">
     <h2><span>Pérdidas a compensar</span><button class="va-btn sm" id="btnPerd" type="button">+ Pérdida</button></h2>
     <p class="small" style="margin-top:0">Lo que tu Renta dice que queda pendiente. Sirven 4 años.</p>
     <ul class="list" id="listPerd"></ul>
   </div>
-  <div class="card">
-    <h2><span>Rentas presentadas</span><button class="va-btn sm" id="btnEj" type="button">+ Renta</button></h2>
-    <ul class="list" id="listEj"></ul>
-  </div>
-  <p class="small" style="text-align:center">Cálculo orientativo, declarando cada uno por su lado. Solo cuenta el plan de pensiones y las deducciones que apuntes tú. Lo que está en negro no cuenta.</p>
+</div>
+<div data-page="calendario" hidden>
+  <div class="card"><div id="cal"></div></div>
+  <div class="card"><h2><span id="calTit"></span></h2><ul class="list" id="calList"></ul></div>
+  <p class="small" style="text-align:center">Plazos habituales de Hacienda. Si el último día cae en festivo, pasa al siguiente laborable.</p>
+</div>
 </main>
 <div id="dlg" class="va-pop" hidden><div class="va-hoja">
   <div class="va-cab"><span id="dlgTit"></span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
@@ -146,14 +161,20 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   <button class="va-btn sec" id="dlgAho" type="button" hidden></button>
   <button class="va-btn borrar" id="dlgDel" type="button">Borrar</button>
 </div></div>
-<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<nav class="tabs"><div>
+  <button type="button" data-tab="inicio" class="on"><span>🏠</span>Inicio</button>
+  <button type="button" data-tab="ingresos"><span>💶</span>Ingresos</button>
+  <button type="button" data-tab="historial"><span>📊</span>Historial</button>
+  <button type="button" data-tab="calendario"><span>📅</span>Calendario</button>
+  <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
+</div></nav>
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
-<script src="../Inversiones/engine.js?v=53"></script>
-<script src="renta.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
+<script src="../Inversiones/engine.js?v=54"></script>
+<script src="renta.js?v=54"></script>
 <script>
 (function(){
   'use strict';
@@ -175,6 +196,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   const fdmy = f => String(f || '').split('-').reverse().join('/');
   function resumenInv() { try { return JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null'); } catch (e) { return null; } }
   // Lo que se lee de las otras apps. null = aquí no está (móvil nuevo): nunca se enseña como 0,00 €.
+  const pest = C.pestanas(() => pintar());
   let movs = null, inv = null, avisoInv = 'Trayendo los datos…', reintento = 0;
   const llego = x => x.origen === 'local' || x.origen === 'nube';
   async function traer() {
@@ -249,7 +271,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     const out = sin.map(x => nota(`La Renta ${x.anio} no está en «Rentas presentadas»: según tus operaciones salían <b>${fmt(x.pendiente)}</b> a pagar. Si ya la presentaste, apúntala.${boton(x.anio)}`));
     if (dec) {
       const falta = movs && Number(dec.resultado) !== 0 && !movRenta(dec.id);
-      out.push(nota(`Renta ${y} presentada: ${resultadoTxt(dec.resultado)}.${falta ? ` ${dec.resultado > 0 ? 'El pago' : 'El cobro'} no está apuntado en Ahorros: ábrela abajo para apuntarlo.` : ''}`, falta ? 'ojo' : 'bien'));
+      out.push(nota(`Renta ${y} presentada: ${resultadoTxt(dec.resultado)}.${falta ? ` ${dec.resultado > 0 ? 'El pago' : 'El cobro'} no está apuntado en Ahorros: ábrela en Historial para apuntarlo.` : ''}`, falta ? 'ojo' : 'bien'));
     } else if (!sin.some(x => x.anio === y)) {
       out.push(mes < 3 ? nota(`La Renta ${y} se presenta de abril a junio.`, '') : nota(`La Renta ${y} no está apuntada. ${mes < 6 ? 'El plazo acaba el 30 de junio.' : 'Si la presentaste, apúntala.'}${boton(y)}`));
     }
@@ -263,7 +285,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     if (dec) return pon(Number(dec.resultado) || 0, 'Ya presentada.');
     if (per === 'fuera') return pon(null, 'Si vives fuera de España más de medio año, no haces la Renta aquí.');
     if (per === 'pv' || per === 'nav') return pon(null, `${lugar(per)} tiene su propia Hacienda y sus tramos: la app no los calcula.`);
-    if (hay && gen.resultado === null) return pon(null, 'Falta saber dónde vives: cada comunidad tiene sus tramos. Dilo abajo, en «¿Dónde vives?».');
+    if (hay && gen.resultado === null) return pon(null, 'Falta saber dónde vives: cada comunidad tiene sus tramos. Dilo en Ingresos, en «¿Dónde vives?».');
     if (!hay) return pon(e ? r2(inv) : null, e ? 'Solo con tus inversiones y cuentas. Añade tu nómina o tu sueldo para ver el total.' : avisoInv + ' Y añade tu nómina para ver el total.');
     pon(r2(gen.resultado + inv - gen.ahorroMinimo), `${est ? 'Estimado con tu sueldo de Perfil.<br>' : ''}Trabajo: ${resultadoTxt(gen.resultado)} · ${e ? 'Inversiones: ' + resultadoTxt(r2(inv - gen.ahorroMinimo)) : 'sin contar inversiones'}${gen.tramo ? `<br>De cada 100 € más que ganes trabajando, ${esPriv() ? '••' : String(gen.tramo).replace('.', ',')} € son de IRPF.` : ''}`);
   }
@@ -279,6 +301,33 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       + lin('Resultado del trabajo', resultadoTxt(gen.resultado), '', 'tot')
       + (gen.ahorroMinimo ? lin('Lo que no pagan tus inversiones', fmt(-gen.ahorroMinimo), 'por la parte libre de impuestos que no gasta tu sueldo') : '');
   }
+  // ---------- [K 02-01] Calendario: plazos del año y lo que ya se ha pagado o cobrado de cada Renta ----------
+  let calA = anioHoy, calM = 0;
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function pintarCal(v) {
+    const y = calA, l = [], hoy = new Date().toLocaleDateString('sv'), dia = (m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'), pon = (m, d, tit, sub, clase, extra) => l.push(Object.assign({ m, f: dia(m, d), tit, sub, clase }, extra));
+    const dec = C.impEjercicios().find(x => Number(x.anio) === y - 1), auto = a => puestas(a).some(x => x.tipo === 'autonomo'), pasado = f => f < hoy;
+    // La Renta del año anterior
+    if (dec) pon(6, 30, `Renta ${y - 1} presentada`, resultadoTxt(dec.resultado), 'bien', { ej: dec.id });
+    else if (y - 1 >= anioHoy - 1) { pon(4, 1, `Empieza la Renta ${y - 1}`, 'El día exacto lo fija Hacienda cada año', 'info'); pon(6, 30, `Último día para la Renta ${y - 1}`, 'Si te sale a pagar y la domicilias, unos días antes', 'aviso'); }
+    if (y >= anioHoy && (!dec || Number(dec.resultado) > 0)) pon(11, 5, `Segundo pago de la Renta ${y - 1}`, 'Solo si te sale a pagar y la pagas en dos veces', 'aviso');
+    C.impEjercicios().forEach(x => { const m = movRenta(x.id); if (m && m.fecha.slice(0, 4) === String(y)) l.push({ m: Number(m.fecha.slice(5, 7)), f: m.fecha, tit: `${Number(x.resultado) > 0 ? 'Pagaste' : 'Cobraste'} la Renta ${x.anio}`, sub: 'Apuntado en Ahorros', clase: Number(x.resultado) > 0 ? 'mal' : 'bien', val: Math.abs(Number(m.importe) || 0), ej: x.id }); });
+    // Trimestres: solo los años en que hay algo de autónomo
+    if (auto(y - 1)) pon(1, 30, 'Autónomo: 4.º trimestre de ' + (y - 1), 'Modelos 130 y 303', 'aviso');
+    if (auto(y)) [[4, '1.er'], [7, '2.º'], [10, '3.er']].forEach(([m, t]) => pon(m, 20, `Autónomo: ${t} trimestre`, 'Modelos 130 y 303', 'aviso'));
+    if (y >= anioHoy) {
+      pon(12, 31, 'Último día para tu plan de pensiones', `Lo que aportes hasta aquí cuenta en la Renta ${y}`, 'aviso');
+      C.impPerdidas().filter(p => Number(p.ejercicio) === y - 4 && Number(p.importe) > 0).forEach(p => pon(12, 31, `Caducan tus pérdidas de ${p.ejercicio}`, 'Solo sirven contra ganancias de este año', 'aviso', { val: p.importe }));
+    }
+    if (v && y === anioHoy) v.recompra.avisos.filter(a => !(a.recomprada > 0) && a.hasta && a.hasta.slice(0, 4) === String(y) && !pasado(a.hasta)).forEach(a => l.push({ m: Number(a.hasta.slice(5, 7)), f: a.hasta, tit: `Ya puedes volver a comprar ${esc(v.nombre(a.activoId))}`, sub: 'Antes, la pérdida de la venta no contaría este año', clase: 'info' }));
+    const PESO = { aviso: 4, mal: 3, info: 2, bien: 1 }, meses = {}; l.forEach(x => { if (!meses[x.m] || PESO[x.clase] > PESO[meses[x.m]]) meses[x.m] = x.clase; });
+    const primero = Math.min(anioHoy - 1, ...C.impEjercicios().map(x => Number(x.anio) + 1), ...C.impRentas().map(x => Number(x.anio)));
+    C.calAno($('#cal'), { anio: y, meses, sel: calM, min: primero, max: anioHoy + 1, alAno: n => { calA = n; calM = 0; pintarEst(); }, alMes: m => { calM = m; pintarEst(); } });
+    const vis = l.filter(x => !calM || x.m === calM).sort((a, b) => a.f.localeCompare(b.f));
+    $('#calTit').textContent = calM ? MESES[calM - 1][0].toUpperCase() + MESES[calM - 1].slice(1) + ' de ' + y : 'Plazos de ' + y;
+    $('#calList').innerHTML = vis.map(x => `<li${x.ej ? ` data-ej="${esc(x.ej)}"` : ' style="cursor:default"'}><div class="li-main"><div class="li-title">${x.tit}</div><div class="li-sub">${Number(x.f.slice(8))} de ${MESES[x.m - 1]}${x.sub ? ' · ' + x.sub : ''}${y === anioHoy && pasado(x.f) && x.clase === 'aviso' ? ' · ya ha pasado' : ''}</div></div>${x.val ? `<div class="v num">${fmt(x.val)}</div>` : ''}</li>`).join('') || `<li class="small" style="cursor:default">Nada ${calM ? 'ese mes' : 'ese año'}.</li>`;
+    $('#calList').querySelectorAll('[data-ej]').forEach(li => { li.onclick = () => { const x = C.impEjercicios().find(e => e.id === li.dataset.ej); if (x) abrir('ej', x); }; });
+  }
   const anioDefecto = () => new Date().getMonth() < 6 && !C.impEjercicios().some(x => Number(x.anio) === anioHoy - 1) ? anioHoy - 1 : anioHoy;   // hasta junio, la que toca presentar
   function pintarEst() {
     const sel = $('#selAnio'), prev = sel.value;
@@ -293,6 +342,8 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       : ((r && Array.isArray(r.ejercicios)) ? r.ejercicios.find(x => Number(x.anio) === ySel) : null);
     const dec = C.impEjercicios().find(x => Number(x.anio) === ySel), per = C.impPerfil(ySel);
     const gen = R.calcular({ anio: ySel, rentas: rentasDe(ySel), comunidad: per.comunidad, hijos: per.hijos, ahorro: e, extra: C.impExtra(ySel) });
+    { const s = $('#selAnioIng'); if (s.innerHTML !== sel.innerHTML) s.innerHTML = sel.innerHTML; s.value = String(ySel); if (s._vaMcApi) s._vaMcApi.setVal(String(ySel)); }
+    if (pest.actual() === 'calendario') pintarCal(v);
     pintarGran(ySel, e, gen, dec); pintarGen(ySel, gen); pintarHacer(ySel, e, v, gen); pintarDia(v); pintarIng(ySel); pintarExt(ySel);
     const tr = R.tramosDe(ySel);
     $('#granAviso').innerHTML = (v ? avisoDivisas(v) : '') + (!dec && gen.resultado !== null && rentasDe(ySel).length && tr !== ySel ? nota(`Calculado con los tramos de ${tr}, porque la app aún no tiene los de ${ySel}: puede variar algo.`) : '');
@@ -317,7 +368,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   }
   function pintarIng(y) {
     const l = rentasDe(y).sort((a, b) => (b.bruto || b.ingresos || 0) - (a.bruto || a.ingresos || 0)), per = C.impPerfil(y), sue = C.impSueldos().filter(x => x.desde <= y + '-12').pop();
-    $('#ingTit').textContent = 'Mis ingresos de ' + y;
+    $('#ingTit').textContent = 'Mis ingresos';
     $('#listIng').innerHTML = l.map(x => { const a = x.tipo === 'autonomo'; return `<li data-r="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre || (a ? 'Autónomo' : 'Nómina'))} <span class="badge">${a ? 'Autónomo' : x.estimada ? 'Estimado' : 'Nómina'}</span></div><div class="li-sub">${x.estimada ? `Con tu sueldo de Perfil · IRPF ${fmt(x.retenido)}. Cuando tengas el certificado, pulsa «+ Nómina»: manda él` : a ? `Gastos ${fmt((x.gastos || 0) + (x.cuota || 0))} · ya pagado ${fmt((x.retenido || 0) + (x.pagos || 0))}` : `IRPF retenido ${fmt(x.retenido)}`}</div></div><div class="v num">${fmt(a ? x.ingresos : x.bruto)}</div></li>`; }).join('')
       || '<li class="small" style="cursor:default">Aún no has puesto tu nómina ni tus facturas de este año.</li>';
     $('#btnPerfil').textContent = per.comunidad ? 'Vivo en: ' + lugar(per.comunidad) : '¿Dónde vives?';
@@ -462,10 +513,11 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     $('#dlg').hidden = true; toast('Borrado'); pintar();
   });
   $('#selAnio').onchange = pintarEst;
+  $('#selAnioIng').onchange = () => { const s = $('#selAnio'); s.value = $('#selAnioIng').value; if (s._vaMcApi) s._vaMcApi.setVal(s.value); pintarEst(); };
   C.onCambio(() => { pintar(); if (!movs || !inv) traer(); });
   window.addEventListener('storage', traer);
   window.addEventListener('va-priv-cambio', pintar);
-  pintar(); traer();
+  pest.arrancar(); traer();
   // Navegación directa desde Ahorros (#ej=<id>)
   function abrirDesdeHash() {
     if (C.esEmbebido && C.esEmbebido()) return;
@@ -477,7 +529,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   }
   window.addEventListener('hashchange', abrirDesdeHash);
   abrirDesdeHash();
-  // [K 08-12, F9] Embebido: Inversiones › Ajustes › Pérdidas usa este mismo pop-up
+  // [K 08-12, F9] Embebido: #editar=perd:<id> abre la pérdida encima de otra app
   if (C.esEmbebido && C.esEmbebido()) {
     const m = (location.hash.match(/editar=perd:([^&]+)/) || [])[1];
     const id = m ? decodeURIComponent(m) : '';

@@ -176,7 +176,7 @@
   input[list]{-webkit-appearance:none;appearance:none}
 /* [F9] Modo embebido (Inversiones/Deudas abre aquí el editor): fondo 100 % transparente sobre el módulo origen */
 html.va-emb, html.va-emb body{background:transparent!important}
-html.va-emb body > *:not(#editBg):not(#pagoBg):not(#vaDlg):not(#vaInt):not(.va-mc):not(iframe):not(#vaToast){display:none!important}
+html.va-emb body > *:not(#editBg):not(#pagoBg):not(#recupBg):not(#toast):not(#vaDlg):not(#vaInt):not(.va-mc):not(iframe):not(#vaToast){display:none!important}
 .deu-mas{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .deu-rep{display:flex;align-items:center;gap:10px;margin-top:8px}
 .deu-rep>span{flex:1;min-width:0}
@@ -204,11 +204,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 .app-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-decoration:none;font-size:1.15rem;flex:none}
 .app-btn:active{transform:scale(.95)}
 </style>
-<script>if(/[#&](editar|pago)=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
+<script>if(/[#&](editar|pago|copias)=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div class="testbar" id="testbar" hidden>VERSIÓN DE PRUEBA · datos aparte, no toca la app real</div>
-<div id="avisoNube" hidden></div>
+<div id="avisoNube" hidden><span id="avisoNubeTxt"></span> <button class="btn inline" id="nubeLogin" style="margin-top:6px" hidden>Entrar con Google</button></div>
 <header>
   <div class="htop">
     <div class="htxt">
@@ -369,6 +369,13 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <h2>Ahorro acumulado</h2>
       <div id="linechart"></div>
     </section>
+    <section class="card" id="sendBox">
+      <h2 id="sendLbl">Enviar resumen de esta semana</h2>
+      <div class="two">
+        <a class="btn wa" data-send="wa" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn mail" data-send="mail" target="_blank" rel="noopener">Correo</a>
+      </div>
+    </section>
   </div>
 
   <!-- ============ CALENDARIO ============ -->
@@ -454,15 +461,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     </section>
 
     <section class="card">
-      <h2>Inversión y deudas</h2>
-      <label class="chk" style="margin-top:0" hidden><input type="checkbox" id="verAdvChk">Mostrar Inversión y Deudas</label>
-      <p class="small" style="margin-top:0">Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones se activan en <a href="../Comunes/#ajustes">👤 Perfil › Ajustes › Módulos visibles</a> (<b id="advEstado">—</b>).</p>
-    </section>
-
-    <section class="card">
       <h2>Movimientos compartidos</h2>
       <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk"><span>Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</span></label>
-      <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google (abajo, «Sincronizar»). Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
+      <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google. Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
     </section>
 
     <section class="card">
@@ -479,37 +480,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       <p class="small" id="tcInfo">Trae tu parte de cada gasto compartido. Los gastos que apuntes en Tricount no hace falta apuntarlos aquí, y los pagos para saldar cuentas no se cuentan.</p>
     </section>
 
-    <section class="card">
-      <h2 id="sendLbl">Enviar resumen de esta semana</h2>
-      <div class="two">
-        <a class="btn wa" data-send="wa" target="_blank" rel="noopener">WhatsApp</a>
-        <a class="btn mail" data-send="mail" target="_blank" rel="noopener">Correo</a>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Notificaciones</h2>
-      <div id="ajNotifAho"></div>
-    </section>
-
-    <section class="card">
-      <h2>Sincronizar entre dispositivos</h2>
-      <p class="small" id="nubeInfo">Entra con tu cuenta de Google y tus datos se guardan en tu cuenta: los verás igual en el móvil y en el ordenador, y no se pierden si cambias de móvil.</p>
-      <button class="btn" id="nubeLogin">Entrar con Google</button>
-      <button class="btn sec" id="nubeForzarBtn" hidden style="margin-bottom:8px">Traer todo de la nube</button>
-      <button class="btn sec" id="nubeLogout" hidden>Cerrar sesión</button>
-    </section>
-
-    <section class="card">
-      <h2>Copia de seguridad</h2>
-      <div class="two">
-        <button class="btn sec" id="export" hidden>Guardar copia</button>
-        <button class="btn sec" id="importBtn">Recuperar copia</button>
-      </div>
-      <button class="btn sec" id="copyProdAh" hidden style="margin-top:8px">Copiar datos desde producción</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <p class="small">«Recuperar copia» trae ajustes de las copias automáticas o de un archivo. La copia de todas las apps (y los datos de prueba en Test) está en <a href="../Comunes/#ajustes">👤 Perfil › Ajustes</a>.</p>
-    </section>
+    <p class="small" id="nubeInfo" style="text-align:center">Entra con tu cuenta de Google y tus datos se guardan en ella: los verás igual en todos tus dispositivos.</p>
   </div>
 </main>
 
@@ -523,9 +494,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../backup.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../backup.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -634,6 +605,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   </div>
 </div>
 
+<!-- Sin pantalla propia: los usan Perfil (copias) y las órdenes de Test -->
+<div hidden><button id="export"></button><button id="copyProdAh"></button><input type="file" id="importFile" accept="application/json,.json"></div>
+
 <div class="va-pop" id="recupBg" hidden>
   <div class="va-hoja edit-sheet">
     <b>Recuperar copia</b>
@@ -641,6 +615,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <label class="chk" style="margin-top:6px"><input type="checkbox" id="recupAjChk" checked>Restaurar también los ajustes del archivo</label>
     <button class="btn" id="recupFileBtn" style="margin-top:10px">Elegir archivo (.json)</button>
     <div id="recupLista" style="margin-top:14px"></div>
+    <button class="btn sec" id="nubeForzarBtn" hidden style="margin-top:12px">Traer todo de la nube</button>
     <button class="btn sec" id="recupClose" style="margin-top:12px">Cerrar</button>
   </div>
 </div>
@@ -1781,7 +1756,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       $('#entidad').placeholder = PH_ENT[t];
     }
     if(am) elegirDeuda('#deuSel', era && deudaDe('#deuSel') ? bolsaVal($('#deuSel')) : unicaDeuda());
-    if(VC() && VC().pintarAjustesNotif && $('#ajNotifAho')) VC().pintarAjustesNotif($('#ajNotifAho'), 'ahorros');
     compFormVis();
     updateFormEmoji();
   }
@@ -1880,7 +1854,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function compPintar(){
     document.querySelectorAll('.pnom').forEach(e => e.textContent = pNom());
     if($('#verCompChk')) $('#verCompChk').checked = compUiOn();
-    if(VC() && VC().pintarAjustesNotif && $('#ajNotifAho')) VC().pintarAjustesNotif($('#ajNotifAho'), 'ahorros');
     compFormVis(); if(editMovRef){ eCompVis(); eBolsaVis(); }
     const on = !!(compPar && nubeUser) && compUiOn();
     if(!on && soloComp){ soloComp = false; if($('#soloCompChk')) $('#soloCompChk').checked = false; }
@@ -1954,7 +1927,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function compSel(box, attr, v){ box.querySelectorAll('['+attr+']').forEach(x => x.classList.toggle('on', x.getAttribute(attr)===v)); }
   function compLeer(box, imp){
     const yo = miRol(), otro = otroRol();
-    if(!yo || !otro){ toast('Entra con Google en Ajustes para usar movimientos compartidos'); return null; }
+    if(!yo || !otro){ toast('Entra con Google para usar movimientos compartidos'); return null; }
     const paga = box.querySelector('[data-paga].on').dataset.paga, rep = box.querySelector('[data-rep].on').dataset.rep;
     const c = n => Math.round(n*100)/100; let mia;
     if(rep==='mitad') mia = paga==='yo' ? c(imp - c(imp/2)) : c(imp/2);   // el céntimo suelto, para quien paga/cobra
@@ -2491,10 +2464,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       : (tipoLabel[tipo]||'Movimiento')+(fem ? ' apuntada' : ' apuntado'));
     finAlta();
   };
-  // [K 01-01] «Apuntar pago» de Deudas abre aquí, encima, el alta de siempre con su deuda ya puesta (#pago=<deuda>&imp=<€>&rep=<deuda>:<€>;… o 1: repartido entre las de esa persona). Desde la Bandeja, #pago=&bn=<fila>: lo que dice el aviso y, si es un cargo que se repite, su deuda
+  // [K 01-01] «Apuntar pago» de Deudas abre aquí, encima, el alta de siempre con su deuda ya puesta (#pago=<deuda>&imp=<€>&rep=<deuda>:<€>;… o 1: repartido entre las de esa persona; #pago=elegir: la deuda se elige aquí). Desde la Bandeja, #pago=&bn=<fila>: lo que dice el aviso y, si es un cargo que se repite, su deuda
   function abrirPago(q){
     const c = VC(), bn = q.get('bn') ? c.bandeja(false).find(x => x.id===q.get('bn')) : null, hab = bn && c.deudaHabitual(bn), suya = hab && hab.tipo===bn.tipo ? hab : null;
-    const d = bn ? (suya && c.getDeuda(suya.deudaId)) : c.getDeuda(q.get('pago')); if(!bn && (!d || d.borrado)) return false;
+    const d = bn ? (suya && c.getDeuda(suya.deudaId)) : c.getDeuda(q.get('pago')); if(!bn && q.get('pago')!=='elegir' && (!d || d.borrado)) return false;
     const t = bn ? bn.tipo : 'amortizacion', entra = !!bn && c.entraBandeja(bn);
     const ficha = $('#tipoSegBase').closest('.card'), hoja = document.createElement('div'), tit = document.createElement('b'), imp = bn ? String(bn.importe || '') : q.get('imp') || '';
     if(bn){ delAviso = bn; if(bn.tipoOrig==='gasto' || bn.tipoOrig==='ingreso') soloSentido = (t==='deuda')===entra ? 'debo' : 'me_deben'; }
@@ -2633,13 +2606,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       data.deudaInicial = Math.round(dv*100)/100;
     }
     save(); render(); toast('Guardado: cuento desde '+(mensual() ? monthLabel(parse(nuevo))+' '+parse(nuevo).getFullYear() : 'el lunes '+parse(nuevo).getDate()+' '+MES[parse(nuevo).getMonth()])+' con '+fmt(data.saldoInicial));
-  };
-  $('#verAdvChk').onchange = () => {
-    data.verAvanzado = $('#verAdvChk').checked;
-    if(window.VAComun) window.VAComun.setVerAvanzado(data.verAvanzado);
-    if(!advOn()) setAdvMode(false);
-    save(); render(); compPintar();
-    toast(advOn() ? 'Modo Inversión y Deudas activado' : 'Modo Inversión y Deudas oculto');
   };
 
   // ---------- pintar ----------
@@ -2890,7 +2856,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       }
     }
     if(bolsasOn()){ llenarBolsas($('#bolsaSel'), $('#bolsaSel').dataset.init ? bolsaVal($('#bolsaSel')) : undefined, !$('#bolsaSel').dataset.init); llenarBolsas($('#bolsaDestSel'), bolsaVal($('#bolsaDestSel')), false); }
-    $('#verAdvChk').checked = advOn(); $('#advEstado').textContent = advOn() ? 'activado' : 'oculto';
     $('#inicioAdvBox').hidden = !advOn();
     $('#invIniLegacy').hidden = !(data.invertidoInicial); $('#invIniVal').textContent = fmt(data.invertidoInicial||0);
     { const pend = advOn() ? cajaInvPendiente() : []; const box = $('#invMigBox'); box.hidden = !pend.length;
@@ -2898,7 +2863,6 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       const b = document.getElementById('invMigBtn'); if(b) b.onclick = () => { const n = pasarCajaInv(); toast(n+' movimiento(s) pasados desde Inversiones'); }; }
     if(document.activeElement!==$('#deudaIni')) $('#deudaIni').value = String(data.deudaInicial||0).replace('.',',');
     if(!advOn() && !bolsasOn() && advMode) setAdvMode(false);
-    if(VC() && VC().pintarAjustesNotif && $('#ajNotifAho')) VC().pintarAjustesNotif($('#ajNotifAho'), 'ahorros');
     compFormVis();
 
     drawHistory();
@@ -3038,7 +3002,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function updateSendLinks(){
     document.querySelectorAll('[data-send]').forEach(a => {
-      const mon = a.closest('#sunday') || a.closest('[data-page="ajustes"]') ? thisMon() : curMon;
+      const mon = a.closest('#sunday') || a.closest('#sendBox') ? thisMon() : curMon;
       const txt = summaryText(mon);
       a.href = a.dataset.send==='wa'
         ? 'https://wa.me/?text='+encodeURIComponent(txt)
@@ -3403,8 +3367,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function avisoNube(){
     const a = $('#avisoNube'); if(!a) return;
     const t = VASync.memoriaLlena() ? SIN_SITIO : navigator.onLine === false ? ''
-      : nubeError || (nubeListo && !nubeUser && nube() ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : '');
-    a.textContent = t; a.hidden = !t;
+      : nubeError || (nubeListo && !nubeUser && nube() ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para sincronizarlos.' : '');
+    $('#avisoNubeTxt').textContent = t; a.hidden = !t; $('#nubeLogin').hidden = !!nubeUser || !!nubeError;
   }
   function nubeFallo(e){
     if(navigator.onLine === false || (e && e.code === 'memoria-llena')){ nubeError = ''; avisoNube(); return; }
@@ -3567,8 +3531,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 
   function nubeEstado(msg){
     avisoNube();
-    $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
-    if($('#nubeForzarBtn')) $('#nubeForzarBtn').hidden = !nubeUser;
+    $('#nubeForzarBtn').hidden = !nubeUser;
     if(msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: '+nubeUser.email+'. ' : '') + msg;
     else if(nubeUser) $('#nubeInfo').textContent = `Sincronizado con ${nubeUser.email||'tu cuenta'}. Lo que apuntes aquí aparece en tus otros dispositivos.`;
     if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar();
@@ -3589,10 +3552,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const c = nubeCfg();
     if(c.uid && c.uid!==user.uid && !nubeOk(c)){ nubeGuardarCfg({}); return nubeArrancar(user); }   // la otra cuenta nunca sincronizó: se libera
     if(c.uid && c.uid!==user.uid){
-      nubeError = `Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`;
+      nubeError = `Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión en Perfil y entra con esa cuenta.`;
       nubeEstado(nubeError);
-      $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true;
-      if($('#nubeForzarBtn')) $('#nubeForzarBtn').hidden = true;
+      $('#nubeForzarBtn').hidden = true;
       return;
     }
     if(!c.uid){ copiaPrevia(false); nubeGuardarCfg({uid:user.uid, email:user.email, desde:Date.now()}); }
@@ -3764,7 +3726,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   setTimeout(recibirNotif, 300); pintarRaras();
 
   if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
-  $('#avisoNube').onclick = () => showTab('ajustes');
+  // Sin cuenta se entra desde el propio aviso; si el navegador es de otra cuenta, se arregla en Perfil
+  $('#avisoNube').onclick = e => { if(nubeError && !nubeUser) VAUI.ir('../Comunes/#ajustes'); else if(nubeUser && e.target.id!=='nubeLogin') sincronizar(); };
   // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
   // copias antes de sincronizar + app antigua "Mis ahorros" (solo lectura). No toca movimientos.
   function copiasAjustes(){
@@ -3777,7 +3740,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       if(typeof v.presupuesto!=='number' && list.length) v.presupuesto = list[list.length-1].importe; add('App antigua «Mis ahorros»', '', v); } }catch(e){} }
     return out.sort((a,b)=> String(a.fecha).localeCompare(String(b.fecha)));
   }
-  $('#importBtn').onclick = async () => {
+  const abrirCopias = async () => {
     $('#recupBg').hidden = false;
     const box = $('#recupLista'), cs = copiasAjustes();
     box.innerHTML = '<p class="small" style="margin-top:0">Buscando copias guardadas…</p>';
@@ -3803,14 +3766,10 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     try{ const u = await n.login(); if(u && (!nubeUser || nubeUser.uid!==u.uid)) await nubeArrancar(u); }
     catch(e){ toast('No se ha podido entrar'); console.warn(e); }
   };
-  if($('#nubeForzarBtn')) $('#nubeForzarBtn').onclick = async () => {
+  $('#nubeForzarBtn').onclick = async () => {
     if(!nubeUser) return;
     const msg = 'Se guardará una copia local automática y se sustituirán los datos de este dispositivo por los de la nube (Firestore). ¿Continuar?';
     if(await VC().dlg({ titulo: 'Traer todo de la nube', texto: msg, ok: 'Traer de la nube' })) await nubeForzarDescarga();
-  };
-  $('#nubeLogout').onclick = async () => {
-    try{ await nube().logout(); }catch(e){}
-    nubeArrancar(null); toast('Sesión cerrada. Los datos siguen en este dispositivo.');
   };
   nubeIniciar();
 
@@ -3981,6 +3940,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   // [K 08-12, F9] Editor embebido: Inversiones / Deudas abre aquí el movimiento (#editar=<id>) con la misma hoja de Ahorros
   const qPago = new URLSearchParams(location.hash.slice(1));
   if(EMB && qPago.has('pago')) VC().embebido('#pagoBg', abrirPago(qPago) ? '' : 'no-encontrado', () => apuntado ? {id: apuntado} : {});
+  else if(EMB && qPago.has('copias')){ abrirCopias(); VC().embebido('#recupBg'); }   // [K 02-01] desde Perfil › Ajustes › Copias
   else if(EMB){
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
     const m = data.movs.find(x => x.id===id) || compMovs().find(x => x.compId===id || x.id===id);

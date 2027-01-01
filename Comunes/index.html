@@ -164,8 +164,12 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       <button class="btn sec" id="btnSimBandeja" type="button" hidden>Simular en Bandeja</button>
     </div>
     <p class="small" id="ntfParInfo" style="margin-bottom:4px"></p>
-    <p class="small">También puedes ajustar los interruptores de cada app en sus propios Ajustes.</p>
     </div>
+  </div>
+
+  <div class="card" id="cardInv" hidden>
+    <h2><span>📈 Inversiones</span></h2>
+    <div class="two"><button class="btn sec" type="button" data-abre="Inversiones|editar=precios">Clave de precios</button><button class="btn sec" type="button" data-abre="Inversiones|editar=carga">Carga histórica</button></div>
   </div>
 
   <div class="card">
@@ -180,6 +184,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     <details id="copiasAutoBox" style="margin-top:10px">
       <summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink)">Copias automáticas semanales en la nube (<span id="copiasAutoCnt">0</span>/3)</summary>
       <div id="copiasAutoLista" class="small" style="margin-top:8px">Entra con Google para ver tus copias automáticas.</div>
+    </details>
+    <details style="margin-top:10px">
+      <summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink)">Copias diarias de una sola app</summary>
+      <div class="acc" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn sm sec" type="button" data-abre="Ahorros|copias=1">💰 Ahorros</button><button class="btn sm sec" type="button" data-abre="Inversiones|editar=copias">📈 Inversiones</button><button class="btn sm sec" type="button" data-abre="Recuerdos|copias=1">📸 Recuerdos</button></div>
     </details>
   </div>
 
@@ -243,10 +251,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../backup.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
-<script src="../Impuestos/renta.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../backup.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
+<script src="../Impuestos/renta.js?v=54"></script>
 <script>
 (function () {
   'use strict';
@@ -282,6 +290,8 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   $('#btnSalir').onclick = () => C.salir().then(() => toast('Sesión cerrada'));
 
   // ---------- Módulos visibles ----------
+  // Lo que es de una app se abre encima, con su propio pop-up
+  document.querySelectorAll('[data-abre]').forEach(b => { b.onclick = () => C.abrirEnModulo(...b.dataset.abre.split('|'), () => {}); });
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
   // ---------- Plegables (Notificaciones, contraído por defecto [K 23-12]) ----------
@@ -607,7 +617,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   function pintar() {
     pintarCuenta();
     { const cf = C.copiaFallo(), el = $('#copiaFallo'); el.hidden = !cf; if (cf) el.textContent = `⚠ La copia automática no se guarda desde el ${new Date(cf.desde).toLocaleDateString('es-ES')}: ${cf.motivo}. Se vuelve a intentar cada vez que abres la app.`; }
-    { const mv = C.modulos(); document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
+    { const mv = C.modulos(); $('#cardInv').hidden = !mv.inversiones; document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
     pintarNotif();
     { const si = verInterlocutores(); document.querySelector('[data-tab="interlocutores"]').hidden = !si; if (si) pintarLista(); else if (pest === 'interlocutores') showTab('datos'); }
     pintarDatos();

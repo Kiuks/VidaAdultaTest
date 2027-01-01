@@ -10,7 +10,7 @@
   // personas: [{ rol, sueldos, perfil }] en lugar de sueldos y perfil si es de los dos: cada uno con su Renta; el plan es de planDe
   // con: { renta: RentaCalc, cuadroPagos, cuotaFrancesa } (los de la app)
   function simular(real, escenario, con) {
-    const e = Object.assign({}, DEFECTO, escenario), crece = (pct, n) => Math.pow(1 + (Number(pct) || 0) / 100, n), mes0 = real.anio * 12 + real.mes, filas = [];
+    const e = Object.assign({}, DEFECTO, escenario), crece = (pct, n) => Math.pow(1 + (Number(pct) || 0) / 100, n), mes0 = real.anio * 12 + real.mes, filas = [], meses = [];
     const gente = real.personas || [{ sueldos: real.sueldos, perfil: real.perfil }], delPlan = gente.find(x => x.rol && x.rol === e.planDe) || gente[0];
     const sueldo = y => gente.map(x => cobra(y, x)).reduce((t, x) => ({ neto: r2(t.neto + x.neto), irpf: r2(t.irpf + x.irpf) }), { neto: 0, irpf: 0 });
     const cobra = (y, x) => {
@@ -21,7 +21,7 @@
     };
     // Cada préstamo, mes a mes: lo que se paga y lo que queda
     const prestamo = (capital, interes, cuota, desde) => { const c = cuota > 0 ? con.cuadroPagos({ capital, interes, cuota, mes: desde }) : null, m = new Map(c ? c.filas.map(f => [f.mes, f]) : []), fin = c ? c.filas[c.filas.length - 1].mes : Infinity;
-      return { desde, intereses: c ? c.intereses : 0, paga: i => (m.get(i) || { cuota: 0 }).cuota, queda: i => (i < desde ? 0 : m.has(i) ? m.get(i).queda : i > fin ? 0 : capital) }; };
+      return { desde, fin, intereses: c ? c.intereses : 0, paga: i => (m.get(i) || { cuota: 0 }).cuota, queda: i => (i < desde ? 0 : m.has(i) ? m.get(i).queda : i > fin ? 0 : capital) }; };
     const deudas = (real.deudas || []).map(d => prestamo(d.pendiente, d.interes, d.cuota, mes0));
     let compra = null, mCompra = Infinity;
     if (e.compra && e.cPrecio > 0) {
@@ -40,13 +40,16 @@
         disp += s.neto / 12 - g - c - e.invMes - e.planAno / 12;
         inv = inv * crece(e.invRenta, 1 / 12) + e.invMes; plan = plan * crece(e.planRenta, 1 / 12) + e.planAno / 12;
         f.meses++; f.neto += s.neto / 12; f.irpf += s.irpf / 12; f.gastos += g; f.cuotas += c;
+        meses.push({ mes: i, queda: r2(disp), cuotas: r2(c) });
         if (!minimo || disp < minimo.valor - 0.005) minimo = { valor: r2(disp), mes: i };
       }
       if (compra && compra.anio === y && s.neto > 0) compra.pct = Math.round(compra.cuota * 12 / s.neto * 100);
       const debe = deudas.reduce((t, d) => t + d.queda(i - 1), 0), bienes = (Number(real.bienes) || 0) + (i > mCompra ? e.cPrecio * crece(e.cSube, y - compra.anio) : 0), neto = disp + inv + plan + (Number(real.meDeben) || 0) - debe;
       filas.push(Object.assign(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, r2(v)])), { disponible: r2(disp), inversiones: r2(inv), plan: r2(plan), bienes: r2(bienes), deudas: r2(debe), patrimonio: r2(neto), conBienes: r2(neto + bienes) }));
     }
-    return { filas, minimo, compra };
+    // acaban: último pago de cada préstamo ({ mes, id }; id 'compra' = el de la compra), si cae dentro de lo simulado
+    const acaban = deudas.map((d, k) => ({ mes: d.fin, id: real.deudas && real.deudas[k] ? real.deudas[k].id || '' : 'compra' })).filter(x => meses.some(m => m.mes === x.mes));
+    return { filas, meses, minimo, compra: compra && Object.assign(compra, { mes: mCompra }), acaban };
   }
   const api = { simular, DEFECTO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.SimCalc = api;

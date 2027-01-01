@@ -836,32 +836,6 @@
       }
     }, rol);
   }
-  function pintarAjustesNotif(el, appKey) {
-    if (!el) return;
-    const m = String(appKey || 'ahorros').toLowerCase();
-    const cfg = notifCfg();
-    const a = cfg.apps[m] || { propias: false, compartidas: false };
-    const idP = 'vaNtfProp_' + m, idC = 'vaNtfComp_' + m;
-    const tieneProp = NOTIF_APPS_PROPIAS.includes(m);
-    const nDisp = (cfg.pushSubs || []).length;
-    const estTxt = nDisp > 0
-      ? `Avisos nativos activos (${nDisp} ${nDisp === 1 ? 'dispositivo' : 'dispositivos'}) · `
-      : cfg.canal ? 'Canal configurado en ' : 'Activa los avisos en ';
-    const descComp = m === 'tareas'
-      ? 'Cuando tu pareja crea, marca como hecha o borra una tarea o lista (campana 🔔 y móvil; tus cambios nunca te avisan)'
-      : m === 'recuerdos'
-        ? 'Cuando tu pareja quita una foto de Pareja o modifica recuerdos compartidos (campana 🔔 y móvil; tus cambios nunca te avisan)'
-        : 'Cuando tu pareja crea, edita o borra algo compartido (campana 🔔 y móvil; tus cambios nunca te avisan)';
-    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">
-      ${tieneProp ? `<label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idP}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.propias ? ' checked' : ''}><span>Activar notificaciones propias <small style="display:block;font-weight:400;opacity:.75">Flujos automáticos sin acción tuya (p. ej. pagos del banco o staking en Bandeja)</small></span></label>` : ''}
-      <label class="chk" style="display:flex;align-items:flex-start;gap:10px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="${idC}" style="width:18px;height:18px;margin-top:2px;flex:none"${a.compartidas ? ' checked' : ''}><span>Activar notificaciones compartidas <small style="display:block;font-weight:400;opacity:.75">${descComp}</small></span></label>
-      <div style="font-size:.8rem;opacity:.75">${estTxt}<a href="../Comunes/#notif">👤 Perfil › Ajustes</a></div>
-    </div>`;
-    const chP = tieneProp ? el.querySelector('#' + idP) : null, chC = el.querySelector('#' + idC);
-    const onCh = () => setNotifApp(m, { propias: chP ? chP.checked : false, compartidas: chC.checked });
-    if (chP) chP.onchange = onCh;
-    if (chC) chC.onchange = onCh;
-  }
   const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Perfil' };
   const PUSH_APP_DIR = { tareas: 'Tareas/', ahorros: 'Ahorros/', inversiones: 'Inversiones/', deudas: 'Deudas/', impuestos: 'Impuestos/', recuerdos: 'Recuerdos/', comunes: 'Comunes/' };
   const VAPID_PUBLIC_KEY_DEF = 'BDoxDK9YYplyNhmNNTKGtFRcX9VH2d9sK0L_5HCEnfswLqmbVb7rWnqMD3JCSIEvJH7h6khSW_Lb3TpkCacngBE';
@@ -2308,6 +2282,58 @@
     return true;
   }
 
+  // ---------- [K 02-01] Pestañas y calendarios, iguales en todas las apps ----------
+  // Botones nav [data-tab] y bloques [data-page]; la primera es Inicio. Atrás: desde otra pestaña vuelve a Inicio y desde Inicio sale. Una sola entrada de historial ({ pest }), debajo de las de los pop-ups (ui.js).
+  function pestanas(alCambiar) {
+    const bots = [...document.querySelectorAll('nav.tabs [data-tab]')], ini = bots[0].dataset.tab;
+    let act = ini, esperando = false;   // esperando: hay un viaje del historial a medias o la entrada de un pop-up por retirar
+    function cuadrar() {
+      const h = history.state || {}, p = act === ini ? '' : act;
+      if (esEmbebido() || esperando || (h.pest || '') === p) return;
+      if (h.vaui) esperando = true;
+      else if (!p) { esperando = true; history.back(); }
+      else history[h.pest ? 'replaceState' : 'pushState'](Object.assign({}, h, { pest: p }), '');
+    }
+    function ir(t) {
+      act = bots.some(b => b.dataset.tab === t) ? t : ini;
+      document.querySelectorAll('[data-page]').forEach(p => { p.hidden = p.dataset.page !== act; });
+      bots.forEach(b => { const si = b.dataset.tab === act; b.classList.toggle('on', si); if (si) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+      cuadrar(); if (alCambiar) alCambiar(act); window.scrollTo(0, 0);
+    }
+    bots.forEach(b => { b.onclick = () => ir(b.dataset.tab); });
+    window.addEventListener('popstate', e => {
+      const h = e.state || {}; if (h.vaui) return;
+      if (esperando) { esperando = false; cuadrar(); return; }
+      if ((h.pest || ini) !== act) ir(h.pest || ini);
+    });
+    return { ir, actual: () => act, arrancar: () => ir(esEmbebido() ? ini : pestInicial() || ini) };
+  }
+  const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const calEstilo = () => estilo('va-cal-css', `.va-calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.va-calnav b{flex:1;text-align:center;color:var(--va-marca)}.va-calnav button{border:0;background:var(--va-gris-tenue);color:var(--va-marca);border-radius:10px;width:40px;height:36px;font-size:1.1rem;cursor:pointer}.va-calnav button:disabled{opacity:.35}
+.va-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.va-cal.ano{grid-template-columns:repeat(4,1fr);gap:6px}.va-cal i{font-style:normal;font-size:.7rem;color:var(--va-suave)}
+.va-cal button{border:1.5px solid transparent;background:none;color:var(--va-texto);font:inherit;font-size:.85rem;border-radius:10px;min-height:40px;padding:2px;cursor:pointer}.va-cal.ano button{background:var(--va-gris-tenue);min-height:44px}
+.va-cal .mal{background:var(--va-mal-fondo)!important;color:var(--va-mal);font-weight:700}.va-cal .bien{background:var(--va-bien-fondo)!important;color:var(--va-bien);font-weight:700}.va-cal .info{background:var(--va-info-fondo)!important;color:var(--va-info);font-weight:700}.va-cal .aviso{background:var(--va-aviso-fondo)!important;color:var(--va-aviso);font-weight:700}
+.va-cal .prev{border:1.5px dashed currentColor}.va-cal .hoy{text-decoration:underline;font-weight:800}.va-cal .sel{outline:2.5px solid var(--va-marca);outline-offset:1px}`);
+  const calCabeza = (txt, ant, sig) => `<div class="va-calnav"><button type="button" data-paso="-1" aria-label="Anterior"${ant ? '' : ' disabled'}>‹</button><b aria-live="polite">${txt}</b><button type="button" data-paso="1" aria-label="Siguiente"${sig ? '' : ' disabled'}>›</button></div>`;
+  // Un mes: o = { mes: 'AAAA-MM', dias: { 'AAAA-MM-DD': 'mal|bien|info|aviso [prev]' }, sel, min, max ('AAAA-MM'), alMes(mes), alDia(fecha) }. prev = previsto, aún no ha pasado
+  function calMes(el, o) {
+    calEstilo();
+    const [y, m] = o.mes.split('-').map(Number), n = new Date(y, m, 0).getDate(), hueco = (new Date(y, m - 1, 1).getDay() + 6) % 7, hoy = new Date().toLocaleDateString('sv');
+    const otro = k => { const d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+    el.innerHTML = calCabeza(MES_LARGO[m - 1] + ' ' + y, !o.min || otro(-1) >= o.min, !o.max || otro(1) <= o.max) + '<div class="va-cal">' + 'LMXJVSD'.split('').map(x => `<i aria-hidden="true">${x}</i>`).join('') + '<i></i>'.repeat(hueco)
+      + Array.from({ length: n }, (_, i) => { const f = o.mes + '-' + String(i + 1).padStart(2, '0'), k = (o.dias || {})[f] || ''; return `<button type="button" data-dia="${f}" class="${k}${f === hoy ? ' hoy' : ''}${f === o.sel ? ' sel' : ''}" aria-pressed="${f === o.sel}" aria-label="${i + 1} de ${MES_LARGO[m - 1]}${k ? ', con apuntes' : ''}">${i + 1}</button>`; }).join('') + '</div>';
+    el.querySelectorAll('[data-paso]').forEach(b => { b.onclick = () => o.alMes(otro(Number(b.dataset.paso))); });
+    el.querySelectorAll('[data-dia]').forEach(b => { b.onclick = () => o.alDia(b.dataset.dia === o.sel ? '' : b.dataset.dia); });
+  }
+  // Un año: o = { anio, meses: { 1…12: clase }, sel (1…12), min, max (años), alAno(anio), alMes(n) }
+  function calAno(el, o) {
+    calEstilo();
+    const d = new Date(), esMes = n => o.anio === d.getFullYear() && n === d.getMonth() + 1;
+    el.innerHTML = calCabeza(o.anio, !o.min || o.anio > o.min, !o.max || o.anio < o.max) + '<div class="va-cal ano">' + MES_LARGO.map((t, i) => `<button type="button" data-mes="${i + 1}" class="${(o.meses || {})[i + 1] || ''}${esMes(i + 1) ? ' hoy' : ''}${o.sel === i + 1 ? ' sel' : ''}" aria-pressed="${o.sel === i + 1}" aria-label="${t}${(o.meses || {})[i + 1] ? ', con apuntes' : ''}">${t[0].toUpperCase() + t.slice(1, 3)}</button>`).join('') + '</div>';
+    el.querySelectorAll('[data-paso]').forEach(b => { b.onclick = () => o.alAno(o.anio + Number(b.dataset.paso)); });
+    el.querySelectorAll('[data-mes]').forEach(b => { b.onclick = () => o.alMes(Number(b.dataset.mes) === o.sel ? 0 : Number(b.dataset.mes)); });
+  }
+
   // ---------- Reproductor de vídeo unificado VidaAdulta [K 29-12] ----------
   // Todos los <video> de cualquier app pasan por aquí: sin menú 3 puntitos ni fullscreen nativo de Chrome (sin cartel kiuks.github.io),
   // ocultando el icono [ ] gris nativo, permitiendo Cast/TV (sin noremoteplayback) y con ⛶ + doble clic.
@@ -2739,7 +2765,7 @@
     deudas, getDeuda, nombreDeuda, cuotaFrancesa, planDeuda, cuadroPagos, pagoExtra, avisosDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, entraBandeja, claveAviso, deudaHabitual, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
-    NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
+    NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     registrarSW, pushConfig, setPushConfig, pushEstado, activarPushEsteDispositivo, desactivarPushEsteDispositivo, enviarWebPush, tieneWebPushPara,
     onCambio: f => oyentes.push(f),
     nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
@@ -2748,7 +2774,7 @@
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo, detalle: colaDetalle },
-    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, videoHtml, montarVideo, salirVideoFs, abrirEnModulo, embebido, esEmbebido
+    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, videoHtml, montarVideo, salirVideoFs, abrirEnModulo, embebido, esEmbebido, pestanas, calMes, calAno
   };
   try { liberarEspacioLocal(false); } catch (e) {}
   try { migrarNotifRaras(); } catch (e) {}

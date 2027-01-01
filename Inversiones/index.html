@@ -38,7 +38,9 @@
   .hmode button[data-hmode="bruto"].on{color:var(--bruto)}
   .hbtn{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;
     border-radius:10px;min-width:36px;height:36px;padding:0 10px;font-size:.9rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-  #hdrModeSeg button[data-hmode="bruto"].on{background:var(--bruto);color:#fff}
+  .cal-lin{display:flex;justify-content:space-between;gap:10px;padding:4px 2px;font-size:.9rem}
+  html.va-emb, html.va-emb body{background:transparent!important}
+  html.va-emb body > *:not(#preciosBg):not(#cargaBg):not(#recupBg):not(.va-dialogo):not(.va-toast):not(#toast):not(.va-mc){display:none!important}
   .hbtn:active{background:rgba(255,255,255,.26)}
   .total{font-size:2.1rem;font-weight:750;margin-top:4px;letter-spacing:-.5px;line-height:1.1;color:#fff}
   .total.is-bruto{color:var(--va-bien-claro)}
@@ -213,10 +215,11 @@
   nav.tabs button.on{color:var(--brand);font-weight:700}
   nav.tabs button.on span{filter:none;opacity:1}
 </style>
+<script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body class="tab-cartera">
 <div id="testbar" class="testbar" hidden>ENTORNO DE PRUEBAS · VidaAdultaTest Inversiones (datos aislados)</div>
-<div id="avisoNube" hidden></div>
+<div id="avisoNube" hidden><span id="avisoNubeTxt"></span> <button id="nubeLogin" type="button" class="btn sm" style="margin:6px 0 0" hidden>Entrar con Google</button></div>
 
 <header>
   <div class="htop">
@@ -228,7 +231,7 @@
   </div>
   <div id="hdrMainVal" class="total num">0,00 €</div>
   <div class="total-sub num">
-    <span id="hdrSecLbl" class="hpill bruto"><i class="dot"></i>Bruto: <b id="hdrSecVal">0,00 €</b></span>
+    <span id="hdrSecLbl" class="hpill bruto" role="button" tabindex="0" title="Poner esta cifra en grande" style="cursor:pointer"><i class="dot"></i>Bruto: <b id="hdrSecVal">0,00 €</b></span>
     <span class="hpill inv"><i class="dot"></i><span id="hdrInvIniLbl">Inv. inicial:</span> <b id="hdrInvIni">0,00 €</b></span>
     <button id="taxDetailBtn" class="pill-tax" type="button"><i class="dot"></i><span id="hdrTaxLbl">Impuestos:</span> <span id="hdrTax">0,00 €</span> ⓘ</button>
   </div>
@@ -332,6 +335,17 @@
         <ul id="cerrList" class="list"></ul>
       </div>
     </div>
+
+    <div class="card" id="cardCuentas">
+      <h2 data-pleg="cuentas">
+        <span><span class="caret">▾</span> Cuentas (brókers y exchanges)</span>
+        <button id="addCuentaBtn" class="btn sm" type="button">+ Cuenta</button>
+      </h2>
+      <div class="pleg-body">
+        <ul id="cuentasList" class="list"></ul>
+      </div>
+    </div>
+    <p id="nubeInfo" class="small" style="text-align:center">Sin cuenta: los datos solo están en este navegador.</p>
   </section>
 
   <!-- ==================== PESTAÑA 3: GRÁFICA (TradingView Lightweight Charts) ==================== -->
@@ -383,92 +397,11 @@
     </div>
   </section>
 
-  <!-- ==================== PESTAÑA 4: AJUSTES ==================== -->
-  <section class="page" data-page="ajustes" hidden>
-    <div class="card">
-      <h2>Sincronización en la nube</h2>
-      <div id="nubeInfo" class="small" style="margin-top:0">Sin cuenta: los datos solo están en este navegador.</div>
-      <div class="row" style="margin-top:10px">
-        <button id="nubeLogin" class="btn" type="button" style="margin:0">Entrar con Google</button>
-        <button id="nubeLogout" class="btn sec" type="button" style="margin:0" hidden>Cerrar sesión</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Visualización</h2>
-      <label style="margin-top:0">Cifra principal en cabecera y cartera</label>
-      <div class="seg" id="hdrModeSeg">
-        <button type="button" data-hmode="neto" class="on">Neto (tras impuestos)</button>
-        <button type="button" data-hmode="bruto">Bruto</button>
-      </div>
-      <div class="small">En cabecera, cartera y gráfica siempre se muestran ambos valores; esto solo cambia cuál destaca en grande.</div>
-    </div>
-
-    <div class="card">
-      <h2>Precios</h2>
-      <div class="small">Las aportaciones y rescates se apuntan en Ahorros (Inversión / Rescate, con su plataforma); aquí se leen todos, también los anteriores al inicio.</div>
-
-      <label for="ajClavePrecios" style="margin-top:12px">Clave de precios cifrados (precios.json)</label>
-      <div class="row">
-        <input id="ajClavePrecios" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="Clave de precios">
-        <button id="ajSaveClave" class="btn sm" type="button">Guardar y cargar</button>
-      </div>
-      <div id="ajPreciosInfo" class="small">Aún no se han cargado precios automáticos.</div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>Cuentas (brókers y exchanges)</span>
-        <button id="addCuentaBtn" class="btn sm" type="button">+ Cuenta</button>
-      </h2>
-      <ul id="cuentasList" class="list"></ul>
-    </div>
-
-
-    <div class="card">
-      <h2>
-        <span>Pérdidas a compensar (Impuestos)</span>
-        <button id="addPerdBtn" class="btn sm" type="button">+ Pérdida</button>
-      </h2>
-      <details id="perdBox"><summary class="small">De Impuestos (IMP_PERDIDA; también en la página Impuestos): lo que la Renta dice que queda por compensar, por ejercicio. <b id="perdTot"></b></summary>
-      <div class="small">Compensan plusvalías antes de aplicar los tramos IRPF durante 4 años. Lo declarado es blanco.</div>
-      <ul id="perdList" class="list"></ul>
-      </details>
-    </div>
-
-    <div class="card">
-      <h2>Carga histórica (JSON / CSV)</h2>
-      <div class="small">Importa el JSON generado con tus extractos de brókers/exchanges o un CSV genérico (fusión por ID sin duplicar).</div>
-      <div class="row" style="margin-top:8px">
-        <button id="impFileBtn" class="btn sec" type="button" style="margin:0">Importar JSON / CSV</button>
-        <button id="dlCsvTplBtn" class="btn sec" type="button" style="margin:0">Plantilla CSV</button>
-      </div>
-      <input id="impFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
-      <div id="impAvisos" class="alert-box" style="margin-top:8px;white-space:pre-line;overflow-wrap:anywhere" hidden></div>
-    </div>
-
-    <div class="card">
-      <h2>Notificaciones</h2>
-      <div id="ajNotifInv"></div>
-    </div>
-
-    <div class="card">
-      <h2>Copias</h2>
-      <div class="small">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/#ajustes">👤 Perfil › Ajustes</a>.</div>
-      <div class="row" hidden>
-        <button id="backupSaveBtn" class="btn sec" type="button" style="margin:0">Guardar copia</button>
-        <button id="backupLoadBtn" class="btn sec" type="button" style="margin:0">Recuperar copia</button>
-      </div>
-      <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
-      <div id="testDemoBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px" hidden>
-        <div class="small" style="margin-top:0">Herramientas solo visibles en entorno de pruebas (nunca escriben en producción):</div>
-        <button id="copyProdBtn" class="btn sec" type="button" style="margin-top:8px">Copiar datos desde producción</button>
-        <div class="row" style="margin-top:8px">
-          <button id="loadDemoBtn" class="btn sec" type="button" style="margin:0">Cargar datos demo</button>
-          <button id="clearTestBtn" class="btn red" type="button" style="margin:0">Vaciar pruebas</button>
-        </div>
-      </div>
-    </div>
+  <!-- ==================== PESTAÑA 4: CALENDARIO ==================== -->
+  <section class="page" data-page="calendario" hidden>
+    <div class="card"><div id="cal"></div><div id="calTot" style="margin-top:10px"></div></div>
+    <div class="card"><h2 id="calTit"></h2><ul id="calList" class="list"></ul></div>
+    <p class="small" style="text-align:center">Verde, dividendos y staking. Con borde de puntos, dividendos anunciados que aún no has apuntado.</p>
   </section>
 </main>
 
@@ -478,6 +411,7 @@
   <div class="modal">
     <div class="modal-head"><h3>Desglose fiscal (IRPF España + LGT)</h3><button type="button" data-close="taxBg">✕</button></div>
     <div id="taxBody" class="num"></div>
+    <ul id="perdNegro" class="list"></ul>
   </div>
 </div>
 
@@ -684,6 +618,36 @@
 </div>
 
 <!-- Modal Copias (Recuperar) -->
+<div id="preciosBg" class="modal-bg" hidden>
+  <div class="modal">
+    <div class="modal-head"><h3>Clave de precios</h3><button type="button" data-close="preciosBg">✕</button></div>
+    <label for="ajClavePrecios">Clave con la que se leen las cotizaciones</label>
+    <input id="ajClavePrecios" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="Clave de precios">
+    <div id="ajPreciosInfo" class="small">Aún no se han cargado precios automáticos.</div>
+    <button id="ajSaveClave" class="btn" type="button">Guardar y cargar</button>
+  </div>
+</div>
+
+<div id="cargaBg" class="modal-bg" hidden>
+  <div class="modal">
+    <div class="modal-head"><h3>Carga histórica (JSON / CSV)</h3><button type="button" data-close="cargaBg">✕</button></div>
+    <div class="small" style="margin-top:0">Importa el JSON generado con tus extractos de brókers/exchanges o un CSV genérico (fusión por ID sin duplicar).</div>
+    <div class="row" style="margin-top:8px">
+      <button id="impFileBtn" class="btn sec" type="button" style="margin:0">Importar JSON / CSV</button>
+      <button id="dlCsvTplBtn" class="btn sec" type="button" style="margin:0">Plantilla CSV</button>
+    </div>
+    <input id="impFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+    <div id="impAvisos" class="alert-box" style="margin-top:8px;white-space:pre-line;overflow-wrap:anywhere" hidden></div>
+  </div>
+</div>
+
+<!-- Sin pantalla propia: los usan Perfil (copias) y las órdenes de Test -->
+<div hidden>
+  <button id="backupSaveBtn" type="button"></button><button id="backupLoadBtn" type="button"></button>
+  <input id="backupFileInput" type="file" accept=".json,application/json">
+  <button id="copyProdBtn" type="button"></button><button id="loadDemoBtn" type="button"></button><button id="clearTestBtn" type="button"></button>
+</div>
+
 <div id="recupBg" class="modal-bg" hidden>
   <div class="modal">
     <div class="modal-head"><h3>Recuperar copia</h3><button type="button" data-close="recupBg">✕</button></div>
@@ -697,10 +661,10 @@
 <!-- Barra inferior (4 pestañas reorganizadas + Apps) -->
 <nav class="tabs">
   <div>
-    <button type="button" data-tab="cartera" class="on"><span>💼</span>Cartera</button>
+    <button type="button" data-tab="cartera" class="on"><span>🏠</span>Inicio</button>
     <button type="button" data-tab="grafica"><span>📈</span>Gráfica</button>
     <button type="button" data-tab="operaciones"><span>🧾</span>Operaciones</button>
-    <button type="button" data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+    <button type="button" data-tab="calendario"><span>📅</span>Calendario</button>
     <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
   </div>
 </nav>
@@ -709,10 +673,10 @@
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../backup.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
-<script src="engine.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../backup.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
+<script src="engine.js?v=54"></script>
 <script>
 (() => {
   'use strict';
@@ -721,6 +685,7 @@
   const $$ = s => document.querySelectorAll(s);
   const ES_TEST = /VidaAdultaTest|InversionesTest/i.test(location.pathname);
   const P = ES_TEST ? 'test-' : '';
+  const EMB = document.documentElement.classList.contains('va-emb');
   const ROOT = ES_TEST ? 'test_usuarios' : 'usuarios';
   const KEY = P + 'va-inv-v1';
   const NUBE_KEY = P + 'va-inv-nube';
@@ -1097,17 +1062,16 @@
     cuadrarPestana();
     $$('[data-page]').forEach(p => { p.hidden = p.dataset.page !== t; });
     $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-    $('#globalFilterCard').hidden = (t === 'ajustes');
-    $('#distCard').hidden = (t === 'ajustes');
+    if (t === 'calendario') renderCal();
     if (t === 'grafica') setTimeout(renderChart, 30);
     window.scrollTo(0, 0);
   }
   $$('[data-tab]').forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
-  // Atrás del móvil: desde otra pestaña vuelve a Cartera, y desde Cartera sale. Una sola entrada de historial ({ pest }), debajo de las de los pop-ups (ui.js).
+  // Atrás del móvil: desde otra pestaña vuelve a Inicio, y desde Inicio sale. Una sola entrada de historial ({ pest }), debajo de las de los pop-ups (ui.js).
   let esperandoHist = false;   // hay un viaje del historial a medias o la entrada de un pop-up por retirar: al terminar se vuelve a mirar
   function cuadrarPestana() {
     const h = history.state || {}, pest = activeTab === 'cartera' ? '' : activeTab;
-    if (esperandoHist || (h.pest || '') === pest) return;
+    if (EMB || esperandoHist || (h.pest || '') === pest) return;
     if (h.vaui) esperandoHist = true;
     else if (!pest) { esperandoHist = true; history.back(); }
     else history[h.pest ? 'replaceState' : 'pushState'](Object.assign({}, h, { pest }), '');
@@ -1118,14 +1082,15 @@
     if ((h.pest || 'cartera') !== activeTab) showTab(h.pest || 'cartera');
   });
 
-  ['taxBg', 'rngBg', 'smaBg', 'bbBg', 'recupBg'].forEach(id => window.VAUI.popup($('#' + id)));
+  ['taxBg', 'rngBg', 'smaBg', 'bbBg', 'recupBg', 'preciosBg', 'cargaBg'].forEach(id => window.VAUI.popup($('#' + id)));
   ['hlineBg', 'opBg', 'cajaBg', 'actBg', 'pxBg'].forEach(id => { const bg = $('#' + id); window.VAUI.popup(bg, { cerrar: () => cerrarForm(bg) }); });
   function pantallaCompleta(si) {
     document.body.classList.toggle('chart-fs', si);
     setTimeout(() => { if (tvChart) { tvChart.applyOptions({ width: $('#tvContainer').clientWidth, height: $('#tvContainer').clientHeight }); redrawOverlay(); } }, 50);
   }
   window.VAUI.popup(document.body, { clase: 'chart-fs', x: false, fuera: false, foco: false, cerrar: () => pantallaCompleta(false) });
-  $('#avisoNube').onclick = () => showTab('ajustes');
+  // Sin cuenta se entra desde el propio aviso; si el navegador es de otra cuenta, se arregla en Perfil
+  $('#avisoNube').onclick = e => { if (nubeError && !nubeUser) window.VAUI.ir('../Comunes/#ajustes'); else if (nubeUser && e.target.id !== 'nubeLogin' && motor) motor.ya(); };
 
   // ---------- Render principal ----------
   function render() {
@@ -1161,7 +1126,6 @@
       : filtros.escenarioNegro === 'multa' ? ' · Riesgo multa'
       : ' · 0 %';
     $('#hdrTitle').textContent = (hdrMode === 'neto' ? 'Neto · ' : 'Bruto · ') + bloqLbl + escTxt;
-    $$('#hdrModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.hmode === hdrMode));
 
     const mainValEl = $('#hdrMainVal');
     const secLblEl = $('#hdrSecLbl');
@@ -1204,7 +1168,8 @@
     renderAvisoDivisa(pf.avisosDivisa);
     renderOperaciones();
     renderCartera(pfCart);
-    renderAjustes();
+    renderCuentas();
+    if (activeTab === 'calendario') renderCal();
 
     // Serie histórica con el mismo filtro común
     const chartFiltros = getCarteraFiltros();
@@ -1242,7 +1207,9 @@
     });
   }
 
-  $$('#hdrModeSeg button').forEach(b => { b.onclick = () => { hdrMode = b.dataset.hmode; try { localStorage.setItem(P + 'va-inv-hdrmode', hdrMode); } catch (e) {} render(); }; });
+  // [K 02-01] Neto o bruto en grande: se cambia tocando la otra cifra de la cabecera, que está en todas las pestañas
+  $('#hdrSecLbl').onclick = () => { hdrMode = hdrMode === 'neto' ? 'bruto' : 'neto'; try { localStorage.setItem(P + 'va-inv-hdrmode', hdrMode); } catch (e) {} render(); };
+  $('#hdrSecLbl').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#hdrSecLbl').onclick(); } };
   $('#togBlanco').onclick = () => {
     if (filtros.incluirBlanco && !filtros.incluirNegro) { toast('Deja al menos Blanco o Negro activo'); return; }
     filtros.incluirBlanco = !filtros.incluirBlanco; customRange = null; render();
@@ -2693,16 +2660,15 @@
   };
 
   // ---------- Pestaña 1: Operaciones ----------
-  function renderOperaciones() {
-    const cuentas = state.cuentas.filter(c => c && !c.borrado);
-    const cuentasMap = new Map(cuentas.map(c => [c.id, c]));
-    const activosMap = new Map(state.activos.filter(a => a && !a.borrado).map(a => [a.id, a]));
+  const mapas = () => ({ cuentasMap: new Map(state.cuentas.filter(c => c && !c.borrado).map(c => [c.id, c])), activosMap: new Map(state.activos.filter(a => a && !a.borrado).map(a => [a.id, a])) });
+  // Operaciones y caja que pasan los filtros, de la más nueva a la más vieja
+  function itemsFiltrados(filT) {
+    const { cuentasMap, activosMap } = mapas();
 
     // Filtro común (Blanco/Negro + Distribución Clase / Activo / Cuenta)
     const fil = getCarteraFiltros();
     const ctaOk = id => !fil.cuentaIds.length || fil.cuentaIds.includes(id);
 
-    const filT = $('#opFilTipo').value;
     const items = [];
     if (filT !== 'caja') {
       state.ops.filter(o => o && !o.borrado).forEach(o => {
@@ -2723,15 +2689,13 @@
         items.push({ kind: 'caja', fecha: c.fecha, ts: c.ts || 0, obj: c });
       });
     }
-    items.sort((a, b) => (b.fecha.localeCompare(a.fecha)) || (b.ts - a.ts));
-
-    const ul = $('#opsList');
-    if (!items.length) {
-      ul.innerHTML = '<li class="empty" style="justify-content:center">No hay operaciones con los filtros actuales</li>';
-      return;
-    }
-    ul.innerHTML = '';
-    items.slice(0, 200).forEach(it => {
+    return items.sort((a, b) => (b.fecha.localeCompare(a.fecha)) || (b.ts - a.ts));
+  }
+  function renderOperaciones() { pintarItems($('#opsList'), itemsFiltrados($('#opFilTipo').value).slice(0, 200), 'No hay operaciones con los filtros actuales'); }
+  function pintarItems(ul, items, vacio) {
+    const { cuentasMap, activosMap } = mapas();
+    ul.innerHTML = items.length ? '' : `<li class="empty" style="justify-content:center">${vacio}</li>`;
+    items.forEach(it => {
       const li = document.createElement('li');
       if (it.kind === 'op') {
         const o = it.obj, a = activosMap.get(o.activoId), c = cuentasMap.get(o.cuentaId);
@@ -2777,6 +2741,34 @@
     });
   }
   $('#opFilTipo').onchange = renderOperaciones;
+
+  // ---------- [K 02-01] Calendario: operaciones hechas y dividendos anunciados, con los mismos filtros ----------
+  let calM = todayIso().slice(0, 7), calSel = '';
+  const esDivi = o => o.tipo === 'dividendo_staking' || o.tipo === 'dividendo';
+  // Dividendos anunciados sin apuntar: los que ya esperan en la Bandeja y los que aún no han llegado a su fecha de corte. Neto de retenciones.
+  function dividendosPrevistos() {
+    const C = window.VAComun, { cuentasMap, activosMap } = mapas(), fil = getCarteraFiltros(), hoy = todayIso(), out = [];
+    const pasa = (a, c) => { const f = c.fiscalidad === 'negro' ? 'negro' : 'blanco'; return (!fil.cuentaIds.length || fil.cuentaIds.includes(c.id)) && E.matchAssetFilter(a, f, fil); };
+    C.bandeja(false).forEach(b => { if (b.origen !== 'dividendo_auto') return; const a = activosMap.get(b.activoId), c = cuentasMap.get(b.plataformaId); if (a && c && pasa(a, c)) out.push({ fecha: b.fecha, a, c, neto: E.r2((Number(b.importe) || 0) - (Number(b.retencion) || 0)), bandeja: true }); });
+    activosMap.forEach(a => { const entry = E.lookupPriceEntry(a, prices); if (!entry || !Array.isArray(entry.dividends)) return;
+      entry.dividends.forEach(ev => { const ex = String((ev || {}).ex || '').slice(0, 10), pay = String((ev || {}).pay || ex).slice(0, 10); if (!(Number((ev || {}).amt) > 0) || ex <= hoy || !/^\d{4}-\d{2}-\d{2}$/.test(pay)) return;
+        cuentasMap.forEach(c => { if (!pasa(a, c)) return; const q = cantidadA(c.id, a.id, ex); if (q > 0.00001) { const d = calcDividendo(a, entry, ev, c.id, q, prices); if (d.brutoEUR > 0) out.push({ fecha: pay, a, c, neto: E.r2(d.brutoEUR - d.retTot), ex }); } }); }); });
+    return out;
+  }
+  function renderCal() {
+    const C = window.VAComun, mes = f => String(f || '').slice(0, 7) === calM, ya = itemsFiltrados('').filter(x => mes(x.fecha)), van = dividendosPrevistos().filter(x => mes(x.fecha)), dias = {};
+    van.forEach(x => { dias[x.fecha] = 'bien prev'; }); ya.forEach(x => { if (esDivi(x.obj)) dias[x.fecha] = 'bien'; else if (!/^bien$/.test(dias[x.fecha] || '')) dias[x.fecha] = 'info'; });
+    C.calMes($('#cal'), { mes: calM, dias, sel: calSel, alMes: m => { calM = m; calSel = ''; renderCal(); }, alDia: f => { calSel = f; renderCal(); } });
+    const eur = x => { const o = x.obj, fx = cambioDe(o); if (fx === null) return 0; if (x.kind === 'caja') return Number(o.importe) * fx;
+      const cant = Number(o.cantidad) || 0, px = Number(o.precioUnitario) || 0, com = Number(o.comision) || 0; return fx * (o.tipo === 'dividendo_staking' ? (cant > 0 ? cant * px - com : px - (Number(o.retencion) || 0) - (o.origenCaja ? 0 : com)) : o.tipo === 'compra' ? cant * px + com : cant * px - com); };
+    const suma = f => E.r2(ya.filter(f).reduce((t, x) => t + eur(x), 0)), lin = (t, v) => v ? `<div class="cal-lin"><span>${t}</span><b class="num">${fmt(v)}</b></div>` : '';
+    $('#calTot').innerHTML = lin('Cobrado en dividendos y staking', suma(x => esDivi(x.obj))) + lin('Dividendos por cobrar', E.r2(van.reduce((t, x) => t + x.neto, 0))) + lin('Comprado', suma(x => x.kind === 'op' && x.obj.tipo === 'compra')) + lin('Vendido', suma(x => x.kind === 'op' && x.obj.tipo === 'venta'));
+    const d = new Date((calSel || calM + '-01') + 'T12:00'), tit = calSel ? d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : 'Todo ' + d.toLocaleDateString('es-ES', { month: 'long' });
+    $('#calTit').textContent = tit;
+    const ul = $('#calList'), v = van.filter(x => !calSel || x.fecha === calSel).sort((a, b) => b.fecha.localeCompare(a.fecha)), h = ya.filter(x => !calSel || x.fecha === calSel);
+    pintarItems(ul, h, v.length ? '' : calSel ? 'Nada este día' : 'Nada este mes'); if (!h.length && v.length) ul.innerHTML = '';
+    v.forEach(x => { const li = document.createElement('li'); li.innerHTML = `<div class="li-main"><div class="li-title">Dividendo previsto · ${esc(x.a.nombre || x.a.simbolo)}</div><div class="li-sub">${fmtDMY(x.fecha)} · ${esc(x.c.nombre)} · ${x.bandeja ? 'apúntalo desde la 🔔' : 'si sigues teniéndolo el ' + fmtDMY(x.ex)}</div></div><div class="li-val num"><div class="v pos">${fmt(x.neto)}</div><div class="s muted">Neto</div></div>`; li.querySelector('.li-main').onclick = () => openActivoModal(x.a); ul.prepend(li); });
+  }
 
   // ---------- Modales Operación / Caja / Cuenta / Activo / Pérdida ----------
   const L1_TOKENS = [
@@ -3094,7 +3086,6 @@
     window.VAComun.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(id), r => { if (r && r.error) toast('No encuentro ese movimiento en Ahorros de este navegador'); releerAhorros(true); });
   }
   // [K 08-12, F9] Pérdidas a compensar = dato de Impuestos → se crean y editan con el pop-up de Impuestos
-  function editarPerdida(id) { if (window.VAComun) window.VAComun.abrirEnModulo('Impuestos', 'editar=perd:' + encodeURIComponent(id || 'nueva'), () => render()); }
   let editCajaId = null;
   // [F3] El modal «Mov. caja» guarda dividendo/comisión como INV_OP (origenCaja). Recibe un apunte de caja o una op.
   function openCajaModal(c = null) {
@@ -3145,13 +3136,12 @@
     $('#cajaBg').hidden = true; save(); render(); toast('Movimiento de caja guardado');
   };
 
-  function renderAjustes() {
-    if (window.VAComun && window.VAComun.pintarAjustesNotif) window.VAComun.pintarAjustesNotif($('#ajNotifInv'), 'inversiones');
+  function renderCuentas() {
     if (document.activeElement !== $('#ajClavePrecios')) $('#ajClavePrecios').value = state.config.clavePrecios || '';
     const nPrices = Object.keys((prices && prices.assets) || {}).length;
     $('#ajPreciosInfo').textContent = prices && prices.generado
       ? `${nPrices} activos cargados · Última actualización: ${new Date(prices.generado).toLocaleString('es-ES')}`
-      : 'Aún no se han cargado precios automáticos (guarda la clave o pulsa ↻).';
+      : 'Aún no se han cargado precios automáticos.';
 
     const cl = $('#cuentasList'), ctas = state.cuentas.filter(c => c && !c.borrado);
     cl.innerHTML = '';
@@ -3181,19 +3171,8 @@
       cl.appendChild(li);
     });
 
-    const pl = $('#perdList'), perds = perdidasImp().sort((a, b) => b.ejercicio - a.ejercicio);
-    pl.innerHTML = '';
-    $('#perdTot').textContent = perds.length ? '· ' + fmt(perds.reduce((s, p) => s + (Number(p.importe) || 0), 0)) : '';
-    if (!perds.length) pl.innerHTML = '<li class="empty" style="justify-content:center">Sin pérdidas pendientes</li>';
-    perds.forEach(p => {
-      const li = document.createElement('li');
-      li.innerHTML = `<div class="li-main"><div class="li-title">${p.ejercicio} · ${fmt(p.importe)} <span class="badge sub">${p.tipo === 'capital_mobiliario' ? 'Capital mobiliario' : 'Patrimonial'}</span></div><div class="li-sub">${esc(p.nota || 'Compensable 4 años')}</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
-      li.querySelector('.li-main').style.cursor = 'pointer'; li.querySelector('.li-main').onclick = () => editarPerdida(p.id);
-      const del = li.querySelector('.del');
-      del.onclick = () => doble(del, '¿Borrar?', () => { window.VAComun.upsertPerdida(Object.assign({}, p, { borrado: true })); render(); toast('Pérdida borrada'); });
-      pl.appendChild(li);
-    });
-    // Pérdidas de negro antiguas: no son de la Renta, solo cuentan en la simulación del bloque negro
+    // Pérdidas de negro antiguas: no son de la Renta, solo cuentan en la simulación del bloque negro. Salen en el desglose fiscal si las hay
+    const pl = $('#perdNegro'); pl.innerHTML = '';
     (state.config.perdidasArrastradas || []).filter(p => p && p.fiscalidad === 'negro').forEach(p => {
       const li = document.createElement('li');
       li.innerHTML = `<div class="li-main"><div class="li-title">${p.anio} · ${fmt(p.importe)} <span class="badge negro">Negro</span></div><div class="li-sub">${esc(p.nota || '')} · solo simulación del bloque negro (no declarada)</div></div><button type="button" class="del" aria-label="Borrar">✕</button>`;
@@ -3300,8 +3279,7 @@
     });
   });
 
-  $('#addPerdBtn').onclick = () => editarPerdida(null);
-  $('#ajSaveClave').onclick = () => { state.config.clavePrecios = ($('#ajClavePrecios').value || '').trim(); save(); refreshPrices(true); };
+  $('#ajSaveClave').onclick = async () => { state.config.clavePrecios = ($('#ajClavePrecios').value || '').trim(); save(); await refreshPrices(true); if (Object.keys((prices && prices.assets) || {}).length) $('#preciosBg').hidden = true; };
 
   // ---------- Importador JSON / CSV + Copias ----------
   $('#dlCsvTplBtn').onclick = () => {
@@ -3502,9 +3480,10 @@
       if (okEncrypted && prices && prices.assets) revisarDividendosAuto(prices);
       render();
       if (showToast) toast(okEncrypted && okCrypto ? 'Precios actualizados (workflow + cripto en vivo)' : okEncrypted ? 'Precios actualizados desde workflow' : 'Precios cripto actualizados en vivo');
-    } else if (showToast) toast(pass ? 'No se encontró precios.json aún (o clave incorrecta)' : 'Pon la clave de precios en Ajustes o añade IDs CoinGecko');
+    } else if (showToast) toast(pass ? 'No se encontró precios.json aún (o clave incorrecta)' : 'Pon la clave de precios o añade IDs CoinGecko');
   }
-  $('#refreshPricesBtn').onclick = () => refreshPrices(true);
+  // Sin clave, ↻ la pide aquí mismo
+  $('#refreshPricesBtn').onclick = () => { if (!state.config.clavePrecios) $('#preciosBg').hidden = false; return refreshPrices(true); };
 
   // ---------- [K 22-12] Staking automático on-chain (desde precios.json cifrado → Bandeja 🔔) ----------
   function revisarStakingAuto(stakingMap) {
@@ -3622,6 +3601,47 @@
   window.vaRevisarStaking = revisarStakingAuto;
 
   // ---------- [K 24-12, #84] Dividendos automáticos (desde precios.json → Bandeja 🔔 → INV_OP + Impuestos) ----------
+  // Títulos que había en una cuenta justo antes de un día
+  function cantidadA(cuentaId, activoId, exIso) {
+    let q = 0;
+    for (const o of state.ops || []) {
+      if (!o || o.borrado || !o.fecha || o.fecha >= exIso || o.cuentaId !== cuentaId) continue;
+      if (o.activoId === activoId) {
+        if (o.tipo === 'compra' || o.tipo === 'traspaso' || (o.tipo === 'dividendo_staking' && Number(o.cantidad) > 0)) q += Number(o.cantidad) || 0;
+        else if (o.tipo === 'venta' || o.tipo === 'permuta') q -= Number(o.cantidad) || 0;
+      }
+      if (o.tipo === 'traspaso' && o.activoOrigenId === activoId) q -= Number(o.cantidadOrigen) || 0;
+    }
+    return E.r8(q);
+  }
+  // Lo que paga un dividendo anunciado: bruto en euros y retenciones
+  function calcDividendo(activo, entry, ev, cuentaId, qty, px) {
+    const C = window.VAComun, pay = String(ev.pay || ev.ex).slice(0, 10), fNum = n => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const divCur = String(ev.cur || entry.currency || activo.divisa || 'USD').toUpperCase();
+    const fx = E.getFxToEur(divCur, px, pay);
+    const brutoEUR = E.r2(Number(ev.amt) * qty * fx);
+
+    const country = E.paisDe(activo, px) || String(ev.country || '').toUpperCase() || (divCur === 'USD' ? 'US' : '');
+    const esUS = country === 'US', fuera = E.tipoOrigen(country, activo.clase);
+    const w8Ok = !!(C.w8benVigente && C.w8benVigente(cuentaId, pay));
+    let retTot = 0, retDed = 0, detalleRet = '';
+    if (fuera > 0) {
+      const tOrig = esUS && w8Ok ? 0.15 : fuera;
+      const retOrig = E.r2(brutoEUR * tOrig);
+      const retES = E.r2((brutoEUR - retOrig) * 0.19);
+      retTot = E.r2(retOrig + retES);
+      const retOrigDed = E.r2(brutoEUR * Math.min(tOrig, 0.15));
+      retDed = E.r2(retOrigDed + retES);
+      detalleRet = esUS && w8Ok
+        ? 'W-8BEN 15% + 19% ES'
+        : `${esUS ? 'sin W-8BEN' : country} ${String(Math.round(tOrig * 1000) / 10).replace('.', ',')}% + 19% ES${tOrig > 0.15 ? ` (deducible ${fNum(retDed)} €)` : ''}`;
+    } else {
+      retTot = E.r2(brutoEUR * 0.19);
+      retDed = retTot;
+      detalleRet = 'ret. 19%';
+    }
+    return { divCur, brutoEUR, retTot, retDed, detalleRet };
+  }
   function revisarDividendosAuto(pricesObj, hoyOverride) {
     const px = pricesObj || prices;
     const C = window.VAComun;
@@ -3637,19 +3657,6 @@
     const ctasMap = new Map(vivosCtas.map(c => [c.id, c]));
     const opsVivas = (state.ops || []).filter(o => o && !o.borrado);
     const bnTodas = C.bandeja(true);
-
-    const qtyEnExDate = (cuentaId, activoId, exIso) => {
-      let q = 0;
-      for (const o of opsVivas) {
-        if (!o.fecha || o.fecha >= exIso || o.cuentaId !== cuentaId) continue;
-        if (o.activoId === activoId) {
-          if (o.tipo === 'compra' || o.tipo === 'traspaso' || (o.tipo === 'dividendo_staking' && Number(o.cantidad) > 0)) q += Number(o.cantidad) || 0;
-          else if (o.tipo === 'venta' || o.tipo === 'permuta') q -= Number(o.cantidad) || 0;
-        }
-        if (o.tipo === 'traspaso' && o.activoOrigenId === activoId) q -= Number(o.cantidadOrigen) || 0;
-      }
-      return E.r8(q);
-    };
 
     const fNum = n => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -3682,33 +3689,11 @@
           // Evitar duplicado contra un dividendo ya anotado a mano exactamente ese día (±2d)
           if (opsDiv.some(o => o.fecha && (Math.abs(E.daysBetween(o.fecha, pay)) <= 2 || Math.abs(E.daysBetween(o.fecha, ex)) <= 2))) return;
 
-          const qty = qtyEnExDate(cuentaId, activo.id, ex);
+          const qty = cantidadA(cuentaId, activo.id, ex);
           if (!(qty > 0.00001)) return;
 
-          const divCur = String(ev.cur || entry.currency || activo.divisa || 'USD').toUpperCase();
-          const fx = E.getFxToEur(divCur, px, pay);
-          const brutoEUR = E.r2(Number(ev.amt) * qty * fx);
+          const { divCur, brutoEUR, retTot, retDed, detalleRet } = calcDividendo(activo, entry, ev, cuentaId, qty, px);
           if (!(brutoEUR > 0)) return;
-
-          const country = E.paisDe(activo, px) || String(ev.country || '').toUpperCase() || (divCur === 'USD' ? 'US' : '');
-          const esUS = country === 'US', fuera = E.tipoOrigen(country, activo.clase);
-          const w8Ok = !!(C.w8benVigente && C.w8benVigente(cuentaId, pay));
-          let retTot = 0, retDed = 0, detalleRet = '';
-          if (fuera > 0) {
-            const tOrig = esUS && w8Ok ? 0.15 : fuera;
-            const retOrig = E.r2(brutoEUR * tOrig);
-            const retES = E.r2((brutoEUR - retOrig) * 0.19);
-            retTot = E.r2(retOrig + retES);
-            const retOrigDed = E.r2(brutoEUR * Math.min(tOrig, 0.15));
-            retDed = E.r2(retOrigDed + retES);
-            detalleRet = esUS && w8Ok
-              ? 'W-8BEN 15% + 19% ES'
-              : `${esUS ? 'sin W-8BEN' : country} ${String(Math.round(tOrig * 1000) / 10).replace('.', ',')}% + 19% ES${tOrig > 0.15 ? ` (deducible ${fNum(retDed)} €)` : ''}`;
-          } else {
-            retTot = E.r2(brutoEUR * 0.19);
-            retDed = retTot;
-            detalleRet = 'ret. 19%';
-          }
           const netoEUR = E.r2(brutoEUR - retTot);
           const sym = String(activo.simbolo || activo.nombre || '').toUpperCase();
           const itemData = {
@@ -4099,15 +4084,15 @@
   function avisoNube() {
     const a = $('#avisoNube'), sinRed = navigator.onLine === false;
     const t = nubeError || (window.VASync.memoriaLlena() ? 'La memoria de este navegador está llena: lo último que has cambiado no está guardado en este dispositivo.' : '')
-      || (copiaDanada ? 'La copia de este dispositivo estaba dañada: ' + (nubeListo && !nubeUser ? 'entra con Google (Ajustes) para recuperar tus datos de la nube.' : 'se recupera de la nube en cuanto haya conexión.') : '')
-      || (sinRed ? '' : (nubeListo && !nubeUser ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : ''));
-    a.textContent = t; a.hidden = !t;
+      || (copiaDanada ? 'La copia de este dispositivo estaba dañada: ' + (nubeListo && !nubeUser ? 'entra con Google para recuperar tus datos de la nube.' : 'se recupera de la nube en cuanto haya conexión.') : '')
+      || (sinRed ? '' : (nubeListo && !nubeUser ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para sincronizarlos.' : ''));
+    $('#avisoNubeTxt').textContent = t; a.hidden = !t; $('#nubeLogin').hidden = !!nubeUser || !!nubeError;
   }
   window.addEventListener('offline', avisoNube);
   window.addEventListener('online', () => { avisoNube(); iniciarNube(); });
   window.addEventListener('va-sync', avisoNube);
   function nubeEstado(msg) {
-    avisoNube(); $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
+    avisoNube();
     if (msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: ' + nubeUser.email + '. ' : '') + msg;
     else if (nubeUser) $('#nubeInfo').textContent = `Sincronizado con ${nubeUser.email || 'tu cuenta'} (${ROOT}).`;
     else $('#nubeInfo').textContent = 'Sin cuenta: los datos solo están en este navegador.';
@@ -4118,7 +4103,7 @@
     nubeUser = null;
     if (!user) { nubeEstado(); colaInv(); return; }
     const c = nubeCfg();
-    if (c.uid && c.uid !== user.uid && c.ok) { nubeError = `Este navegador ya está ligado a otra cuenta (${c.email || 'otra'}). Cierra sesión y entra con esa cuenta.`; nubeEstado(nubeError); $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return; }
+    if (c.uid && c.uid !== user.uid && c.ok) { nubeError = `Este navegador ya está ligado a otra cuenta (${c.email || 'otra'}). Cierra sesión en Perfil y entra con esa cuenta.`; nubeEstado(nubeError); return; }
     if (!c.uid) copiaAutoLocal('antes primera sync');
     if (c.uid !== user.uid) nubeSaveCfg({ uid: user.uid, email: user.email, ok: false });
     nubeUser = user; motor = crearMotor(user.uid);
@@ -4132,7 +4117,6 @@
     catch (e) { nubeIniciada = false; console.warn('inv-nube', e); avisoNube(); }
   }
   $('#nubeLogin').onclick = () => nube().login().catch(() => toast('No se pudo abrir Google'));
-  $('#nubeLogout').onclick = () => nube().logout().then(() => toast('Sesión cerrada'));
 
   // [K 12-12] Navegación directa desde Ahorros (#tab=operaciones&cuenta=<id>&mov=<id>)
   function aplicarHashNav(e) {
@@ -4141,7 +4125,7 @@
     const p = new URLSearchParams(h);
     const tab = p.get('tab'), cta = p.get('cuenta'), mov = p.get('mov');
     if (!tab && !cta) return;
-    const destino = tab === 'operaciones' || cta ? 'operaciones' : ['cartera', 'grafica', 'ajustes'].includes(tab) ? tab : activeTab;
+    const destino = tab === 'operaciones' || cta ? 'operaciones' : ['cartera', 'grafica', 'calendario'].includes(tab) ? tab : activeTab;
     // Viniendo de esta misma app, la entrada que crea el enlace hace de entrada de la pestaña
     history.replaceState(e ? { pest: destino === 'cartera' ? '' : destino } : history.state, '', location.pathname + location.search);
     if (cta) {
@@ -4164,12 +4148,16 @@
   window.addEventListener('hashchange', aplicarHashNav);
   window.addEventListener('va-bandeja-aplicada', () => { save(); render(); toast('Operaciones de la Bandeja guardadas'); });
 
-  // Arranque. Al recargar, o al volver con atrás desde otra app, sigue en la pestaña en la que estaba; si la cerró el móvil, en Cartera
-  if (window.VAComun.pestInicial()) showTab(window.VAComun.pestInicial()); else cuadrarPestana();
+  // Arranque. Al recargar, o al volver con atrás desde otra app, sigue en la pestaña en la que estaba; si la cerró el móvil, en Inicio
+  if (!EMB && $(`[data-page="${window.VAComun.pestInicial() || '-'}"]`)) showTab(window.VAComun.pestInicial()); else cuadrarPestana();
   render();
   aplicarHashNav();
   syncAhorrosBridge(false);
   avisoNube(); iniciarNube();
+  // [K 02-01] Perfil abre aquí, encima, la clave de precios, la carga histórica o las copias (#editar=precios | carga | copias)
+  if (EMB) { const que = { precios: '#preciosBg', carga: '#cargaBg', copias: '#recupBg' }[(location.hash.match(/editar=(\w+)/) || [])[1]];
+    if (que === '#recupBg') $('#backupLoadBtn').onclick(); else if (que) $(que).hidden = false;
+    window.VAComun.embebido(que || '#x', que ? '' : 'no-encontrado'); }
 })();
 </script>
 </body>

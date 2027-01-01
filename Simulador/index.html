@@ -47,28 +47,49 @@ input[type=text],input[type=number],select{width:100%;padding:10px;border:1px so
 .chk{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:600;margin:16px 2px 0}
 .chk input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
 .res{background:var(--bg);border-radius:var(--va-radio-s);padding:8px 10px;font-size:.85rem;margin-top:10px}
+#graf{position:relative;margin-top:12px}#graf svg{display:block;width:100%;touch-action:pan-y}
+#graf .ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;margin-bottom:6px}#graf .ley span::before,#tabla th i,#grafTip i{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:5px}
+#grafTip{position:absolute;top:26px;pointer-events:none;background:var(--va-tarjeta);border:1px solid var(--line);border-radius:10px;box-shadow:var(--va-sombra);padding:6px 9px;font-size:.78rem;max-width:62%}#grafTip b{font-variant-numeric:tabular-nums}
+#calList li{display:block}#calList .lin{padding:2px 0}
 #tabla{overflow-x:auto;margin-top:10px}
 #tabla table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
 #tabla th,#tabla td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 #tabla th{font-size:.78rem;color:var(--sub);vertical-align:bottom}
 #tabla th:first-child,#tabla td:first-child{text-align:left}
 #tabla td.neg{color:var(--va-mal);font-weight:600}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);display:flex;justify-content:center;box-shadow:0 -4px 18px rgba(12,24,42,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs div{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 0;font-size:.72rem;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:1.35rem;filter:grayscale(1);opacity:.6}
+nav.tabs button.on{color:var(--blue);font-weight:700}
+nav.tabs button.on span{filter:none;opacity:1}
 </style>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
 <header><div class="htop"><div><h1>🔮 Simulador</h1><p>Qué pasaría si…</p></div><span data-va-bell-slot></span></div></header>
 <main>
+<div data-page="inicio">
   <div class="card"><h2>Tu situación hoy</h2><div id="hoy"></div><div id="falta"></div></div>
-  <div class="card"><h2>Escenarios</h2><ul class="list" id="lista"></ul><button class="va-btn sm" id="btnNuevo" type="button" style="margin-top:10px">+ Escenario</button></div>
-  <div class="card" id="cardRes"><h2>Año a año</h2>
+  <div class="card"><h2>Escenarios</h2><ul class="list" id="lista"></ul><button class="va-btn sm" id="btnNuevo" type="button" style="margin-top:10px">+ Escenario</button>
+    <p class="small" style="margin:10px 0 0">Marca hasta 3 para verlos en Comparar.</p></div>
+</div>
+<div data-page="comparar" hidden>
+  <p class="small" id="sinComparar" style="text-align:center;padding:24px 12px">Marca en Inicio los escenarios que quieres comparar.</p>
+  <div class="card" id="cardRes"><h2>Comparar</h2>
     <label class="f" for="ver">Qué comparar</label>
     <select id="ver"><option value="disponible">Dinero disponible</option><option value="patrimonio">Patrimonio</option><option value="conBienes">Patrimonio con bienes</option><option value="ahorrado">Inversiones y plan</option><option value="deudas">Lo que debes</option><option value="cuotas">Cuotas pagadas en el año</option><option value="neto">Sueldo neto del año</option><option value="irpf">Impuesto del sueldo en el año</option></select>
+    <div id="graf"></div>
+    <h3 style="margin:16px 0 0;font-size:.95rem;color:var(--blue)">Año a año</h3>
     <div id="tabla"></div>
     <p class="small" style="margin:10px 0 0">Orientativo, a final de cada año. Usa los impuestos que se conocen hoy y no cuenta los de vender inversiones ni los de rescatar el plan. Aquí no se cambia nada tuyo.</p>
   </div>
+</div>
+<div data-page="calendario" hidden>
+  <div class="card"><label class="f" for="calEsc" style="margin-top:0">Escenario</label><select id="calEsc"></select><div id="cal" style="margin-top:12px"></div></div>
+  <div class="card"><h2 id="calTit"></h2><ul class="list" id="calList"></ul></div>
+  <p class="small" style="text-align:center">Son previsiones con lo que has puesto en el escenario, no apuntes.</p>
+</div>
 </main>
 <div id="dlg" class="va-pop" hidden><div class="va-hoja">
   <div class="va-cab"><span id="dlgTit">Escenario</span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
@@ -131,14 +152,19 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   <button class="va-btn sec" id="dlgCopia" type="button" hidden>Duplicar</button>
   <button class="va-btn borrar" id="dlgDel" type="button" hidden>Borrar escenario</button>
 </div></div>
-<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<nav class="tabs"><div>
+  <button type="button" data-tab="inicio" class="on"><span>🏠</span>Inicio</button>
+  <button type="button" data-tab="comparar"><span>📈</span>Comparar</button>
+  <button type="button" data-tab="calendario"><span>📅</span>Calendario</button>
+  <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
+</div></nav>
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=53"></script>
-<script src="../menu.js?v=53"></script>
-<script src="../Impuestos/renta.js?v=53"></script>
-<script src="simulador.js?v=53"></script>
+<script src="../comun.js?v=54"></script>
+<script src="../menu.js?v=54"></script>
+<script src="../Impuestos/renta.js?v=54"></script>
+<script src="simulador.js?v=54"></script>
 <script>
 (function(){
   'use strict';
@@ -234,12 +260,67 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
       ch.onchange = () => { if (ch.checked && vista.ids.length >= MAX) { ch.checked = false; return toast('Se comparan hasta ' + MAX + ': quita antes uno'); } vista.ids = ch.checked ? vista.ids.concat(id) : vista.ids.filter(x => x !== id); guardarVista(); pintar(); };
       li.querySelector('.li-main').onclick = () => { if (id === 'igual') return ch.click(); abrir(C.escenarios().find(e => e.id === id)); }; });
 
+    todosRes = { todos, res, sit }; if (pest.actual() === 'calendario') pintarCal();
     const sel = todos.filter(e => vista.ids.includes(e.id) && res.get(e.id)), v = vista.ver, dato = f => v === 'ahorrado' ? f.inversiones + f.plan : f[v];
-    $('#cardRes').hidden = !sel.length;
+    $('#cardRes').hidden = !sel.length; $('#sinComparar').hidden = !!sel.length;
     const n = Math.max(0, ...sel.map(e => res.get(e.id).filas.length));
-    $('#tabla').innerHTML = `<table><tr><th>Año</th>${sel.map(e => `<th>${esc(e.nombre)}</th>`).join('')}</tr>${Array.from({ length: n }, (_, i) => `<tr><td>${anioHoy + i}</td>${sel.map(e => { const f = res.get(e.id).filas[i]; return f ? `<td${dato(f) < 0 ? ' class="neg"' : ''}>${eur(dato(f), 0)}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</table>`;
+    $('#tabla').innerHTML = `<table><tr><th>Año</th>${sel.map(e => `<th>${sel.length > 1 ? `<i style="--c:${colorDe(e.id)}"></i>` : ''}${esc(e.nombre)}</th>`).join('')}</tr>${Array.from({ length: n }, (_, i) => `<tr><td>${anioHoy + i}</td>${sel.map(e => { const f = res.get(e.id).filas[i]; return f ? `<td${dato(f) < 0 ? ' class="neg"' : ''}>${eur(dato(f), 0)}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</table>`;
+    if (pest.actual() === 'comparar') pintarGraf(sel, res, n, dato);
     if (!$('#dlg').hidden) pintarFicha(r);
   }
+  // ---------- [K 02-01] Comparar: las mismas cifras de la tabla, en líneas. El color es del escenario y no cambia al quitar otro ----------
+  const COLORES = ['#257de0', '#f47230', '#00b894'];
+  function colorDe(id) {
+    const c = vista.col = vista.col || {}; Object.keys(c).forEach(k => { if (!vista.ids.includes(k)) delete c[k]; });
+    if (!(id in c)) c[id] = COLORES.findIndex((_, i) => !Object.values(c).includes(i));
+    return COLORES[c[id]] || COLORES[0];
+  }
+  const corto = n => { const a = Math.abs(n), f = (x, d) => x.toLocaleString('es-ES', { maximumFractionDigits: d }); return esPriv() ? '••' : a >= 1e6 ? f(n / 1e6, 1) + ' M' : a >= 1000 ? f(n / 1000, a < 10000 ? 1 : 0) + ' mil' : f(n, 0); };
+  function pintarGraf(sel, res, n, dato) {
+    const box = $('#graf'); if (!sel.length || n < 2) { box.innerHTML = ''; return; }
+    const W = 360, H = 190, iz = 46, de = 8, ar = 10, ab = 22, ser = sel.map(e => ({ e, c: colorDe(e.id), v: res.get(e.id).filas.map(dato) })), todo = ser.flatMap(s => s.v).concat(0), mx = Math.max(...todo), mn = Math.min(...todo);
+    const bruto = (mx - mn || 1) / 4, p10 = Math.pow(10, Math.floor(Math.log10(bruto))), paso = [1, 2, 2.5, 5, 10].map(k => k * p10).find(k => k >= bruto), a = Math.floor(mn / paso) * paso, b = Math.max(a + paso, Math.ceil(mx / paso) * paso);
+    const X = i => iz + i * (W - iz - de) / (n - 1), Y = v => ar + (b - v) / (b - a) * (H - ar - ab), marcas = []; for (let v = a; v <= b + paso / 2; v += paso) marcas.push(Math.abs(v) < paso / 1e6 ? 0 : v);
+    const cada = Math.ceil(n / 5), gris = 'fill="var(--sub)" font-size="10"';
+    box.innerHTML = (ser.length > 1 ? `<div class="ley">${ser.map(s => `<span style="--c:${s.c}">${esc(s.e.nombre)}</span>`).join('')}</div>` : '')
+      + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc($('#ver').selectedOptions[0].textContent)} por año. Las cifras están en la tabla de abajo.">`
+      + marcas.map(v => `<line x1="${iz}" x2="${W - de}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? 'var(--va-borde-campo)' : 'var(--line)'}" stroke-width="1"/><text x="${iz - 5}" y="${Y(v) + 3.5}" text-anchor="end" ${gris}>${corto(v)}</text>`).join('')
+      + Array.from({ length: n }, (_, i) => i).filter(i => i % cada === 0 && (i === 0 || n - 1 - i >= cada / 2) || i === n - 1).map(i => `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : i ? 'middle' : 'start'}" ${gris}>${anioHoy + i}</text>`).join('')
+      + ser.map(s => `<polyline points="${s.v.map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('')
+      + '<g id="grafMarca"></g></svg><div id="grafTip" hidden></div>';
+    const svg = box.querySelector('svg'), tip = $('#grafTip');
+    const marca = ev => { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left) / r.width * W - iz) / (W - iz - de) * (n - 1))));
+      $('#grafMarca').innerHTML = `<line x1="${X(i)}" x2="${X(i)}" y1="${ar}" y2="${H - ab}" stroke="var(--va-borde-campo)"/>` + ser.filter(s => s.v[i] !== undefined).map(s => `<circle cx="${X(i)}" cy="${Y(s.v[i])}" r="4" fill="${s.c}" stroke="var(--va-tarjeta)" stroke-width="2"/>`).join('');
+      tip.innerHTML = `<div class="small">${anioHoy + i}</div>` + ser.filter(s => s.v[i] !== undefined).map(s => `<div>${ser.length > 1 ? `<i style="--c:${s.c}"></i>` : ''}<b>${eur(s.v[i], 0)} €</b>${ser.length > 1 ? ' ' + esc(s.e.nombre) : ''}</div>`).join('');
+      tip.hidden = false; if (X(i) > W / 2) { tip.style.left = X(0) / W * 100 + '%'; tip.style.right = 'auto'; } else { tip.style.left = 'auto'; tip.style.right = '2%'; } };
+    svg.onpointerdown = svg.onpointermove = marca; svg.onpointerleave = ev => { if (ev.pointerType === 'mouse') { tip.hidden = true; $('#grafMarca').innerHTML = ''; } };
+  }
+  // ---------- [K 02-01] Calendario: lo que pasaría, por años ----------
+  let todosRes = null, calA = anioHoy, calM = 0;
+  const pest = C.pestanas(() => pintar());
+  function pintarCal() {
+    const { todos, res, sit } = todosRes, con = todos.filter(e => res.get(e.id)), sel = $('#calEsc');
+    if (!con.some(e => e.id === vista.cal)) vista.cal = (con.find(e => vista.ids.includes(e.id)) || con[0] || {}).id;
+    const ops = con.map(e => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join(''); if (sel.innerHTML !== ops) sel.innerHTML = ops;
+    if (con.length && sel.value !== vista.cal) { sel.value = vista.cal; if (sel._vaMcApi) sel._vaMcApi.setVal(vista.cal); }
+    sel.disabled = !con.length;
+    const e = con.find(x => x.id === vista.cal), x = e && res.get(e.id);
+    if (!x) { C.calAno($('#cal'), { anio: anioHoy, min: anioHoy, max: anioHoy, alAno: () => {}, alMes: () => {} }); $('#calTit').textContent = 'Sin datos'; $('#calList').innerHTML = `<li class="small">Falta ${falta(IGUAL, sit.get('igual'))}. En Inicio dice cómo ponerlo.</li>`; return; }
+    const ult = anioHoy + x.filas.length - 1; calA = Math.min(calA, ult);
+    const nomDeuda = id => { const d = id && !e.compartido && C.getDeuda(id), o = d && C.interlocutorDe(d); return d ? (d.nota || (o || {}).nombre || 'una deuda') : 'una deuda'; };
+    const ev = []; if (x.compra && x.compra.mes < (ult + 1) * 12) ev.push({ mes: x.compra.mes, tit: 'Compra', sub: `Necesitas ${fmt(x.compra.necesitas)}${x.compra.cuota ? ` y empiezas a pagar ${fmt(x.compra.cuota)} al mes` : ''}`, clase: 'info', p: 2 });
+    x.acaban.forEach(d => ev.push({ mes: d.mes, tit: d.id === 'compra' ? 'Acabas de pagar el préstamo de la compra' : 'Acabas de pagar: ' + esc(nomDeuda(d.id)), sub: '', clase: 'bien', p: 1 }));
+    if (x.minimo) ev.push({ mes: x.minimo.mes, tit: x.minimo.valor < 0 ? '⚠️ El dinero no llega' : 'El mes con menos dinero', sub: x.minimo.valor < 0 ? `Faltarían ${fmt(-x.minimo.valor)}` : `Te quedarían ${fmt(x.minimo.valor)}`, clase: x.minimo.valor < 0 ? 'mal' : 'aviso', p: x.minimo.valor < 0 ? 4 : 3 });
+    const delAno = ev.filter(z => Math.floor(z.mes / 12) === calA), meses = {}; delAno.slice().sort((a, b) => a.p - b.p).forEach(z => { meses[z.mes % 12 + 1] = z.clase; });
+    C.calAno($('#cal'), { anio: calA, meses, sel: calM, min: anioHoy, max: ult, alAno: n => { calA = n; calM = 0; pintarCal(); }, alMes: m => { calM = m; pintarCal(); } });
+    const li = (t, s, v) => `<li><div class="li-title">${t}</div>${s ? `<div class="li-sub">${s}</div>` : ''}${v || ''}</li>`, lin = (t, v) => `<div class="lin"><span>${t}</span><b>${v}</b></div>`;
+    const may = t => t[0].toUpperCase() + t.slice(1), vis = delAno.filter(z => !calM || z.mes % 12 + 1 === calM).sort((a, b) => a.mes - b.mes), m = calM && x.meses.find(z => z.mes === calA * 12 + calM - 1), fin = x.meses.filter(z => Math.floor(z.mes / 12) === calA).pop();
+    $('#calTit').textContent = calM ? may(nomMes(calA * 12 + calM - 1)) : 'Año ' + calA;
+    $('#calList').innerHTML = (calM && !m ? '<li class="small">Ese mes ya ha pasado.</li>' : '<li>' + (m ? lin('Dinero que te quedaría', fmt(m.queda)) + (m.cuotas ? lin('Cuotas de ese mes', fmt(m.cuotas)) : '') : lin('Dinero a final de año', fmt(fin.queda))) + '</li>')
+      + vis.map(z => li((calM ? '' : may(MESES[z.mes % 12]) + ' · ') + z.tit, z.sub)).join('')
+      + (!vis.length && !calM ? `<li class="small">Nada señalado este año.${ev.length ? ' Hay algo en ' + [...new Set(ev.map(z => Math.floor(z.mes / 12)))].sort().join(', ') + '.' : ''}</li>` : '');
+  }
+  $('#calEsc').addEventListener('change', () => { vista.cal = $('#calEsc').value; calM = 0; guardarVista(); pintarCal(); });
   $('#ver').value = vista.ver; if (!$('#ver').value) { vista.ver = 'disponible'; $('#ver').value = 'disponible'; }
   $('#ver').addEventListener('change', () => { vista.ver = $('#ver').value; guardarVista(); pintar(); });
 
@@ -326,7 +407,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   C.onCambio(() => { pintar(); if (!movs) traer(); });
   window.addEventListener('storage', e => { if (!e.key || /va-(ahorros|inv|comun)/.test(e.key)) traer(); });
   window.addEventListener('va-priv-cambio', () => pintar());
-  pintar(); traer();
+  pest.arrancar(); traer();
 })();
 </script>
 </body>
