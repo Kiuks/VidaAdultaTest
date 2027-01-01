@@ -339,7 +339,8 @@
   // comunidad e hijos sueltos = los últimos: los leen las versiones de antes, y valen mientras no haya lugares.
   // [K 01-01] 'rent-extra-AAAA' { anio, tipo:'extra', plan, deducciones, nota }: lo aportado al plan de pensiones y otras deducciones de ese año.
   // [K 01-01] bienes: casa, coche… { nombre, valor, parte: % mío, fecha de la valoración }. Privado; lo enseña el Patrimonio de Ahorros.
-  // [K 01-01] escenarios: los supuestos del Simulador (nunca cifras reales: esas se leen al abrirlo). Privado.
+  // [K 01-01] escenarios: los supuestos del Simulador (las cifras reales se leen al abrirlo). Privado, salvo los que llevan compartido: compartidos/pareja/maestros/escenarios.
+  // Ahí cada uno deja además su propia fila { id: '<escenario>-<rol>', tipo: 'aporta', escenarioId, rol, fecha, cifras } solo con las cifras suyas que ha marcado.
   const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent', bienes: 'bien', escenarios: 'esce' };
   function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
   function impUpsert(col, o, opciones) {
@@ -1578,7 +1579,7 @@
     ejercicios: tablaImp('ejercicios', 'ejer:'),
     rentas: tablaImp('rentas', 'rent:'),
     bienes: tablaImp('bienes', 'bien:'),
-    escenarios: tablaImp('escenarios', 'esce:'),
+    escenarios: Object.assign(tablaImp('escenarios', 'esce:'), { comp: () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'escenarios') }),
     bandeja: { pref: 'bn:', purga: x => x.borrado || (x.estado === 'aceptada' && !(x.apuntado && x.apuntado.deudaId && Date.now() - x.ts < 400 * 864e5)) || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
     avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
     notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
@@ -1733,6 +1734,7 @@
         if (Object.keys(r).some(id => !l[id] || (Number(r[id].ts) || 0) > (Number(l[id].ts) || 0))) mios[t].ya();
       }, () => {});
       escuchas.push(escucha('notif', docNotifComp()), escucha('avisos', docAvisosComp()));
+      if (/\/Simulador\//i.test(location.pathname)) escuchas.push(escucha('escenarios', TABLAS.escenarios.comp()));
       if (modulos().bolsas) escuchas.push(M.fs.onSnapshot(colIngesta(u.uid), snap => { if (!snap.empty) drenarIngesta(u.uid); }, () => {}));
     };
     if (M.mock) { M.mock.init(alEntrar); return; }
@@ -1756,6 +1758,7 @@
     try { const s = await fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'maestros', 'deudas')); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     const imp = {};
     for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(fs.doc(db, 'usuarios', uid, 'imp', col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
+    try { const s = await fs.getDoc(fs.doc(db, 'compartidos', 'pareja', 'maestros', 'escenarios')); Object.assign(imp.escenarios ||= {}, s.exists() ? s.data().items || {} : {}); } catch (e) {}
     return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
   }
 
@@ -2729,7 +2732,8 @@
     impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil' && x.tipo !== 'extra'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
     impPerfil, impLugares, impSueldos, ponerLugar, ponerSueldo,
     bienes: () => impLista('bienes').sort((a, b) => valorBien(b) - valorBien(a)), upsertBien: o => impUpsert('bienes', o), valorBien,
-    escenarios: () => impLista('escenarios').sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')), upsertEscenario: o => impUpsert('escenarios', o),
+    aportes: id => impLista('escenarios').filter(x => x.tipo === 'aporta' && x.escenarioId === id),
+    escenarios: () => impLista('escenarios').filter(x => x.tipo !== 'aporta').sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')), upsertEscenario: o => impUpsert('escenarios', o),
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
     deudas, getDeuda, nombreDeuda, cuotaFrancesa, planDeuda, cuadroPagos, pagoExtra, avisosDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,

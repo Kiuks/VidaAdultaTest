@@ -38,6 +38,8 @@ ul.list input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue);fle
 .li-main{flex:1;min-width:0;cursor:pointer}
 .li-title{font-weight:600}
 .li-sub{font-size:.84rem;color:var(--sub);margin-top:2px}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:var(--va-info-fondo);color:var(--va-info)}
+#aportaLista .chk{font-size:.9rem;font-weight:400;margin-top:10px}#aportaLista .chk span{flex:1}#aportaLista b{font-variant-numeric:tabular-nums}
 .ojo{color:var(--va-mal);font-weight:600}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
@@ -74,7 +76,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <div><label class="f" for="s_nombre">Nombre</label><input type="text" id="s_nombre" maxlength="40" placeholder="Comprar casa…"></div>
     <div><label class="f" for="s_anios">Cuántos años</label><input type="number" id="s_anios" min="1" max="50"></div>
   </div>
-  <h3>Tu día a día</h3>
+  <label class="chk" id="compBox" hidden><input type="checkbox" id="s_compartido"><span id="compLbl"></span></label>
+  <div id="aportaBox" hidden>
+    <p class="small" style="margin:8px 2px 0">Marca qué cifras tuyas entran. Se quedan como estén hoy hasta que las actualices.</p>
+    <div id="aportaLista"></div>
+    <div class="res" id="aportaOtro"></div>
+    <button class="va-btn sec" id="btnCifras" type="button" hidden>Actualizar mis cifras</button>
+  </div>
+  <h3>Día a día</h3>
   <div class="g2">
     <div><label class="f" for="s_disponible">Dinero disponible hoy (€)</label><input type="text" id="s_disponible" inputmode="decimal" data-va-priv-inp></div>
     <div><label class="f" for="s_gasto">Gasto al mes, sin cuotas (€)</label><input type="text" id="s_gasto" inputmode="decimal" data-va-priv-inp></div>
@@ -83,7 +92,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <div><label class="f" for="s_sueldoSube">El sueldo sube al año (%)</label><input type="text" id="s_sueldoSube" inputmode="decimal" placeholder="0"></div>
     <div><label class="f" for="s_gastoSube">El gasto sube al año (%)</label><input type="text" id="s_gastoSube" inputmode="decimal" placeholder="0"></div>
   </div>
-  <p class="small" style="margin:6px 2px 0">Lo que dejes vacío sale de tus datos de hoy. Sin subidas, todo queda en euros de hoy.</p>
+  <p class="small" style="margin:6px 2px 0">Lo que dejes vacío sale de las cifras de hoy. Sin subidas, todo queda en euros de hoy.</p>
   <h3>Invertir</h3>
   <div class="g2">
     <div><label class="f" for="s_invMes">Cada mes (€)</label><input type="text" id="s_invMes" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
@@ -94,10 +103,11 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     <div><label class="f" for="s_planAno">Cada año (€)</label><input type="text" id="s_planAno" inputmode="decimal" data-va-priv-inp placeholder="0"></div>
     <div><label class="f" for="s_planRenta">Crece al año (%)</label><input type="text" id="s_planRenta" inputmode="decimal" placeholder="0"></div>
   </div>
+  <div id="planDeBox" hidden><label class="f" for="s_planDe">De quién es el plan</label><select id="s_planDe"><option value="kike">Kike</option><option value="ines">Inés</option></select></div>
   <p class="small" id="planInfo" style="margin:6px 2px 0" hidden></p>
   <label class="chk"><input type="checkbox" id="s_compra"><span>Comprar algo con un préstamo</span></label>
   <div id="compraBox" hidden>
-    <p class="small" style="margin:6px 2px 0">Si lo compráis entre dos, escribe solo tu parte.</p>
+    <p class="small" id="compraTxt" style="margin:6px 2px 0"></p>
     <div class="g2">
       <div><label class="f" for="s_cPrecio">Precio (€)</label><input type="text" id="s_cPrecio" inputmode="decimal" data-va-priv-inp></div>
       <div><label class="f" for="s_cAnio">Año de la compra</label><input type="number" id="s_cAnio" min="2020" max="2100"></div>
@@ -125,10 +135,10 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=52"></script>
-<script src="../menu.js?v=52"></script>
-<script src="../Impuestos/renta.js?v=52"></script>
-<script src="simulador.js?v=52"></script>
+<script src="../comun.js?v=53"></script>
+<script src="../menu.js?v=53"></script>
+<script src="../Impuestos/renta.js?v=53"></script>
+<script src="simulador.js?v=53"></script>
 <script>
 (function(){
   'use strict';
@@ -167,12 +177,31 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     return { anio: anioHoy, mes: hoy.getMonth(), disponible: num(ah.disponible), gasto: num(ah.gasto), meses: ah.meses || 0, inversiones: inv ? num(inv.netoBlancoEUR) : null, bienes: r2(C.bienes().reduce((t, x) => t + C.valorBien(x), 0)),
       meDeben: r2(me), deudas, debo: r2(deudas.reduce((t, d) => t + d.pendiente, 0)), cuotas: r2(deudas.reduce((t, d) => t + d.cuota, 0)), sinDeudas: !movs && C.deudas().length > 0, sueldos: C.impSueldos(), sueldo: s, perfil: C.impPerfil };
   }
+  // ---------- De los dos: cada uno aporta solo las cifras suyas que marca, tal como estaban ese día ----------
+  const NOM = { kike: 'Kike', ines: 'Inés' }, yo = () => C.miRol() || 'kike', otro = () => (yo() === 'kike' ? 'ines' : 'kike'), fdmy = f => String(f || '').split('-').reverse().join('/');
+  const CIFRAS = { disponible: 'Dinero disponible', sueldo: 'Sueldo y dónde vives', gasto: 'Gasto al mes', inversiones: 'Inversiones', deudas: 'Deudas', bienes: 'Bienes' };
+  // null = no se sabe, no se puede aportar. Del sueldo, sin la empresa; de las deudas, sin nombres
+  function cifrasDe(r) {
+    const act = r.sueldos.filter(s => s.desde <= anioHoy + '-12').pop(), lug = C.impLugares();
+    return { disponible: r.disponible, gasto: r.gasto, inversiones: r.inversiones, bienes: r.bienes, deudas: r.sinDeudas ? null : { lista: r.deudas, meDeben: r.meDeben },
+      sueldo: !r.sueldo ? null : { sueldos: r.sueldos.filter(s => act && s.desde >= act.desde).map(({ desde, fijo, variable, exento, pagas }) => ({ desde, fijo: fijo || 0, variable: variable || 0, exento: exento || 0, pagas: pagas || 12 })), lugares: lug.map(({ desde, comunidad, hijos }) => ({ desde, comunidad: comunidad || '', hijos: hijos || 0 })) } };
+  }
+  const netoDe = s => (R.sueldoDe({ anio: anioHoy, sueldos: s.sueldos, hijos: (s.lugares.filter(l => l.desde <= anioHoy).pop() || {}).hijos }) || { neto: 0 }).neto;
+  const valorDe = (k, v) => v === null || v === undefined ? 'no se sabe' : k === 'sueldo' ? fmt(netoDe(v)) + ' al año' : k === 'deudas' ? 'debes ' + fmt(v.lista.reduce((t, d) => t + d.pendiente, 0)) + (v.meDeben ? ' y te deben ' + fmt(v.meDeben) : '') : fmt(v);
+  // Junta lo que aporta cada uno en una sola situación
+  function juntar(aps, r) {
+    const de = k => aps.map(a => (a.cifras || {})[k]).filter(v => v !== null && v !== undefined), suma = k => (de(k).length ? r2(de(k).reduce((t, v) => t + v, 0)) : null);
+    return { anio: r.anio, mes: r.mes, disponible: suma('disponible'), gasto: suma('gasto'), inversiones: suma('inversiones'), bienes: suma('bienes') || 0, deudas: [].concat(...de('deudas').map(d => d.lista || [])), meDeben: r2(de('deudas').reduce((t, d) => t + (d.meDeben || 0), 0)),
+      personas: aps.filter(a => (a.cifras || {}).sueldo).map(a => ({ rol: a.rol, sueldos: a.cifras.sueldo.sueldos || [], perfil: y => (a.cifras.sueldo.lugares || []).filter(l => l.desde <= y).pop() || {} })) };
+  }
+  const realDe = (e, r) => (e.compartido ? juntar(C.aportes(e.id), r) : r);
+
   const con = { renta: R, cuadroPagos: C.cuadroPagos, cuotaFrancesa: C.cuotaFrancesa };
   // Un préstamo ya apuntado en Deudas desde su escenario no se cuenta dos veces
   const simular = (e, r) => Sim.simular(e.deudaId ? Object.assign({}, r, { deudas: r.deudas.filter(d => d.id !== e.deudaId) }) : r, e, con);
 
   // Sin tu dinero o tu gasto no hay cifra que valga: se dice qué falta
-  const falta = (e, r) => [!r.disponible && r.disponible !== 0 && typeof e.disponible !== 'number' && 'tu dinero disponible', r.gasto === null && typeof e.gasto !== 'number' && 'tu gasto al mes'].filter(Boolean).join(' y ');
+  const falta = (e, r) => [r.disponible === null && typeof e.disponible !== 'number' && (e.compartido ? 'el' : 'tu') + ' dinero disponible', r.gasto === null && typeof e.gasto !== 'number' && (e.compartido ? 'el' : 'tu') + ' gasto al mes'].filter(Boolean).join(' y ');
 
   // ---------- Pantalla ----------
   const IGUAL = { id: 'igual', nombre: 'Si todo sigue igual' }, MAX = 3;
@@ -193,13 +222,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     $('#falta').querySelectorAll('[data-sueldo]').forEach(b => b.onclick = () => C.abrirEnModulo('Comunes', 'editar=sueldo:nuevo', () => pintar()));
 
     const todos = [IGUAL].concat(C.escenarios()); vista.ids = vista.ids.filter(id => todos.some(e => e.id === id));
-    const res = new Map(todos.map(e => [e.id, falta(e, r) ? null : simular(e, r)]));
+    const sit = new Map(todos.map(e => [e.id, realDe(e, r)])), res = new Map(todos.map(e => [e.id, falta(e, sit.get(e.id)) ? null : simular(e, sit.get(e.id))]));
     $('#lista').innerHTML = todos.map(e => { const x = res.get(e.id), u = x && x.filas[x.filas.length - 1], l = [];
-      if (!x) l.push(`Falta ${falta(e, r)}.`); else {
-      if (x.compra) l.push(`Al comprar necesitas <b>${fmt(x.compra.necesitas)}</b>${x.compra.cuota ? ` y luego ${fmt(x.compra.cuota)} al mes${x.compra.pct !== null && !esPriv() ? ` (el ${x.compra.pct} % de tu sueldo neto)` : ''}` : ''}.`);
+      if (e.compartido) { const a = C.aportes(e.id).filter(z => Object.keys(z.cifras || {}).length); l.push(a.length ? 'Con cifras de ' + a.map(z => `${z.rol === yo() ? 'ti' : NOM[z.rol]} (${fdmy(z.fecha)})`).join(' y ') : 'Nadie aporta cifras todavía'); }
+      if (!x) l.push(`Falta ${falta(e, sit.get(e.id))}.`); else {
+      if (x.compra) l.push(`Al comprar necesitas <b>${fmt(x.compra.necesitas)}</b>${x.compra.cuota ? ` y luego ${fmt(x.compra.cuota)} al mes${x.compra.pct !== null && !esPriv() ? ` (el ${x.compra.pct} % ${e.compartido ? 'de los sueldos netos' : 'de tu sueldo neto'})` : ''}` : ''}.`);
       l.push(`En ${u.anio}: patrimonio <b>${fmt(u.patrimonio)}</b>${u.bienes ? ` · con bienes <b>${fmt(u.conBienes)}</b>` : ''}`);
       if (x.minimo.valor < 0) l.push(`<span class="ojo">⚠️ El dinero no llega: en ${nomMes(x.minimo.mes)} faltarían ${fmt(-x.minimo.valor)}.</span>`); }
-      return `<li data-id="${esc(e.id)}"><input type="checkbox" aria-label="Comparar ${esc(e.nombre)}"${vista.ids.includes(e.id) ? ' checked' : ''}><div class="li-main"><div class="li-title">${esc(e.nombre)}</div>${l.map(t => `<div class="li-sub">${t}</div>`).join('')}</div></li>`; }).join('');
+      return `<li data-id="${esc(e.id)}"><input type="checkbox" aria-label="Comparar ${esc(e.nombre)}"${vista.ids.includes(e.id) ? ' checked' : ''}><div class="li-main"><div class="li-title">${esc(e.nombre)}${e.compartido ? ' <span class="badge">Compartido</span>' : ''}</div>${l.map(t => `<div class="li-sub">${t}</div>`).join('')}</div></li>`; }).join('');
     $('#lista').querySelectorAll('li').forEach(li => { const id = li.dataset.id, ch = li.querySelector('input');
       ch.onchange = () => { if (ch.checked && vista.ids.length >= MAX) { ch.checked = false; return toast('Se comparan hasta ' + MAX + ': quita antes uno'); } vista.ids = ch.checked ? vista.ids.concat(id) : vista.ids.filter(x => x !== id); guardarVista(); pintar(); };
       li.querySelector('.li-main').onclick = () => { if (id === 'igual') return ch.click(); abrir(C.escenarios().find(e => e.id === id)); }; });
@@ -218,16 +248,34 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   const ENTEROS = { anios: [1, 50], cAnio: [anioHoy, 2100], cPlazo: [1, 50] };
   const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input')].map(e => e.type === 'checkbox' ? e.checked : e.value));
   let edit = null, alAbrir = escrito();
-  const leerFicha = () => { const o = { nombre: $('#s_nombre').value.trim(), compra: $('#s_compra').checked };
+  const leerFicha = () => { const o = { nombre: $('#s_nombre').value.trim(), compra: $('#s_compra').checked, compartido: $('#s_compartido').checked }; if (o.compartido) o.planDe = $('#s_planDe').value;
     Object.keys(CAMPOS).forEach(k => { const t = $('#s_' + k).value.trim(); o[k] = t ? C.num(t) : CAMPOS[k] ? null : 0; });
     Object.keys(ENTEROS).forEach(k => { o[k] = Math.round(Number($('#s_' + k).value)) || 0; }); return o; };
   U.popup($('#dlg'), { cerrar: async () => { if (escrito() === alAbrir || await U.confirmar({ titulo: 'Hay cambios sin guardar', ok: 'Descartar', cancelar: 'Seguir', peligro: true })) $('#dlg').hidden = true; } });
-  function pintarFicha(r = real()) {
-    const o = leerFicha();
+  // Lo mío en este escenario: si no cambio lo que marco, sigue siendo lo que aporté aquel día
+  const miAporte = () => (edit && edit.compartido && C.aportes(edit.id).find(a => a.rol === yo())) || null;
+  const marcadas = () => [...$('#aportaLista').querySelectorAll('input:checked')].map(c => c.dataset.cifra);
+  const mismas = a => !!a && marcadas().join() === Object.keys(CIFRAS).filter(k => k in (a.cifras || {})).join();
+  const nuevas = (ks, r) => { const v = cifrasDe(r); return Object.fromEntries(ks.filter(k => v[k] !== null).map(k => [k, v[k]])); };
+  function realFicha(o, r) {
+    if (!o.compartido) return r;
+    const a = miAporte(), del = edit && edit.compartido ? C.aportes(edit.id).filter(x => x.rol !== yo()) : [];
+    return juntar(del.concat({ rol: yo(), cifras: mismas(a) ? a.cifras : nuevas(marcadas(), r) }), r);
+  }
+  function pintarAporte(r) {
+    const a = miAporte(), v = cifrasDe(r), hay = C.aportes(edit && edit.compartido ? edit.id : '').find(x => x.rol !== yo() && Object.keys(x.cifras || {}).length);
+    $('#aportaLista').querySelectorAll('label').forEach(l => { const k = l.querySelector('input').dataset.cifra; l.querySelector('b').textContent = valorDe(k, mismas(a) && a.cifras[k] !== undefined ? a.cifras[k] : v[k]); });
+    $('#aportaOtro').textContent = hay ? `${NOM[otro()]} aporta: ${Object.keys(CIFRAS).filter(k => k in hay.cifras).map(k => CIFRAS[k].toLowerCase()).join(', ')} (${fdmy(hay.fecha)}).` : `${NOM[otro()]} no aporta ninguna cifra. Puede hacerlo desde su móvil.`;
+    $('#btnCifras').hidden = !(mismas(a) && marcadas().some(k => v[k] !== null && JSON.stringify(v[k]) !== JSON.stringify(a.cifras[k])));
+  }
+  function pintarFicha(rr = real()) {
+    const o = leerFicha(), r = realFicha(o, rr), cobran = o.compartido ? r.personas.length > 0 : !!r.sueldo;
+    $('#aportaBox').hidden = !o.compartido; if (o.compartido) pintarAporte(rr);
+    $('#planDeBox').hidden = !(o.compartido && o.planAno > 0); $('#compraTxt').textContent = o.compartido ? 'Escribe el total: es de los dos.' : 'Si lo compráis entre dos, escribe solo tu parte.';
     $('#s_disponible').placeholder = r.disponible === null ? 'Escríbelo' : esPriv() ? '••••' : eur(r.disponible); $('#s_gasto').placeholder = r.gasto === null ? 'Escríbelo' : esPriv() ? '••••' : eur(r.gasto);
     $('#compraBox').hidden = !o.compra;
-    const ahorra = o.planAno > 0 && r.sueldo ? r2(simular({ anios: 2 }, r).filas[1].irpf - simular({ anios: 2, planAno: o.planAno }, r).filas[1].irpf) : 0;
-    $('#planInfo').hidden = !(o.planAno > 0); $('#planInfo').textContent = `Pagas ${fmt(ahorra)} menos de impuestos al año.` + (o.planAno > R.TOPE_PLAN ? ` Solo descuentan los primeros ${R.TOPE_PLAN.toLocaleString('es-ES', { useGrouping: 'always' })} €.` : '');
+    const ahorra = o.planAno > 0 && cobran ? r2(simular({ anios: 2 }, r).filas[1].irpf - simular({ anios: 2, planAno: o.planAno, planDe: o.planDe }, r).filas[1].irpf) : 0;
+    $('#planInfo').hidden = !(o.planAno > 0); $('#planInfo').textContent = `${o.compartido ? 'Se pagan' : 'Pagas'} ${fmt(ahorra)} menos de impuestos al año.` + (o.planAno > R.TOPE_PLAN ? ` Solo descuentan los primeros ${R.TOPE_PLAN.toLocaleString('es-ES', { useGrouping: 'always' })} €.` : '');
     const c = o.compra && o.cPrecio > 0 ? simular(o, r).compra : null; $('#compraInfo').hidden = !c;
     if (c) $('#compraInfo').innerHTML = `Necesitas <b>${fmt(c.necesitas)}</b> (entrada y ${fmt(c.gastos)} de gastos).` + (c.hipoteca ? ` Préstamo de ${fmt(c.hipoteca)}: <b>${fmt(c.cuota)}</b> al mes y ${fmt(c.intereses)} de intereses en total.` : ' Sin préstamo.');
     $('#dlgDeuda').hidden = !(edit && edit.id && c && c.hipoteca > 0 && C.modulos().deudas) || !!(edit.deudaId && C.getDeuda(edit.deudaId) && !C.getDeuda(edit.deudaId).borrado);
@@ -237,9 +285,12 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     $('#dlgTit').textContent = e ? e.nombre : 'Escenario nuevo'; $('#s_nombre').value = e ? e.nombre : ''; $('#s_compra').checked = !!o.compra;
     Object.keys(CAMPOS).forEach(k => { $('#s_' + k).value = o[k] === null || (!o[k] && !(k === 'cGastos' && e)) ? '' : String(o[k]).replace('.', ','); });
     Object.keys(ENTEROS).forEach(k => { $('#s_' + k).value = o[k] || (k === 'cAnio' ? anioHoy + 1 : ''); });
+    const ap = miAporte(), v = cifrasDe(real()), pd = $('#s_planDe'), pv = o.planDe || yo(); pd.value = pv; if (pd._vaMcApi) pd._vaMcApi.setVal(pv);
+    $('#compBox').hidden = !C.miRol(); $('#compLbl').textContent = 'Compartido con ' + NOM[otro()]; $('#s_compartido').checked = !!o.compartido; $('#s_compartido').disabled = !!o.compartido;
+    $('#aportaLista').innerHTML = Object.keys(CIFRAS).map(k => `<label class="chk"><input type="checkbox" data-cifra="${k}"${ap && k in (ap.cifras || {}) ? ' checked' : ''}${v[k] === null && !(ap && k in (ap.cifras || {})) ? ' disabled' : ''}><span>${CIFRAS[k]}</span><b></b></label>`).join('');
     $('#dlgDel').hidden = $('#dlgCopia').hidden = !e; $('#dlg').hidden = false; alAbrir = escrito(); pintarFicha(); $('#dlg .va-hoja').scrollTop = 0;
   }
-  $('#dlg').addEventListener('input', () => pintarFicha()); $('#s_compra').addEventListener('change', () => pintarFicha());
+  $('#dlg').addEventListener('input', () => pintarFicha()); ['#s_compra', '#s_compartido', '#aportaLista', '#s_planDe'].forEach(s => $(s).addEventListener('change', () => pintarFicha()));
   $('#btnNuevo').onclick = () => abrir(null);
   // Un número mal escrito («12,5,0») o fuera de rango se avisa y no se guarda
   function valido(o) {
@@ -251,18 +302,26 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     if (o.compra && o.cEntrada > o.cPrecio) return mal('cEntrada', 'La entrada es mayor que el precio');
     return true;
   }
-  function guardar(mas) {
+  // Antes de que la pareja vea algo nuevo mío se enseña exactamente qué, y se puede cancelar
+  const aceptar = cifras => U.confirmar({ titulo: NOM[otro()] + ' lo verá', ok: 'Compartir', texto: Object.keys(cifras).length ? 'El escenario y estas cifras tuyas de hoy: ' + Object.keys(CIFRAS).filter(k => k in cifras).map(k => CIFRAS[k].toLowerCase() + ', ' + valorDe(k, cifras[k])).join(' · ') + '.' : 'El escenario y lo que has escrito en él, sin ninguna cifra más tuya.' });
+  const aportar = (id, cifras) => C.upsertEscenario({ id: id + '-' + yo(), tipo: 'aporta', escenarioId: id, rol: yo(), compartido: true, fecha: new Date().toLocaleDateString('sv'), cifras, borrado: false });
+  async function guardar() {
     const o = leerFicha(); if (!valido(o)) return null;
-    const x = C.upsertEscenario(Object.assign({}, edit || {}, o, mas, { borrado: false }));
+    const a = miAporte(), cambia = o.compartido && !mismas(a) && (!edit || !edit.compartido || !!a || marcadas().length > 0), cifras = cambia ? nuevas(marcadas(), real()) : null;
+    if (cambia && !await aceptar(cifras)) return null;
+    const x = C.upsertEscenario(Object.assign({}, edit || {}, o, { borrado: false })); if (cambia) aportar(x.id, cifras);
     if (!edit && vista.ids.length < MAX) { vista.ids.push(x.id); guardarVista(); }
     edit = x; alAbrir = escrito(); return x;
   }
-  $('#dlgOk').onclick = () => { if (!guardar()) return; $('#dlg').hidden = true; pintar(); toast('Guardado'); };
-  $('#dlgCopia').onclick = () => { const o = leerFicha(); if (!valido(o)) return; const x = C.upsertEscenario(Object.assign(o, { nombre: o.nombre.slice(0, 32) + ' (copia)' })); alAbrir = escrito(); pintar(); abrir(x); toast('Copia creada'); };
-  $('#dlgDel').onclick = () => U.doble($('#dlgDel'), '¿Seguro? Borrar escenario', () => { C.upsertEscenario({ id: edit.id, borrado: true }); alAbrir = escrito(); $('#dlg').hidden = true; pintar(); toast('Escenario borrado'); });
+  $('#btnCifras').onclick = async () => { const c = nuevas(marcadas(), real()); if (!await aceptar(c)) return; aportar(edit.id, c); pintar(); toast('Cifras actualizadas'); };
+  $('#dlgOk').onclick = async () => { if (!await guardar()) return; $('#dlg').hidden = true; pintar(); toast('Guardado'); };
+  $('#dlgCopia').onclick = () => { const o = leerFicha(); if (!valido(o)) return; const x = C.upsertEscenario(Object.assign(o, { nombre: o.nombre.slice(0, 32) + ' (copia)', compartido: false })); alAbrir = escrito(); pintar(); abrir(x); toast('Copia creada'); };
+  $('#dlgDel').onclick = async () => { const fuera = () => { C.aportes(edit.id).concat(edit).forEach(x => C.upsertEscenario({ id: x.id, borrado: true })); alAbrir = escrito(); $('#dlg').hidden = true; pintar(); toast('Escenario borrado'); };
+    if (!edit.compartido) return U.doble($('#dlgDel'), '¿Seguro? Borrar escenario', fuera);
+    if (await U.confirmar({ titulo: 'Borrar escenario', texto: `«${edit.nombre}» está compartido: también desaparecerá para ${NOM[otro()]}.`, ok: 'Borrar', peligro: true })) fuera(); };
   // Abre el alta de Deudas con todo puesto: la crea él allí, aquí solo se recuerda cuál es
-  $('#dlgDeuda').onclick = () => { const x = guardar(); if (!x) return; const c = simular(x, real()).compra; let hecho = false;
-    C.abrirEnModulo('Deudas', `nueva=debo&comp=0&imp=${c.hipoteca}&interes=${x.cInteres}&plazo=${x.cPlazo * 12}&nota=${encodeURIComponent(x.nombre)}`, r => { if (hecho) return; hecho = true; if (!r || !r.id) return; edit = C.upsertEscenario(Object.assign({}, x, { deudaId: r.id })); traer(); toast('Préstamo apuntado en Deudas'); }); };
+  $('#dlgDeuda').onclick = async () => { const x = await guardar(); if (!x) return; const c = simular(x, realDe(x, real())).compra; let hecho = false;
+    C.abrirEnModulo('Deudas', `nueva=debo${x.compartido ? '' : '&comp=0'}&imp=${c.hipoteca}&interes=${x.cInteres}&plazo=${x.cPlazo * 12}&nota=${encodeURIComponent(x.nombre)}`, r => { if (hecho) return; hecho = true; if (!r || !r.id) return; edit = C.upsertEscenario(Object.assign({}, x, { deudaId: r.id })); traer(); toast('Préstamo apuntado en Deudas'); }); };
 
   C.onCambio(() => { pintar(); if (!movs) traer(); });
   window.addEventListener('storage', e => { if (!e.key || /va-(ahorros|inv|comun)/.test(e.key)) traer(); });

@@ -7,13 +7,16 @@
   const DEFECTO = { anios: 20, sueldoSube: 0, gasto: null, gastoSube: 0, disponible: null, invMes: 0, invRenta: 0, planAno: 0, planRenta: 0,
     compra: false, cAnio: 0, cPrecio: 0, cEntrada: 0, cGastos: 10, cInteres: 3, cPlazo: 25, cSube: 0, cAhorra: 0 };
   // real: { anio, mes (0-11), disponible, inversiones, bienes, meDeben, gasto (al mes), sueldos, perfil: año => ({ comunidad, hijos }), deudas: [{ pendiente, interes, cuota (0 = no se sabe) }] }, siempre en mi parte
+  // personas: [{ rol, sueldos, perfil }] en lugar de sueldos y perfil si es de los dos: cada uno con su Renta; el plan es de planDe
   // con: { renta: RentaCalc, cuadroPagos, cuotaFrancesa } (los de la app)
   function simular(real, escenario, con) {
     const e = Object.assign({}, DEFECTO, escenario), crece = (pct, n) => Math.pow(1 + (Number(pct) || 0) / 100, n), mes0 = real.anio * 12 + real.mes, filas = [];
-    const sueldo = y => {
-      const f = crece(e.sueldoSube, y - real.anio), p = real.perfil(y) || {}, s = con.renta.sueldoDe({ anio: y, hijos: p.hijos, sueldos: (real.sueldos || []).map(x => Object.assign({}, x, { fijo: x.fijo * f, variable: (x.variable || 0) * f })) });
+    const gente = real.personas || [{ sueldos: real.sueldos, perfil: real.perfil }], delPlan = gente.find(x => x.rol && x.rol === e.planDe) || gente[0];
+    const sueldo = y => gente.map(x => cobra(y, x)).reduce((t, x) => ({ neto: r2(t.neto + x.neto), irpf: r2(t.irpf + x.irpf) }), { neto: 0, irpf: 0 });
+    const cobra = (y, x) => {
+      const f = crece(e.sueldoSube, y - real.anio), p = x.perfil(y) || {}, s = con.renta.sueldoDe({ anio: y, hijos: p.hijos, sueldos: (x.sueldos || []).map(x => Object.assign({}, x, { fijo: x.fijo * f, variable: (x.variable || 0) * f })) });
       if (!s) return { neto: 0, irpf: 0 };
-      const c = con.renta.calcular({ anio: y, comunidad: p.comunidad, hijos: p.hijos, rentas: [{ tipo: 'nomina', bruto: s.bruto, exento: s.exento, ss: s.ss }], extra: { plan: e.planAno } }), irpf = c.resultado === null ? s.retenido : c.cuota;
+      const c = con.renta.calcular({ anio: y, comunidad: p.comunidad, hijos: p.hijos, rentas: [{ tipo: 'nomina', bruto: s.bruto, exento: s.exento, ss: s.ss }], extra: { plan: x === delPlan ? e.planAno : 0 } }), irpf = c.resultado === null ? s.retenido : c.cuota;
       return { neto: r2(s.bruto - s.ss - irpf), irpf };
     };
     // Cada préstamo, mes a mes: lo que se paga y lo que queda
