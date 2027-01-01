@@ -518,9 +518,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=49"></script>
-<script src="../backup.js?v=49"></script>
-<script src="../menu.js?v=49"></script>
+<script src="../comun.js?v=50"></script>
+<script src="../backup.js?v=50"></script>
+<script src="../menu.js?v=50"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -827,8 +827,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   function itemsDeuda(vale){
     const c = VC(); if(!c) return [];
     const ms = movsDeuda();
-    return c.deudas().filter(vale || (d => d.estado!=='cerrada'))
-      .map(d => ({id: d.id, nombre: [d.nota, intDeDeuda(d).nombre].filter(Boolean).join(' · ') || 'Deuda sin nombre', sub: debesTxt(d, c.saldoDeuda(d, ms).pendiente)}))
+    return c.deudas().filter(vale || (d => d.estado!=='cerrada' && (!soloSentido || c.sentidoDe(d)===soloSentido)))
+      .map(d => ({id: d.id, nombre: c.nombreDeuda(d), sub: debesTxt(d, c.saldoDeuda(d, ms).pendiente)}))
       .sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
   }
   // En la hoja de un pago ya apuntado: la suya y las abiertas que encajan (un pago propio no puede ir a una deuda de los dos, ni al revés)
@@ -849,11 +849,11 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   function deudaElegidaEdit(){ const d = deudaDe('#eDeuSel'); rotularDeudaEdit(d ? VC().sentidoDe(d) : 'debo'); mismoDinero = null; repEdit.cambia(); }
   // La hoja de alta de Deudas, encima; al guardarla vuelve con ella elegida. Al apuntar dinero que entra (Deuda / Prestar), su importe viaja de una a otra
-  let recienDeuda = '';
+  let recienDeuda = '', soloSentido = '';   // soloSentido: un aviso del banco ya dice si el dinero entra o sale
   function nuevaDeuda(sel, comp){
     const c = VC(); if(!c || !c.abrirEnModulo) return;
     const ed = sel==='#eDeuSel', imp = $(ed ? '#eImporte' : '#importe'), entra = (ed ? eTipo : tipo)==='deuda', n = entra ? num(imp.value) : 0;
-    c.abrirEnModulo('Deudas', 'nueva=debo' + (comp ? '&comp=' + comp : '') + (n>0 ? '&imp=' + n : ''), r => {
+    c.abrirEnModulo('Deudas', 'nueva=' + (soloSentido || 'debo') + (comp ? '&comp=' + comp : '') + (n>0 ? '&imp=' + n : ''), r => {
       if(!r || !r.id) return;
       const d = c.getDeuda(r.id); recienDeuda = r.id;
       if(entra && !(num(imp.value)>0) && d && d.principal>0) imp.value = String(d.principal).replace('.', ',');
@@ -1706,7 +1706,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     inversion: 'Renta 4, MyInvestor, ...',
     rescate: 'Renta 4, MyInvestor, ...'
   };
-  let altaBg = null;   // el alta abierta encima de Deudas (abrirPago)
+  let altaBg = null, delAviso = null, apuntado = null;   // el alta abierta encima de Deudas o de la Bandeja (abrirPago); delAviso = su fila de la Bandeja
   let conAntes = '';   // lo escrito en Concepto antes de pasar a Deuda o Amortizar
   function setTipo(t){
     const am = conDeuda(t), era = conDeuda(tipo);
@@ -2397,7 +2397,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     formChoice = undefined;
     if(esComp){
       const r = r0;
-      const g = Object.assign({id: 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo,
+      const g = Object.assign({id: delAviso ? VC().idApunte(delAviso) : 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo,
         fecha, concepto, importe: Math.round(imp*100)/100, creadoPor: miEmail(), ts: Date.now()}, r);
       if(ent) g.entidad = ent;
       if(ri.id) g.interlocutorId = ri.id;
@@ -2410,9 +2410,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       updateFormEmoji(); curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
       const femC = ['inversion','deuda','amortizacion'].includes(tipo);
       ponInt(g.id); interesAuto();
-      compGuardar(g, (tipoLabel[tipo]||'Movimiento')+(femC ? ' compartida apuntada' : ' compartido apuntado')+' (también le sale a '+pNom()+')'); finAlta(); return;
+      if(compGuardar(g, (tipoLabel[tipo]||'Movimiento')+(femC ? ' compartida apuntada' : ' compartido apuntado')+' (también le sale a '+pNom()+')')) avisoHecho(g, rp.otras); finAlta(); return;
     }
-    const mov = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto, ts: Date.now()};
+    const mov = {id: delAviso ? VC().idApunte(delAviso) : Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto, ts: Date.now()};
     if(ent) mov.entidad = ent;
     if(ri.id) mov.interlocutorId = ri.id;
     if(deudaId) mov.deudaId = deudaId;
@@ -2421,8 +2421,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     if(bolsasOn() && bId && (!mov.pago || esBolsaExenta(bId))) mov.bolsaId = bId;
     if(esTr && bDest) mov.bolsaDestinoId = bDest;
     $('#cobeeChk').checked = false;
+    if(delAviso) data.movs = data.movs.filter(m => m.id!==mov.id);   // el mismo aviso, ya aceptado en otro móvil
     data.movs.push(mov);
-    save(); ponInt(mov.id);
+    save(); ponInt(mov.id); avisoHecho(mov, rp.otras);
     $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; repAlta.vacia(); if(am) elegirDeuda('#deuSel', unicaDeuda()); else interesAuto();
     updateFormEmoji();
     curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
@@ -2432,21 +2433,32 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       : (tipoLabel[tipo]||'Movimiento')+(fem ? ' apuntada' : ' apuntado'));
     finAlta();
   };
-  // [K 01-01] «Apuntar pago» de Deudas abre aquí, encima, el alta de siempre con su deuda ya puesta (#pago=<deuda>&imp=<€>&rep=<deuda>:<€>;… o 1: repartido entre las de esa persona)
+  // [K 01-01] «Apuntar pago» de Deudas abre aquí, encima, el alta de siempre con su deuda ya puesta (#pago=<deuda>&imp=<€>&rep=<deuda>:<€>;… o 1: repartido entre las de esa persona). Desde la Bandeja, #pago=&bn=<fila>: lo que dice el aviso y, si es un cargo que se repite, su deuda
   function abrirPago(q){
-    const d = VC().getDeuda(q.get('pago')); if(!d || d.borrado) return false;
-    const ficha = $('#tipoSegBase').closest('.card'), hoja = document.createElement('div'), tit = document.createElement('b'), imp = q.get('imp') || '';
+    const c = VC(), bn = q.get('bn') ? c.bandeja(false).find(x => x.id===q.get('bn')) : null, hab = bn && c.deudaHabitual(bn), suya = hab && hab.tipo===bn.tipo ? hab : null;
+    const d = bn ? (suya && c.getDeuda(suya.deudaId)) : c.getDeuda(q.get('pago')); if(!bn && (!d || d.borrado)) return false;
+    const t = bn ? bn.tipo : 'amortizacion', entra = !!bn && c.entraBandeja(bn);
+    const ficha = $('#tipoSegBase').closest('.card'), hoja = document.createElement('div'), tit = document.createElement('b'), imp = bn ? String(bn.importe || '') : q.get('imp') || '';
+    if(bn){ delAviso = bn; if(bn.tipoOrig==='gasto' || bn.tipoOrig==='ingreso') soloSentido = (t==='deuda')===entra ? 'debo' : 'me_deben'; }
     altaBg = document.createElement('div'); altaBg.className = 'va-pop'; altaBg.id = 'pagoBg'; altaBg.hidden = true;
-    hoja.className = 'va-hoja edit-sheet'; tit.textContent = VC().sentidoDe(d)==='me_deben' ? 'Apuntar cobro' : 'Apuntar pago';
-    hoja.append(tit, ...ficha.childNodes); altaBg.append(hoja); document.body.append(altaBg); ficha.hidden = true;
+    hoja.className = 'va-hoja edit-sheet'; tit.textContent = t==='deuda' ? (soloSentido==='me_deben' ? 'Apuntar dinero que prestas' : 'Apuntar deuda recibida') : (d ? VC().sentidoDe(d) : soloSentido)==='me_deben' ? 'Apuntar cobro' : 'Apuntar pago';
+    hoja.append(tit, ...ficha.childNodes);
+    if(bn){ const de = document.createElement('div'); de.className = 'small'; de.textContent = 'Aviso'+(bn.app ? ' de '+bn.app : '')+': '+(bn.concepto || ''); tit.after(de); } altaBg.append(hoja); document.body.append(altaBg); ficha.hidden = true;
     popForm(altaBg, finAlta);
     $('#tipoSegBase').hidden = $('#tipoSegAdv').hidden = true;
-    setTipo('amortizacion'); $('#fecha').value = todayIso(); $('#importe').value = imp.replace('.', ',');
-    elegirDeuda('#deuSel', d.id);
-    const rep = q.get('rep') || ''; if(/:/.test(rep)) repAlta.pon(Object.fromEntries(rep.split(';').map(x => x.split(':')))); else if(rep) repAlta.abre();
+    setTipo(t); $('#fecha').value = bn && bn.fecha || todayIso(); $('#importe').value = imp.replace('.', ',');
+    if(bn && bn.bolsaId && $('#bolsaSel')._vaMcApi) $('#bolsaSel')._vaMcApi.setVal(bn.bolsaId);
+    if(d) elegirDeuda('#deuSel', d.id);
+    const rep = suya ? Object.entries(suya.otras).map(x => x.join(':')).join(';') : q.get('rep') || ''; if(/:/.test(rep)) repAlta.pon(Object.fromEntries(rep.split(';').map(x => x.split(':')))); else if(rep) repAlta.abre();
     interesAuto();
     abrirForm(altaBg); if(!imp) $('#importe').focus();
     return true;
+  }
+  // El aviso queda aceptado aquí mismo, con la deuda a la que fue: así se reconoce el siguiente igual
+  function avisoHecho(m, otras){
+    if(!delAviso) return;
+    apuntado = m.id;
+    VC().upsertBandeja(Object.assign({}, delAviso, {estado:'aceptada', fecha: m.fecha, tipo: m.tipo, importe: m.importe, bolsaId: m.bolsaId || '', apuntado: {modulo:'ahorros', movId: m.id, fecha: m.fecha, tipo: m.tipo, importe: m.importe, concepto: m.concepto, bolsaId: m.bolsaId || '', deudaId: m.deudaId, ...(Object.keys(otras).length ? {otras} : {})}}));
   }
   const finAlta = () => { if(altaBg) altaBg.hidden = true; };
   $('#prev').onclick = () => { if(mensual()) curMes = addMonths(curMes,-1); else curMon = addDays(curMon,-7); render(); };
@@ -3910,7 +3922,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   aplicarHashNavAhorros();
   // [K 08-12, F9] Editor embebido: Inversiones / Deudas abre aquí el movimiento (#editar=<id>) con la misma hoja de Ahorros
   const qPago = new URLSearchParams(location.hash.slice(1));
-  if(EMB && qPago.has('pago')) VC().embebido('#pagoBg', abrirPago(qPago) ? '' : 'no-encontrado');
+  if(EMB && qPago.has('pago')) VC().embebido('#pagoBg', abrirPago(qPago) ? '' : 'no-encontrado', () => apuntado ? {id: apuntado} : {});
   else if(EMB){
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
     const m = data.movs.find(x => x.id===id) || compMovs().find(x => x.compId===id || x.id===id);

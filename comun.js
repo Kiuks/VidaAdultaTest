@@ -321,6 +321,7 @@
     return d;
   }
   // Cabecera abierta para ese interlocutor (o la pareja); si no hay, la crea mínima.
+  const nombreDeuda = d => [d.nota, (o => o && !o.borrado ? o.nombre : '')(interlocutorDe(d))].filter(Boolean).join(' · ') || 'Deuda sin nombre';
   function deudaAbierta(interlocutorId, sentido, crear, compartido) {
     const esPareja = interlocutorId === 'int-kike' || interlocutorId === 'int-ines';
     const ok = x => x.estado !== 'cerrada' && (!sentido || sentidoDe(x) === sentido) &&
@@ -467,6 +468,16 @@
   }
   // El id del apunte sale del de la fila. Así, si la marca «aceptada» se pierde (memoria llena) o se acepta en dos móviles, se reconoce que ya está hecho: ni vuelve a salir ni se duplica.
   const idApunte = x => (x.modulo === 'inversiones' ? 'op-' : '') + String(x.id).replace(/^bn-/, '').replace(/[^\w-]/g, '');
+  // [K 01-01] Avisos de deudas. Cada uno se reconoce por la app, el concepto sin números y si el dinero entra o sale; con eso se propone la deuda a la que fue el último igual.
+  const entraBandeja = x => (x.tipoOrig || x.tipo) === 'ingreso';
+  const claveAviso = x => x.clave || [norm(x.app), norm(x.concepto).replace(/[\d.,/-]+/g, ' ').replace(/\s+/g, ' ').trim(), entraBandeja(x) ? 'entra' : 'sale'].join('|');
+  function deudaHabitual(x) {   // { tipo, deudaId, otras } o null. Con un concepto que solo dice la app, el importe tiene que ser el mismo; si no, parecido (una cuota que se revisa)
+    if (!x || x.modulo !== 'ahorros' || !(x.importe > 0) || x.pago === 'cobee') return null;
+    const k = claveAviso(x), [app, con] = k.split('|'), margen = !con || con === app || con === 'notificacion' ? 1 : x.importe * 0.25;
+    const y = Object.values(st.bandeja || {}).filter(y => y && y.id !== x.id && y.estado === 'aceptada' && !y.borrado && y.apuntado && y.apuntado.deudaId && claveAviso(y) === k && Math.abs(y.importe - x.importe) <= margen).sort((a, b) => b.ts - a.ts)[0];
+    const d = y && st.deudas[y.apuntado.deudaId];
+    return d && !d.borrado && d.estado !== 'cerrada' ? { tipo: y.tipo, deudaId: d.id, otras: y.apuntado.otras || {} } : null;
+  }
   function conciliarBandeja() {
     const pend = bandeja(false); if (!pend.length) return;
     const ah = leerLocal('va-ahorros-v1') || {}, cp = leerLocal('va-ahorros-compartidos') || {}, inv = leerLocal('va-inv-v1') || {};
@@ -695,6 +706,8 @@
       return repetido;
     }
     if (o.estado === 'descartada') return upsertBandeja(Object.assign({}, o, metaIng));
+    const hab = deudaHabitual(o);
+    if (hab) return upsertBandeja(Object.assign({ estado: 'pendiente' }, o, { clave: claveAviso(o), tipoOrig: o.tipo, tipo: hab.tipo }, metaIng));
     // [Q8] Emparejar traspaso entre bolsas: 2 notificaciones opuestas del mismo importe (±0,01 €), ±2 días y bolsas distintas → 1 fila Traspaso
     if (o.modulo === 'ahorros' && o.importe > 0 && o.bolsaId && (o.tipo === 'gasto' || o.tipo === 'ingreso')) {
       const f0 = new Date(o.fecha + 'T12:00:00').getTime();
@@ -1561,7 +1574,7 @@
     perdidas: tablaImp('perdidas', 'perd:'),
     ejercicios: tablaImp('ejercicios', 'ejer:'),
     rentas: tablaImp('rentas', 'rent:'),
-    bandeja: { pref: 'bn:', purga: x => x.borrado || x.estado === 'aceptada' || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
+    bandeja: { pref: 'bn:', purga: x => x.borrado || (x.estado === 'aceptada' && !(x.apuntado && x.apuntado.deudaId && Date.now() - x.ts < 400 * 864e5)) || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
     avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
     notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
     // Un solo registro que ocupa el documento entero (meta/comun)
@@ -1569,6 +1582,7 @@
   };
   const tablaDe = k => (k === '_aj' ? 'ajustes' : Object.keys(TABLAS).find(t => t !== 'interlocutores' && t !== 'ajustes' && k.startsWith(TABLAS[t].pref)) || 'interlocutores');
   const sinPermiso = e => /permission/i.test((e && (e.code || e.message)) || '');
+  // Los pagos de deudas aceptados se guardan 400: con ellos se reconoce el cargo del mes o del año siguiente
   const DIAS_PURGA = 60;   // la detección de avisos repetidos de la bandeja solo compara con el mismo día
 
   function registros(t, datos) {
@@ -2654,8 +2668,8 @@
     impPerfil, impLugares, impSueldos, ponerLugar, ponerSueldo,
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
-    deudas, getDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
-    bandeja, upsertBandeja, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
+    deudas, getDeuda, nombreDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    bandeja, upsertBandeja, entraBandeja, claveAviso, deudaHabitual, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, pintarAjustesNotif, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     registrarSW, pushConfig, setPushConfig, pushEstado, activarPushEsteDispositivo, desactivarPushEsteDispositivo, enviarWebPush, tieneWebPushPara,

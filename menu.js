@@ -281,7 +281,10 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (it.modulo !== 'ahorros' || !(it.importe > 0)) return null;
     try {
       const f0 = new Date((it.fecha || new Date().toISOString().slice(0, 10)) + 'T12:00:00').getTime();
-      const coincide = m => m && !m.borrado && m.tipo === it.tipo
+      // Un préstamo o un pago de deuda también es dinero que entra o que sale: el aviso del banco llega como ingreso o gasto
+      const C = window.VAComun, esDeu = t => t === 'deuda' || t === 'amortizacion';
+      const dir = (m, aviso) => !esDeu(m.tipo) ? m.tipo : aviso && m.tipoOrig ? m.tipoOrig : (m.tipo === 'deuda') === (C.sentidoDe(C.getDeuda(m.deudaId) || {}) !== 'me_deben') ? 'ingreso' : 'gasto';
+      const coincide = m => m && !m.borrado && dir(m, m.modulo) === dir(it, true)
         && Math.abs((Number(m.importe) || 0) - it.importe) <= 1
         && Math.abs((new Date((m.fecha || '2000-01-01') + 'T12:00:00').getTime() - f0) / 864e5) <= 2;
       if (it.tipo !== 'traspaso') {
@@ -441,6 +444,10 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
         const dup = !esInv ? dupAhorros(it, pendProp) : null;
         const chk = esStaking ? (!modOculto && Number(it.cantidad) > 0) : (!modOculto && !dup && (Number(it.importe) > 0));
+        // [K 01-01] Deudas: al aceptar se abre el alta con todo puesto, para elegir la deuda, repartir o crear otra
+        const esDeu = it.tipo === 'deuda' || it.tipo === 'amortizacion', entra = C.entraBandeja(it), hab = esDeu ? C.deudaHabitual(it) : null, dHab = hab && hab.tipo === it.tipo ? C.getDeuda(hab.deudaId) : null;
+        const oDeu = (t, txt) => `<option value="${t}"${it.tipo === t ? ' selected' : ''}>${txt}</option>`;
+        const optsDeu = esInv || (!mv.deudas && !esDeu) ? '' : entra ? oDeu('deuda', '↓ Deuda recibida') + oDeu('amortizacion', '↓ Me pagan una deuda') : oDeu('amortizacion', '↑ Pago de deuda') + oDeu('deuda', '↑ Presto dinero');
         const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
         const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
         const qtyVal = esStaking ? fmtQtyM(it.cantidad) : '';
@@ -495,11 +502,13 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
               <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
               <option value="ingreso"${it.tipo === 'ingreso' ? ' selected' : ''}>+ Ingreso</option>
               ${mv.bolsas || it.tipo === 'traspaso' ? `<option value="traspaso"${it.tipo === 'traspaso' ? ' selected' : ''}>⇄ Traspaso</option>` : ''}
+              ${optsDeu}
             </select>
             ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : ''}
           </div>
           ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}
-          ${!hayBolsaCobee && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
+          ${esDeu ? `<div class="bn-raw">${dHab ? 'Como la última vez: <b>' + escM(C.nombreDeuda(dHab)) + '</b>. Al aceptar lo confirmas.' : 'Al aceptar eliges la deuda.'}</div>` : ''}
+          ${!hayBolsaCobee && !esDeu && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
           <div class="num-aviso" role="status" hidden></div>
           ${detHtml}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(maskTxtM(it.raw))}</div>` : ''}
@@ -578,7 +587,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     bnEl.querySelectorAll('[data-bn-tipo]').forEach(sel => {
       sel.onchange = () => {
         const el = sel.closest('.bn-it'), x = el && C.bandeja(true).find(r => r.id === el.dataset.bnId);
-        if (x) { C.upsertBandeja(Object.assign({}, x, { tipo: sel.value })); pintarBandeja(); }
+        if (x) { const v = sel.value; C.upsertBandeja(Object.assign({}, x, { clave: C.claveAviso(x), tipo: v, tipoOrig: v === 'gasto' || v === 'ingreso' ? v : x.tipoOrig || x.tipo })); pintarBandeja(); }
       };
     });
     bnEl.querySelectorAll('[data-bn-fecha]').forEach(inp => {
@@ -613,6 +622,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       }
       let nAh = 0, nInv = 0;
       let ahData = null, invData = null;
+      const deDeuda = [];   // se confirman una a una en el alta de Ahorros
       const aceptadas = [];   // se marcan al final, solo si lo apuntado ha quedado guardado
       const leerAh = () => {
         if (ahData) return ahData;
@@ -697,6 +707,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
           const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
           const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
           const bolsaDestinoId = tipoM === 'traspaso' ? (el.querySelector('[data-bn-bdest]')?.value || orig.bolsaDestinoId || '') : '';
+          if (tipoM === 'deuda' || tipoM === 'amortizacion') { deDeuda.push(Object.assign({}, orig, { clave: C.claveAviso(orig), fecha, importe: imp, concepto, bolsaId })); return; }
           const ah = leerAh();
           const mov = {
             id: C.idApunte(orig),
@@ -718,12 +729,23 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       guardadas.forEach(x => C.upsertBandeja(x, { silencioso: true }));
       if (guardadas.length < aceptadas.length) avisarSinSitio('No se ha apuntado: sigue en la Bandeja.');
       if (aceptadas.length && !guardadas.length) return;   // sin repintar: se conserva lo corregido en las filas
+      deDeuda.forEach(x => C.upsertBandeja(x, { silencioso: true }));
       if (nAh || nInv) {
         if (C && C.sincronizarNtfyTrasLectura) C.sincronizarNtfyTrasLectura();
         window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
       }
-      pintarBandeja(); pintarCampana();
-      if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+      const acaba = () => { pintarBandeja(); pintarCampana(); if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on'); };
+      acaba();
+      const sigue = () => {
+        const x = deDeuda.shift(); if (!x) return;
+        let hecho = false;
+        C.abrirEnModulo('Ahorros', 'pago=&bn=' + encodeURIComponent(x.id), r => {
+          if (hecho) return; hecho = true;
+          if (r && r.id) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh: 1, nInv: 0 } }));
+          acaba(); sigue();
+        });
+      };
+      sigue();
     };
     reponerEscrito(escrito, false);
     const hoja = bnEl.querySelector('.va-hoja'); if (hoja && alto) hoja.scrollTop = alto;
