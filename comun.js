@@ -332,8 +332,9 @@
 
   // ---------- [K 08-12, F5] Impuestos: IMP_PERDIDA (pendiente de compensar según la Renta) + IMP_EJERCICIO (lo declarado por año) ----------
   // Privado: usuarios/{uid}/imp/perdidas {items} · usuarios/{uid}/imp/ejercicios {items}. Sin fiscalidad: lo declarado es blanco.
-  // IMP_RENTA (31-12): lo que se cobra por año y pagador. { anio, tipo:'nomina', nombre, bruto, ss, retenido } · { …, tipo:'autonomo', ingresos, gastos, cuota, retenido, pagos }
+  // IMP_RENTA (31-12): lo que se cobra por año y pagador. { anio, tipo:'nomina', nombre, bruto, exento, ss, retenido } · { …, tipo:'autonomo', ingresos, gastos, cuota, retenido, pagos }
   // y un registro 'rent-perfil' { comunidad, hijos } (dónde se declara). ss null = la calcula Impuestos.
+  // [K 01-01] 'rent-extra-AAAA' { anio, tipo:'extra', plan, deducciones, nota }: lo aportado al plan de pensiones y otras deducciones de ese año.
   const IMP_COL = { perdidas: 'perd', ejercicios: 'ejer', rentas: 'rent' };
   function impLista(col, incluirBorrados) { return Object.values((st.imp || {})[col] || {}).filter(x => x && x.id && (incluirBorrados || !x.borrado)); }
   function impUpsert(col, o, opciones) {
@@ -2603,8 +2604,10 @@
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
-    impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
+    impRentas: b => impLista('rentas', b).filter(x => x.id !== 'rent-perfil' && x.tipo !== 'extra'), upsertRenta: (o, op) => impUpsert('rentas', o, op),
     impPerfil: () => ((st.imp || {}).rentas || {})['rent-perfil'] || {}, ponerPerfil: o => impUpsert('rentas', Object.assign({}, o, { id: 'rent-perfil' })),
+    impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
+    ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
     deudas, getDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
     bandeja, upsertBandeja, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
