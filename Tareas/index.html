@@ -159,9 +159,9 @@ h2 .t{flex:1}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=54"></script>
-<script src="../backup.js?v=54"></script>
-<script src="../menu.js?v=54"></script>
+<script src="../comun.js?v=55"></script>
+<script src="../backup.js?v=55"></script>
+<script src="../menu.js?v=55"></script>
 
 <dialog id="dlg" class="va-dialogo"></dialog>
 <dialog id="mc" class="va-dialogo"></dialog>
@@ -171,7 +171,7 @@ h2 .t{flex:1}
 const TEST = /VidaAdultaTest/i.test(location.pathname);
 const avisoDlg = m => window.VAComun.dlg({ texto: m, soloOk: true, ok: 'Vale' });
 if (TEST) { const tb = document.getElementById('testbar'); if (tb) tb.hidden = false; document.title = 'Tareas TEST · VidaAdulta'; }
-const CLAVE = (TEST ? 'test-' : '') + 'tareas-v1'; // localStorage propio; NUNCA usar 'ahorros-ines-v1'
+const CLAVE = (TEST ? 'test-' : '') + 'tareas-v1'; // localStorage propio; nunca el de la app antigua de ahorros
 const SDK = '10.12.2';                           // Firebase JS SDK (CDN gstatic)
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCMnl4CMBpSMVJzC1vBw4kGOPFwDq3y6_M",
@@ -181,9 +181,9 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "138424289640",
   appId: "1:138424289640:web:8ece34477a2c0566602edd"
 };
-const ESPACIO = [TEST ? 'test_espacios' : 'espacios', 'comun']; // Firestore: espacio compartido Kike + Inés (aislado en TEST)
+const ESPACIO = [TEST ? 'test_espacios' : 'espacios', 'comun']; // Firestore: espacio de los dos (aislado en TEST)
 const ESPERA_SUBIDA_MS = 800;
-// [K 09-12, F9d] Listas «solo para mí»: la lista y sus tareas van a usuarios/{uid}/tlistas|ttareas (reglas de Firestore ya existentes; Inés no las lee).
+// [K 09-12, F9d] Listas «solo para mí»: la lista y sus tareas van a usuarios/{uid}/tlistas|ttareas (reglas de Firestore ya existentes; la otra persona no las lee).
 // Las compartidas siguen en el espacio común. Al pasar una lista a privada se deja en el común una lápida (aPrivado) para que desaparezca al otro.
 const PCOL = { listas: 'tlistas', tareas: 'ttareas' };
 const LISTAS_DEF = [                             // [K 25-11]
@@ -312,8 +312,7 @@ function avisarLista(listaId, accion, concepto) {
   const l = S.listas[listaId];
   if (!l || l.privada) return;
   if (window.VAComun && window.VAComun.avisarPareja) {
-    const rol = window.VAComun.miRol ? window.VAComun.miRol() : '';
-    const quien = rol === 'ines' ? 'Inés' : rol === 'kike' ? 'Kike' : '';
+    const quien = window.VAComun.miRol() ? window.VAComun.miNombre() : '';
     const msg = (quien ? quien + ' · ' : '') + accion + ': ' + concepto;
     window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), msg);
   }
@@ -1327,7 +1326,7 @@ async function iniciarFirebase() {
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const a = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email) window.VAComun.setMiRol(window.VAComun.rolDe(u.email)); if (u) conectar(); else vaciarPapelera(); pintarNube(); colaTareas(); });
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) window.VAComun.saberRol(u); if (u) conectar(); else vaciarPapelera(); pintarNube(); colaTareas(); });
   } catch (e) {
     if (typeof navigator === 'undefined' || navigator.onLine !== false) { console.error(e); fallo(e); setTimeout(iniciarFirebase, 15000); }
   } finally { iniciandoFb = false; }
@@ -1386,7 +1385,7 @@ async function colaTareas() {
     },
     demo: async () => {
       const L = [
-        { id: 'demo-l-casa', nombre: 'Casa con Inés (demo)', modo: 'hechas', orden: 10, privada: false },
+        { id: 'demo-l-casa', nombre: 'Casa de los dos (demo)', modo: 'hechas', orden: 10, privada: false },
         { id: 'demo-l-recados', nombre: 'Compra compartida (demo)', modo: 'archivar', orden: 11, privada: false, caracs: ['Ubicación'] },
         { id: 'demo-l-viaje', nombre: 'Escapada y planes (demo)', modo: 'hechas', orden: 12, privada: false, caracs: ['Responsable', 'Estado'] },
         { id: 'demo-l-privada', nombre: 'Personal solo mía (demo)', modo: 'hechas', orden: 13, privada: true }
@@ -1394,7 +1393,7 @@ async function colaTareas() {
       L.forEach(l => tocar('listas', { ...l, borrado: false, eliminado: false }));
       const T = [
         ['casa-1', 'demo-l-casa', 'Cambiar bombilla del baño', 'poco', 'poco', 'rapida', {}],
-        ['casa-2', 'demo-l-casa', 'Pintar el salón con Inés', 'medio', 'medio', 'larga', {}],
+        ['casa-2', 'demo-l-casa', 'Pintar el salón', 'medio', 'medio', 'larga', {}],
         ['casa-3', 'demo-l-casa', 'Pagar seguro del coche', 'mucho', 'mucho', 'rapida', {}],
         ['casa-4', 'demo-l-casa', 'Renovar DNI', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 20) }],
         ['casa-5', 'demo-l-casa', 'Revisar contrato luz', 'medio', 'medio', 'rapida', { est: 'hecho' }],
@@ -1409,9 +1408,9 @@ async function colaTareas() {
         ['rec-6', 'demo-l-recados', 'Pan integral', 'poco', 'poco', 'rapida', { est: 'hecho', archivada: true }],
         ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }],
         ['rec-7', 'demo-l-recados', 'Bolsas congelar', 'poco', 'poco', 'rapida', { borrado: true }],
-        ['via-1', 'demo-l-viaje', 'Reservar alojamiento costa', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 12), valores: { 'Responsable': 'Kike', 'Estado': 'Comparando' } }],
-        ['via-2', 'demo-l-viaje', 'Buscar restaurantes zona', 'medio', 'poco', 'rapida', { valores: { 'Responsable': 'Inés', 'Estado': 'Pendiente' } }],
-        ['via-3', 'demo-l-viaje', 'Confirmar seguro viaje', 'medio', 'fecha', 'rapida', { limite: sumarDias(hoy(), 25), est: 'hecho', valores: { 'Responsable': 'Kike', 'Estado': 'Listo' } }],
+        ['via-1', 'demo-l-viaje', 'Reservar alojamiento costa', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 12), valores: { 'Responsable': window.VAComun.miNombre(), 'Estado': 'Comparando' } }],
+        ['via-2', 'demo-l-viaje', 'Buscar restaurantes zona', 'medio', 'poco', 'rapida', { valores: { 'Responsable': window.VAComun.nombreOtro(), 'Estado': 'Pendiente' } }],
+        ['via-3', 'demo-l-viaje', 'Confirmar seguro viaje', 'medio', 'fecha', 'rapida', { limite: sumarDias(hoy(), 25), est: 'hecho', valores: { 'Responsable': window.VAComun.miNombre(), 'Estado': 'Listo' } }],
         ['sub-maleta', 'demo-l-casa', 'Preparar maleta', 'medio', 'medio', 'media', { esSublista: true }],
         ['mal-1', 'demo-l-casa', 'Cargador móvil', 'medio', 'medio', 'rapida', { sublistaId: 'demo-t-sub-maleta' }],
         ['mal-2', 'demo-l-casa', 'Cepillo de dientes', 'poco', 'poco', 'rapida', { sublistaId: 'demo-t-sub-maleta' }],

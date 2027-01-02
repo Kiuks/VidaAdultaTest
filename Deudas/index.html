@@ -162,8 +162,8 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=54"></script>
-<script src="../menu.js?v=54"></script>
+<script src="../comun.js?v=55"></script>
+<script src="../menu.js?v=55"></script>
 <script>
 (function(){
   'use strict';
@@ -405,7 +405,7 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     $('#dlgTit').textContent = d ? nomDe(d) : 'Nueva deuda';
     $('#nuevaBox').hidden = !!d;
     $('#fInt').value = ''; $('#fSen').value = 'debo'; $('#fComp').checked = false; $('#fCompBox').hidden = !C.miRol();
-    $('#fCompLbl').textContent = 'Compartida con ' + (C.miRol() === 'ines' ? 'Kike' : 'Inés') + ' (importe de los dos)';
+    $('#fCompLbl').textContent = 'Compartida con ' + C.nombreOtro() + ' (importe de los dos)';
     llenarIntsDeuda();
     $('#fPrin').value = d && d.principal ? String(d.principal).replace('.', ',') : '';
     $('#fEst').value = (d && d.estado) || 'abierta';
@@ -489,9 +489,9 @@ html.va-emb body > *:not(#dlg):not(#vaInt):not(.va-dialogo):not(.va-toast):not(.
     // [K 09-12, F9d] Regla 4: un nombre nuevo se da de alta con el editor único de interlocutor (el de Comunes)
     if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol], compartido: comp, volver: true }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
     else if (!o.sistema && !(o.roles || []).includes(rol)) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] }));
-    const pareja = o.id === 'int-kike' || o.id === 'int-ines';
+    const pareja = C.esIntPersona(o.id);
     if (comp && !pareja && !o.compartido) {
-      C.dlg({ titulo: 'Pasar a compartido', texto: `«${o.nombre}» pasará a ser compartido: ${C.miRol() === 'ines' ? 'Kike' : 'Inés'} lo verá en sus Interlocutores.`, ok: 'Seguir' }).then(si => { if (si) { C.upsert(Object.assign({}, C.get(o.id), { compartido: true })); $('#dlgOk').onclick(); } });
+      C.dlg({ titulo: 'Pasar a compartido', texto: `«${o.nombre}» pasará a ser compartido: ${C.nombreOtro()} lo verá en sus Interlocutores.`, ok: 'Seguir' }).then(si => { if (si) { C.upsert(Object.assign({}, C.get(o.id), { compartido: true })); $('#dlgOk').onclick(); } });
       return;
     }
     creada = C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen, compartido: comp }, base)).id;

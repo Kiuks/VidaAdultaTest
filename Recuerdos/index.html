@@ -757,8 +757,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=54"></script>
-<script src="../menu.js?v=54"></script>
+<script src="../comun.js?v=55"></script>
+<script src="../menu.js?v=55"></script>
 <script>
 (function () {
   'use strict';
@@ -799,9 +799,9 @@ nav.tabs button[data-apps]{color:var(--blue)}
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const MES_C = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   const nid = pref => pref + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const miRolActual = () => C.miRol() || C.rolDe(C.nube.user && C.nube.user.email) || 'kike';
-  const otroRolDe = r => (r === 'kike' ? 'ines' : 'kike');
-  const nomRol = r => (r === 'kike' ? 'Kike' : 'Inés');
+  const miRolActual = () => C.miRol() || C.rolActual();
+  const otroRolDe = r => C.otraPersona(r);
+  const nomRol = r => C.nombreDe(r);
   const parseCoord = v => { const n = parseFloat(String(v == null ? '' : v).trim().replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
   // Parse coordinates & optional place name from Google Maps URLs or "lat, lon"
@@ -1571,7 +1571,10 @@ nav.tabs button[data-apps]{color:var(--blue)}
   // pendientes o prefs, y un items_AAAA ({ list }) por año. Aquí se trabaja por colecciones { id: registro }.
   // Lo que se borra o cambia de sitio se apunta en st.borr; lo que falta sin estar apuntado se recupera.
   const COMP_COL = esTest ? 'test_compartidos' : 'compartidos', USER_COL = esTest ? 'test_usuarios' : 'usuarios';
-  const AMBITOS = ['pareja', 'privado'], PREFS = ['favs', 'itemHito', 'dayCovers'], AJUSTES = ['workerUrl', 'seedFavsInes', 'seededFavs'];
+  const AMBITOS = ['pareja', 'privado'], PREFS = ['favs', 'itemHito', 'dayCovers'], AJUSTES = ['workerUrl', 'seedFavs', 'seededFavs'];
+  // Favoritas que se ofrecen a la otra persona la primera vez. El campo antiguo lleva detrás de quién son; sin eso, son para la segunda persona
+  const semillaMia = d => { const k = Object.keys(d).find(k => /^seedFavs/.test(k) && d[k]), de = k ? k.slice(8).toLowerCase() : ''; return k && miRolActual() === (de || C.personas()[1]) ? d[k] : null; };
+  const semillaDe = d => d.seedFavs || d[Object.keys(d).find(k => /^seedFavs./.test(k))];
   const otroAmbito = a => (a === 'pareja' ? 'privado' : 'pareja');
   const ambitoNube = it => (it.ambito === 'privado' ? 'privado' : 'pareja');
   const tocar = x => { x.ts = Date.now(); return x; };   // el ts es lo que permite saber que una versión anterior ha repuesto datos viejos
@@ -1730,7 +1733,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     remoto.hitos = porId((V.hitos || {}).list);
     remoto.resumenes = resPorAnio(mp.resumenes);
     remoto.ajustes = {};
-    [['workerUrl', mp], ['seedFavsInes', mp], ['seededFavs', pr]].forEach(([k, d]) => { if (d[k]) remoto.ajustes[k] = d[k]; });
+    [['workerUrl', mp], ['seededFavs', pr]].forEach(([k, d]) => { if (d[k]) remoto.ajustes[k] = d[k]; }); if (semillaMia(mp)) remoto.ajustes.seedFavs = semillaMia(mp);
     return remoto;
   }
 
@@ -1837,8 +1840,8 @@ nav.tabs button[data-apps]{color:var(--blue)}
       }
     });
 
-    const sf = remoto.ajustes.seedFavsInes;
-    if (yo === 'ines' && Array.isArray(sf) && sf.length && !st.seededFavs && !remoto.ajustes.seededFavs && !Object.keys(st.favs).length && !Object.keys(remoto.favs).length) {
+    const sf = remoto.ajustes.seedFavs;
+    if (Array.isArray(sf) && sf.length && !st.seededFavs && !remoto.ajustes.seededFavs && !Object.keys(st.favs).length && !Object.keys(remoto.favs).length) {
       sf.forEach(id => { if (id) st.favs[id] = true; });
       st.seededFavs = true; tocado = true;
     }
@@ -1909,7 +1912,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     });
     const hay = cs => cs.some(c => Object.keys(subir[c]).length || borrar[c].length);
     const toca = {
-      pareja: hay(['pareja', 'pendientes', 'rechazados', 'resumenes']) || ['workerUrl', 'seedFavsInes'].some(k => k in subir.ajustes || borrar.ajustes.includes(k)),
+      pareja: hay(['pareja', 'pendientes', 'rechazados', 'resumenes']) || ['workerUrl', 'seedFavs'].some(k => k in subir.ajustes || borrar.ajustes.includes(k)),
       privado: hay(['privado', 'hitos', ...PREFS]) || 'seededFavs' in subir.ajustes
     };
     AMBITOS.forEach(a => { if (anios[a].length || Object.keys(deja[a]).length) toca[a] = true; });
@@ -1958,7 +1961,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
           const n = Object.assign({}, d, { itemBuckets: (d && d.itemBuckets) || [], ts: ahora, cierre: ahora });
           if (a === 'pareja') {
             if (hay(['resumenes'])) n.resumenes = resEnOrden(mezcla(resPorAnio(n.resumenes), 'resumenes'));
-            ['workerUrl', 'seedFavsInes'].forEach(k => { if (k in subir.ajustes) n[k] = subir.ajustes[k]; });
+            ['workerUrl', 'seedFavs'].forEach(k => { if (k in subir.ajustes) n[k] = subir.ajustes[k]; });
             if (borrar.ajustes.includes('workerUrl')) n.workerUrl = '';
           }
           return n;
@@ -1985,7 +1988,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
     const s = sesion = { uid, clave: 'recuerdos:' + uid, docs: {}, vistos: {}, vieja: {}, donde: {}, arreglos: [], sinBorrar: new Set() };
     try {
       Object.assign(s, await initFb());
-      await listo;
+      await listo; await C.saberRol({ uid });
       if (st.uid && st.uid !== uid) {   // otra cuenta en este navegador: cada una conserva su copia
         await VASync.base.guardar(COPIA + '@' + st.uid, st);
         st = normalizeState((await VASync.base.leer(COPIA + '@' + uid)) || {});
@@ -5761,7 +5764,7 @@ nav.tabs button[data-apps]{color:var(--blue)}
       if (st.demo) await sustituirTest({ workerUrl: st.workerUrl });
       if (data.workerUrl) { st.workerUrl = String(data.workerUrl).trim().replace(/\/+$/, ''); mediaToken = null; olvidarBorrado('ajustes', 'workerUrl'); }
       if (Array.isArray(data.resumenes)) st.resumenes = resEnOrden(Object.assign(resPorAnio(st.resumenes), resPorAnio(data.resumenes)));
-      if (Array.isArray(data.seedFavsInes)) st.seedFavsInes = data.seedFavsInes.slice();
+      if (Array.isArray(semillaDe(data))) st.seedFavs = semillaDe(data).slice();
       if (data.favs && typeof data.favs === 'object' && !Array.isArray(data.favs)) Object.keys(data.favs).forEach(id => { if (data.favs[id]) setFav(id, true); });
       data.hitos.forEach(h => { if (h && h.id) ponerTarjeta(h); });
       st.hitos.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));

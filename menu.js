@@ -55,7 +55,7 @@
       { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
     ];
     if (verInv()) mods.push({ nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' });
-    // [K 08-12, F4] Deudas: solo si hay alguna DEU_DEUDA (también la compartida con la pareja → a Inés le aparece)
+    // [K 08-12, F4] Deudas: solo si hay alguna DEU_DEUDA (también la compartida con la pareja → le aparece a los dos)
     try { if (/^Deudas$/i.test(actual) || (window.VAComun && window.VAComun.deudas().length)) mods.push({ nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' }); } catch (e) {}
     // [K 08-12, F5] Impuestos: con «Mostrar Inversión y Deudas» o si ya hay datos de Impuestos
     try { if (/^Impuestos$/i.test(actual) || verInv() || (window.VAComun && (window.VAComun.impPerdidas().length || window.VAComun.impEjercicios().length))) mods.push({ nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' }); } catch (e) {}

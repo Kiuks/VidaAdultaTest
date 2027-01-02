@@ -1,7 +1,7 @@
 // VidaAdulta · Común (F1 modelo v4 [K 08-12]): maestro COM_INTERLOCUTOR + COM_AJUSTES + cola de órdenes Test.
 // Se carga en todas las apps ANTES de su script y DESPUÉS de sync.js (memoria, mezcla y motor de sincronización); nube Firestore opcional (mismo SDK y config que las apps).
 //  - Interlocutor = BP tipo SAP: roles plataforma / acreedor / deudor. Privado por defecto (usuarios/{uid}/maestros/interlocutores);
-//    compartido → compartidos/pareja/maestros/interlocutores (mismo id). Kike e Inés = fijos de sistema (no se guardan).
+//    compartido → compartidos/pareja/maestros/interlocutores (mismo id). Las dos personas de la app = fijas de sistema (no se guardan).
 //  - COM_AJUSTES: módulos visibles (verAvanzado = «Mostrar Inversión y Deudas»), en usuarios/{uid}/meta/comun.
 //  - Cola Test: Comunes pide una orden (copiar/demo/vaciar/restaurar) y cada app la ejecuta con su propia lógica al abrirse.
 (function () {
@@ -93,13 +93,89 @@
     appId: '1:138424289640:web:8ece34477a2c0566602edd'
   };
   const ROLES = ['plataforma', 'acreedor', 'deudor', 'cuenta'];
-  const SISTEMA = [
-    { id: 'int-kike', nombre: 'Kike', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 },
-    { id: 'int-ines', nombre: 'Inés', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 }
-  ];
+  // ---------- [K 02-01] Las dos personas de la app ----------
+  // compartidos/pareja/maestros/personas: { etiqueta: { n (1|2), uid, nombre, por } }. La etiqueta es la que llevan los datos (quién paga, para quién es un aviso…):
+  // aquí no se escribe ninguna; sale de ese documento o, mientras falte, de los datos que ya hay. Una pareja nueva usa p1 y p2.
+  // Quién es cada cuenta también está ahí (uid), y cómo se llama lo escribe ella en Perfil › Mis datos.
+  const NUEVAS = ['p1', 'p2']; let memoPersonas = null;
+  function personas() {
+    if (memoPersonas) return memoPersonas;
+    const p = st.personas || {}, l = Object.keys(p).sort((a, b) => (p[a].n || 9) - (p[b].n || 9) || (a < b ? 1 : -1)), pon = x => { if (x && typeof x === 'string' && l.length < 2 && !l.includes(x)) l.push(x); };
+    if (l.length < 2) {
+      pon(st.rol); Object.keys(st.notifComp || {}).filter(k => k !== '_cfg').forEach(pon);
+      Object.values(st.deudas || {}).forEach(d => Object.keys((d && d.sentidos) || {}).forEach(pon));
+      ((leerLocal('va-ahorros-compartidos') || {}).list || []).forEach(g => ((g && g.partes) || []).forEach(x => pon(x.e)));
+      Object.values(st.avisos || {}).forEach(a => { if (a) { pon(a.para); pon(a.de); } });
+      NUEVAS.forEach(pon);
+    }
+    return (memoPersonas = l.slice(0, 2));
+  }
+  const esPersona = r => personas().includes(r);
+  const otraPersona = r => personas()[r === personas()[0] ? 1 : 0];
+  const uidDe = r => ((st.personas || {})[r] || {}).uid || '';
+  // De quién es una cuenta. '' = aún no se sabe (dispositivo nuevo: saberRol lo mira en la nube).
+  function rolDeCuenta(u) {
+    if (!u || !u.uid) return '';
+    const l = personas(), suyo = l.find(r => uidDe(r) === u.uid); if (suyo) return suyo;
+    if (esPersona(st.rol) && !uidDe(st.rol) && (!st.uid || st.uid === u.uid)) return st.rol;
+    return l.some(uidDe) ? l.find(r => !uidDe(r)) || l[1] : '';
+  }
+  const buscandoRol = {};
+  async function saberRol(u) {
+    if (!u || !u.uid) return '';
+    let r = rolDeCuenta(u);
+    if (!r && await cargarSdk()) r = await (buscandoRol[u.uid] ||= averiguarRol(u).finally(() => { delete buscandoRol[u.uid]; }));
+    if (r) setMiRol(r); return r;
+  }
+  async function averiguarRol(u) {
+    let n = null, hayDeAntes = false;
+    try {
+      let p, d, g = [];
+      if (M.mock) { const x = await M.mock.leer(u.uid); p = x.personas; n = x.notifComp; d = x.deuComp; g = x.gastos || []; }
+      else {
+        const lee = async ref => { const x = await S.leerDoc(M.fs, ref); return x.existe ? (x.datos || {}).items : null; };
+        p = await lee(docPersonas()); if (!p) { n = await lee(docNotifComp()); d = await lee(docDeuComp()); g = (await leerLista(M.fs.collection(db, COMP, 'pareja', 'gastos'))).docs.map(x => x.data()); }
+      }
+      hayDeAntes = g.some(x => ((x && x.partes) || []).some(y => !NUEVAS.includes(y.e))) || Object.keys(n || {}).some(k => k !== '_cfg' && !NUEVAS.includes(k)) || Object.values(d || {}).some(x => Object.keys((x && x.sentidos) || {}).some(k => !NUEVAS.includes(k)));
+      if (p) st.personas = Object.assign({}, p, st.personas); if (n) st.notifComp = Object.assign({}, n, st.notifComp); guardar();
+    } catch (e) { return ''; }
+    // Con datos de antes y nadie apuntado no se adivina: lo arregla el primer dispositivo que ya sabía quién era
+    return rolDeCuenta(u) || (!hayDeAntes && personas().every(x => NUEVAS.includes(x)) ? personas()[0] : '');
+  }
+  // Deja apuntado qué cuenta es la mía (y, si sale de los datos, la etiqueta del otro)
+  function apuntarCuenta() {
+    const r = rolConfirmado(), o = otraPersona(r), p = (st.personas ||= {}); if (!r || !nube.user || rolDeCuenta(nube.user) !== r) return;
+    if (!p[o] && !NUEVAS.includes(o)) { p[o] = { n: (p[r] || {}).n === 2 ? 1 : 2, ts: 1 }; st.pend['per:' + o] = 1; }
+    if (!uidDe(r)) { p[r] = Object.assign({}, p[r], { uid: nube.user.uid, n: (p[r] || {}).n || ((p[o] || {}).n === 1 ? 2 : 1), ts: Date.now() }); st.pend['per:' + r] = 1; }
+    else if (!p[r].n) { p[r] = Object.assign({}, p[r], { n: (p[o] || {}).n === 1 ? 2 : 1, ts: Date.now() }); st.pend['per:' + r] = 1; }
+    if (st.pend['per:' + r] || st.pend['per:' + o]) { guardar(); programar(); emitir(); }
+  }
+  const nombreGuardado = r => String((((st.personas || {})[r]) || {}).nombre || '').trim();
+  const nombreDe = r => nombreGuardado(r) || 'Persona ' + (personas().indexOf(r) === 1 ? 2 : 1);
+  const miNombre = () => nombreDe(rolActual()), nombreOtro = () => nombreDe(otraPersona(rolActual()));
+  // El de tu pareja solo se puede poner mientras no lo haya escrito ella
+  const puedoNombrar = r => esPersona(r) && (r === rolActual() || !nombreGuardado(r) || st.personas[r].por !== r);
+  function setNombre(nombre, r = rolActual()) {
+    const n = String(nombre || '').trim().replace(/\s+/g, ' ').slice(0, 24); if (!n || !puedoNombrar(r)) return false;
+    if (n === nombreGuardado(r) && st.personas[r].por === rolActual()) return true;
+    (st.personas ||= {})[r] = Object.assign({}, st.personas[r], { nombre: n, por: rolActual(), ts: Date.now() }); st.pend['per:' + r] = 1;
+    guardar(); programar(); emitir(); return true;
+  }
+  async function pedirNombre(r = rolActual()) {
+    const mio = r === rolActual(), n = await dlg({ titulo: mio ? '¿Cómo te llamas?' : '¿Cómo se llama tu pareja?', texto: mio ? 'Es el nombre que verá tu pareja en los avisos y en lo compartido.' : 'Cuando lo escriba en su móvil, valdrá el suyo.', campo: { valor: nombreGuardado(r), placeholder: 'Nombre' }, ok: 'Guardar' });
+    return n ? setNombre(n, r) : false;
+  }
+  // Obligatorio: si falta el mío se pide al entrar en cualquier app, en cuanto la nube confirma que no está. Se propone el de la cuenta de Google.
+  let nombrePedido = false;
+  async function exigirNombre() {
+    if (nombrePedido || M.mock || esEmbebido() || !rolConfirmado() || nombreGuardado(rolActual()) || document.querySelector('dialog[open]')) return;
+    nombrePedido = true; let g = ''; try { g = localStorage.getItem(NOMBRE_KEY) || ''; } catch (e) {}
+    const n = await dlg({ titulo: '¿Cómo te llamas?', texto: 'Es el nombre que verá tu pareja en los avisos y en lo compartido. Lo puedes cambiar en Perfil.', campo: { valor: g.trim().split(/\s+/)[0] || '', placeholder: 'Nombre' }, soloOk: true, ok: 'Guardar' });
+    if (typeof n === 'string') setNombre(n);
+  }
+  const idDePersona = r => 'int-' + r, esIntPersona = id => personas().some(r => idDePersona(r) === id);
+  const sistema = () => personas().map(r => ({ id: idDePersona(r), nombre: nombreDe(r), roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 }));
 
-  // De quién es una cuenta. '' si no hay correo.
-  const rolDe = email => !email ? '' : /^lound/i.test(email) ? 'kike' : 'ines';
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -125,7 +201,7 @@
     return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {}, rentas: {} }, bandeja: {}, notifComp: {}, avisos: {} };
   }
   let st = cargar();
-  const guardar = () => S.guardar(KEY, st);
+  const guardar = () => { memoPersonas = null; return S.guardar(KEY, st); };
   // Datos de otra app en este navegador (null si no hay). Se recuerda lo leído: enUso los consulta una vez por interlocutor.
   const leidos = {};
   function leerLocal(clave) {
@@ -137,11 +213,11 @@
   }
 
   const oyentes = [];
-  function emitir() { oyentes.forEach(f => { try { f(); } catch (e) { console.warn('VAComun', e); } }); }
+  function emitir() { memoPersonas = null; oyentes.forEach(f => { try { f(); } catch (e) { console.warn('VAComun', e); } }); }
 
   // ---------- Interlocutores ----------
   function todos(incluirBorrados) {
-    const out = SISTEMA.map(x => Object.assign({}, x));
+    const out = sistema();
     Object.values(st.items).forEach(x => { if (x && x.id && (incluirBorrados || !x.borrado)) out.push(x); });
     return out;
   }
@@ -151,7 +227,7 @@
   }
   // Un interlocutor fusionado lleva a aquel en el que se fusionó (y si ese también se fusionó, al último).
   function get(id) {
-    const crudo = i => SISTEMA.find(x => x.id === i) || st.items[i] || null;
+    const crudo = i => (esIntPersona(i) ? sistema().find(x => x.id === i) : st.items[i]) || null;
     let x = crudo(id); const vistos = new Set();
     while (x && x.borrado && x.fusionadoEn && !vistos.has(x.id)) { vistos.add(x.id); const y = crudo(x.fusionadoEn); if (!y) break; x = y; }
     return x;
@@ -183,14 +259,14 @@
   }
   function upsert(o, opciones) {
     if (!o) return null;
-    if (SISTEMA.some(x => x.id === o.id)) return get(o.id);
+    if (esIntPersona(o.id)) return get(o.id);
     const prev = o.id ? st.items[o.id] : null;
     const obj = limpiar(Object.assign({}, prev || {}, o, { id: o.id || nid(), ts: (opciones && opciones.conservarTs && o.ts) ? o.ts : Date.now() }));
     if (!obj.creadoPor && nube.user) obj.creadoPor = nube.user.email || nube.user.uid;
     st.items[obj.id] = obj; st.pend[obj.id] = 1;
     guardar(); programar(); emitir();
     if (obj.compartido && !obj.demo && !(opciones && opciones.silencioso)) {
-      const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
+      const quien = miNombre();
       const acc = obj.borrado ? 'ha eliminado' : prev ? 'ha editado' : 'ha añadido';
       avisarPareja('comunes', 'Interlocutor compartido', `${quien} ${acc} «${obj.nombre}»`);
     }
@@ -290,30 +366,30 @@
   }
 
   // ---------- [K 08-12, F4] DEU_DEUDA (cabecera; el saldo sale siempre de AHO_MOV.deudaId) ----------
-  // Privada: usuarios/{uid}/maestros/deudas · compartida (préstamo formal Kike↔Inés): compartidos/pareja/maestros/deudas.
-  // Compartida: sentidos = {kike, ines}; cada uno ve el suyo y el interlocutor es el otro.
+  // Privada: usuarios/{uid}/maestros/deudas · compartida (préstamo entre los dos): compartidos/pareja/maestros/deudas.
+  // Compartida: sentidos = {persona: sentido}; cada uno ve el suyo y el interlocutor es el otro.
   const invSentido = x => x === 'debo' ? 'me_deben' : 'debo';
   const nidD = () => 'deu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   function deudas(incluirBorradas) { return Object.values(st.deudas || {}).filter(d => d && d.id && (incluirBorradas || !d.borrado)); }
   function getDeuda(id) { return (st.deudas || {})[id] || null; }
   function miRol() { return st.rol || ''; }
-  function setMiRol(r) { if ((r === 'kike' || r === 'ines') && st.rol !== r) { st.rol = r; guardar(); } }
+  function setMiRol(r) { memoPersonas = null; if (esPersona(r) && st.rol !== r) { st.rol = r; guardar(); } }
   function sentidoDe(d) { if (!d) return ''; if (d.compartido && d.sentidos) return d.sentidos[miRol()] || d.sentido || 'debo'; return d.sentido || 'debo'; }
-  function interlocutorDe(d) { if (!d) return null; if (d.compartido && !d.interlocutorId) return get(miRol() === 'ines' ? 'int-kike' : 'int-ines'); return get(d.interlocutorId); }
+  function interlocutorDe(d) { if (!d) return null; if (d.compartido && !d.interlocutorId) return get(idDePersona(otraPersona(rolActual()))); return get(d.interlocutorId); }
   function upsertDeuda(o, opciones) {
     if (!o) return null;
     const prev = o.id ? st.deudas[o.id] : null;
     const d = Object.assign({}, prev || {}, o, { id: o.id || nidD(), ts: Date.now() });
     if (!d.borrado) delete d.borrado;
     d.sentido = d.sentido === 'me_deben' ? 'me_deben' : 'debo';
-    // Préstamo entre Kike e Inés (sin interlocutorId): cada uno ve el sentido contrario. Deuda compartida con un tercero (hipoteca): mismo sentido para los dos.
-    if (d.compartido && !d.sentidos) { const yo = miRol() || 'kike'; d.sentidos = { [yo]: d.sentido, [yo === 'kike' ? 'ines' : 'kike']: d.interlocutorId ? d.sentido : invSentido(d.sentido) }; }
+    // Préstamo entre los dos (sin interlocutorId): cada uno ve el sentido contrario. Deuda compartida con un tercero (hipoteca): mismo sentido para los dos.
+    if (d.compartido && !d.sentidos) { const yo = rolActual(); d.sentidos = { [yo]: d.sentido, [otraPersona(yo)]: d.interlocutorId ? d.sentido : invSentido(d.sentido) }; }
     if (!d.estado) d.estado = 'abierta';
     if (!d.creadoPor && nube.user) d.creadoPor = nube.user.email || nube.user.uid;
     st.deudas[d.id] = d; st.pend['deu:' + d.id] = 1;
     guardar(); programar(); emitir();
     if (d.compartido && !d.demo && !(opciones && opciones.silencioso)) {
-      const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
+      const quien = miNombre();
       const acc = d.borrado ? 'ha eliminado' : prev ? 'ha editado' : 'ha añadido';
       const nomInt = (interlocutorDe(d) && interlocutorDe(d).nombre) || '';
       avisarPareja('deudas', 'Deuda compartida', `${quien} ${acc} deuda${nomInt ? ' (' + nomInt + ')' : ''}${d.nota ? ': ' + d.nota : ''}`);
@@ -323,7 +399,7 @@
   // Cabecera abierta para ese interlocutor (o la pareja); si no hay, la crea mínima.
   const nombreDeuda = d => [d.nota, (o => o && !o.borrado ? o.nombre : '')(interlocutorDe(d))].filter(Boolean).join(' · ') || 'Deuda sin nombre';
   function deudaAbierta(interlocutorId, sentido, crear, compartido) {
-    const esPareja = interlocutorId === 'int-kike' || interlocutorId === 'int-ines';
+    const esPareja = esIntPersona(interlocutorId);
     const ok = x => x.estado !== 'cerrada' && (!sentido || sentidoDe(x) === sentido) &&
       (esPareja ? (x.compartido && !x.interlocutorId) : (idFinal(x.interlocutorId) === idFinal(interlocutorId) && !!x.compartido === !!compartido));
     const d = deudas().find(ok);
@@ -375,7 +451,7 @@
     return ah && typeof ah.verAvanzado === 'boolean' ? ah.verAvanzado : null;
   }
   // [K 08-12, F9; 13-12 Bolsas Q5; 24-12 Recuerdos] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
-  // Por defecto Ahorros y Tareas; Bolsas y Recuerdos apagados por defecto (Inés no ve cambios hasta activarlo).
+  // Por defecto Ahorros y Tareas; Bolsas y Recuerdos apagados por defecto: nadie ve cambios hasta activarlos.
   const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'simulador', 'bolsas', 'recuerdos'];
   function modulos() {
     const av = verAvanzado() === true, m = st.ajustes.modulos;
@@ -528,8 +604,8 @@
   }
   // «Traspaso propio» = el banco dice que te lo envía alguien que se llama como tú. Se compara con el nombre de tu cuenta de Google,
   // que solo se guarda en este dispositivo: sin tildes, en cualquier orden y aunque falte un apellido; nunca con una sola palabra en común.
-  const APODOS = { kike: 'enrique', quique: 'enrique', pepe: 'jose', paco: 'francisco', nacho: 'ignacio', lola: 'dolores' };
-  const palabrasNombre = s => new Set(norm(s).split(' ').filter(x => x.length > 1 && !['de', 'del', 'la', 'las', 'los'].includes(x)).map(x => APODOS[x] || x));
+  const APODOS = { quique: 'enrique', pepe: 'jose', paco: 'francisco', nacho: 'ignacio', lola: 'dolores' };
+  const palabrasNombre = s => new Set(norm(s).split(' ').filter(x => x.length > 1 && !['de', 'del', 'la', 'las', 'los'].includes(x)).map(x => x.replace(/k(?=[ei])/g, 'qu')).map(x => APODOS[x] || x));
   function esMiNombre(otro) {
     let mio = ''; try { mio = localStorage.getItem(NOMBRE_KEY) || ''; } catch (e) {}
     const a = palabrasNombre(mio), b = palabrasNombre(otro), [corto, largo] = a.size <= b.size ? [a, b] : [b, a];
@@ -784,7 +860,7 @@
     return out;
   }
   function notifCfg(rol) {
-    const r = rol || miRol() || 'kike';
+    const r = rol || rolActual();
     const c = (st.notifComp || {})[r] || {};
     const apps = normAppsNotif(c);
     const pushSubs = Array.isArray(c.pushSubs) ? c.pushSubs.filter(s => s && s.endpoint && s.keys) : [];
@@ -796,7 +872,7 @@
     return apps[m] || { propias: false, compartidas: false };
   }
   function setNotifCfg(cambios, rol) {
-    const r = rol || miRol() || 'kike';
+    const r = rol || rolActual();
     st.notifComp ||= {};
     const prev = notifCfg(r);
     const apps = {};
@@ -839,7 +915,7 @@
   const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', recuerdos: 'Recuerdos', comunes: 'Perfil' };
   const PUSH_APP_DIR = { tareas: 'Tareas/', ahorros: 'Ahorros/', inversiones: 'Inversiones/', deudas: 'Deudas/', impuestos: 'Impuestos/', recuerdos: 'Recuerdos/', comunes: 'Comunes/' };
   const VAPID_PUBLIC_KEY_DEF = 'BDoxDK9YYplyNhmNNTKGtFRcX9VH2d9sK0L_5HCEnfswLqmbVb7rWnqMD3JCSIEvJH7h6khSW_Lb3TpkCacngBE';
-  const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
+  const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || rolActual());
 
   // ---------- [K 22-12] Service Worker (offline-first + Web Push nativo) ----------
   let swRegProm = null;
@@ -1046,7 +1122,7 @@
       return Promise.resolve({ ok: true, mock: true, sent: subs.length });
     }
     if (!pcfg.workerUrl) return Promise.resolve({ ok: false, error: 'Falta la URL del Cloudflare Worker en Perfil › Ajustes › Notificaciones' });
-    if (!subs.length) return Promise.resolve({ ok: false, error: 'Sin dispositivos activados para ' + (rol === 'ines' ? 'Inés' : 'Kike') });
+    if (!subs.length) return Promise.resolve({ ok: false, error: 'Sin dispositivos activados para ' + nombreDe(rol) });
     return getAuthIdToken().then(token => {
       if (!token) return { ok: false, error: 'Entra con Google para enviar avisos Web Push' };
       return fetch(pcfg.workerUrl + '/send', {
@@ -1175,10 +1251,10 @@
   }
   const rolConfirmado = () => {
     let yo = miRol();
-    if (!yo && nube.user && nube.user.email) { yo = rolDe(nube.user.email); setMiRol(yo); }
+    if (!yo && nube.user) { yo = rolDeCuenta(nube.user); setMiRol(yo); }
     return yo || '';
   };
-  const rolActual = () => rolConfirmado() || 'kike';
+  const rolActual = () => rolConfirmado() || personas()[0];
   const nidAv = () => 'av-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   function avisosPareja(incluirLeidos) {
     const yo = rolActual();
@@ -1240,7 +1316,7 @@
     const mod = String(appKey || 'ahorros').toLowerCase();
     const yo = rolConfirmado();
     if (!yo) return false;
-    const otro = yo === 'kike' ? 'ines' : 'kike';
+    const otro = otraPersona(yo);
     const cfg = notifCfg(otro);
     // [K 23-12] El interruptor Compartidas gobierna TODO (campana 🔔, toast in-app y push externo); tus acciones nunca te avisan.
     if (!(cfg.apps && cfg.apps[mod] && cfg.apps[mod].compartidas)) return false;
@@ -1264,8 +1340,8 @@
     return true;
   }
   function probarNotifPareja() {
-    const yo = rolActual(), otro = yo === 'kike' ? 'ines' : 'kike';
-    const msg = (yo === 'kike' ? 'Kike' : 'Inés') + ' ha enviado un aviso de prueba.';
+    const yo = rolActual(), otro = otraPersona(yo);
+    const msg = nombreDe(yo) + ' ha enviado un aviso de prueba.';
     guardarAvisoPareja({
       id: nidAv(), para: otro, de: yo, modulo: 'ahorros', prueba: true,
       titulo: 'VidaAdulta · prueba de pareja', mensaje: msg,
@@ -1311,6 +1387,7 @@
   const docDeuComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'deudas');
   const docImp = (uid, col) => M.fs.doc(db, ROOT, uid, 'imp', col);
   const docBandeja = uid => M.fs.doc(db, ROOT, uid, 'bandeja', 'items');
+  const docPersonas = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'personas');
   const docNotifComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'notif');
   const docAvisosComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'avisos');
   const colIngesta = uid => M.fs.collection(db, ROOT, uid, 'ingesta');
@@ -1493,7 +1570,7 @@
     });
   }
   // [K 15-12] Drenado silencioso de notificaciones recibidas en segundo plano (MacroDroid HTTP POST → usuarios/{uid}/ingesta)
-  // Solo corre si el módulo Bolsas está activo (Inés: 0 lecturas, 0 impacto). Borra de ingesta SOLO tras subir a bandeja/items.
+  // Solo corre si el módulo Bolsas está activo (si no: 0 lecturas). Borra de ingesta SOLO tras subir a bandeja/items.
   async function drenarIngesta(uid) {
     const u = uid || (nube.user && nube.user.uid);
     if (!u || !M || drenandoIngesta || !modulos().bolsas) return 0;
@@ -1557,6 +1634,7 @@
     bandeja: { pref: 'bn:', purga: x => x.borrado || (x.estado === 'aceptada' && !(x.apuntado && x.apuntado.deudaId && Date.now() - x.ts < 400 * 864e5)) || (x.estado === 'descartada' && !x.origen), leer: () => (st.bandeja ||= {}), poner: m => { st.bandeja = m; setTimeout(conciliarBandeja, 0); }, priv: docBandeja, mock: r => r.bandeja, mockPon: (uid, x) => M.mock.escribirBandeja && M.mock.escribirBandeja(uid, conBorrado(x)) },
     avisos: { pref: 'av:', purga: x => x.borrado || x.leido, leer: () => (st.avisos ||= {}), poner: ponerAvisos, comp: docAvisosComp, mock: r => r.avisos, mockPon: (uid, x) => M.mock.escribirAviso && M.mock.escribirAviso(conBorrado(x)) },
     notif: { pref: 'ntf:', porClave: true, leer: () => (st.notifComp ||= {}), poner: m => { st.notifComp = m; }, comp: docNotifComp, mock: r => r.notifComp, mockPon: (uid, x, id) => M.mock.escribirNotif && M.mock.escribirNotif(id, x) },
+    personas: { pref: 'per:', porClave: true, leer: () => (st.personas ||= {}), poner: m => { st.personas = m; }, comp: docPersonas, mock: r => r.personas, mockPon: (uid, x, id) => M.mock.escribirPersona && M.mock.escribirPersona(id, x) },
     // Un solo registro que ocupa el documento entero (meta/comun)
     ajustes: { pref: '_aj', entero: true, leer: () => (typeof st.ajustes.verAvanzado === 'boolean' ? { _aj: st.ajustes } : {}), poner: m => { st.ajustes = m._aj || {}; }, priv: docAj, mock: r => (r.aj && typeof r.aj.verAvanzado === 'boolean' ? { _aj: r.aj } : {}), mockPon: (uid, x) => M.mock.escribirAj(uid, x) }
   };
@@ -1569,7 +1647,7 @@
     if (TABLAS[t].entero) return datos && typeof datos.verAvanzado === 'boolean' ? { _aj: datos } : {};
     const out = {};
     Object.entries((datos && datos.items) || {}).forEach(([k, x]) => {
-      if (TABLAS[t].porClave) { if (x && (k === 'kike' || k === 'ines' || k === '_cfg')) out[k] = x; }
+      if (TABLAS[t].porClave) { if (x && typeof x === 'object') out[k] = x; }
       else if (x && x.id) out[x.id] = sinBorrado(x);
     });
     return out;
@@ -1646,6 +1724,7 @@
         fallos[t] = fase === 'error' ? e : null;
         if (fase === 'ok') {
           Object.keys(subiendo).filter(k => st.pend[k] && tsLocal(k) === subiendo[k]).forEach(k => { delete st.pend[k]; hecho = true; }); if (hecho) guardar();
+          if (t === 'personas') { apuntarCuenta(); setTimeout(exigirNombre, 800); }
           if (avisosVistos && nube.estado !== 'ok') { nube.estado = 'ok'; hecho = true; }
         }
         const f = Object.values(fallos).filter(x => x && !(sinPermiso(x) && nube.compartidoOk === false));
@@ -1688,7 +1767,7 @@
       Object.values(motores).forEach(m => m.parar()); motores = {}; fallos = {}; avisosVistos = false; deLaNube = {};
       nube.user = u ? { uid: u.uid, email: u.email || '' } : null; nube.error = '';
       if (!u) { nube.estado = 'sin-cuenta'; alSaberSesion(); emitir(); return; }
-      if (u.email) setMiRol(rolDe(u.email));
+      await saberRol(u);
       if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; alSaberSesion(); emitir(); return; }
       st.uid = u.uid; guardar();
       if (u.displayName) apuntar(NOMBRE_KEY, u.displayName);
@@ -1920,7 +1999,7 @@
   function editarInterlocutor(x, o) {
     o = o || {};
     return new Promise(res => {
-      if (x && x.sistema) { dlg({ texto: 'Kike e Inés son fijos: no se editan.', soloOk: true, ok: 'Vale' }).then(() => res(null)); return; }
+      if (x && x.sistema) { dlg({ texto: `${x.nombre} es una de las dos personas de la app: su nombre se cambia en Perfil › Mis datos.`, soloOk: true, ok: 'Vale' }).then(() => res(null)); return; }
       estilo('vaIntSt', `#vaInt{inset:auto 0 0;margin:0 auto;border:0}#vaInt::backdrop{background:var(--va-velo)}
 #vaInt label.f{display:block;font-size:.8rem;color:var(--va-suave);margin:10px 0 4px}
 #vaInt input[type=text],#vaInt input[type=date],#vaInt select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:15px;background:var(--va-tarjeta);color:var(--va-texto)}
@@ -2746,7 +2825,7 @@
   }
 
   window.VAComun = {
-    esTest, P, ROLES, norm, rolDe, leerNumero, num, avisoNumero, liberarEspacioLocal, guardarSeguro,
+    esTest, P, ROLES, norm, rolDeCuenta, saberRol, leerNumero, num, avisoNumero, liberarEspacioLocal, guardarSeguro,
     CADUCIDAD_SEGUNDO_PLANO_MS, hayFormularioEnCurso, irInicio, pestInicial,
     cifrasOcultas, setCifrasOcultas, toggleCifrasOcultas, maskTextoCifras,
     firebaseConfig: FIREBASE_CONFIG, getAuthIdToken,
@@ -2762,7 +2841,7 @@
     escenarios: () => impLista('escenarios').filter(x => x.tipo !== 'aporta').sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')), upsertEscenario: o => impUpsert('escenarios', o),
     impExtras: () => impLista('rentas').filter(x => x.tipo === 'extra'), impExtra: y => impLista('rentas').find(x => x.id === 'rent-extra-' + y) || {},
     ponerExtra: (y, o) => impUpsert('rentas', Object.assign({ borrado: false }, o, { id: 'rent-extra-' + y, tipo: 'extra', anio: Number(y) })),
-    deudas, getDeuda, nombreDeuda, cuotaFrancesa, planDeuda, cuadroPagos, pagoExtra, avisosDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    deudas, getDeuda, nombreDeuda, cuotaFrancesa, planDeuda, cuadroPagos, pagoExtra, avisosDeuda, upsertDeuda, saldoDeuda, interesPropuesto, ponerInteres, porDeuda, ponerReparto, repartoDe, pagaDeMas, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol, personas, rolActual, otraPersona, nombreDe, miNombre, nombreOtro, nombreGuardado, puedoNombrar, setNombre, pedirNombre, idDePersona, esIntPersona,
     bandeja, upsertBandeja, entraBandeja, claveAviso, deudaHabitual, idApunte, conciliarBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja, drenarIngesta,
     copiaSemanalAuto, copiasFullListar, copiaFallo, construirCopia, restaurarCompartidos, lunesIso,
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,

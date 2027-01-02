@@ -463,7 +463,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     <section class="card">
       <h2>Movimientos compartidos</h2>
       <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk"><span>Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</span></label>
-      <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google. Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
+      <p class="small" id="parInfo">Automático entre los dos en cuanto entres con Google. Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
     </section>
 
     <section class="card">
@@ -494,9 +494,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=54"></script>
-<script src="../backup.js?v=54"></script>
-<script src="../menu.js?v=54"></script>
+<script src="../comun.js?v=55"></script>
+<script src="../backup.js?v=55"></script>
+<script src="../menu.js?v=55"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -664,7 +664,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   const TC_KEY = P+'va-ahorros-tricount';
   const COMP_KEY = P+'va-ahorros-compartidos';   // copia local de los gastos compartidos (para verlos sin conexión)
   // App antigua "Mis ahorros" (mismo dominio = mismo localStorage): SOLO LECTURA, nunca se escribe ni se borra
-  const OLD_KEY = 'ahorros-ines-v1', OLD_SENT = 'ahorros-ines-enviado', OLD_TC = 'ahorros-ines-tricount';
+  // La app de antes de VidaAdulta guardaba en «ahorros-<nombre>-v1»
+  const VIEJA = (() => { try{ return Object.keys(localStorage).find(k => /^ahorros-[^-]+-v1$/.test(k)) || ''; }catch(e){ return ''; } })();
+  const OLD_KEY = VIEJA, OLD_SENT = VIEJA.replace(/v1$/, 'enviado'), OLD_TC = VIEJA.replace(/v1$/, 'tricount');
   const TRICOUNT_URL = '../../Ahorros/tricount.json';   // lo genera cada día la tarea del repo Ahorros
   const $ = s => document.querySelector(s);
   const EMB = document.documentElement.classList.contains('va-emb');
@@ -1771,9 +1773,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   }
   document.querySelectorAll('.seg [data-tipo]').forEach(b => b.onclick = () => setTipo(b.dataset.tipo));
   $('#advToggle').onclick = () => setAdvMode(!advMode);
-  // ---------- movimientos compartidos (sustituto de Tricount; automático Kike <-> Inés) ----------
+  // ---------- movimientos compartidos (sustituto de Tricount; automático entre los dos) ----------
   // Nube: {ROOT_COMP}/pareja/gastos/{id} (solo accesible para las 2 cuentas de la lista blanca en Firestore).
-  // Movimiento: {id, tipo:'gasto'|'ingreso'|'reembolso'|'inversion'|'rescate'|'deuda'|'amortizacion', fecha, concepto, importe (total), paga ('kike'|'ines'), partes:[{e:'kike'|'ines', n:€}], entidad?, creadoPor, ts}
+  // Movimiento: {id, tipo:'gasto'|'ingreso'|'reembolso'|'inversion'|'rescate'|'deuda'|'amortizacion', fecha, concepto, importe (total), paga (persona), partes:[{e:persona, n:€}], entidad?, creadoPor, ts}
   // A cada uno le cuenta SOLO su parte. Reembolso (Saldar / Saldo inicial) aparece en el historial pero no cuenta como gasto/ingreso/deuda externa.
   const COMP_PAR = 'pareja';
   let comp = [], compPar = '', compUnsub = null;
@@ -1781,9 +1783,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
   let motorComp = null, vistaComp = null, baseComp = false;   // vistaComp: lo último leído de la nube, por id
   const low = s => String(s||'').trim().toLowerCase();
   const miEmail = () => low(nubeUser ? nubeUser.email : (nubeCfg().email || ''));
-  const miRol = () => VAComun.rolDe(miEmail());
-  const otroRol = () => { const r = miRol(); return r ? (r==='kike' ? 'ines' : 'kike') : ''; };
-  const pNom = () => miRol()==='ines' ? 'Kike' : 'Inés';
+  const miRol = () => VAComun.rolDeCuenta(nubeUser || nubeCfg());
+  const otroRol = () => { const r = miRol(); return r ? VC().otraPersona(r) : ''; };
+  const pNom = () => VC() ? VC().nombreOtro() : 'tu pareja';
   const parDe = () => miRol() ? COMP_PAR : '';
   const parteDe = (g, r) => { const x = (g.partes||[]).find(p => low(p.e)===r); return x ? x.n : 0; };
   function compLeerCache(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list) && c.par===COMP_PAR){ comp = c.list; compPar = c.par; compPend = c.pend || {}; compBorr = c.borr || {}; } }catch(e){} }
@@ -1867,7 +1869,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     const s = compSaldo();
     $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estás en paz con '+pNom()
       : s>0 ? pNom()+' te debe '+fmt(s) : 'Le debes '+fmt(-s)+' a '+pNom();
-    $('#compSaldo').style.color = s<-0.005 ? 'var(--red)' : 'var(--ink)';   // sin verde (no autorizado por Inés)
+    $('#compSaldo').style.color = s<-0.005 ? 'var(--red)' : 'var(--ink)';   // sin verde, a propósito
     const nG = comp.filter(g=>g.tipo==='gasto').length, nI = comp.filter(g=>g.tipo==='ingreso').length;
     const nA = comp.filter(g=>esAdv(g.tipo)).length;
     const partesTxt = [];
@@ -1978,7 +1980,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     olvidarBorrados(h){ h.gastos.forEach(id => delete compBorr[id]); compCache(); },
     aplicar({gastos}){ comp = Object.values(gastos).map(compDeReg); const bien = compCache(); render(); compPintar(); return bien; },
     async escribir({gastos}, leido){
-      const quien = miRol() === 'ines' ? 'Inés' : 'Kike', avisa = t => { if(VC() && VC().avisarPareja) VC().avisarPareja('ahorros', 'Ahorros compartido', quien+' '+t); };
+      const quien = VC() ? VC().miNombre() : '', avisa = t => { if(VC() && VC().avisarPareja) VC().avisarPareja('ahorros', 'Ahorros compartido', quien+' '+t); };
       await Promise.all(Object.values(gastos.subir).map(async r => {
         const g = compDeReg(r), antes = leido.gastos[g.id];
         const escrito = await nube().compSet(par, g, antes && compDeReg(antes));
@@ -3558,6 +3560,7 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       return;
     }
     if(!c.uid){ copiaPrevia(false); nubeGuardarCfg({uid:user.uid, email:user.email, desde:Date.now()}); }
+    if(VC()) await VC().saberRol(user);   // en un dispositivo nuevo, antes de tocar lo compartido
     nubeUser = user; if(VC() && VC().setMiRol && miRol()) VC().setMiRol(miRol()); nubeEstado('Sincronizando…'); compArrancar();
     motor = VASync.motor(cfgMotor(user.uid));
     await motor.ya();
@@ -3630,8 +3633,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
     add('amo-ca2', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
     add('deu-cer', f(6,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
     add('amo-cer', f(4,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
-    add('deu-par', f(3,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
-    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('deu-par', f(3,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: VC().idDePersona(otroRol() || VC().otraPersona(VC().rolActual())), deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: VC().idDePersona(otroRol() || VC().otraPersona(VC().rolActual())), deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
     add('renta-24', f(5,25), 'gasto', 120, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
     add('renta-25', f(1,25), 'ingreso', 210, 'Devolución Renta 2025', '', {bolsaId:'demo-cta-tr', impEjercicioId:'ejer-2025'});
     copiaAuto('antes de cargar demo');

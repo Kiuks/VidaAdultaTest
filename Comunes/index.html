@@ -76,6 +76,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 
   <section data-page="datos">
   <div class="card">
+    <h2><span>Nosotros</span></h2>
+    <ul class="list" id="nomList"></ul>
+  </div>
+  <div class="card">
     <h2><span>Dónde vivo</span><button class="btn sm" id="btnLug" type="button">+ Añadir</button></h2>
     <ul class="list" id="lugList"></ul>
   </div>
@@ -84,7 +88,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     <ul class="list" id="sueList"></ul>
     <div id="sueBox"></div>
   </div>
-  <p class="small" style="text-align:center">Estos datos solo los ves tú.</p>
+  <p class="small" style="text-align:center">Dónde vives y tu sueldo solo los ves tú.</p>
   </section>
 
   <section data-page="ajustes" hidden>
@@ -251,10 +255,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=54"></script>
-<script src="../backup.js?v=54"></script>
-<script src="../menu.js?v=54"></script>
-<script src="../Impuestos/renta.js?v=54"></script>
+<script src="../comun.js?v=55"></script>
+<script src="../backup.js?v=55"></script>
+<script src="../menu.js?v=55"></script>
+<script src="../Impuestos/renta.js?v=55"></script>
 <script>
 (function () {
   'use strict';
@@ -394,7 +398,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     });
     const pi = $('#ntfParInfo');
     if (pi) {
-      const yo = (C.miRol && C.miRol()) || 'kike', otro = yo === 'kike' ? 'ines' : 'kike', nomOtro = otro === 'kike' ? 'Kike' : 'Inés';
+      const otro = C.otraPersona(C.rolActual()), nomOtro = C.nombreDe(otro);
       const co = C.notifCfg(otro);
       const nDispO = (co.pushSubs || []).length;
       const apps = Object.keys(NTF_NOMS).filter(m => co.apps && co.apps[m] && co.apps[m].compartidas).map(m => NTF_NOMS[m]);
@@ -441,7 +445,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       av.textContent = `Canal ajustado: «${crudo}» → «${res.canal}» (no admite espacios ni caracteres especiales).`;
       av.hidden = false;
     } else if (av) { av.textContent = ''; av.hidden = true; }
-    if (!C.tieneWebPushPara(C.miRol ? C.miRol() : 'kike') && !res.canal) {
+    if (!C.tieneWebPushPara(C.rolActual()) && !res.canal) {
       toast('Activa primero los avisos en este dispositivo y configura el Worker');
       return;
     }
@@ -657,6 +661,9 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   const pct = n => (esPriv() ? '••' : String(n).replace('.', ',')) + ' %', mesTxt = k => MESES[Number(k.slice(5)) - 1] + ' de ' + k.slice(0, 4);
   const lin = (txt, val, det, clase) => `<div class="lin${clase ? ' ' + clase : ''}"><span>${txt}${det ? `<small>${det}</small>` : ''}</span><b>${val}</b></div>`;
   function pintarDatos() {
+    const yo = C.rolActual(), fila = (r, sub) => { const n = C.nombreGuardado(r), p = C.puedoNombrar(r); return `<li${p ? ` data-nom="${r}"` : ''}><div class="li-main"><div class="li-title">${esc(C.nombreDe(r))}</div><div class="li-sub">${sub}${n ? '' : ' · <b>falta el nombre</b>'}</div></div>${p ? '<span aria-hidden="true">✏️</span>' : ''}</li>`; };
+    $('#nomList').innerHTML = fila(yo, 'Yo') + fila(C.otraPersona(yo), 'Mi pareja');
+    $('#nomList').querySelectorAll('[data-nom]').forEach(li => { li.style.cursor = 'pointer'; li.onclick = () => C.pedirNombre(li.dataset.nom); });
     const lug = C.impLugares().reverse(), sue = C.impSueldos().reverse();
     $('#lugList').innerHTML = lug.map(x => `<li data-l="${x.desde}"><div class="li-main"><div class="li-title">${esc(R.lugar(x.comunidad))}</div><div class="li-sub">${x.hijos ? x.hijos + (x.hijos > 1 ? ' hijos' : ' hijo') + ' a cargo' : 'Sin hijos a cargo'} · desde ${x.desde || 'siempre'}</div></div></li>`).join('')
       || '<li class="small" style="cursor:default">Dilo para calcular tu Renta: cada comunidad tiene sus tramos.</li>';
