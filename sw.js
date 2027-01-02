@@ -6,7 +6,7 @@
 'use strict';
 
 // Hay que subirla en cada publicación: es lo que renueva la copia sin conexión
-const CACHE_VERSION = 'v55';
+const CACHE_VERSION = 'v56';
 // Test y producción comparten origen (y este fichero): la carpeta va en el nombre para que ninguno toque lo del otro
 const SITIO = new URL(self.registration.scope).pathname.replace(/\//g, '').toLowerCase() || 'raiz';
 const CACHE_SHELL = `va-shell-${SITIO}-${CACHE_VERSION}`;

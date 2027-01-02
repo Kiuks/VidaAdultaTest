@@ -494,9 +494,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=55"></script>
-<script src="../backup.js?v=55"></script>
-<script src="../menu.js?v=55"></script>
+<script src="../comun.js?v=56"></script>
+<script src="../backup.js?v=56"></script>
+<script src="../menu.js?v=56"></script>
 
 <div class="va-pop" id="editBg" hidden>
   <div class="va-hoja edit-sheet">
@@ -3104,7 +3104,8 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
         if(window.VABackup && window.VABackup.isUnifiedBackup(parsed)){
           window.VABackup.openRestoreUnifiedDialog(parsed, {
             moduloActual: 'ahorros',
-            onApplyCurrent: d => fusionar(d, conAj),
+            ajustes: conAj,
+            onApplyCurrent: (d, aj) => fusionar(d, aj),
             onDone: msg => toast(msg)
           });
         } else {
@@ -3693,9 +3694,9 @@ li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1
       },
       restaurar: async d => {
         if(!d || !d.ahorros) return 'la copia no trae Ahorros';
-        const n = fusionar(d.ahorros, false), subido = await sincronizar();
+        const n = fusionar(d.ahorros, d.ahorros.conAjustes===true), subido = await sincronizar();
         if(VASync.memoriaLlena()) throw new Error('no cabe en la memoria de este navegador');
-        return `+${n} movimientos (fusión sin borrar)` + (motor && !subido ? '; se subirán a la nube al volver la conexión' : '');
+        return `+${n} movimientos (fusión sin borrar)${d.ahorros.conAjustes ? ' y ajustes' : ''}` + (motor && !subido ? '; se subirán a la nube al volver la conexión' : '');
       }
     });
   }

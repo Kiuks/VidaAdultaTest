@@ -93,11 +93,13 @@
 
   // Devuelve a su sitio los módulos de una copia: lo común y los gastos compartidos, aquí; la app abierta, con su propia función;
   // las demás, cada una con la suya (la cola pasa por ellas). Nunca se escribe encima de los datos de otra app: borraría lo posterior a la copia.
-  async function restaurar(modulos, { moduloActual, onApplyCurrent } = {}) {
+  // ajustes: también los ajustes de cada app como estaban en la copia [K 02-01: todas las tablas vuelven]; sin ellos, solo lo apuntado.
+  async function restaurar(modulos, { moduloActual, onApplyCurrent, ajustes = true } = {}) {
     const C = window.VAComun, res = [], mal = [], resto = {}, c = modulos.comun;
-    if (c && c.items) {
-      C.fusionarRemoto({ priv: c.items, comp: null, aj: c.ajustes || null, deuPriv: c.deudas || null, imp: c.imp || null, revivir: true });
-      res.push('maestros comunes, deudas e impuestos al día');
+    if (c) {
+      C.fusionarRemoto({ priv: c.items || null, comp: null, aj: c.ajustes || null, deuPriv: c.deudas || null, imp: c.imp || null, revivir: true });
+      C.reponerComun(c, ajustes);
+      res.push('maestros comunes, deudas e impuestos al día' + (ajustes ? ', con sus ajustes' : ''));
     }
     if (modulos.compartidos) {
       try { const n = await C.restaurarCompartidos(modulos.compartidos); res.push(n ? (n === 1 ? 'vuelve 1 gasto compartido' : `vuelven ${n} gastos compartidos`) : 'no faltaba ningún gasto compartido'); }
@@ -105,7 +107,7 @@
     }
     Object.keys(modulos).forEach(m => {
       if (m === 'comun' || m === 'compartidos' || !modulos[m]) return;
-      if (m === moduloActual && onApplyCurrent) onApplyCurrent(modulos[m]); else resto[m] = modulos[m];
+      if (m === moduloActual && onApplyCurrent) onApplyCurrent(modulos[m], ajustes); else resto[m] = m === 'ahorros' && ajustes ? Object.assign({}, modulos[m], { conAjustes: true }) : modulos[m];
     });
     const quedan = Object.keys(resto);
     if (quedan.length && !(await C.cola.pedir('restaurar', resto, res.join('; '), mal))) mal.push(...quedan.map(m => NOMBRES[m] || m));
@@ -114,20 +116,21 @@
     return mal;
   }
 
-  function openRestoreUnifiedDialog(obj, { moduloActual, onApplyCurrent, onDone }) {
-    const mods = Object.keys(NOMBRES).filter(m => obj.modulos[m]);
+  function openRestoreUnifiedDialog(obj, { moduloActual, onApplyCurrent, onDone, ajustes = true }) {
+    const mods = Object.keys(NOMBRES).filter(m => obj.modulos[m]), c = obj.modulos.comun || {}, hayAj = !!(obj.modulos.ahorros || c.ajustes || c.personas || c.notifComp);
     const h = bg.querySelector('.va-hoja');
     h.innerHTML = `<div class="va-cab"><span>Recuperar copia completa</span><button type="button" class="va-x" id="vaBkX" aria-label="Cerrar">✕</button></div>
-      <div class="desc">Copia de VidaAdulta (${obj.entorno === 'test' ? 'Test' : 'Producción'}, ${obj.fecha ? new Date(obj.fecha).toLocaleString('es-ES') : ''}). ${EXPLICA} Elige qué apps restaurar:</div>
+      <div class="desc">Copia de VidaAdulta (${obj.entorno === 'test' ? 'Test' : 'Producción'}, ${obj.fecha ? new Date(obj.fecha).toLocaleString('es-ES') : ''}). ${EXPLICA} Elige qué quieres que vuelva:</div>
       ${mods.map(m => `<div class="modrow"><label><input type="checkbox" data-rmod="${m}" checked> ${NOMBRES[m]}</label><small>${resumenMod(m, obj.modulos[m])}</small></div>`).join('')}
+      ${hayAj ? `<div class="modrow"><label><input type="checkbox" id="vaBkAj"${ajustes ? ' checked' : ''}> ⚙️ También los ajustes</label><small>Presupuestos, saldos iniciales, nombres y avisos, como estaban ese día</small></div>` : ''}
       <div class="acts">
-        <button type="button" class="va-btn" id="vaBkRest">Restaurar seleccionadas</button>
+        <button type="button" class="va-btn" id="vaBkRest">Restaurar</button>
       </div>`;
     h.querySelector('#vaBkRest').onclick = async () => {
       const sel = {}; h.querySelectorAll('[data-rmod]:checked').forEach(i => { sel[i.dataset.rmod] = obj.modulos[i.dataset.rmod]; });
       if (!Object.keys(sel).length) return;
-      cerrar();
-      if (!(await restaurar(sel, { moduloActual, onApplyCurrent })).length && onDone) onDone(`Copia restaurada (${Object.keys(sel).map(m => m[0].toUpperCase() + m.slice(1)).join(', ')})`);
+      const aj = h.querySelector('#vaBkAj'); cerrar();
+      if (!(await restaurar(sel, { moduloActual, onApplyCurrent, ajustes: !aj || aj.checked })).length && onDone) onDone(`Copia restaurada (${Object.keys(sel).map(m => m[0].toUpperCase() + m.slice(1)).join(', ')})`);
     };
     bg.classList.add('on');
   }

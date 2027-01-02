@@ -31,6 +31,17 @@
   const tramosDe = anio => Math.min(ULTIMO, Math.max(PRIMERO, Number(anio) || ULTIMO));
   const escala = (base, t) => t.reduce((s, [desde, tipo], i) => s + Math.max(0, Math.min(base, i + 1 < t.length ? t[i + 1][0] : Infinity) - desde) * tipo / 100, 0);
   const tipoEn = (base, t) => t.filter(([desde]) => base >= desde).pop()[1];
+  // [K 02-01] Cuánto cae en cada tramo: [{ desde, hasta, tipo, base, cuota }]. Los tramos del Estado y los de la comunidad se cortan en sitios distintos: salen los de los dos a la vez, con los tipos sumados.
+  // libre: los primeros euros que no pagan (el mínimo personal), como un tramo al 0 %. Las cuotas suman lo mismo que escala(base) − escala(libre).
+  function repartoTramos(base, libre, tablas) {
+    const cortes = [...new Set([0, libre].concat(...tablas.map(t => t.map(([d]) => d))))].sort((a, b) => a - b), out = [];
+    cortes.forEach((desde, i) => {
+      const hasta = i + 1 < cortes.length ? cortes[i + 1] : Infinity, en = Math.max(0, Math.min(base, hasta) - desde), tipo = desde < libre ? 0 : r2(tablas.reduce((s, t) => s + tipoEn(desde, t), 0)), u = out[out.length - 1];
+      if (!(en > 0)) return;
+      if (u && u.tipo === tipo) { u.hasta = hasta; u.base = r2(u.base + en); u.cuota = r2(u.base * tipo / 100); } else out.push({ desde, hasta, tipo, base: r2(en), cuota: r2(en * tipo / 100) });
+    });
+    return out;
+  }
 
   // Seguridad Social del trabajador: 4,70 + 1,55 + 0,10 + MEI (0,17 en 2027; 0,15 en 2026; 0,13 en 2025), hasta la base máxima (Orden de cotización; la de 2027, del proyecto: revisar al publicarse)
   const SS = { 2025: [6.48, 4909.5], 2026: [6.5, 5101.2], 2027: [6.52, 5341.2] };
@@ -74,7 +85,7 @@
     const deduccion = Math.min(cuotaIntegra, deduccionSueldo(bruto - exento, otras, y)), otrasDed = r2(Math.min(cuotaIntegra - deduccion, Math.max(0, Number(extra.deducciones) || 0))), cuota = r2(cuotaIntegra - deduccion - otrasDed);
     // Lo que sobra del mínimo personal rebaja la base del ahorro, al 19 % de su primer tramo
     const ahorroMinimo = ahorro && ahorro.base > 0 ? r2(Math.min(minimo - enBase, ahorro.base, 6000) * 0.19) : 0;
-    return Object.assign(out, { cuota, deduccion, otras: otrasDed, resultado: r2(cuota - pagado), ahorroMinimo, tramo: base > minimo ? r2(tipoEn(base, ESTATAL) + tipoEn(base, tabla)) : 0, medio: base > 0 ? r2(cuota / base * 100) : 0 });
+    return Object.assign(out, { tramos: repartoTramos(base, enBase, [ESTATAL, tabla]), cuotaIntegra, cuota, deduccion, otras: otrasDed, resultado: r2(cuota - pagado), ahorroMinimo, tramo: base > minimo ? r2(tipoEn(base, ESTATAL) + tipoEn(base, tabla)) : 0, medio: base > 0 ? r2(cuota / base * 100) : 0 });
   }
   // ---------- Sueldo [K 01-01]: lo que descuentan de la nómina, para estimar el año sin el certificado ----------
   // Tipo de retención, en %: «Algoritmo de cálculo del tipo de retención» de la Agencia Tributaria (2026 y 2027). Situación familiar 3, hijos a medias. bruto: sin la parte exenta
@@ -97,7 +108,7 @@
     const bruto = r2(mes.reduce((t, s) => t + s.fijo / 12, 0) + (Number(u.variable) || 0)), exento = r2(Math.min(bruto, Number(u.exento) || 0)), ss = segSocial(bruto, y, mes.length);
     const tipo = retencion({ anio: y, bruto: r2(bruto - exento), ss, hijos }), retenido = r2((bruto - exento) * tipo / 100);
     const paga = r2(u.fijo / pagas), ssMes = segSocial(u.fijo / 12, y, 1), irpf = r2(paga * tipo / 100);
-    return { tipo, bruto, exento, ss, retenido, neto: r2(bruto - ss - retenido), nombre: u.empresa || '', meses: mes.length, mes: { paga, ss: ssMes, irpf, neto: r2(paga - ssMes - irpf) }, extras: pagas - 12, extra: pagas > 12 ? r2(paga - irpf) : 0 };
+    return { tipo, bruto, variable: r2(u.variable), exento, ss, retenido, neto: r2(bruto - ss - retenido), nombre: u.empresa || '', meses: mes.length, mes: { paga, ss: ssMes, irpf, neto: r2(paga - ssMes - irpf) }, extras: pagas - 12, extra: pagas > 12 ? r2(paga - irpf) : 0 };
   }
   // Dónde se hace la Renta: las comunidades de aquí y los sitios que la app no calcula
   const OTROS = { fuera: 'Fuera de España', pv: 'País Vasco', nav: 'Navarra' }, lugar = c => OTROS[c] || (COMUNIDADES[c] || [])[0] || '';

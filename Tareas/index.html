@@ -30,7 +30,9 @@ main.llenar .lista.nueva .n{flex:none;color:var(--gris)}
 .lista{cursor:pointer}
 nav{flex:none;background:var(--va-tarjeta);border-top:1px solid var(--va-borde);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;border:0;background:none;padding:10px 0;font-size:13px;color:var(--gris)}
-nav button b{display:block;font-size:20px;font-weight:normal}
+nav button b{display:block;font-size:20px;font-weight:normal;filter:grayscale(1);opacity:.6}
+nav button.on b{filter:none;opacity:1}
+nav button>svg{opacity:.6}
 nav button.on{color:var(--azul);font-weight:600}
 .card{background:var(--tarjeta);border-radius:12px;box-shadow:0 1px 3px #0001;margin-bottom:10px}
 .lista{display:flex;align-items:center;padding:14px 12px;gap:8px}
@@ -159,9 +161,9 @@ h2 .t{flex:1}
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=55"></script>
-<script src="../backup.js?v=55"></script>
-<script src="../menu.js?v=55"></script>
+<script src="../comun.js?v=56"></script>
+<script src="../backup.js?v=56"></script>
+<script src="../menu.js?v=56"></script>
 
 <dialog id="dlg" class="va-dialogo"></dialog>
 <dialog id="mc" class="va-dialogo"></dialog>

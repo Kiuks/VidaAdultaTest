@@ -100,7 +100,7 @@
   const NUEVAS = ['p1', 'p2']; let memoPersonas = null;
   function personas() {
     if (memoPersonas) return memoPersonas;
-    const p = st.personas || {}, l = Object.keys(p).sort((a, b) => (p[a].n || 9) - (p[b].n || 9) || (a < b ? 1 : -1)), pon = x => { if (x && typeof x === 'string' && l.length < 2 && !l.includes(x)) l.push(x); };
+    const p = st.personas || {}, l = Object.keys(p).filter(k => p[k] && !p[k].borrado).sort((a, b) => (p[a].n || 9) - (p[b].n || 9) || (a < b ? 1 : -1)), pon = x => { if (x && typeof x === 'string' && l.length < 2 && !l.includes(x)) l.push(x); };
     if (l.length < 2) {
       pon(st.rol); Object.keys(st.notifComp || {}).filter(k => k !== '_cfg').forEach(pon);
       Object.values(st.deudas || {}).forEach(d => Object.keys((d && d.sentidos) || {}).forEach(pon));
@@ -1757,6 +1757,44 @@
     }
     if (cambio) { guardar(); programar(); emitir(); }
   }
+  // [K 02-01] Recuperar copia: lo de Perfil que no pasa por fusionarRemoto. Criterio: todo lo que se guarda en la copia tiene que poder volver.
+  // Siempre: avisos de la campana y mensajes que ya no están. Con ajustes: qué apps se ven, los nombres y qué avisos llegan, como estaban en la copia.
+  // Nunca cambia de quién es cada cuenta si ya está apuntado, ni los dispositivos que hoy reciben avisos.
+  function reponerComun(c, ajustes) {
+    if (!c || typeof c !== 'object') return;
+    const ts = Date.now(), uid = (nube.user || {}).uid || '', mia = !uid || !c.uid || c.uid === uid;
+    // Cuenta empezada de cero (se perdió todo): vuelve a tener la etiqueta que llevan los datos de la copia, si con la nueva aún no hay nada
+    const cp = Object.assign({}, c.personas), vieja = Object.keys(cp).find(r => cp[r] && cp[r].uid && cp[r].uid === uid) || (mia && uid && c.rol) || '', hoy = rolConfirmado();
+    if (vieja && hoy && vieja !== hoy && NUEVAS.includes(hoy) && !NUEVAS.includes(vieja) && !deudas(true).some(d => NUEVAS.some(k => k in (d.sentidos || {}))) && !((leerLocal('va-ahorros-compartidos') || {}).list || []).some(g => ((g && g.partes) || []).some(x => NUEVAS.includes(x.e)))) {
+      const yo = (st.personas || {})[hoy] || {}; st.personas ||= {};
+      Object.keys(st.personas).concat(hoy).forEach(k => { if (NUEVAS.includes(k)) { st.personas[k] = Object.assign({}, st.personas[k], { borrado: true, uid: '', ts }); st.pend['per:' + k] = 1; } });
+      Object.keys(cp).concat(vieja).forEach(k => { st.personas[k] = Object.assign({}, cp[k], k === vieja ? { uid, n: (cp[k] || {}).n || 1, nombre: yo.nombre || (cp[k] || {}).nombre || '', por: k } : {}, { ts }); st.pend['per:' + k] = 1; });
+      st.rol = vieja; memoPersonas = null;
+      if (st.notifComp && st.notifComp[hoy] && !st.notifComp[vieja]) { st.notifComp[vieja] = Object.assign({}, st.notifComp[hoy], { ts }); st.pend['ntf:' + vieja] = 1; }
+    }
+    // Lo que falta de la campana solo vuelve si no lo quitó la limpieza (DIAS_PURGA): si no, volvería a salir pendiente lo que ya se resolvió
+    const falta = (t, l) => Object.values(l || {}).forEach(x => {
+      const T = TABLAS[t]; if (!x || !x.id || x.borrado || T.leer()[x.id]) return;
+      if ((Number(x.ts) || 0) < ts - DIAS_PURGA * 864e5 && !(x.estado === 'descartada' && x.origen)) return;
+      T.leer()[x.id] = x; st.pend[T.pref + x.id] = 1;
+    });
+    if (mia) falta('bandeja', c.bandeja); falta('avisos', c.avisos);
+    const nf = c.notifComp || {};
+    st.notifComp ||= {};
+    if (nf._cfg && nf._cfg.workerUrl && !pushConfig().workerUrl) { st.notifComp._cfg = Object.assign({}, nf._cfg, { ts }); st.pend['ntf:_cfg'] = 1; }
+    Object.keys(nf).forEach(r => { if (r !== '_cfg' && esPersona(r) && !st.notifComp[r] && nf[r]) { st.notifComp[r] = Object.assign({}, nf[r], { ts }); st.pend['ntf:' + r] = 1; } });
+    Object.keys(cp).forEach(r => {   // un nombre que falta vuelve siempre; cambiar el que hay, solo con ajustes
+      const n = String((cp[r] || {}).nombre || '').trim().slice(0, 24); if (!n || !esPersona(r) || n === nombreGuardado(r) || (nombreGuardado(r) && !(ajustes && mia && puedoNombrar(r)))) return;
+      st.personas[r] = Object.assign({}, st.personas[r], { nombre: n, por: (cp[r] || {}).por || rolActual(), ts }); st.pend['per:' + r] = 1;
+    });
+    if (ajustes && mia) {
+      const { ts: nada, ...a } = c.ajustes || {};
+      if (typeof a.verAvanzado === 'boolean' && !S.igual(a, (({ ts: t, ...b }) => b)(st.ajustes))) { st.ajustes = Object.assign({}, a, { ts }); st.pend._aj = 1; }
+      const yo = rolConfirmado(), suyo = yo && nf[yo], ahora = yo && notifCfg(yo);
+      if (suyo && !S.igual(normAppsNotif(suyo), ahora.apps)) setNotifCfg({ apps: normAppsNotif(suyo), canal: ahora.canal || suyo.canal || '' }, yo);
+    }
+    guardar(); programar(); emitir(); try { conciliarBandeja(); } catch (e) {}
+  }
   const pendientes = () => [...new Set(Object.keys(st.pend).map(tablaDe))].map(t => motores[t]).filter(Boolean);
   const subir = () => Promise.all(pendientes().map(m => m.ya()));
   function programar() { pendientes().forEach(m => m.marcar()); }
@@ -2847,7 +2885,7 @@
     NOTIF_APPS, notifCfg, notifAppCfg, setNotifCfg, setNotifApp, notificarPropias, sincronizarNtfyTrasLectura, limpiarNotifLocal: () => limpiarNotifLocalSW(ntfySeqId(rolActual())), avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     registrarSW, pushConfig, setPushConfig, pushEstado, activarPushEsteDispositivo, desactivarPushEsteDispositivo, enviarWebPush, tieneWebPushPara,
     onCambio: f => oyentes.push(f),
-    nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
+    nube, entrar, salir, leerProd, fusionarRemoto, reponerComun, aplicarDesdeProd,
     estado: () => st,
     reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, bandeja: {}, notifComp: {}, avisos: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; st.bandeja ||= {}; st.notifComp ||= {}; st.avisos ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
       Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },

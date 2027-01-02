@@ -80,11 +80,11 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     <ul class="list" id="nomList"></ul>
   </div>
   <div class="card">
-    <h2><span>Dónde vivo</span><button class="btn sm" id="btnLug" type="button">+ Añadir</button></h2>
+    <h2><span>Dónde vivo</span><button class="btn sm" id="btnLug" type="button">Editar</button></h2>
     <ul class="list" id="lugList"></ul>
   </div>
   <div class="card">
-    <h2><span>Mi sueldo</span><button class="btn sm" id="btnSue" type="button">+ Añadir</button></h2>
+    <h2><span>Mi sueldo</span><button class="btn sm" id="btnSue" type="button">Editar</button></h2>
     <ul class="list" id="sueList"></ul>
     <div id="sueBox"></div>
   </div>
@@ -224,21 +224,22 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     <div class="g2"><div><label class="f" for="lHij">Hijos a tu cargo</label><input type="number" id="lHij" min="0" max="10"></div>
       <div><label class="f" for="lAnio">Desde el año</label><input type="number" id="lAnio" min="2015" max="2040" placeholder="Desde siempre"></div></div>
     <p class="small">Cada comunidad tiene sus tramos. De los hijos se cuenta la mitad para cada uno.</p>
-    <p class="small">Si te mudas o tienes un hijo, añade otra línea con el año: las Rentas de antes se quedan como estaban.</p>
+    <p class="small" data-otra>Si te mudas o tienes un hijo, toca «Cambia desde otra fecha»: las Rentas de antes se quedan como estaban.</p>
   </div>
   <div id="fSue">
     <div class="g2"><div><label class="f" for="sEmp">Empresa</label><input type="text" id="sEmp" autocomplete="off" maxlength="80"></div>
-      <div><label class="f" for="sFijo">Bruto fijo al año (€)</label><input type="text" id="sFijo" inputmode="decimal" data-va-priv-inp></div></div>
-    <div class="g2"><div><label class="f" for="sVar">Variable que cobras en el año (€)</label><input type="text" id="sVar" inputmode="decimal" data-va-priv-inp></div>
+      <div><label class="f" for="sFijo">Bruto fijo, sin variable (€ al año)</label><input type="text" id="sFijo" inputmode="decimal" data-va-priv-inp></div></div>
+    <div class="g2"><div><label class="f" for="sVar">Variable (€ al año, se suma)</label><input type="text" id="sVar" inputmode="decimal" data-va-priv-inp></div>
       <div><label class="f" for="sEx">De todo ello, parte exenta (€)</label><input type="text" id="sEx" inputmode="decimal" data-va-priv-inp></div></div>
     <label class="f" for="sMes">Desde</label>
     <div class="g2"><div><select id="sMes" aria-label="Mes desde el que lo cobras"></select></div><div><input type="number" id="sAnio" min="2015" max="2040" aria-label="Año desde el que lo cobras"></div></div>
     <label class="f" for="sPag">Pagas al año</label><input type="number" id="sPag" min="12" max="16">
     <div id="sInfo" class="nota" hidden></div>
     <p class="small">Parte exenta: lo que no paga IRPF, como el ticket comida o las dietas. Si no lo sabes, déjala en blanco.</p>
-    <p class="small">¿Te suben el sueldo? Añade otra línea con el mes. ¿Dejas de cobrarlo? Añádela con el bruto a 0.</p>
+    <p class="small" data-otra>¿Te suben el sueldo? Toca «Cambia desde otra fecha»: lo de antes se queda como estaba. ¿Dejas de cobrarlo? Igual, con el bruto a 0.</p>
   </div>
   <button class="va-btn" id="dlgOk" type="button">Guardar</button>
+  <button class="va-btn sec" id="dlgOtra" type="button">Cambia desde otra fecha</button>
   <button class="va-btn sec" id="dlgVer" type="button" hidden>👤 Ver en Perfil</button>
   <button class="va-btn borrar" id="dlgDel" type="button">Borrar</button>
 </div></div>
@@ -255,10 +256,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=55"></script>
-<script src="../backup.js?v=55"></script>
-<script src="../menu.js?v=55"></script>
-<script src="../Impuestos/renta.js?v=55"></script>
+<script src="../comun.js?v=56"></script>
+<script src="../backup.js?v=56"></script>
+<script src="../menu.js?v=56"></script>
+<script src="../Impuestos/renta.js?v=56"></script>
 <script>
 (function () {
   'use strict';
@@ -491,9 +492,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     a.download = (C.esTest ? 'vidaadulta-test' : 'vidaadulta') + '-copia-' + hoy() + '.json';
     document.body.appendChild(a); a.click(); a.remove(); toast('Copia completa descargada');
   };
-  async function recuperar(modulos) {
-    if (!(await window.VABackup.restaurar(modulos)).length) toast('Copia recuperada');
-  }
+  const recuperar = d => window.VABackup.openRestoreUnifiedDialog(d, { onDone: () => toast('Copia recuperada') });
   $('#btnRecup').onclick = () => $('#fileRecup').click();
   $('#fileRecup').onchange = ev => {
     const f = ev.target.files[0]; if (!f) return;
@@ -502,7 +501,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       try {
         const d = JSON.parse(r.result);
         if (!window.VABackup.isUnifiedBackup(d)) { toast('No es una copia completa de VidaAdulta (las de una sola app se recuperan dentro de esa app)'); return; }
-        recuperar(d.modulos);
+        recuperar(d);
       } catch (e) { toast('Archivo no válido'); }
       ev.target.value = '';
     };
@@ -535,12 +534,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     });
     box.querySelectorAll('[data-ca-res]').forEach(b => b.onclick = async () => {
       const c = list[+b.dataset.caRes]; if (!c || !c.json) return;
-      const si = await C.dlg({ titulo: 'Restaurar copia semanal', texto: 'Copia de la semana ' + (c.semana || '') + '. ' + window.VABackup.EXPLICA, ok: 'Restaurar' });
-      if (!si) return;
       try {
         const d = JSON.parse(c.json);
         if (!window.VABackup.isUnifiedBackup(d)) { toast('Copia no válida'); return; }
-        recuperar(d.modulos);
+        recuperar(d);
       } catch (e) { toast('No se pudo leer la copia'); }
     });
   }
@@ -665,18 +662,18 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     $('#nomList').innerHTML = fila(yo, 'Yo') + fila(C.otraPersona(yo), 'Mi pareja');
     $('#nomList').querySelectorAll('[data-nom]').forEach(li => { li.style.cursor = 'pointer'; li.onclick = () => C.pedirNombre(li.dataset.nom); });
     const lug = C.impLugares().reverse(), sue = C.impSueldos().reverse();
-    $('#lugList').innerHTML = lug.map(x => `<li data-l="${x.desde}"><div class="li-main"><div class="li-title">${esc(R.lugar(x.comunidad))}</div><div class="li-sub">${x.hijos ? x.hijos + (x.hijos > 1 ? ' hijos' : ' hijo') + ' a cargo' : 'Sin hijos a cargo'} · desde ${x.desde || 'siempre'}</div></div></li>`).join('')
+    $('#lugList').innerHTML = lug.map(x => `<li data-l="${x.desde}"><div class="li-main"><div class="li-title">${esc(R.lugar(x.comunidad))}</div><div class="li-sub">${x.hijos ? x.hijos + (x.hijos > 1 ? ' hijos' : ' hijo') + ' a cargo' : 'Sin hijos a cargo'} · desde ${x.desde || 'siempre'}</div></div><span aria-hidden="true">✏️</span></li>`).join('')
       || '<li class="small" style="cursor:default">Dilo para calcular tu Renta: cada comunidad tiene sus tramos.</li>';
-    $('#sueList').innerHTML = sue.map(x => `<li data-s="${esc(x.desde)}"><div class="li-main"><div class="li-title">${x.fijo > 0 ? fmt(x.fijo) + ' al año' : 'Sin sueldo'}</div><div class="li-sub">${[esc(x.empresa || ''), x.variable ? 'variable ' + fmt(x.variable) : '', x.fijo > 0 ? (x.pagas || 12) + ' pagas' : '', 'desde ' + mesTxt(x.desde)].filter(Boolean).join(' · ')}</div></div></li>`).join('')
+    $('#sueList').innerHTML = sue.map(x => `<li data-s="${esc(x.desde)}"><div class="li-main"><div class="li-title">${x.fijo > 0 ? fmt(x.fijo + (Number(x.variable) || 0)) + ' al año' : 'Sin sueldo'}</div><div class="li-sub">${[esc(x.empresa || ''), x.fijo > 0 && x.variable ? 'fijo ' + fmt(x.fijo) + ' + variable ' + fmt(x.variable) : '', x.fijo > 0 ? (x.pagas || 12) + ' pagas' : '', 'desde ' + mesTxt(x.desde)].filter(Boolean).join(' · ')}</div></div><span aria-hidden="true">✏️</span></li>`).join('')
       || '<li class="small" style="cursor:default">Con tu bruto anual, la app calcula lo que te queda al mes y estima tu Renta.</li>';
     $('#lugList').querySelectorAll('[data-l]').forEach(li => { li.onclick = () => abrirDato('lug', lug.find(x => String(x.desde) === li.dataset.l)); });
     $('#sueList').querySelectorAll('[data-s]').forEach(li => { li.onclick = () => abrirDato('sue', sue.find(x => x.desde === li.dataset.s)); });
     const s = R.sueldoDe({ sueldos: sue, anio: anioHoy, hijos: C.impPerfil(anioHoy).hijos });
-    $('#sueBox').innerHTML = !s ? '' : lin('En bruto, en ' + anioHoy, fmt(s.bruto), s.meses < 12 ? s.meses + (s.meses > 1 ? ' meses' : ' mes') : '') + lin('Seguridad Social', fmt(-s.ss)) + lin('IRPF', fmt(-s.retenido), pct(s.tipo) + (s.exento ? ' de lo que no está exento' : ''))
+    $('#sueBox').innerHTML = !s ? '' : lin('En bruto, en ' + anioHoy, fmt(s.bruto), [s.meses < 12 ? s.meses + (s.meses > 1 ? ' meses' : ' mes') : '', s.variable ? 'fijo ' + fmt(s.bruto - s.variable) + ' + variable ' + fmt(s.variable) : ''].filter(Boolean).join(' · ')) + lin('Seguridad Social', fmt(-s.ss)) + lin('IRPF', fmt(-s.retenido), 'de media, el ' + pct(s.tipo) + (s.exento ? ' de lo que no está exento' : ' de tu bruto'))
       + lin('Te quedan', fmt(s.neto), '', 'tot') + lin('Cada mes', fmt(s.mes.neto), 'del fijo, sin el variable') + (s.extras ? lin(s.extras > 1 ? 'Cada paga extra' : 'La paga extra', fmt(s.extra)) : '')
       + `<p class="small" style="margin:8px 0 0">Calculado con la fórmula de Hacienda; tu empresa puede retener algo distinto.${C.modulos().impuestos ? ' Impuestos lo usa para estimar tu Renta hasta que pongas allí la nómina del año.' : ''}</p>`
-      + (C.modulos().impuestos ? '<button class="btn sec" id="btnImp" type="button">🧾 Ver en Impuestos</button>' : '');
-    if ($('#btnImp')) $('#btnImp').onclick = () => U.ir('../Impuestos/');
+      + (C.modulos().impuestos ? '<button class="btn sec" id="btnImp" type="button">🧾 Ver por tramos en Impuestos</button>' : '');
+    if ($('#btnImp')) $('#btnImp').onclick = () => U.ir('../Impuestos/#tramos=' + anioHoy);
   }
   window.addEventListener('va-priv-cambio', pintarDatos);
   let modo = '', antes = null;
@@ -686,11 +683,13 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   U.popup($('#dlg'), { cerrar: async () => { if (await sinPerder()) $('#dlg').hidden = true; } });
   $('#lCom').innerHTML = '<option value="">Elige…</option>' + R.LUGARES.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
   $('#sMes').innerHTML = MESES.map((m, i) => `<option value="${String(i + 1).padStart(2, '0')}">${m[0].toUpperCase() + m.slice(1)}</option>`).join('');
-  // m: lug | sue. x: la línea que se cambia; sin ella, una nueva que parte de la última
+  // La línea que vale hoy: es la que abre «Editar»
+  const deHoy = m => { if (m === 'lug') { const p = C.impPerfil(anioHoy); return p.comunidad ? p : C.impLugares()[0] || null; } const l = C.impSueldos(), k = anioHoy + '-' + String(mesHoy).padStart(2, '0'); return l.filter(x => x.desde <= k).pop() || l[0] || null; };
+  // m: lug | sue. x: la línea que se cambia; sin ella, una nueva
   function abrirDato(m, x) {
     const u = x || (m === 'lug' ? C.impPerfil() : C.impSueldos().pop()) || {}, val = (id, v) => { $(id).value = v ? String(v).replace('.', ',') : ''; };
-    modo = m; antes = x ? x.desde : null; $('#fLug').hidden = m !== 'lug'; $('#fSue').hidden = m !== 'sue'; $('#dlgDel').hidden = !x; $('#dlgVer').hidden = !C.esEmbebido();
-    $('#dlgTit').textContent = m === 'lug' ? 'Dónde haces la Renta' : x ? 'Mi sueldo' : 'Nuevo sueldo';
+    modo = m; antes = x ? x.desde : null; $('#fLug').hidden = m !== 'lug'; $('#fSue').hidden = m !== 'sue'; $('#dlgDel').hidden = $('#dlgOtra').hidden = !x; $('#dlg').querySelectorAll('[data-otra]').forEach(p => { p.hidden = !x; }); $('#dlgVer').hidden = !C.esEmbebido();
+    $('#dlgTit').textContent = m === 'lug' ? 'Dónde haces la Renta' : 'Mi sueldo';
     if (m === 'lug') { $('#lCom').value = u.comunidad || ''; $('#lHij').value = u.hijos || 0; $('#lAnio').value = x ? x.desde || '' : u.comunidad ? anioHoy : ''; }
     else {
       const d = x ? x.desde : anioHoy + '-' + (C.impSueldos().length ? String(mesHoy).padStart(2, '0') : '01');
@@ -702,10 +701,16 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   // Lo que sale de un año entero con ese sueldo (el de hoy, como en la pantalla), mientras se escribe
   function infoSueldo() {
     const o = leeSueldo(), y = Math.max(anioHoy, parseInt($('#sAnio').value, 10) || 0), s = o.fijo > 0 && R.sueldoDe({ sueldos: [Object.assign({}, o, { desde: y + '-01' })], anio: y, hijos: C.impPerfil(y).hijos });
-    $('#sInfo').hidden = !s; $('#sInfo').innerHTML = s ? `Cada mes, unos <b>${fmt(s.mes.neto)}</b> limpios${s.extras ? ` y ${s.extras > 1 ? s.extras + ' extras' : 'una extra'} de <b>${fmt(s.extra)}</b>` : ''}. IRPF: ${pct(s.tipo)}.` : '';
+    $('#sInfo').hidden = !s; $('#sInfo').innerHTML = s ? `${o.variable ? `Bruto total: <b>${fmt(o.fijo + o.variable)}</b> al año. ` : ''}Cada mes, unos <b>${fmt(s.mes.neto)}</b> limpios${s.extras ? ` y ${s.extras > 1 ? s.extras + ' extras' : 'una extra'} de <b>${fmt(s.extra)}</b>` : ''}. IRPF: de media, el ${pct(s.tipo)}.` : '';
   }
   ['#sFijo', '#sVar', '#sEx', '#sPag', '#sAnio'].forEach(s => $(s).addEventListener('input', infoSueldo));
-  $('#btnLug').onclick = () => abrirDato('lug', null); $('#btnSue').onclick = () => abrirDato('sue', null);
+  $('#btnLug').onclick = () => abrirDato('lug', deHoy('lug')); $('#btnSue').onclick = () => abrirDato('sue', deHoy('sue'));
+  // Mudanza, hijo o subida: otra línea con lo mismo que se ve, desde ahora; la de antes no se toca
+  $('#dlgOtra').onclick = () => {
+    antes = null; $('#dlgDel').hidden = $('#dlgOtra').hidden = true; $('#dlg').querySelectorAll('[data-otra]').forEach(p => { p.hidden = true; });
+    if (modo === 'lug') { $('#dlgTit').textContent = 'Cambio de dónde vives o de hijos'; $('#lAnio').value = anioHoy; } else { $('#dlgTit').textContent = 'Cambio de sueldo'; $('#sAnio').value = anioHoy; $('#sMes').value = String(mesHoy).padStart(2, '0'); infoSueldo(); }
+    alAbrir = campos(); toast('Pon desde cuándo y lo que cambia'); $(modo === 'lug' ? '#lCom' : '#sFijo').focus();
+  };
   $('#dlgVer').onclick = async () => { if (await sinPerder()) parent.postMessage({ va: 'ir-modulo', url: '../Comunes/' }, location.origin); };
   $('#dlgOk').onclick = async () => {
     const no = (t, id) => { toast(t); $(id).focus(); };

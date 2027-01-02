@@ -77,7 +77,7 @@
 #vaOffBanner[hidden]{display:none!important}
 #vaNegBanner{background:var(--va-mal-fondo);color:var(--va-mal);border-bottom:1px solid var(--va-borde);padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
-#vaNegBanner a{color:var(--va-mal);text-decoration:underline;cursor:pointer;white-space:nowrap}
+#vaNegBanner a,.bn-neg a{display:inline;width:auto;margin:0;padding:0;background:none;box-shadow:none;border-radius:0;font:inherit;color:var(--va-mal);text-decoration:underline;cursor:pointer;white-space:nowrap}
 nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 [data-va-bell-slot]{display:inline-flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
 .htop:has(.animal:not([hidden])) [data-va-bell-slot]{flex-direction:column}

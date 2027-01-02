@@ -46,11 +46,16 @@ nav.tabs button.on span{filter:none;opacity:1}
 .num{font-variant-numeric:tabular-nums}
 .v{font-weight:700;text-align:right;white-space:nowrap}.v.neg{color:var(--va-mal)}.v.pos{color:var(--va-bien)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
-#selAnio+input,#selAnio,#selAnioIng{width:92px;flex:none}
+#selAnio+input,#selAnioIng+input,#selAnio,#selAnioIng{width:92px;flex:none}
 /* Estimación: una línea por concepto, con su importe a la derecha */
 .lin{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .lin b{text-align:right;flex:none;max-width:60%;font-variant-numeric:tabular-nums}
 .lin small{display:block;color:var(--sub)}
+.tramos{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums;margin:4px 0 8px}
+.tramos th,.tramos td{padding:5px 0 5px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tramos th{color:var(--sub);font-weight:600}
+.tramos :is(th,td):first-child{text-align:left;padding-left:0}
+.tramos tr.tot td{border-bottom:0;font-weight:700;color:var(--blue)}
 .lin.tot{border-bottom:0;font-size:1rem;font-weight:700;color:var(--blue)}
 .nota{margin-top:8px;padding:8px 10px;border-radius:var(--va-radio-s);background:var(--bg);font-size:.82rem}
 .nota.ojo{background:var(--va-aviso-fondo);color:var(--va-aviso)}
@@ -84,7 +89,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   </div>
   <div class="card"><h2><span>Qué toca</span></h2><div id="diaBody"></div></div>
   <div class="card" id="cardHacer"><h2><span>Antes del 31 de diciembre</span></h2><div id="hacerBody"></div></div>
-  <p class="small" style="text-align:center">Cálculo orientativo, declarando cada uno por su lado. Solo cuenta el plan de pensiones y las deducciones que apuntes tú. Lo que está en negro no cuenta.</p>
+  <p class="small" style="text-align:center">Cálculo orientativo, declarando cada uno por su lado. Solo cuenta el plan de pensiones y las deducciones que apuntes tú.</p>
 </div>
 <div data-page="ingresos" hidden>
   <div class="card">
@@ -171,10 +176,10 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=55"></script>
-<script src="../menu.js?v=55"></script>
-<script src="../Inversiones/engine.js?v=55"></script>
-<script src="renta.js?v=55"></script>
+<script src="../comun.js?v=56"></script>
+<script src="../menu.js?v=56"></script>
+<script src="../Inversiones/engine.js?v=56"></script>
+<script src="renta.js?v=56"></script>
 <script>
 (function(){
   'use strict';
@@ -267,8 +272,8 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     $('#hacerBody').innerHTML = out.join('') + (v ? avisosRecompra(v) : '') || `<p class="small" style="margin:0">${e ? 'Nada pendiente con lo que hay apuntado.' : avisoInv}</p>`;
   }
   function pintarDia(v) {
-    const y = anioHoy - 1, dec = C.impEjercicios().find(x => Number(x.anio) === y), mes = new Date().getMonth(), sin = v ? v.sinApuntar : [], boton = a => `<br><button class="va-btn sm" type="button" data-apunta="${a}">Apuntar la Renta ${a}</button>`;
-    const out = sin.map(x => nota(`La Renta ${x.anio} no está en «Rentas presentadas»: según tus operaciones salían <b>${fmt(x.pendiente)}</b> a pagar. Si ya la presentaste, apúntala.${boton(x.anio)}`));
+    const y = anioHoy - 1, dec = C.impEjercicios().find(x => Number(x.anio) === y), mes = new Date().getMonth(), sin = v && mes > 2 ? v.sinApuntar : [], boton = a => `<br><button class="va-btn sm" type="button" data-apunta="${a}">Apuntar la Renta ${a}</button>`;
+    const out = sin.map(x => nota(`La Renta ${x.anio} no está en «Rentas presentadas»: solo por tus inversiones salían <b>${fmt(x.pendiente)}</b> a pagar. El plazo acaba el 30 de junio. Si ya la presentaste, apúntala.${boton(x.anio)}`));
     if (dec) {
       const falta = movs && Number(dec.resultado) !== 0 && !movRenta(dec.id);
       out.push(nota(`Renta ${y} presentada: ${resultadoTxt(dec.resultado)}.${falta ? ` ${dec.resultado > 0 ? 'El pago' : 'El cobro'} no está apuntado en Ahorros: ábrela en Historial para apuntarlo.` : ''}`, falta ? 'ojo' : 'bien'));
@@ -289,14 +294,27 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     if (!hay) return pon(e ? r2(inv) : null, e ? 'Solo con tus inversiones y cuentas. Añade tu nómina o tu sueldo para ver el total.' : avisoInv + ' Y añade tu nómina para ver el total.');
     pon(r2(gen.resultado + inv - gen.ahorroMinimo), `${est ? 'Estimado con tu sueldo de Perfil.<br>' : ''}Trabajo: ${resultadoTxt(gen.resultado)} · ${e ? 'Inversiones: ' + resultadoTxt(r2(inv - gen.ahorroMinimo)) : 'sin contar inversiones'}${gen.tramo ? `<br>De cada 100 € más que ganes trabajando, ${esPriv() ? '••' : String(gen.tramo).replace('.', ',')} € son de IRPF.` : ''}`);
   }
+  // [K 02-01] Cuánto cae en cada tramo y cuánto se paga por cada trozo
+  let verTramos = false;
+  function tablaTramos(y, gen) {
+    if (!gen.tramos || !gen.tramos.length) return '';
+    const ent = n => Math.round(n).toLocaleString('es-ES'), pc = n => String(n).replace('.', ',') + ' %', cif = n => esPriv() ? '••••' : (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const filas = gen.tramos.map(t => `<tr><td>${t.hasta === Infinity ? 'Más de ' + ent(t.desde) : ent(t.desde) + ' – ' + ent(t.hasta)}</td><td>${pc(t.tipo)}</td><td>${cif(t.base)}</td><td>${cif(t.cuota)}</td></tr>`).join('');
+    return `<details id="tramBox"${verTramos ? ' open' : ''}><summary>Ver por tramos</summary>
+      <p class="small">Cada trozo de tu sueldo paga su porcentaje, no todo el más alto. Van juntos los tramos del Estado y los de ${lugar(C.impPerfil(y).comunidad)}.</p>
+      <table class="tramos"><thead><tr><th>De … a … €</th><th>Paga</th><th>Tuyo, €</th><th>Impuesto, €</th></tr></thead><tbody>${filas}
+      <tr class="tot"><td>Total</td><td>${esPriv() ? '••' : pc(Math.round(gen.cuotaIntegra / gen.base * 1e4) / 100)}</td><td>${cif(gen.base)}</td><td>${cif(gen.cuotaIntegra)}</td></tr></tbody></table></details>`;
+  }
   function pintarGen(y, gen) {
     const hay = rentasDe(y).length, lin = (txt, val, det, clase) => `<div class="lin${clase ? ' ' + clase : ''}"><span>${txt}${det ? `<small>${det}</small>` : ''}</span><b>${val}</b></div>`;
+    { const d = $('#tramBox'); if (d) verTramos = d.open; }
     $('#genBody').innerHTML = !hay || gen.resultado === null ? '' : '<h3 class="sub">Trabajo</h3>'
       + (gen.bruto ? lin('Nóminas, en bruto', fmt(gen.bruto)) + (gen.exento ? lin('Parte exenta', fmt(-gen.exento), 'no paga IRPF') : '') + lin('Seguridad Social', fmt(-gen.ss)) + lin('Descuentos por trabajar', fmt(-Math.min(gen.neto, 2000 + gen.reduccion)), gen.reduccion ? '2.000 € fijos y la rebaja de los sueldos bajos' : '2.000 € fijos') : '')
       + (rentasDe(y).some(x => x.tipo === 'autonomo') ? lin('Autónomo: lo que queda', fmt(gen.actividad), 'facturado menos gastos, cuota y gastos difíciles de justificar') : '')
       + (gen.plan ? lin('Plan de pensiones', fmt(-gen.plan), gen.plan < (C.impExtra(y).plan || 0) ? 'de lo aportado, lo que cuenta' : '') : '')
       + lin('Sobre lo que se paga', fmt(gen.base), `los primeros ${fmt(gen.minimo)} no pagan`)
       + lin('Impuesto', fmt(gen.cuota), `tramos del Estado y de ${lugar(C.impPerfil(y).comunidad)}${esPriv() ? '' : `; de media, el ${String(gen.medio).replace('.', ',')} %`}${gen.deduccion ? `. Ya restada la ayuda a sueldos bajos (${fmt(gen.deduccion)})` : ''}${gen.otras ? `. Ya restadas tus deducciones (${fmt(gen.otras)})` : ''}`)
+      + tablaTramos(y, gen)
       + lin('Ya pagado', fmt(-gen.pagado), 'IRPF de las nóminas, de las facturas y de los trimestres')
       + lin('Resultado del trabajo', resultadoTxt(gen.resultado), '', 'tot')
       + (gen.ahorroMinimo ? lin('Lo que no pagan tus inversiones', fmt(-gen.ahorroMinimo), 'por la parte libre de impuestos que no gasta tu sueldo') : '');
@@ -521,6 +539,14 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   // Navegación directa desde Ahorros (#ej=<id>)
   function abrirDesdeHash() {
     if (C.esEmbebido && C.esEmbebido()) return;
+    const t = (location.hash || '').match(/tramos=(\d{4})/);
+    if (t) {
+      const s = $('#selAnio'); if ([...s.options].some(o => o.value === t[1])) { s.value = t[1]; if (s._vaMcApi) s._vaMcApi.setVal(t[1]); }
+      verTramos = true; { const d = $('#tramBox'); if (d) d.open = true; } $('#estBox').open = true; pintarEst();
+      const d = $('#tramBox'); if (d) d.scrollIntoView({ block: 'start' });
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+      return;
+    }
     const m = (location.hash || '').match(/ej=([^&]+)/);
     if (!m) return;
     const x = C.impEjercicios().find(e => e.id === decodeURIComponent(m[1]));
